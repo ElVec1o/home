@@ -167,7 +167,7 @@
             <div class="title-info">
                 <h1>Erdős #307: the barrier (core paper)</h1>
                 <div class="meta">
-                    <span>Erdős #307 papers · v1.76.3 · 1 December 2026</span>
+                    <span>Erdős #307 papers · v1.77.1 · 2 December 2026</span>
                     <span><a href="https://github.com/ElVec1o/erdos307">GitHub Repo</a></span>
                     <span><a href="https://doi.org/10.5281/zenodo.20684626">Zenodo DOI</a></span>
                 </div>
@@ -187,7 +187,7 @@
 <p>“Lean” means the repository reports a machine-checked proof on the three standard axioms. This page did not rebuild any Lean.</p>
 <div class="scroll"><table><thead><tr><th>Paper label</th><th>Statement</th><th>Status as the paper and repository give it</th></tr></thead><tbody><tr><td>Lemma 2.1, Theorem 2.3 (rigidity)</td><td>Σ1/p is in lowest terms; a solution has P ∩ Q = ∅ and the cross-matching a′ = b, b′ = a.</td><td>Proved; Lean.</td></tr><tr><td>Theorem 3.2 (bridge)</td><td>#307 has a solution iff n ↦ n′ has a two-cycle a ≠ b. This identifies #307 with Ufnarovski–Åhlander Conjecture 4.</td><td>Proved. The direction from a two-cycle uses their squarefreeness theorem, which is cited and enters Lean as a hypothesis.</td></tr><tr><td>Theorem 4.3</td><td>|P ∪ Q| ≥ 59 and min(a, b) ≥ 2.09 × 10⁵⁶.</td><td>Proved; Lean (erdos307_barrier_closed).</td></tr><tr><td>Proposition 4.5</td><td>No solution has |P ∪ Q| = 59, so |P ∪ Q| ≥ 60; min(a, b) ≥ 3.50 × 10⁵⁷.</td><td>Computer-assisted. |P ∪ Q| ≥ 60 is checked in Lean (erdos307_sixty). The product bounds are proved on paper only.</td></tr><tr><td>Proposition 1.9 and Corollary 1.10 of the <a href="erdos307-level60-viewer.html">computational companion</a></td><td>|P ∪ Q| ≥ 61 and min(a, b) > 5.89 × 10⁵⁸.</td><td><strong>Computer-assisted and only partly formalised.</strong> A separate Lean tier using native_decide (39 added axioms) proves ≥ 61 under one named hypothesis, StageAList, that is not in Lean.</td></tr><tr><td>Theorem 4.14 (parity)</td><td>In a two-cycle with both members odd, |P ∪ Q| ≥ 1412 and both |P|, |Q| are odd.</td><td>Proved on paper.</td></tr><tr><td>Proposition 4.16</td><td>Every cycle of the arithmetic derivative, of any period, with distinct consecutive members has at least 59 primes in the union of its supports.</td><td>Proved on paper.</td></tr><tr><td>Proposition 4.10, Corollary 4.13</td><td>For fixed |P| and |Q| there are finitely many solutions. At level 61, the first open level, the product of P ∪ Q is below 10⁵⁶⁷.</td><td>Proved. This is far beyond enumeration. The level itself is unbounded, so this does not decide #307.</td></tr><tr><td>Proposition 5.6 (and 3.4 of the computational companion)</td><td>No family with a fixed number of members, each prime-valued and non-constant members tending to infinity, gives infinitely many solutions.</td><td>Proved; Lean with the family properties as hypotheses. Families whose support grows are not covered.</td></tr><tr><td>Corollaries 4.6 and 8.7</td><td>With pairwise coprime integers ≥ 2 in place of primes (no element 1), at least 60 elements are needed. Two-element solutions containing 1 correspond to primary pseudoperfect numbers (Erdős #313).</td><td>Proved. That primary pseudoperfect numbers give solutions was observed by Cambie; the paper adds the converse.</td></tr></tbody></table></div>
 <div class="callout"><strong>The coprime variant without 1: later public result, and a sentence not to rely on.</strong> This weakened variant is not #307. The core PDF's abstract says its case without the element 1 “needs 1414 members”, and Section 8 is titled “Why every known coprime example uses 1”. The argument for 1414 (Section 8.3) treats only the reduction where one side is {2, β−2}; for the general variant the paper proves at least 60 (Corollary 4.6). On 26 November 2026, before this version, the <a href="https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-26-000045">Palomar registry (PALOMAR-2026-11-26-000045)</a> registered a solution of this variant without 1, with 973 elements, from a project run by Doug Phillips; the entry says AI agents (Claude) produced it, that its correctness rests on Lean kernel checks, and that no human mathematician had reviewed it. Google DeepMind's <a href="https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/307.lean">formal-conjectures file</a> marks that variant solved and keeps #307 itself open. This page did not rebuild or check that proof. A 973-element example is incompatible with 1414 as a bound for the whole variant, and such examples are no longer all using 1.</div>
-<p>One passage in the concluding section of the PDF still summarises the barrier as 60 before moving to 61, and says the first-moment information is used up at 60. The current stated bound is 61, with the qualifications in the table.</p>
+
 <h2>Interactive 1: test a pair of prime sets exactly</h2>
 <div class="tool"><label for="P">P (distinct primes below 10¹², separated by commas)</label><input id="P" value="2, 3, 5">
 <label for="Q">Q</label><input id="Q" value="2, 7">
@@ -206,7 +206,8 @@
 <li>Ufnarovski and Åhlander (2003) showed that a two-cycle of the arithmetic derivative has squarefree members with disjoint supports, and stated the resulting equation as their Conjecture 4. The two-cycle reformulation is theirs. Seva (MathOverflow, 2019) named it as #307.</li>
 <li>The bound |P ∪ Q| ≥ 59 is J. Rosen's; the disjointness mechanism is R. Israel's; the source identification is credited to “Woett”.</li>
 <li>The paper reports that the <a href="https://www.erdosproblems.com/307">problem page</a> already states |P ∪ Q| ≥ 60. The author does not claim the statement, only a proof of it; the paper argues that the justification given there yields only 59.</li>
-<li>I. O. Bado independently and concurrently obtained much of the shared structural layer (lowest terms, cross-matching, two-cycle reformulation, local conditions, union criterion, an approximation theorem). Bado also pointed out two errors in version 1.76.2, corrected in 1.76.3: a comparison in the sector-completeness proposition, and the base used for the level-61 tail bound.</li>
+<li>I. O. Bado independently and concurrently obtained much of the shared structural layer (lowest terms, cross-matching, two-cycle reformulation, local conditions, union criterion, an approximation theorem). Bado also pointed out two errors in version 1.76.2, corrected in 1.76.3: a comparison in the sector-completeness proposition, and the base used for the level-61 tail bound. Bado is also mainly responsible for the method of the partial level-61 result added in version 1.77.0 (fix a core of primes; recover the two largest primes from the rest); the enumeration over families of cores is the author&#39;s.</li>
+<li>Recent independent work, cited in the paper (Remark on independent work) and not refereed: Y. Qiao has published a Lean development of the 61 bound, whose statement and sources the author has read but not compiled; J. A. Royce and D. Phillips state that an all-odd solution needs at least 1414 primes.</li>
 <li>Each paper has its own reference list for the classical tools it uses.</li>
 </ul>
 <h2>AI disclosure</h2>
@@ -214,19 +215,19 @@
 <p>Neither the repository nor the Zenodo record, as read for this page, reports peer review. Where a paper says a proof passed review “by a session that did not write” it, that is the project's own review process, not refereeing.</p>
 <h2>Links, version, citation</h2>
 <div class="buttons">
-<a class="button primary" href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/paper/erdos307-core.pdf">PDF (34 pp, GitHub)</a>
-<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.76.3">Repository at v1.76.3</a>
-<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.76.3/lean">Lean 4</a>
-<a class="button" href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/lean/COVERAGE.md">Lean coverage map</a>
+<a class="button primary" href="https://github.com/ElVec1o/erdos307/blob/v1.77.1/paper/erdos307-core.pdf">PDF (34 pp, GitHub)</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.77.1">Repository at v1.77.1</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.77.1/lean">Lean 4</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/blob/v1.77.1/lean/COVERAGE.md">Lean coverage map</a>
 <a class="button" href="https://doi.org/10.5281/zenodo.20684626">Concept DOI</a>
 </div>
-<p>The four papers are generated from one source, <a href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/paper/erdos307.tex">erdos307.tex</a> (also built as a 140-page <a href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/paper/erdos307.pdf">combined PDF</a>, which has no page of its own here). Theorem numbers are those printed in the PDF named above.</p>
+<p>The four papers are generated from one source, <a href="https://github.com/ElVec1o/erdos307/blob/v1.77.1/paper/erdos307.tex">erdos307.tex</a> (also built as a 143-page <a href="https://github.com/ElVec1o/erdos307/blob/v1.77.1/paper/erdos307.pdf">combined PDF</a>, which has no page of its own here). Theorem numbers are those printed in the PDF named above.</p>
 <p>The other three pages:</p><ul><li><a href="erdos307-level60-viewer.html">Level-60 computation</a></li><li><a href="erdos307-obstructions-viewer.html">Obstructions</a></li><li><a href="erdos307-density-viewer.html">Pythagorean layers (analytic)</a></li></ul>
 <pre>Bonfioli, V. (2026). On the equation n′′ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums.
-Version 1.76.3. Zenodo. https://doi.org/10.5281/zenodo.24723496
+Version 1.77.1. Zenodo. https://doi.org/10.5281/zenodo.24726231
 All versions: https://doi.org/10.5281/zenodo.20684626</pre>
 </main>
-<footer>Summary page for version 1.76.3. The PDF is the reference; where this page and the PDF differ, check the PDF and the release notes.</footer>
+<footer>Summary page for version 1.77.1. The PDF is the reference; where this page and the PDF differ, check the PDF and the release notes.</footer>
 <script>
 // exact integer helpers (BigInt)
 function primesUpTo(n){const s=new Uint8Array(n+1),r=[];for(let i=2;i<=n;i++){if(!s[i]){r.push(i);for(let j=i*i;j<=n;j+=i)s[j]=1;}}return r;}
