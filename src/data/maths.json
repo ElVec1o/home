@@ -1,5 +1,53 @@
 [
   {
+    "id": "lonely-runner-time-windows",
+    "type": "Paper",
+    "title": "Eight added speeds, but not nine: a time window for lonely runners",
+    "date": "2026-12-01",
+    "summary": "On a fixed time window, up to eight extra runners can always be handled for large m (for seven and eight with no explicit bound), while nine cannot for infinitely many m. This does not prove or disprove the Lonely Runner Conjecture. Formalised in Lean 4; not refereed, no human has checked the proofs, and the work was produced by AI systems under the author’s direction.",
+    "status": "Published (Zenodo)",
+    "href": "files/time-windows-viewer.html",
+    "repo": "https://github.com/ElVec1o/lonely-runner-time-windows",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.24721141"
+  },
+  {
+    "id": "lonely-runner-added-speeds",
+    "type": "Paper",
+    "title": "Deleting speeds from {1,…,N} and adding large ones: the bound 1/N, and two deleted speeds larger than N/2",
+    "date": "2026-11-25",
+    "summary": "Conditions under which deleting a speed and adding large ones keeps loneliness at least 1/N, and a result that replacing two coprime speeds above N/2 by two different speeds larger than N never gives a tight set: the coprime case of Zhang’s Question 8.1. Statements are partly Lean-verified, partly by hand; not refereed, produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/added-speeds-viewer.html",
+    "repo": "https://github.com/ElVec1o/lonely-runner-added-speeds",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.24531024"
+  },
+  {
+    "id": "lonely-runner-one-entry-values",
+    "type": "Paper",
+    "title": "Exact loneliness values of dilated one-entry replacements of {1,…,N}, and the failure of Kravitz’s original spectrum conjecture",
+    "date": "2026-11-25",
+    "summary": "The exact value when one speed above N/2 is multiplied; the tightness criterion is Goddyn and Wong’s. Kravitz’s original spectrum conjecture, already refuted at N = 4 and amended by Fan and Sun, also fails at N = 13 and further N. Not refereed, produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/one-entry-values-viewer.html",
+    "repo": "https://github.com/ElVec1o/lonely-runner-one-entry-values",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.24531019"
+  },
+  {
+    "id": "lonely-runner-kravitz-lemma-effective",
+    "type": "Paper",
+    "title": "An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed",
+    "date": "2026-11-25",
+    "summary": "Explicit sizes for Kravitz’s lemma on adding one very fast runner, and a form valid in every residue class, applied to {1,…,N} with one speed deleted. Statements are partly Lean-verified, partly by hand; not refereed, produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/kravitz-effective-viewer.html",
+    "repo": "https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.24531021"
+  },
+  {
     "id": "moving-sofa-postmortem",
     "type": "Post-mortem",
     "title": "Chasing the ambidextrous moving sofa: how we attacked it, and how we were beaten",

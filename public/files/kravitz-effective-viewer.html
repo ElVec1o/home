@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed</h1>
+                <div class="meta">
+                    <span>Mathematical paper · November 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.24531021" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>For a finite set <code>B</code> of positive integers (speeds) let <code>ML(B) = max_t min_{b∈B} ‖tb‖</code>. <strong>Kravitz</strong> showed how <code>ML(B)</code> changes when one very large speed <code>w</code> is added but, except for a remark after their Lemma 9.4, gave no size for "very large", and treated the added speed only in special residue classes.</p>
+    <p>The paper gives two effective forms. Theorem 1.1 is Kravitz's Lemma 9.4 with a size, <code>w ≥ 2(max B)³</code>. Theorem 1.2 covers every residue: a closed form <code>H_p(w)</code> at each local maximum <code>p</code>, an upper bound for every positive integer <code>w</code>, and equality for <code>w ≥ 2M(M−1)</code>. Both are evaluated for <code>{1,…,N}</code> with one speed <code>r ≤ N/2</code> deleted.</p>
+    <div class="callout">This paper does not prove the Lonely Runner Conjecture. It is <strong>not refereed</strong>, and no human referee has read it. It was produced with substantial assistance from AI systems.</div>
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective/blob/main/paper/paperA2.pdf" class="button primary">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.24531021" class="button">DOI 10.5281/zenodo.24531021</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean" class="button">Lean code</a>
+    </div>
+
+    <h2>In Plain Language</h2>
+    <p>For a set of runners, plot at each time how close the closest runner is to the start. The graph looks like a mountain range. Adding one more runner lays a fast zig-zag on top of it. The new best moment is the highest point that lies under both. Near each old peak this point can be written down as a formula, and when the new runner is fast enough no old runner gets in the way.</p>
+
+    <h2>Interactive: Peaks and an Added Speed</h2>
+    <p>Blue: the profile <code>f_B(t) = min ‖tb‖</code> for <code>0 ≤ t ≤ 1/2</code> (the rest is its mirror image). Red: <code>‖wt‖</code>. Yellow dots: peaks of <code>B</code>. Black dots: <code>H_p(w)</code>. Dashed line: the exact <code>ML(B ∪ {w})</code>. Peaks, <code>H_p(w)</code> and <code>ML</code> are computed with exact integer arithmetic; <code>ML</code> is computed independently of the formula. The curves are drawn by sampling, so a very fast zig-zag is only approximate in the picture.</p>
+    <div class="panel">
+        <div class="controls">
+            <label>base B (comma separated)<input id="B" class="wide" value="1,2,3,5"></label>
+            <label>added speed w<input id="w" type="number" value="40"></label>
+        </div>
+        <p><button class="button" data-p="1,2,3,5|40">B={1,2,3,5}, w=40</button> <button class="button" data-p="1,2,3,5|41">w=41</button> <button class="button" data-p="1,4|12">B={1,4}, w=12</button></p>
+        <p class="out" id="out" aria-live="polite"></p>
+        <svg class="fig" id="fig" viewBox="0 0 720 252" role="img" aria-label="Profile of B and the added speed"></svg>
+        <div class="scroll"><table><thead><tr><th>peak p</th><th>height μ</th><th>ρ</th><th>λ</th><th>phase θ</th><th>H_p(w)</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+    <p>The table lists the peaks in <code>[0, 1/2]</code>; rows attaining the maximum are highlighted (the maximum is taken over all peaks on the circle). Single examples illustrate the theorem and do not prove it.</p>
+
+    <h2>Main Statements</h2>
+    <h3>Theorem 1.1 (Kravitz's lemma, effective two-level form)</h3>
+    <p>Let <code>M = max B</code>, <code>L = ML(B)</code> with <code>0 &lt; L &lt; 1/2</code>, let <code>E</code> be the set of times attaining <code>L</code>, and <code>v_μ = min_{p∈E} min(ρ_p, λ_p)</code>. Let <code>L₂</code> be the largest local-maximum value below <code>L</code> (0 if none). If <code>wp</code> is an integer for every <code>p ∈ E</code>:</p>
+    <pre>(a) ML(B ∪ {w}) ≤ max( wL/(w+v_μ), L₂ )      for every such w
+(b) if w ≥ 2M³:  ML(B ∪ {w}) = wL/(w+v_μ)</pre>
+    <p>Corollary 2.8 recovers Kravitz's Theorem 5.1: <code>ML(1,…,n−1, ns) = s/(ns+1)</code> for <code>n ≥ 3</code>.</p>
+    <h3>Theorem 1.2 (insertion of one speed)</h3>
+    <p>At a peak <code>p</code> let <code>μ</code> be its height, <code>ρ</code> and <code>λ</code> the largest speeds at <code>+μ</code> and <code>−μ</code> from an integer, and <code>θ</code> the phase <code>wp mod 1</code> in <code>(−1/2, 1/2]</code>. Then <code>H_p(w) = μ</code> if <code>|θ| ≥ μ</code>, and otherwise</p>
+    <pre>H_p(w) = max( (wμ + λθ)/(w + λ),  (wμ − ρθ)/(w + ρ) )</pre>
+    <pre>(a) ML(B ∪ {w}) ≥ w·ML(B)/(w + M)
+(b) ML(B ∪ {w}) ≤ max_p H_p(w)                 for every positive integer w
+(c) ML(B) &lt; 1/2 and w ≥ 2M(M−1):  equality in (b)</pre>
+    <h3>Theorem 1.3 and Proposition 4.3 (one deleted speed)</h3>
+    <p>For <code>N ≥ 3</code>, <code>r ≤ N/2</code>, with <code>D₀</code> the least integer <code>≥ N+1+r</code> coprime to <code>r</code>: <strong>Liu's theorem</strong> gives <code>ML([N]∖{r}) = 2/D₀</code>. The paper adds the structure of the times attaining it, and the value after adding a multiple <code>w ≥ 2N²</code> of <code>D₀</code>: <code>2w/(D₀(w+v))</code> with <code>v = min(2r, D₀−2r)</code>. Proposition 4.3 gives two-sided bounds for every <code>w ≥ 4N</code>.</p>
+    <h3>Conjecture 3.3</h3>
+    <p>Equality in Theorem 1.2 already holds for <code>w ≥ (max B)²</code>. This is a <strong>conjecture</strong>; the paper reports 3,392,809 computed pairs over 1,604 bases without a failure.</p>
+
+    <h2>Idea of the Proofs</h2>
+    <p>Near a peak the profile lies under a tent with slopes given by the fastest runners at <code>±μ</code>. The added speed is a sawtooth with a known phase there. The highest point under both is <code>H_p(w)</code>; when <code>w</code> is large this point is so close to the peak that no old runner interferes. For the deleted set, Dirichlet's theorem forces any good enough time onto an interval where the profile is a tent made of two lines.</p>
+
+    <h2>What Is and Is Not Verified</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Statement</th><th>Status in the paper</th></tr></thead>
+        <tbody>
+            <tr><td>Theorem 1.1 (a), (b)</td><td>Lean (<code>Gap.Kstar_E</code>, <code>K_upper</code>, <code>K_eq</code>); relating L₂ in (a) to local maxima is one line by hand</td></tr>
+            <tr><td>Corollary 2.8</td><td>Lean (<code>Gap.kravitz_5_1</code>)</td></tr>
+            <tr><td>Theorem 1.2 (a), (b), (c)</td><td>Lean for integer w; (b) and (c) in a form with a number c (<code>Gap.ML_snoc_le_Hform</code>, <code>ins_E</code>). That c is the maximum over all peaks is by hand; real w is by hand</td></tr>
+            <tr><td>Theorem 1.3</td><td>Lean; which of the two slopes is on which side in (c) is by hand</td></tr>
+            <tr><td>Proposition 4.3</td><td>Mixed. In Lean: the bound on L₂, the threshold 2N², and the lower bound for w ≥ 4N. The converse in (i) and the version for smaller w are by hand, with computed checks</td></tr>
+            <tr><td>Conjecture 3.3</td><td>Conjecture (computed evidence)</td></tr>
+            <tr><td>Remark A.1</td><td>By hand with an exact rational check; not Lean</td></tr>
+        </tbody>
+    </table></div>
+    <p>"Lean" means: the saved build logs of the author's development tree report success, with no <code>sorryAx</code> and only the three standard axioms. <strong>Clean-build limit:</strong> the paper (dated 25 November 2026) states that no clean-checkout rebuild had been made. The repository README records that a clean-checkout build of the umbrella module <code>Gap.All</code> (362 modules) was run that day with 0 failures, and that the larger <code>Release</code> closure was not rebuilt from a clean checkout. The paper's status table decides. "Reviewed" there means a second AI pass, not a referee.</p>
+
+    <h3>A remark on the printed Lemma 10.1</h3>
+    <p>The paper states, with hedging, that the authors believe the pairing of residue terms in the <strong>arXiv v1</strong> print of Kravitz's Lemma 10.1 is swapped relative to its own definitions (check: <code>B = {1,4}</code>, <code>w = 12</code>). The published version may differ and was not seen; the authors could not tell a misprint from a convention, and it was not checked with Kravitz. Theorem 1.2 does not depend on how that lemma is read.</p>
+
+    <h2>Prior Work and Credit</h2>
+    <ul>
+        <li><strong>Kravitz:</strong> Theorem 1.1 is an effective form of their Lemma 9.4; Theorem 1.2(c) is an effective, all-residue form of their Lemmas 9.4 and 10.1; Theorem 1.2(a) and the descent lemma are their Proposition 8.1 and Lemma 8.4; Corollary 2.8 is their Theorem 5.1; Theorem 1.3(e) is an instance of their Lemma 9.4.</li>
+        <li><strong>Liu:</strong> the deletion value <code>2/D₀</code> is Theorem 18 of their survey, and is not claimed here.</li>
+        <li><strong>Jain and Kravitz:</strong> their Lemma 2.5 is the asymptotic form of Theorem 1.2(c), without an explicit size; Lemma 2.4 is the discrete step behind H_p at one peak.</li>
+        <li>Also cited: Giri and Kravitz, Fan and Sun, Perarnau and Serra, Zhang (witness times), Goddyn and Wong, and the unrefereed repository of <strong>1337isnot1337</strong>.</li>
+    </ul>
+    <p>The paper's statements that it did not find something elsewhere concern only the texts it lists as read (search of 25 November 2026). The published form of Kravitz's paper and two preprints could not be accessed.</p>
+
+    <h2>Use of AI</h2>
+    <p>The mathematical ideas, proofs, computations, Lean code and text of this work were produced with substantial assistance from AI systems (Anthropic's Claude models), working under the direction of the author, V. Bonfioli, who selected the problems, set the standards of verification, reviewed the results and takes responsibility for the contents. Statements marked Lean-verified are checked by the Lean kernel and the printed axiom lists, not by the author or the AI systems; computed statements come from the programs in the repository; statements labelled by hand are not machine-checked. The arguments have not been refereed. This web page was also prepared with an AI system.</p>
+
+    <h2>Files</h2>
+    <ul>
+        <li><code>paper/paperA2.pdf</code> — the paper (draft dated 25 November 2026); <code>paper/paperA2.tex</code> — source</li>
+        <li><code>code/</code> — the programs cited as computed</li>
+        <li>Lean sources: <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean">lonely-runner-near-tight-lean</a></li>
+        <li>Companions: <a href="one-entry-values-viewer.html">one-entry values</a> and <a href="added-speeds-viewer.html">added speeds</a></li>
+    </ul>
+
+    <h2>Citation</h2>
+    <p><strong>Bibtex:</strong></p>
+    <pre>@misc{bonfioli2026insertion,
+  title={An effective all-residue form of Kravitz's lemma, with applications to deleting one speed},
+  author={Bonfioli, Vico},
+  year={2026},
+  doi={10.5281/zenodo.24531021},
+  note={Not refereed}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+<script>
+// MATH-BEGIN (pure exact-arithmetic functions)
+function gcd(a,b){while(b){const t=a%b;a=b;b=t;}return a<0?-a:a;}
+// distance of v*a/q from the nearest integer, as a numerator over q
+function distNum(v,a,q){const r=(v*a)%q;return Math.min(r,q-r);}
+function minDist(V,a,q){let m=q;for(const v of V){const d=distNum(v,a,q);if(d<m)m=d;}return m;}
+// exact ML(V): the maximum is attained at some t = a/(u+v) with u, v in V
+function exactML(V){
+  const S=[...new Set(V)],Q=new Set();
+  for(const u of S)for(const v of S)Q.add(u+v);
+  let bn=0,bd=1,ba=0,bq=1;
+  for(const q of Q)for(let a=1;2*a<=q;a++){
+    let m=q,beaten=true;
+    for(const v of S){const d=distNum(v,a,q);if(d<m){m=d;if(m*bd<=bn*q){beaten=false;break;}}}
+    if(beaten&&m*bd>bn*q){bn=m;bd=q;ba=a;bq=q;}
+  }
+  const g=gcd(bn,bd)||1;return {num:bn/g,den:bd/g,a:ba,q:bq};
+}
+function range(a,b){const o=[];for(let i=a;i<=b;i++)o.push(i);return o;}
+
+// all points a/q in [0,1) where f_B(t) = min ||tb|| can change slope
+function breakpoints(B){
+  const pts=new Map();
+  const add=(a,q)=>{const g=gcd(a,q);a/=g;q/=g;pts.set(a+'/'+q,[a,q]);};
+  for(const u of B){for(let a=0;a<2*u;a++)add(a,2*u);
+    for(const v of B){for(const q of [u+v,Math.abs(u-v)])for(let a=0;a<q;a++)add(a,q);}}
+  return [...pts.values()].sort((x,y)=>x[0]*y[1]-y[0]*x[1]);
+}
+// peaks (local maxima) of f_B on the circle, with height mu = h/q and the speeds rho, lambda
+function peaks(B){
+  const P=breakpoints(B),val=P.map(([a,q])=>[minDist(B,a,q),q]);
+  const less=(x,y)=>x[0]*y[1]<y[0]*x[1],n=P.length,out=[];
+  for(let i=0;i<n;i++){
+    if(less(val[(i+n-1)%n],val[i])&&less(val[(i+1)%n],val[i])){
+      const [a,q]=P[i],h=val[i][0];
+      const rho=Math.max(...B.filter(b=>(b*a)%q===h)),lam=Math.max(...B.filter(b=>(b*a)%q===(q-h)%q));
+      out.push({a,q,h,rho,lam});
+    }
+  }
+  return out;
+}
+function reduce(n,d){let x=n<0n?-n:n,y=d;while(y){[x,y]=[y,x%y];}x=x||1n;return {num:n/x,den:d/x};}
+const rless=(x,y)=>x.num*y.den<y.num*x.den;
+// H_p(w) of Section 1.4, exact (BigInt). mu = h/q, theta = th/q in (-1/2, 1/2]
+function Hp(p,w){
+  const W=BigInt(w),q=BigInt(p.q),h=BigInt(p.h);
+  let th=(W*BigInt(p.a))%q;if(2n*th>q)th-=q;
+  const at=th<0n?-th:th,theta={num:th,den:q};
+  if(at>=h)return {H:reduce(h,q),theta};
+  const lam=BigInt(p.lam),rho=BigInt(p.rho);
+  const A=reduce(W*h+lam*th,q*(W+lam)),B=reduce(W*h-rho*th,q*(W+rho));
+  return {H:rless(A,B)?B:A,theta};
+}
+function insertion(B,w){
+  const P=peaks(B).map(p=>({...p,...Hp(p,w)}));
+  let maxH=P[0].H,L={num:BigInt(P[0].h),den:BigInt(P[0].q)};
+  for(const p of P){if(rless(maxH,p.H))maxH=p.H;const mu={num:BigInt(p.h),den:BigInt(p.q)};if(rless(L,mu))L=mu;}
+  const e=exactML(B.concat([w]));
+  return {P,maxH,L:reduce(L.num,L.den),ML:{num:BigInt(e.num),den:BigInt(e.den)}};
+}
+
+// MATH-END
+const $=id=>document.getElementById(id);
+const S=x=>x.num+'/'+x.den;
+function run(){
+  const o=$('out'),B=[...new Set($('B').value.split(',').map(s=>Number(s.trim())))],w=Number($('w').value);
+  if(!B.length||B.length>14||B.some(b=>!Number.isInteger(b)||b<1||b>30)||!Number.isInteger(w)||w<1||w>3000){o.innerHTML='<span class="bad">Need 1 to 14 speeds in B, each from 1 to 30, and 1 ≤ w ≤ 3000.</span>';$('rows').innerHTML='';$('fig').innerHTML='';return;}
+  const M=Math.max(...B),R=insertion(B,w),le=!rless(R.maxH,R.ML),eq=R.ML.num===R.maxH.num&&R.ML.den===R.maxH.den;
+  const small=2n*R.L.num<R.L.den,size=2*M*(M-1),inRange=small&&w>=size;
+  let s=`M = ${M}, ML(B) = ${S(R.L)}. Exact ML(B ∪ {${w}}) = <strong>${S(R.ML)}</strong>; max over peaks of H<sub>p</sub>(w) = <strong>${S(R.maxH)}</strong>.<br>Upper bound (Theorem 1.2(b)): <span class="${le?'ok':'bad'}">${le?'holds':'VIOLATED'}</span>. `;
+  if(inRange)s+=`w ≥ 2M(M−1) = ${size} and ML(B) &lt; 1/2, so Theorem 1.2(c) predicts equality: <span class="${eq?'ok':'bad'}">${eq?'equal':'MISMATCH'}</span>.`;
+  else s+=`${small?`w is below 2M(M−1) = ${size}`:'ML(B) is not below 1/2'}, so Theorem 1.2(c) makes no claim here; in this example the two values are ${eq?'equal':'different'}.`;
+  o.innerHTML=s;
+  $('rows').innerHTML=R.P.filter(p=>2*p.a<=p.q).map(p=>`<tr${p.H.num===R.maxH.num&&p.H.den===R.maxH.den?' class="hl"':''}><td>${p.a}/${p.q}</td><td>${S(reduce(BigInt(p.h),BigInt(p.q)))}</td><td>${p.rho}</td><td>${p.lam}</td><td>${S(reduce(p.theta.num,p.theta.den))}</td><td>${S(p.H)}</td></tr>`).join('');
+  // drawing only (floating point)
+  const dist=x=>Math.abs(x-Math.round(x)),f=t=>Math.min(...B.map(b=>dist(b*t)));
+  const X=t=>40+t*2*660,Y=v=>230-v*420,n=1320;
+  let a='',c='';for(let i=0;i<=n;i++){const t=i/(2*n);a+=(i?'L':'M')+X(t)+' '+Y(f(t));}
+  const nw=Math.min(20000,Math.max(n,w*8));for(let i=0;i<=nw;i++){const t=i/(2*nw);c+=(i?'L':'M')+X(t).toFixed(2)+' '+Y(dist(w*t)).toFixed(1);}
+  const mh=Number(R.ML.num)/Number(R.ML.den);
+  $('fig').innerHTML=`<path d="${c}" fill="none" stroke="#b42318" stroke-width="0.7" opacity="0.45"/><path d="${a}" fill="none" stroke="#0066cc" stroke-width="2"/><line x1="40" x2="700" y1="${Y(mh)}" y2="${Y(mh)}" stroke="#111" stroke-dasharray="5 4"/>`+
+    R.P.filter(p=>2*p.a<=p.q).map(p=>`<circle cx="${X(p.a/p.q)}" cy="${Y(p.h/p.q)}" r="3.5" fill="#d4a017"/><circle cx="${X(p.a/p.q)}" cy="${Y(Number(p.H.num)/Number(p.H.den))}" r="2.5" fill="#111"/>`).join('')+
+    `<line x1="40" x2="700" y1="230" y2="230" stroke="#999"/><text x="40" y="246" font-size="12">t = 0</text><text x="700" y="246" font-size="12" text-anchor="end">t = 1/2</text><text x="36" y="${Y(0.5)+4}" font-size="12" text-anchor="end">½</text>`;
+}
+['B','w'].forEach(i=>$(i).addEventListener('change',run));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const [a,c]=b.dataset.p.split('|');$('B').value=a;$('w').value=c;run();}));
+run();
+
+</script>
+</body>
+</html>

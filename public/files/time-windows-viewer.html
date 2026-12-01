@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eight added speeds, but not nine: a time window for lonely runners | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Eight added speeds, but not nine: a time window for lonely runners</h1>
+                <div class="meta">
+                    <span>Mathematical paper · December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-time-windows" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.24721141" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>Put <code>N = m+k+1</code> and add <code>k</code> further speeds to the speeds <code>1, …, m</code>. On the whole time window <code>[1/N, (N−1)/(mN)]</code> every old speed <code>v ≤ m</code> satisfies <code>‖vt‖ ≥ 1/N</code>, where <code>‖x‖</code> is the distance from <code>x</code> to the nearest integer. The paper asks: given any <code>k</code> further positive integer speeds, does each of them satisfy the same bound at some common time in the window?</p>
+    <ul>
+        <li>For <code>k ≤ 6</code>: yes, for every <code>m ≥ k</code> (not new for <code>k ≤ 2</code>).</li>
+        <li>For <code>k = 7, 8</code>: yes for all large <code>m</code>, with no explicit bound (for <code>k = 7</code> also when <code>8 ≤ m ≤ 40</code>).</li>
+        <li>For each <code>k ≥ 9</code>: no, for infinitely many <code>m</code>.</li>
+        <li>For <code>k ≥ 35</code>: no, for every <code>m ≥ max(k+1, 730−k)</code>.</li>
+    </ul>
+    <div class="callout">A failure concerns only this window. It is <strong>not</strong> a counterexample to the Lonely Runner Conjecture, and nothing here proves or disproves the conjecture. The statements are formalised in Lean 4. <strong>No human has checked the proofs and nothing is refereed</strong>; AI systems produced the proofs and text.</div>
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-time-windows/blob/main/paper/paper_short.pdf" class="button primary">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-time-windows" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.24721141" class="button">DOI 10.5281/zenodo.24721141</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-time-windows/tree/main/lean" class="button">Lean code</a>
+    </div>
+
+    <h2>In Plain Language</h2>
+    <p>Runners start together on a circular track of length 1 and run at constant integer speeds, while one more runner stays at the start. The Lonely Runner Conjecture (Wills, Cusick) says that at some time every moving runner is at least a certain distance from the one who stays. Call a speed <em>good</em> at a time if its runner is at distance at least <code>1/N</code>, and <em>bad</em> otherwise.</p>
+    <p>If the moving speeds include <code>1, …, m</code>, there is a natural stretch of time where all of those are good at once. It is the first such stretch. So one can try to find the good time there and only worry about the <code>k</code> extra runners. The paper finds how many extra runners this test can always handle for large <code>m</code>: eight, but not nine.</p>
+
+    <h2>Main Statements</h2>
+    <p>Notation: <code>J(k,m)</code> says that for all positive integers <code>w₁, …, w_k</code> some time in the window makes all of them good. <code>J(k)</code> means <code>J(k,m)</code> for every <code>m ≥ k</code>. Numbering follows the short version of the paper.</p>
+    <h3>Theorem 1 (Main theorem)</h3>
+    <pre>(a) k ≤ 6: J(k,m) holds for every m ≥ k.            (not new for k ≤ 2)
+(b) J(7,m) holds for 8 ≤ m ≤ 40.
+(c) There is m₀ with J(8,m) and J(7,m) for all m ≥ m₀.   No value of m₀ is given.
+(d) k ≥ 9, N = 315ℓ+64 ≥ 2k+2, m = N−k−1: some k distinct speeds above m
+    cover the window. So J(k,m) is false for infinitely many m.
+(e) k ≥ 35, m ≥ max(k+1, 730−k): J(k,m) is false.</pre>
+    <h3>Corollary 2 (Two thresholds)</h3>
+    <p>There are <code>K₊ = 8</code> and <code>K₋</code> with <code>9 ≤ K₋ ≤ 35</code> such that <code>J(k,m)</code> holds for all large <code>m</code> exactly when <code>k ≤ K₊</code>, and fails for all large <code>m</code> exactly when <code>k ≥ K₋</code>. The value of <code>K₋</code> is not known.</p>
+    <h3>Proposition 3 (The nine speeds)</h3>
+    <p>For <code>N = 315ℓ+64</code> and <code>m = N−10</code>, the speeds below are distinct integers above <code>m</code> whose bad intervals cover the window:</p>
+    <pre>N−1, N−3, N−5, N−6, N−7, N−8,
+(N−4)(N−9)/5,  (N−2)(N−8)/7,  N(N−10)/9</pre>
+
+    <h2>Interactive: the Window Cover</h2>
+    <p>At <code>ℓ = 0</code> this is <code>k = 9</code>, <code>m = 54</code>, <code>N = 64</code>. Move the slider across the window: at every position at least one of the nine added speeds is bad. The figure shows the twelve bad intervals of Table 2, top to bottom, in the variable <code>x = tN</code>; the window is shaded and the interval containing the current time is red. Each bar is labelled by its speed.</p>
+    <div class="panel">
+        <div class="controls">
+            <label>ℓ (N = 315ℓ + 64)<input id="ell" type="number" min="0" max="1000000" value="0"></label>
+            <label class="full">time within the window<input id="slider" type="range" min="0" max="3000" value="900"></label>
+        </div>
+        <p class="out" id="tval" aria-live="polite"></p>
+        <svg class="fig" id="fig" viewBox="0 0 720 282" role="img" aria-label="Twelve bad intervals covering the window"></svg>
+        <div class="scroll"><table><thead><tr><th>added speed w</th><th>N·‖wt‖ (below 1 = bad)</th><th>status</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <p class="out" id="chk"></p>
+    </div>
+    <p>Good/bad tests and the cover check use exact BigInt arithmetic; only the drawing positions and the displayed decimals are rounded. The slider samples finitely many times. The covering of the whole window follows from the chain check (Lemma 2.1 of the paper), not from the slider. The check is run for the single ℓ shown; the statement for all ℓ is the paper's.</p>
+
+    <h3>A good time outside the window (ℓ = 0)</h3>
+    <p>The conjecture still holds for <code>[54]</code> together with these nine speeds: the paper names the time <code>t = 17/117</code>.</p>
+    <p class="callout" id="good"></p>
+    <p>For all <code>ℓ ≥ 0</code> the conjecture for these sets is the Lean theorem <code>PX.lrc_Wfam_all</code>. For <code>ℓ ≥ 1</code> it goes through Theorem 4 of the paper, not through this particular time.</p>
+
+    <h2>Idea of the Proofs</h2>
+    <p><strong>Failures.</strong> The speeds <code>N, N−1, …</code> have first bad intervals that overlap one after another and block the window, but with one speed too many. Remove a few and fill the gaps with quadratic speeds, one fewer than the number of gaps, because one such speed can serve two gaps. For nine speeds one residue class of <code>N</code> suffices. For thirty-five speeds the paper uses a list of 445 designs over residue classes covering every <code>N ≥ 731</code>.</p>
+    <p><strong>Eight speeds.</strong> A failing set can be normalised so that each unfamiliar speed that matters in the limit is an exact quadratic in <code>N</code>. The limit is a finite covering problem; its solutions are listed by a complete search, and each listed family is refuted by explicit good times. Taking a limit is why no value of <code>m₀</code> results.</p>
+
+    <h2>What Is and Is Not Verified</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Statement</th><th>Status</th><th>Lean declarations</th></tr></thead>
+        <tbody>
+            <tr><td>Theorem 1(a)</td><td>Lean (not new for k ≤ 2)</td><td><code>J12.JStatement_one, JStatement_two, J3.J3, J45.J4, J56.J5, J6.J6</code></td></tr>
+            <tr><td>Theorem 1(b)</td><td>Lean</td><td><code>J7.jat7_x_range</code></td></tr>
+            <tr><td>Theorem 1(c)</td><td>Lean; m₀ not explicit</td><td><code>J8.J8_main</code>; J(7) for large m via <code>PX.thresholds_sets</code></td></tr>
+            <tr><td>Corollary 2</td><td>Lean; K₋ not known</td><td><code>PX.two_thresholds_eight, PX.thresholds_sets</code></td></tr>
+            <tr><td>Theorem 1(d), Prop. 3</td><td>Lean; step to the conjecture for k ≥ 10 is a set identity by hand</td><td><code>J9.J_fails_infinitely_often, J9.cover_fam, PX.lrc_Wfam_all</code></td></tr>
+            <tr><td>Theorem 1(e)</td><td>Lean</td><td><code>AllM.J_fails_all_large_m, AllM.J35_fails, AllM.J_fails_every_m</code></td></tr>
+            <tr><td>Theorem 4, Corollaries 5–7 (appendix, other times)</td><td>Lean</td><td><code>ThmK.*, ThmKLog.*</code></td></tr>
+            <tr><td>Corollary 8</td><td>Lean, conditional: cited cases of the conjecture are hypotheses</td><td><code>PX.cor_allm_four, PX.cor_allm</code></td></tr>
+            <tr><td>Companion text for eight speeds</td><td>Not formalised</td><td>none</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Limits of the verification</h3>
+    <ul>
+        <li>"Lean" means a proof checked by Lean's kernel, with no <code>sorry</code> and with axioms among <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>.</li>
+        <li>All 6109 modules of the packaged tree were compiled from a fresh copy of the project sources <strong>on the same machine</strong>, with <strong>prebuilt Mathlib</strong> packages. Mathlib was not rebuilt, its compiled files were trusted, and no other person or machine has built the package.</li>
+        <li><code>leanchecker</code>, Lean's replay tool and not an independent checker, was run on <strong>30 of the 6109</strong> modules only (all exit code 0). No full replay was run, and the tool was not tested on a corrupted input.</li>
+        <li><strong>No human has checked the proofs</strong>, and nothing is refereed. All reviews were AI passes; none was a line-by-line review of the Lean development, and several parts of the text have had no separate review.</li>
+        <li>Lean checks its own statements, not the text of the paper or of the companion. Statements were compared with the Lean statements by an AI pass.</li>
+        <li>Not in Lean: the paper texts, cited results of others, deductions from their work in the prior-work section, and some one-line extensions listed in the paper.</li>
+    </ul>
+    <p>Full record: <a href="https://github.com/ElVec1o/lonely-runner-time-windows/blob/main/VERIFICATION.md">VERIFICATION.md</a>. Do not run a plain <code>lake build</code>; see the README.</p>
+    <h3>Open</h3>
+    <p>Whether <code>J(7,m)</code> holds for every <code>m ≥ 7</code> and <code>J(8,m)</code> for every <code>m ≥ 8</code> is open; <code>J(7,7)</code> is undecided. The value of <code>K₋</code> is unknown, and for <code>9 ≤ k ≤ 34</code> it is not known whether <code>J(k,m)</code> fails for all large <code>m</code>.</p>
+
+    <h2>Prior Work and Credit</h2>
+    <p>No claim of priority is made. What the paper puts forward is the window statement. For consequences for the conjecture, several cases are claimed or known elsewhere; the following reflects the paper's own reading, and the drafts and computations of others listed here were not verified by the author.</p>
+    <ul>
+        <li><strong>1337isnot1337</strong> (unrefereed repository) states a two-speed window result that, by the paper's deduction, gives all of J(2). The example showing that a prescribed-interval method stops at three inserted speeds (speeds 4, 6, 10) is theirs. It is no counterexample to J(3,2).</li>
+        <li><strong>One added speed:</strong> the value is classical (Theorem 7 of D. Liu's survey, attributed to Liu and Zhu).</li>
+        <li><strong>Alswek123</strong> (unrefereed, computer-assisted repository): by the paper's reading, its drafts give the conjecture-level consequence for three new speeds ≥ m+4 and part of the four-speed one, and claim it for any fixed k and large m.</li>
+        <li><strong>Y. J. Peng</strong> (unrefereed) reports computations on four-speed replacements, observed that a fixed-interval argument can fail, and uses related two-time devices.</li>
+        <li><strong>D. H. Silver</strong> (unrefereed, 29 November 2026) claims the conjecture up to 18 runners and for further ranges; these contain many conjecture-level instances here. They do not concern the window statement.</li>
+        <li><strong>Others cited:</strong> Tao; Zhang; Giri and Kravitz (accumulation points); Kravitz; Bohman, Holzman and Kleitman, Barajas and Serra, Rosenfeld, Trakulthongchai (small numbers of runners); Goddyn and Wong.</li>
+    </ul>
+    <p>In a limited search (30 November 2026) the paper found no earlier statement of the window form for <code>k ≥ 3</code>, nor of its failure for all large <code>m</code>. The search had weak indexing, two items could not be read, and a negative search is weak evidence. Limit arguments, covering by residue classes and computer-checked certificates are not claimed as new methods. Full attribution: Section 8 of the paper.</p>
+
+    <h2>Use of AI</h2>
+    <p>All proofs, programs, Lean code, reviews and text of the paper and of its companion were produced by AI systems (Anthropic's Claude models) at the direction of the author, V. Bonfioli, from whom the questions and research directions came and who takes responsibility for the contents. No human has checked the proofs. Cited results of others are their authors' work. This web page was also prepared with an AI system.</p>
+
+    <h2>Files</h2>
+    <ul>
+        <li><a href="https://github.com/ElVec1o/lonely-runner-time-windows/blob/main/paper/paper_short.pdf"><code>paper/paper_short.pdf</code></a> — short version, the main paper (1 December 2026)</li>
+        <li><a href="https://github.com/ElVec1o/lonely-runner-time-windows/blob/main/paper/paper.pdf"><code>paper/paper.pdf</code></a> — full version</li>
+        <li><a href="https://github.com/ElVec1o/lonely-runner-time-windows/blob/main/paper/J8.pdf"><code>paper/J8.pdf</code></a> — companion document for eight speeds</li>
+        <li><code>lean/</code> — Lean 4 sources; <code>code/</code> — programs and data</li>
+    </ul>
+
+    <h2>Citation</h2>
+    <p><strong>Bibtex:</strong></p>
+    <pre>@misc{bonfioli2026window,
+  title={Eight added speeds, but not nine: a time window for lonely runners},
+  author={Bonfioli, Vico},
+  year={2026},
+  doi={10.5281/zenodo.24721141},
+  note={Not refereed}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+<script>
+// MATH-BEGIN (pure exact-arithmetic functions)
+function gcd(a,b){while(b){const t=a%b;a=b;b=t;}return a<0?-a:a;}
+// distance of v*a/q from the nearest integer, as a numerator over q
+function distNum(v,a,q){const r=(v*a)%q;return Math.min(r,q-r);}
+function minDist(V,a,q){let m=q;for(const v of V){const d=distNum(v,a,q);if(d<m)m=d;}return m;}
+// exact ML(V): the maximum is attained at some t = a/(u+v) with u, v in V
+function exactML(V){
+  const S=[...new Set(V)],Q=new Set();
+  for(const u of S)for(const v of S)Q.add(u+v);
+  let bn=0,bd=1,ba=0,bq=1;
+  for(const q of Q)for(let a=1;2*a<=q;a++){
+    let m=q,beaten=true;
+    for(const v of S){const d=distNum(v,a,q);if(d<m){m=d;if(m*bd<=bn*q){beaten=false;break;}}}
+    if(beaten&&m*bd>bn*q){bn=m;bd=q;ba=a;bq=q;}
+  }
+  const g=gcd(bn,bd)||1;return {num:bn/g,den:bd/g,a:ba,q:bq};
+}
+function range(a,b){const o=[];for(let i=a;i<=b;i++)o.push(i);return o;}
+
+// N = 315*l + 64, m = N - 10 (Proposition 3 of the short paper). All values are BigInt.
+function family(l){
+  const N=315n*BigInt(l)+64n, m=N-10n;
+  const X5=(N-4n)*(N-9n)/5n, X7=(N-2n)*(N-8n)/7n, X9=N*(N-10n)/9n;
+  const speeds=[N-1n,N-3n,N-5n,N-6n,N-7n,N-8n,X5,X7,X9];
+  // Table 2: the twelve links (w, z)
+  const chain=[[X9,(N-10n)/9n],[N-1n,1n],[X7,(N-8n)/7n],[N-3n,1n],[X5,(N-9n)/5n],[N-5n,1n],[N-6n,1n],[N-7n,1n],[N-8n,1n],[X7,(N-1n)/7n],[X5,(N-4n)/5n],[X9,(N-1n)/9n]];
+  return {N,m,speeds,chain};
+}
+// is speed v bad at t = p/q, i.e. ||v t|| < 1/N ?
+function isBad(v,p,q,N){let r=(v*p)%q;if(2n*r>q)r=q-r;return r*N<q;}
+// exact check of Lemma 2.1 for the twelve open intervals ((zN-1)/(Nw), (zN+1)/(Nw))
+function checkChain(f){
+  const {N,m,chain,speeds}=f;
+  if(new Set(speeds.map(String)).size!==9||speeds.some(w=>w<=m))return false;
+  const [w1,z1]=chain[0];
+  if(!((z1*N-1n)<w1))return false;               // starts left of 1/N
+  for(let i=0;i<11;i++){const [w,z]=chain[i],[u,y]=chain[i+1];
+    if(!((y*N-1n)*w<(z*N+1n)*u))return false;}   // next starts before this one ends
+  const [w,z]=chain[11];
+  return (z*N+1n)*m>(N-1n)*w;                    // ends right of (N-1)/(mN)
+}
+// slider position i of S in the window: t = 1/N + (i/S)*(N-1-m)/(mN)
+function windowTime(f,i,S){const {N,m}=f;return {p:m*BigInt(S)+(N-1n-m)*BigInt(i),q:m*N*BigInt(S)};}
+function goodAt(V,p,q,N){return V.every(v=>!isBad(v,p,q,N));}
+
+// MATH-END
+const $=id=>document.getElementById(id);
+function bgcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
+function fr(p,q){const g=bgcd(p,q);return (p/g)+'/'+(q/g);}
+const STEPS=3000;
+// x = tN as a floating number, for drawing only
+const xOf=(f,w,z,s)=>Number((z*f.N+BigInt(s))*1000000000n/w)/1e9;
+function draw(){
+  const l=+$('ell').value,f=family(l),i=+$('slider').value;
+  const {p,q}=windowTime(f,i,STEPS),x=Number(p*f.N*1000000000n/q)/1e9;
+  const end=1+9/Number(f.m);
+  const bars=f.chain.map(([w,z])=>({w,z,a:xOf(f,w,z,-1),b:xOf(f,w,z,1)}));
+  const lo=1-0.25*(end-1),hi=end+0.25*(end-1),X=v=>70+(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*640;
+  let s=`<rect x="${X(1)}" y="8" width="${X(end)-X(1)}" height="252" fill="#e8eef7"/>`;
+  bars.forEach((b,k)=>{const on=isBad(b.w,p,q,f.N)&&b.a<x&&x<b.b,y=16+k*20;
+    s+=`<text x="4" y="${y+8}" font-size="12" fill="#333">${b.w}</text><rect x="${X(b.a)}" y="${y}" width="${Math.max(1,X(b.b)-X(b.a))}" height="10" fill="${on?'#b42318':'#0066cc'}"/>`;});
+  s+=`<line x1="${X(x)}" x2="${X(x)}" y1="4" y2="262" stroke="#111" stroke-width="1.5"/><text x="${X(1)}" y="276" font-size="12" text-anchor="middle">x = 1</text><text x="${X(end)}" y="276" font-size="12" text-anchor="middle">x = ${fr(f.N-1n,f.m)}</text>`;
+  $('fig').innerHTML=s;
+  const bad=f.speeds.filter(w=>isBad(w,p,q,f.N));
+  $('tval').innerHTML=`N = ${f.N}, m = ${f.m}. Time t = <code>${fr(p,q)}</code> (x = tN ≈ ${x.toFixed(6)}). `+
+    (bad.length?`<span class="bad">Bad added speed${bad.length>1?'s':''}: ${bad.join(', ')}</span> (‖wt‖ &lt; 1/${f.N}).`:`<span class="ok">No added speed is bad here.</span>`)+
+    ` Every old speed 1…${f.m} is good (proved for the whole window in the paper).`;
+  $('rows').innerHTML=f.speeds.map(w=>{let r=(w*p)%q;if(2n*r>q)r=q-r;const b=isBad(w,p,q,f.N);
+    return `<tr${b?' class="hl"':''}><td>${w}</td><td>${(Number(r*f.N*100000n/q)/100000).toFixed(5)}</td><td class="${b?'bad':'ok'}">${b?'bad':'good'}</td></tr>`;}).join('');
+  $('chk').innerHTML=checkChain(f)?`<span class="ok">Exact check passed:</span> for ℓ = ${l} the nine speeds are distinct and above m, and the twelve intervals chain from left of 1/N to right of (N−1)/(mN).`:`<span class="bad">Check failed.</span>`;
+}
+$('ell').addEventListener('input',()=>{const e=$('ell');let v=Math.floor(+e.value||0);e.value=Math.max(0,Math.min(1000000,v));draw();});
+$('slider').max=STEPS;$('slider').addEventListener('input',draw);
+// good time 17/117 for l = 0
+(function(){const f=family(0),V=[];for(let v=1n;v<=54n;v++)V.push(v);V.push(...f.speeds);
+  const ok=goodAt(V,17n,117n,64n),outside=17n*54n*64n>63n*117n;
+  $('good').innerHTML=(ok&&outside&&V.length===63)?`<span class="ok">Checked in your browser:</span> all ${V.length} speeds satisfy ‖v·17/117‖ ≥ 1/64, and 17/117 ≈ ${(17/117).toFixed(5)} lies to the right of the window's end 63/(54·64) ≈ ${(63/(54*64)).toFixed(5)}.`:`<span class="bad">Check failed.</span>`;})();
+draw();
+
+</script>
+</body>
+</html>

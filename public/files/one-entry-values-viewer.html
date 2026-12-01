@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exact loneliness values of dilated one-entry replacements of {1,…,N}, and the failure of Kravitz’s original spectrum conjecture | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Exact loneliness values of dilated one-entry replacements of {1,…,N}, and the failure of Kravitz’s original spectrum conjecture</h1>
+                <div class="meta">
+                    <span>Mathematical paper · November 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-one-entry-values" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.24531019" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>For a finite set <code>V</code> of positive integers (runner speeds) let <code>ML(V) = max_t min_{v∈V} ‖tv‖</code>. The paper determines <code>ML</code> exactly when one entry <code>r > N/2</code> of <code>[N] = {1,…,N}</code> is replaced by a multiple <code>mr</code> with <code>m ≥ 2</code>:</p>
+    <pre>ML = max( 1/(N+1),  m/(mr+β) ),   β = least integer b ≥ N+1−r coprime to r.
+tight  ⇔  m(N+1−r) ≤ β</pre>
+    <p>The tightness criterion is <strong>Goddyn and Wong's</strong>; the paper adds the value. As a consequence, <strong>Kravitz's original</strong> Loneliness Spectrum Conjecture fails for <code>N = 13, 19, 25, 31, 37, …</code>. <strong>Fan and Sun</strong> had already refuted it at <code>N = 4</code> and amended it; the amended form is not contradicted.</p>
+    <div class="callout">This paper does not prove or disprove the Lonely Runner Conjecture. It is <strong>not refereed</strong>, and no human referee has read it. It was produced with substantial assistance from AI systems.</div>
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-one-entry-values/blob/main/paper/paperA1.pdf" class="button primary">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-one-entry-values" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.24531019" class="button">DOI 10.5281/zenodo.24531019</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean" class="button">Lean code</a>
+    </div>
+
+    <h2>In Plain Language</h2>
+    <p>With speeds <code>1, …, N</code> on a circular track, the best moment keeps every runner at distance <code>1/(N+1)</code> from the start. Now make one of the faster runners <code>m</code> times as fast. The theorem says exactly how good the best moment becomes: either nothing changes, or it improves to an explicit fraction. Kravitz had conjectured that values just above the minimum have a particular shape; some of these fractions do not have it.</p>
+
+    <h2>Interactive: Formula Against Exact Computation</h2>
+    <p>The page computes <code>ML</code> directly by checking every time <code>a/(u+v)</code> with <code>u, v</code> in the set (the maximum is attained at one of these), using integer arithmetic only, and compares it with the formula. The circle shows the runners at a best time: the new speed <code>mr</code> in red, other closest runners in yellow.</p>
+    <div class="panel">
+        <div class="controls">
+            <label>N<input id="N" type="number" value="13"></label>
+            <label>replaced speed r<input id="r" type="number" value="12"></label>
+            <label>multiplier m<input id="m" type="number" value="3"></label>
+        </div>
+        <p><button class="button" data-p="13,12,2">N=13, r=12, m=2</button> <button class="button" data-p="13,12,3">N=13, r=12, m=3</button> <button class="button" data-p="31,30,4">N=31, r=30, m=4</button></p>
+        <p class="out" id="out" aria-live="polite"></p>
+        <svg class="fig" id="fig" viewBox="0 0 360 360" style="max-width:420px;margin:0 auto" role="img" aria-label="Runner positions at a best time"></svg>
+        <p><button class="button primary" id="all">Check all small cases</button></p>
+        <p class="out" id="allout" aria-live="polite"></p>
+    </div>
+    <p>A finite check is an illustration, not the proof. The theorem for all <code>N, r, m</code> in its range is the Lean statement named below.</p>
+
+    <h2>Main Statements</h2>
+    <h3>Theorem 1.1</h3>
+    <p>For <code>N ≥ 2</code>, <code>N/2 &lt; r ≤ N</code>, <code>m ≥ 2</code>, the value and tightness criterion above hold. The criterion is equivalent to <code>gcd(r,b) > 1</code> for every integer <code>b</code> in <code>[s, ms−1]</code>, <code>s = N+1−r</code>.</p>
+    <h3>Corollary 1.2</h3>
+    <p>Let <code>g_N</code> be the infimum of <code>ML</code> over <code>N</code>-sets with <code>ML > 1/(N+1)</code>. Then <code>g_N ≤ G(N)</code> (the minimum over this family) and <code>g_N ≤ 2/(2N+1)</code>; if <code>N = r+1</code> with 6 dividing <code>r</code> and 5 not dividing <code>r</code>, then <code>g_N ≤ 3/(3N+2)</code>. For example <code>ML({1,…,11,13,36}) = 3/41</code> at <code>N = 13</code>, and <code>g_31 ≤ 4/127</code>.</p>
+    <h3>Theorem 1.3 (primorial family)</h3>
+    <p>Along an explicit family, <code>N²(ML − 1/(N+1)) → 0</code>. Hence there is no <code>c > 0</code> with <code>g_N ≥ 1/(N+1) + c/N²</code> for all <code>N</code>.</p>
+    <h3>Theorem 1.4</h3>
+    <p>For <code>N ≥ 14</code>, <code>1 ≤ r ≤ N/2</code> and <code>w > N</code>: <code>ML(([N]∖{r}) ∪ {w}) ≥ 1/N</code>. The threshold 14 is sharp: <code>ML(([13]∖{6}) ∪ {69}) = 3/40</code>. For <code>w ≥ N(2N−1)</code> the bound already follows from <strong>Liu's</strong> deletion value and a lemma of <strong>Kravitz</strong>.</p>
+    <h3>Theorem 1.5</h3>
+    <p>For <code>N ≥ 14</code>, a one-entry replacement either has <code>ML ≥ 1/N</code>, or is <code>r ↦ mr</code> with <code>r > N/2</code> and is tight or has <code>ML = σ/(Nσ+κ)</code> with <code>σ = m</code>, <code>1 ≤ κ ≤ N/2</code>. This is the shape of the Fan–Sun amended conjecture, for this class of sets only.</p>
+    <h3>Further results</h3>
+    <p>Proposition 1.6 studies <code>G(N)</code>. <strong>Conjecture 1.7</strong>: <code>g_N = G(N)</code> for <code>N ≠ 6</code> (a conjecture, with limited evidence). Proposition 1.8, Theorem 1.9, Theorem 1.10 and Proposition 1.11 treat small removed speeds, a unit-window family and the thresholds <code>N₀(k)</code>; the paper makes no novelty claim for the unit-window family and the thresholds.</p>
+
+    <h2>Idea of the Proof</h2>
+    <p>Fix a time and a threshold and suppose every runner is farther than that. Dirichlet's theorem gives a speed within <code>1/(N+1)</code> of an integer; it can only be the removed speed <code>r</code>. Then exactly one retained speed is about to reach an integer, which limits the offset; the new speed <code>mr</code> magnifies that offset by <code>m</code>. The window closes before it opens exactly at the stated value. This is a quantitative form of the <strong>Goddyn–Wong</strong> window argument.</p>
+
+    <h2>What Is and Is Not Verified</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Statement</th><th>Status in the paper</th></tr></thead>
+        <tbody>
+            <tr><td>Theorem 1.1, formulas and ms ≤ β</td><td>Lean (<code>Gap.theoremV</code>, <code>theoremV_tight_iff</code>); the gcd form and the excess identity are by hand</td></tr>
+            <tr><td>Corollary 1.2 (a)–(d)</td><td>Lean, with the listed instances; other table rows computed</td></tr>
+            <tr><td>Theorem 1.3</td><td>Lean; the rate (2+o(1))/log N is by hand (classical input)</td></tr>
+            <tr><td>Theorem 1.4, N ≥ 14</td><td>Lean (<code>Gap.OE_low_unconditional</code>); sharpness at N = 13 computed</td></tr>
+            <tr><td>Theorem 1.5, shape</td><td>Lean (<code>FS1_shape_unconditional</code>); "ML &lt; 1/N iff κ ≥ 1" is by hand</td></tr>
+            <tr><td>Proposition 1.6, Proposition 1.8, Theorem 1.9</td><td>Mixed (Lean and by hand); see the paper's table</td></tr>
+            <tr><td>Theorem 1.10, Proposition 1.11</td><td>Mostly Lean; N₀(2) = 21 as an equality, the rate of N₀(k) and some lower bounds are computed or by hand</td></tr>
+            <tr><td>Conjecture 1.7</td><td>Conjecture</td></tr>
+        </tbody>
+    </table></div>
+    <p>"Lean" means: the saved build logs of the author's development tree report success, with no <code>sorryAx</code> and only the three standard axioms. <strong>Clean-build limit:</strong> the paper (dated 25 November 2026) states that no clean-checkout rebuild had been made. The repository README records that a clean-checkout build of the umbrella module <code>Gap.All</code> (362 modules) was run that day with 0 failures, and that the larger <code>Release</code> closure was not rebuilt from a clean checkout. The paper's "Status per statement" table decides. "Reviewed" there means a second AI pass, not a referee.</p>
+
+    <h2>Prior Work and Credit</h2>
+    <ul>
+        <li><strong>Goddyn and Wong:</strong> the family, the tightness criterion, the necessity proof and the acceleration technique.</li>
+        <li><strong>Kravitz:</strong> the spectrum conjecture; the case <code>r = N</code> of Theorem 1.1 is their Theorem 5.1; Theorem 1.9 is an explicit instance of their Lemma 9.4.</li>
+        <li><strong>Fan and Sun:</strong> first disproof of the original conjecture (<code>N = 4</code>) and the amended conjecture.</li>
+        <li><strong>Zhang:</strong> classification of tight one-entry modifications and the witness times used here.</li>
+        <li><strong>Liu:</strong> the value of the set with one small speed deleted (Theorem 18 of their survey).</li>
+        <li>Also cited: <strong>Peng</strong> (unrefereed), Jain and Kravitz, Giri and Kravitz, Yi, Gill and Bu, Cordella, and the unrefereed repository of <strong>1337isnot1337</strong>.</li>
+    </ul>
+    <p>The paper's statements that it did not find a result elsewhere concern only the texts it lists as read (search of 25 November 2026). Some items could not be read, including the published form of Kravitz's paper, and the paper makes no priority claim beyond that.</p>
+
+    <h2>Use of AI</h2>
+    <p>The mathematical ideas, proofs, computations, Lean code and text of this work were produced with substantial assistance from AI systems (Anthropic's Claude models), working under the direction of the author, V. Bonfioli, who selected the problems, set the standards of verification, reviewed the results and takes responsibility for the contents. Statements marked Lean-verified are checked by the Lean kernel and the printed axiom lists, not by the author or the AI systems; computed statements come from the programs in the repository; statements labelled by hand are not machine-checked. The arguments have not been refereed. This web page was also prepared with an AI system.</p>
+
+    <h2>Files</h2>
+    <ul>
+        <li><code>paper/paperA1.pdf</code> — the paper (draft dated 25 November 2026); <code>paper/paperA1.tex</code> — source</li>
+        <li><code>code/</code> — the programs cited as computed</li>
+        <li>Lean sources: <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean">lonely-runner-near-tight-lean</a></li>
+        <li>Companions: <a href="kravitz-effective-viewer.html">effective Kravitz lemma</a> and <a href="added-speeds-viewer.html">added speeds</a></li>
+    </ul>
+
+    <h2>Citation</h2>
+    <p><strong>Bibtex:</strong></p>
+    <pre>@misc{bonfioli2026oneentry,
+  title={Exact loneliness values of dilated one-entry replacements of $\{1,\ldots,N\}$, and the failure of Kravitz's original spectrum conjecture},
+  author={Bonfioli, Vico},
+  year={2026},
+  doi={10.5281/zenodo.24531019},
+  note={Not refereed}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+<script>
+// MATH-BEGIN (pure exact-arithmetic functions)
+function gcd(a,b){while(b){const t=a%b;a=b;b=t;}return a<0?-a:a;}
+// distance of v*a/q from the nearest integer, as a numerator over q
+function distNum(v,a,q){const r=(v*a)%q;return Math.min(r,q-r);}
+function minDist(V,a,q){let m=q;for(const v of V){const d=distNum(v,a,q);if(d<m)m=d;}return m;}
+// exact ML(V): the maximum is attained at some t = a/(u+v) with u, v in V
+function exactML(V){
+  const S=[...new Set(V)],Q=new Set();
+  for(const u of S)for(const v of S)Q.add(u+v);
+  let bn=0,bd=1,ba=0,bq=1;
+  for(const q of Q)for(let a=1;2*a<=q;a++){
+    let m=q,beaten=true;
+    for(const v of S){const d=distNum(v,a,q);if(d<m){m=d;if(m*bd<=bn*q){beaten=false;break;}}}
+    if(beaten&&m*bd>bn*q){bn=m;bd=q;ba=a;bq=q;}
+  }
+  const g=gcd(bn,bd)||1;return {num:bn/g,den:bd/g,a:ba,q:bq};
+}
+function range(a,b){const o=[];for(let i=a;i<=b;i++)o.push(i);return o;}
+
+function beta(N,r){let b=N+1-r;while(gcd(b,r)!==1)b++;return b;}
+// Theorem 1.1: max(1/(N+1), m/(m r + beta)) as a reduced fraction
+function formula(N,r,m){const b=beta(N,r),D=m*r+b;let n=1,d=N+1;if(m*(N+1)>D){n=m;d=D;}const g=gcd(n,d);return {num:n/g,den:d/g,beta:b,D};}
+function family(N,r,m){return range(1,N).filter(x=>x!==r).concat([m*r]);}
+function checkAll(maxN,maxM){let count=0;const bad=[];
+  for(let N=2;N<=maxN;N++)for(let r=Math.floor(N/2)+1;r<=N;r++)for(let m=2;m<=maxM;m++){
+    const f=formula(N,r,m),M=exactML(family(N,r,m)),s=N+1-r;
+    if(f.num!==M.num||f.den!==M.den||((M.num===1&&M.den===N+1)!==(m*s<=f.beta)))bad.push([N,r,m]);
+    count++;}
+  return {count,bad};}
+
+// MATH-END
+const $=id=>document.getElementById(id);
+function run(){
+  const o=$('out'),N=Number($('N').value),r=Number($('r').value),m=Number($('m').value);
+  if(![N,r,m].every(Number.isInteger)||N<2||N>80||!(2*r>N&&r<=N)||m<2||m>20){o.innerHTML='<span class="bad">Need 2 ≤ N ≤ 80, N/2 &lt; r ≤ N and 2 ≤ m ≤ 20.</span>';$('fig').innerHTML='';return;}
+  const f=formula(N,r,m),V=family(N,r,m),M=exactML(V),same=f.num===M.num&&f.den===M.den,s=N+1-r,tight=M.num===1&&M.den===N+1;
+  let extra='';
+  if(M.num*N<M.den&&!tight)extra=M.den!==N*M.num+1?` The value lies below 1/${N} and is <strong>not</strong> of the form σ/(${N}σ+1) of the original conjecture. It is σ/(${N}σ+κ) with σ = ${m}, κ = ${f.beta-m*(s-1)}.`:` The value lies below 1/${N} and has the form σ/(${N}σ+1).`;
+  o.innerHTML=`s = N+1−r = ${s}, β = ${f.beta}, mr+β = ${f.D}.<br>Formula: max(1/${N+1}, ${m}/${f.D}) = <strong>${f.num}/${f.den}</strong>.<br>Exact search: ML = <strong>${M.num}/${M.den}</strong> at t = ${M.a}/${M.q}. <span class="${same?'ok':'bad'}">${same?'They agree.':'MISMATCH'}</span><br>${tight?'Tight':'Not tight'}; the criterion ms ≤ β reads ${m*s} ≤ ${f.beta}, which is ${m*s<=f.beta?'true':'false'}.${extra}`;
+  let g='<circle cx="180" cy="180" r="130" fill="none" stroke="#bbb"/>';
+  const pt=(x,rad)=>[180+rad*Math.sin(2*Math.PI*x),180-rad*Math.cos(2*Math.PI*x)];
+  const d=M.num/M.den,[ax,ay]=pt(-d,130),[bx,by]=pt(d,130);
+  g+=`<path d="M180 180 L${ax} ${ay} A130 130 0 0 1 ${bx} ${by} Z" fill="#fdecea"/><circle cx="180" cy="50" r="6" fill="#111"/><text x="180" y="30" font-size="13" text-anchor="middle">start</text>`;
+  for(const v of V){const pos=(v*M.a)%M.q,[x,y]=pt(pos/M.q,130),edge=distNum(v,M.a,M.q)*M.den===M.num*M.q;
+    g+=`<circle cx="${x}" cy="${y}" r="${v===m*r?7:4}" fill="${v===m*r?'#b42318':edge?'#d4a017':'#0066cc'}"><title>speed ${v}: ${pos}/${M.q}</title></circle>`;
+    if(v===m*r||edge){const [tx,ty]=pt(pos/M.q,150);g+=`<text x="${tx}" y="${ty+4}" font-size="12" text-anchor="middle">${v}</text>`;}}
+  $('fig').innerHTML=g;
+}
+['N','r','m'].forEach(i=>$(i).addEventListener('input',run));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const [a,c,d]=b.dataset.p.split(',');$('N').value=a;$('r').value=c;$('m').value=d;run();}));
+$('all').addEventListener('click',()=>{$('allout').textContent='Checking…';setTimeout(()=>{const x=checkAll(24,5);$('allout').innerHTML=x.bad.length?`<span class="bad">${x.bad.length} mismatches</span>`:`<span class="ok">${x.count} cases (N ≤ 24, N/2 &lt; r ≤ N, 2 ≤ m ≤ 5): exact ML equals the formula in every case, and tightness matches ms ≤ β.</span>`;},20);});
+run();
+
+</script>
+</body>
+</html>

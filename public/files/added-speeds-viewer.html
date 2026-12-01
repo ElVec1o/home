@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deleting speeds from {1,…,N} and adding large ones: the bound 1/N, and two deleted speeds larger than N/2 | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Deleting speeds from {1,…,N} and adding large ones: the bound 1/N, and two deleted speeds larger than N/2</h1>
+                <div class="meta">
+                    <span>Mathematical paper · November 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-added-speeds" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.24531024" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>For a finite set <code>V</code> of positive integers (speeds) let <code>ML(V) = max_t min_{v∈V} ‖tv‖</code>, where <code>‖x‖</code> is the distance to the nearest integer. An <code>N</code>-set is <em>tight</em> if <code>ML = 1/(N+1)</code>, the value of <code>[N] = {1,…,N}</code> and the least that the Lonely Runner Conjecture allows.</p>
+    <p>First, if a speed <code>r</code> is deleted and at most <code>k</code> speeds larger than <code>N</code> are added, then <code>ML ≥ 1/N</code> whenever a certain window of integers contains enough pairwise coprime numbers coprime to <code>r</code> (Theorem 1.1; new only for <code>k ≥ 2</code>). Second, if two <em>coprime</em> speeds larger than <code>N/2</code> are replaced by two distinct speeds larger than <code>N</code>, the result is never tight (Theorem 1.7, Corollary 1.8). This answers the coprime case of Zhang's Question 8.1. The case of a common factor, where tight sets exist, is not settled (Conjecture T-X).</p>
+    <div class="callout">This paper does not prove the Lonely Runner Conjecture. It is <strong>not refereed</strong>, and no human referee has read it. It was produced with substantial assistance from AI systems.</div>
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-added-speeds/blob/main/paper/paperB.pdf" class="button primary">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-added-speeds" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.24531024" class="button">DOI 10.5281/zenodo.24531024</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean" class="button">Lean code</a>
+    </div>
+
+    <h2>In Plain Language</h2>
+    <p>Think of runners on a circular track with integer speeds. With speeds <code>1, …, N</code> the best moment keeps everyone at distance <code>1/(N+1)</code> from the start, and no better. The paper looks at what happens when a few of these speeds are removed and a few much faster runners are put in. Under the first hypothesis, one can always find a moment strictly better than <code>1/(N+1)</code>, namely at least <code>1/N</code>.</p>
+
+    <h2>Main Statements</h2>
+    <p>Put <code>T_k = 3k(k+1)+1</code>. Call <code>(N,r)</code> <em>k-rich</em> if the window <code>[N+1+r, 2N−1]</code> contains <code>T_k</code> pairwise coprime integers, each coprime to <code>r</code>. A set <code>V</code> is admissible if it omits <code>r</code>, has at most <code>k</code> elements above <code>N</code>, and any other elements in <code>[1,N]</code>.</p>
+    <h3>Theorem 1.1</h3>
+    <p>Let <code>k ≥ 1</code>, <code>N ≥ 3</code>, <code>1 ≤ r ≤ N−2</code> with <code>(N,r)</code> k-rich. Then <code>ML(V) ≥ 1/N</code> for every admissible <code>V</code>.</p>
+    <h3>Theorem 1.2 and Corollary 1.3</h3>
+    <p>For <code>r ≤ N/2</code> richness holds from explicit thresholds: <code>N ≥ N*(k)</code> for <code>k ≤ 12</code> (for example 222 for <code>k = 2</code>), or <code>N ≥ max(10⁵, 67·T_k²)</code>, or <code>N ≥ M(k)</code> for <code>k ≤ 30</code>. These are thresholds for the hypothesis, not for the conclusion. Corollary 1.3: under these conditions, a set with <code>ML &lt; 1/N</code> (and at most <code>k</code> large elements) must contain <code>1, …, ⌊N/2⌋</code>.</p>
+    <h3>Theorem 1.4 (linear count)</h3>
+    <p><code>T_k</code> may be replaced by <code>8k+1</code> pairwise coprime moduli.</p>
+    <h3>Theorem 1.5 and Corollary 1.6</h3>
+    <p>For <code>N ≥ 222</code>, <code>r ≤ N/2</code> and any two <code>w₁, w₂ > N</code>: <code>ML(([N]∖{r}) ∪ {w₁,w₂}) ≥ 1/N</code>. Corollary 1.6 extends this to deleting more speeds. (The companion paper states the exact threshold 21; see the paper for which parts of that are computed.)</p>
+    <h3>Theorem 1.7 and Corollary 1.8</h3>
+    <p>Let <code>N ≥ 4</code>, <code>N/2 &lt; r₁ &lt; r₂ ≤ N</code> coprime, <code>w₁ ≠ w₂ > N</code>, <code>V = ([N]∖{r₁,r₂}) ∪ {w₁,w₂}</code>.</p>
+    <pre>(i)   wᵢ = mᵢrᵢ, mᵢ ≥ 2:  ML(V) ≥ 1/N for N ≥ 5, and ≥ 2/9 for N = 4.
+(ii)  one wᵢ a multiple of r₁r₂, the other divisible by neither:  ML(V) > 1/(N+1).
+(iii) any gcd g:  β(N,r₁) &lt; (r₂/g)(N+1−r₁).
+Cor. 1.8: for coprime r₁, r₂ the set V is never tight.</pre>
+    <p>Here <code>β(N,r)</code> is the least <code>b ≥ N+1−r</code> coprime to <code>r</code>.</p>
+
+    <h2>Interactive: Witness Times</h2>
+    <p>For a modulus <code>D</code> in the window and <code>a·r ≡ 1 (mod D)</code>, every retained speed is at distance at least <code>2/D > 1/N</code> from an integer at time <code>a/D</code>. An added speed <code>w</code> spoils that time exactly when <code>D</code> divides <code>w</code>, <code>w−r</code> or <code>w+r</code> (Lemma 2.2). The defaults are the paper's worked instance <code>N = 30</code>, <code>r = 7</code>, <code>w = 48</code>. The paper uses the seven pairwise coprime moduli 38, 39, 41, 43, 47, 53, 59; of these only 41 is spoiled. The table below lists every modulus in the window coprime to r, so it also shows spoiled moduli outside that family.</p>
+    <div class="panel">
+        <div class="controls">
+            <label>N<input id="N" type="number" value="30"></label>
+            <label>deleted speed r<input id="r" type="number" value="7"></label>
+            <label>added speeds W (comma separated)<input id="W" class="wide" value="48"></label>
+        </div>
+        <p class="out" id="outA" aria-live="polite"></p>
+        <div class="scroll"><table><thead><tr><th>modulus D</th><th>time a/D</th><th>spoiled by</th><th>min distance over V</th></tr></thead><tbody id="rowsA"></tbody></table></div>
+    </div>
+    <p>Highlighted rows are clean. The minimum distance is recomputed directly over all speeds of <code>V</code> with integer arithmetic. The theorem's proof also needs an argument for very large added speeds, which this table does not show.</p>
+
+    <h2>Interactive: Two Coprime Speeds Replaced by Multiples</h2>
+    <p>This computes <code>ML(V)</code> exactly for the case of Theorem 1.7(i), by checking all times <code>a/(u+v)</code> with <code>u, v</code> in <code>V</code> (the maximum is attained at one of them).</p>
+    <div class="panel">
+        <div class="controls">
+            <label>N<input id="N2" type="number" value="13"></label>
+            <label>r₁<input id="r1" type="number" value="11"></label>
+            <label>r₂<input id="r2" type="number" value="12"></label>
+            <label>m₁<input id="m1" type="number" value="3"></label>
+            <label>m₂<input id="m2" type="number" value="3"></label>
+        </div>
+        <p class="out" id="outB" aria-live="polite"></p>
+    </div>
+    <p>The page computes single examples. It is not the proof, which is in the paper and in Lean.</p>
+
+    <h3>The hypothesis of Theorem 1.1 cannot simply be dropped</h3>
+    <p>For <code>N = 13</code>, <code>r = 6</code>, <code>w = 69</code> the window is too small to be 1-rich, and <code>ML(([13]∖{6}) ∪ {69}) = 3/40 &lt; 1/13</code> (stated in the paper as computed, not a Lean statement).</p>
+
+    <h2>Idea of the Proofs</h2>
+    <p>At the times <code>a/D</code> only an added speed can cause trouble. With pairwise coprime moduli a bounded speed spoils only boundedly many of them, so with enough moduli one stays clean. A very large added speed is handled by measuring how much of a short window it can cover. For the linear count, a lattice identity bounds the total coverage. The coprime result uses a covering argument on the two removed speeds.</p>
+
+    <h2>What Is and Is Not Verified</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Statement</th><th>Status in the paper</th></tr></thead>
+        <tbody>
+            <tr><td>Theorem 1.1</td><td>Lean (<code>Gap.ML_ge_robust</code>, <code>theoremS_unconditional</code>); prime-count form also reviewed by hand</td></tr>
+            <tr><td>Theorem 1.2, Corollary 1.3</td><td>Lean; the columns for k ≥ 31 and the minimality of N*(k) for k ≤ 6 are computed</td></tr>
+            <tr><td>Theorem 1.4</td><td>Lean (<code>Gap.ML_ge_robust_lin8</code>, <code>theoremS_linear</code>); the value form 2/(D*+1) is by hand and not claimed</td></tr>
+            <tr><td>Theorem 1.5</td><td>Lean (<code>Gap.theoremW_unconditional</code>)</td></tr>
+            <tr><td>Corollary 1.6</td><td>By hand (monotonicity); not Lean</td></tr>
+            <tr><td>Theorem 1.7</td><td>Lean (including certificates for 4 ≤ N ≤ 9)</td></tr>
+            <tr><td>Corollary 1.8</td><td>By hand: combines Lean theorems with Zhang's lemma (Lemma 4.1, by hand)</td></tr>
+            <tr><td>Conjecture T-X (common factor)</td><td>Conjecture (computed for N ≤ 254, not claimed)</td></tr>
+        </tbody>
+    </table></div>
+    <p>"Lean" means: the saved build logs of the author's development tree report success, with no <code>sorryAx</code> and only the three standard axioms. <strong>Clean-build limit:</strong> the paper (dated 25 November 2026) states that no clean-checkout rebuild had been made. The repository README records that a clean-checkout build of the umbrella module <code>Gap.All</code> (362 modules) was run that day with 0 failures, and that the larger <code>Release</code> closure was not rebuilt from a clean checkout. The full table, "Status per statement", is in the paper and decides. "Reviewed" there means a second AI pass, not a referee.</p>
+
+    <h2>Prior Work and Credit</h2>
+    <ul>
+        <li><strong>Goddyn and Wong:</strong> tight instances, the acceleration and its numerical criterion.</li>
+        <li><strong>Zhang:</strong> classification and non-tightness results; <strong>Question 8.1</strong> is theirs, as is Lemma 5.3, used here. The witness times a/D are those of their Theorem 2.9.</li>
+        <li><strong>Liu</strong> (the value of the one-deletion set) and <strong>Kravitz</strong> (lemmas on one added speed): for <code>k = 1</code> and very large <code>w</code> their results already give the bound.</li>
+        <li><strong>Peng</strong> (unrefereed) reduces Question 8.1 to a finite search for each n.</li>
+        <li>Also cited: Fan and Sun; Jain and Kravitz; Giri and Kravitz; Yi, Gill and Bu; Cordella; and the unrefereed repository of <strong>1337isnot1337</strong>.</li>
+    </ul>
+    <p>The paper's statement that it did not find these results elsewhere concerns only the texts it lists as read (search of 25 November 2026). Some items could not be read, and a negative search is weak evidence.</p>
+
+    <h2>Use of AI</h2>
+    <p>The mathematical ideas, proofs, computations, Lean code and text of this work were produced with substantial assistance from AI systems (Anthropic's Claude models), working under the direction of the author, V. Bonfioli, who selected the problems, set the standards of verification, reviewed the results and takes responsibility for the contents. Statements marked Lean-verified are checked by the Lean kernel and the printed axiom lists, not by the author or the AI systems; computed statements come from the programs in the repository; statements labelled by hand are not machine-checked. The arguments have not been refereed. This web page was also prepared with an AI system.</p>
+
+    <h2>Files</h2>
+    <ul>
+        <li><code>paper/paperB.pdf</code> — the paper (draft dated 25 November 2026); <code>paper/paperB.tex</code> — source</li>
+        <li><code>code/</code> — the programs cited as computed</li>
+        <li>Lean sources: <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean">lonely-runner-near-tight-lean</a></li>
+        <li>Companions: <a href="one-entry-values-viewer.html">one-entry values</a> and <a href="kravitz-effective-viewer.html">effective Kravitz lemma</a></li>
+    </ul>
+
+    <h2>Citation</h2>
+    <p><strong>Bibtex:</strong></p>
+    <pre>@misc{bonfioli2026added,
+  title={Deleting speeds from $\{1,\ldots,N\}$ and adding large ones: the bound $1/N$, and two deleted speeds larger than $N/2$},
+  author={Bonfioli, Vico},
+  year={2026},
+  doi={10.5281/zenodo.24531024},
+  note={Not refereed}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+<script>
+// MATH-BEGIN (pure exact-arithmetic functions)
+function gcd(a,b){while(b){const t=a%b;a=b;b=t;}return a<0?-a:a;}
+// distance of v*a/q from the nearest integer, as a numerator over q
+function distNum(v,a,q){const r=(v*a)%q;return Math.min(r,q-r);}
+function minDist(V,a,q){let m=q;for(const v of V){const d=distNum(v,a,q);if(d<m)m=d;}return m;}
+// exact ML(V): the maximum is attained at some t = a/(u+v) with u, v in V
+function exactML(V){
+  const S=[...new Set(V)],Q=new Set();
+  for(const u of S)for(const v of S)Q.add(u+v);
+  let bn=0,bd=1,ba=0,bq=1;
+  for(const q of Q)for(let a=1;2*a<=q;a++){
+    let m=q,beaten=true;
+    for(const v of S){const d=distNum(v,a,q);if(d<m){m=d;if(m*bd<=bn*q){beaten=false;break;}}}
+    if(beaten&&m*bd>bn*q){bn=m;bd=q;ba=a;bq=q;}
+  }
+  const g=gcd(bn,bd)||1;return {num:bn/g,den:bd/g,a:ba,q:bq};
+}
+function range(a,b){const o=[];for(let i=a;i<=b;i++)o.push(i);return o;}
+
+function modInverse(r,D){for(let a=1;a<D;a++)if((a*r)%D===1)return a;return 0;}
+// moduli D in [N+1+r, 2N-1] coprime to r, with the witness time a/D, a*r = 1 mod D
+function witnessTable(N,r,W){
+  const V=range(1,N).filter(x=>x!==r).concat(W),rows=[];
+  for(let D=N+1+r;D<=2*N-1;D++){
+    if(gcd(D,r)!==1)continue;
+    const a=modInverse(r,D);
+    const spoilers=W.filter(w=>w%D===0||(w-r)%D===0||(w+r)%D===0);
+    rows.push({D,a,spoilers,min:minDist(V,a,D)});
+  }
+  return rows;
+}
+// a pairwise coprime subfamily, found greedily (it need not be a largest one)
+function coprimeFamily(Ds){
+  const nf=n=>{let c=0;for(let p=2;n>1;p++)if(n%p===0){c++;while(n%p===0)n/=p;}return c;};
+  const out=[];
+  for(const D of Ds.slice().sort((x,y)=>nf(x)-nf(y)||y-x))if(out.every(E=>gcd(D,E)===1))out.push(D);
+  return out.sort((x,y)=>x-y);
+}
+function pairSet(N,r1,r2,m1,m2){return range(1,N).filter(x=>x!==r1&&x!==r2).concat([m1*r1,m2*r2]);}
+
+// MATH-END
+const $=id=>document.getElementById(id);
+const num=(id,lo,hi)=>{const v=Number($(id).value);return Number.isInteger(v)&&v>=lo&&v<=hi?v:null;};
+function runA(){
+  const N=num('N',3,120),o=$('outA');$('rowsA').innerHTML='';
+  const r=N===null?null:num('r',1,N-2);
+  const W=$('W').value.split(',').map(s=>Number(s.trim()));
+  if(N===null||r===null||W.length>6||W.some(w=>!Number.isInteger(w)||w<=N||w>1e6)){o.innerHTML='<span class="bad">Need 3 ≤ N ≤ 120, 1 ≤ r ≤ N−2, and one to six integers in W with N &lt; w ≤ 1000000.</span>';return;}
+  const rows=witnessTable(N,r,W),k=new Set(W).size,T=3*k*(k+1)+1,L=8*k+1,F=coprimeFamily(rows.map(x=>x.D));
+  const clean=rows.filter(x=>!x.spoilers.length);
+  $('rowsA').innerHTML=rows.map(x=>`<tr${x.spoilers.length?'':' class="hl"'}><td>${x.D}${F.includes(x.D)?' ★':''}</td><td>${x.a}/${x.D}</td><td>${x.spoilers.join(', ')||'—'}</td><td>${x.min}/${x.D} <span class="${x.min*N>=x.D?'ok':'bad'}">${x.min*N>=x.D?'≥':'&lt;'} 1/${N}</span></td></tr>`).join('');
+  let s=`Window [${N+1+r}, ${2*N-1}], k = ${k} distinct added speed${k>1?'s':''}. A pairwise coprime family of size ${F.length} was found (★, greedy search; a larger one may exist). T<sub>k</sub> = ${T}, 8k+1 = ${L}. `;
+  s+=F.length>=Math.min(T,L)?`<span class="ok">The richness hypothesis is met, so Theorem ${F.length>=T?'1.1':'1.4'} gives ML(V) ≥ 1/${N}.</span> `:`The family found is too small to apply Theorem 1.1 or 1.4; this page then draws no conclusion from them. `;
+  if(clean.length){const b=clean.reduce((u,v)=>u.min*v.D>=v.min*u.D?u:v);s+=`Clean modulus D = ${b.D}: at t = ${b.a}/${b.D} every speed of V is at distance at least ${b.min}/${b.D} from an integer, so ML(V) ≥ ${b.min}/${b.D}.`;}
+  else s+=`No clean modulus: every witness time is spoiled. That alone says nothing about ML(V).`;
+  o.innerHTML=s;
+}
+function runB(){
+  const o=$('outB'),N=num('N2',4,60);
+  const r1=N===null?null:num('r1',Math.floor(N/2)+1,N),r2=N===null?null:num('r2',Math.floor(N/2)+1,N),m1=num('m1',2,40),m2=num('m2',2,40);
+  if(r1===null||r2===null||m1===null||m2===null||r1>=r2||gcd(r1,r2)!==1||m1*r1===m2*r2){o.innerHTML='<span class="bad">Need 4 ≤ N ≤ 60, N/2 &lt; r1 &lt; r2 ≤ N coprime, multipliers from 2 to 40, and m1·r1 ≠ m2·r2.</span>';return;}
+  const M=exactML(pairSet(N,r1,r2,m1,m2));
+  const bn=N===4?2:1,bd=N===4?9:N,ok=M.num*bd>=bn*M.den;
+  o.innerHTML=`V = {1…${N}} without ${r1}, ${r2}, plus ${m1*r1}, ${m2*r2}. Exact ML(V) = <strong>${M.num}/${M.den}</strong> (attained at t = ${M.a}/${M.q}). Theorem 1.7(i) bound ${bn}/${bd}: <span class="${ok?'ok':'bad'}">${ok?'satisfied':'VIOLATED'}</span>. The value 1/(N+1) = 1/${N+1} would be tight.`;
+}
+['N','r','W'].forEach(i=>$(i).addEventListener('change',runA));
+['N2','r1','r2','m1','m2'].forEach(i=>$(i).addEventListener('change',runB));
+runA();runB();
+
+</script>
+</body>
+</html>
