@@ -1,5 +1,53 @@
 [
   {
+    "id": "erdos307-barrier",
+    "type": "Paper",
+    "title": "On the equation n″ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums",
+    "date": "2026-12-01",
+    "summary": "Erdős #307 is open. Lower bounds on any solution: at least 60 primes with two products above 3.5 × 10⁵⁷ (the count checked in Lean, the product bound on paper), and at least 61 by a computer-assisted, only partly formalised argument. The paper reports that the statement of 60 was already on the problem page. The record reports no peer review; produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/erdos307-barrier-viewer.html",
+    "repo": "https://github.com/ElVec1o/erdos307",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.20684626"
+  },
+  {
+    "id": "erdos307-level60",
+    "type": "Paper",
+    "title": "The level-60 computation for Erdős Problem #307: a certificate, a split sieve, and the pair sector",
+    "date": "2026-12-01",
+    "summary": "A computer-assisted proof that no solution uses exactly 60 primes. Only partly formalised: one search is a named hypothesis outside Lean. Erdős #307 remains open. The record reports no peer review; produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/erdos307-level60-viewer.html",
+    "repo": "https://github.com/ElVec1o/erdos307",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.20684626"
+  },
+  {
+    "id": "erdos307-obstructions",
+    "type": "Paper",
+    "title": "Obstructions for Erdős Problem #307: places, potentials, and two closures on the existence route",
+    "date": "2026-12-01",
+    "summary": "Limits on methods: no two-cycles over polynomials, twisted two-cycles over some number rings, and a Lyapunov criterion that fails above mass 2. One printed number-field claim is withdrawn and one of the claimed closures is only partly proved. Erdős #307 remains open. The record reports no peer review; produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/erdos307-obstructions-viewer.html",
+    "repo": "https://github.com/ElVec1o/erdos307",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.20684626"
+  },
+  {
+    "id": "erdos307-density",
+    "type": "Paper",
+    "title": "The Pythagorean layers of Erdős Problem #307: a density theorem and the square sieve at the mass–two wall",
+    "date": "2026-12-01",
+    "summary": "Density zero, with a rate, for both square conditions among squarefree integers. Analytic inputs are not formalised, and density zero does not rule out solutions. Erdős #307 remains open. The record reports no peer review; produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/erdos307-density-viewer.html",
+    "repo": "https://github.com/ElVec1o/erdos307",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.20684626"
+  },
+  {
     "id": "lonely-runner-time-windows",
     "type": "Paper",
     "title": "Eight added speeds, but not nine: a time window for lonely runners",

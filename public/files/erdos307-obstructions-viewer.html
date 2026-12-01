@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erdős #307: obstructions | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        html, body { overflow-x: hidden; }
+        p, li, td, th, figcaption { overflow-wrap: anywhere; }
+        .scroll { overflow-x: auto; max-width: 100%; }
+        .scroll table { min-width: 0; }
+        .scroll td, .scroll th { padding: 0.5rem; font-size: 0.9rem; }
+        .tool { border: 1px solid #d0d7de; border-radius: 6px; background: #fff; padding: 1rem; margin: 1rem 0; }
+        .tool label { display: block; font-size: 0.85rem; color: #555; margin: 0.4rem 0 0.2rem; }
+        .tool input, .tool select { width: 100%; max-width: 100%; padding: 0.4rem; font: inherit; border: 1px solid #ccc; border-radius: 4px; background:#fff; color:#1a1a1a; }
+        .tool .button { margin: 0.6rem 0.4rem 0 0; }
+        .out { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; background: #f5f5f5; padding: 0.75rem; border-radius: 4px; font-family: Monaco, 'Courier New', monospace; font-size: 0.82rem; margin-top: 0.8rem; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        @media (max-width: 600px) { header { padding: 0.75rem 1rem; position: static; } h1 { font-size: 1.5rem; } }
+</style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo"><img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o"></a>
+            <div class="title-info">
+                <h1>Erdős #307: obstructions</h1>
+                <div class="meta">
+                    <span>Erdős #307 papers · v1.76.3 · 1 December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/erdos307">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.20684626">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+<main>
+<div class="callout" style="margin-top:1.5rem"><strong>Erdős Problem #307 is open.</strong> The question: are there finite sets of primes P, Q with (Σ<sub>p∈P</sub> 1/p)(Σ<sub>q∈Q</sub> 1/q) = 1? Nothing here finds such sets or shows that none exist.</div>
+
+<h2>Abstract</h2>
+<p>This companion asks which kinds of argument cannot settle #307. Over polynomials F<sub>q</sub>[t] the derivative has no two-cycles, by a degree argument that no absolute value on the rationals can imitate. Over some number rings, “twisted” two-cycles do exist. Certain relaxations of the construction add no freedom, and one natural monotone-quantity (Lyapunov) criterion for ruling out cycles works up to mass 2 and is false in general. These results limit methods; they do not decide #307.</p>
+<h2>In plain language</h2>
+<p>Over polynomials, taking the derivative always lowers the degree, so you can never get back where you started. Over ordinary integers the derivative can make a number larger. If you allow complex units such as i, small two-cycles appear. This suggests that the difficulty is tied to the ordering of ordinary numbers, where squares cannot be negative.</p>
+<div class="callout"><strong>Withdrawn sentence still printed.</strong> Remark 1.5 of this PDF says that Q is the only number field over which the mass barrier can operate. The repository README says that claim is false and withdrawn, and Proposition 2.5 of the same paper gives the counterexample: in Q(√17, √33) the prime 2 splits into four ideals of norm 2, which already carry mass 2, with product of norms 16. Do not rely on the sentence in Remark 1.5.</div>
+<h2>Main statements</h2>
+<div class="scroll"><table><thead><tr><th>Paper label</th><th>Statement</th><th>Status and limits</th></tr></thead><tbody><tr><td>Theorem 1.1, Corollary 1.2</td><td>Over F<sub>q</sub>[t] there are no two-cycles and no nonzero fixed points.</td><td>Proved; Lean (the theorem from the degree-drop hypothesis).</td></tr><tr><td>Theorem 1.10</td><td>Twisted two-cycles exist over Z[i], Z[√−2], Z[ω] and Z[√2].</td><td>By exhibited examples. These are not solutions of #307.</td></tr><tr><td>Remark 1.3</td><td>Allowing only signs ±1 over Z keeps the 59-prime barrier.</td><td>Argument in the remark.</td></tr><tr><td>Proposition 2.1</td><td>If (P, Q) is a solution, Q is determined by P (the prime factors of ∏P′).</td><td>Proved; Lean.</td></tr><tr><td>Proposition 2.4</td><td>A large family of exponentially growing sequences is still logarithmically thin.</td><td>A limit on a method, relative to known lower-bound methods.</td></tr><tr><td>Propositions 2.5, 2.6</td><td>A number-field version of the barrier is false; with repeated denominators allowed, four terms suffice. The difficulty is that primes must be distinct.</td><td>Proved; the multiset statement is in Lean.</td></tr><tr><td>Proposition 2.8</td><td>Disjoint prime sets with |σ(P)σ(Q) − 1| ≈ 4.99 × 10⁻⁴⁰¹⁶. This makes effective an approximation theorem of Bado.</td><td>Primes certified by APR-CL; only a smaller three-step instance is checked in Lean. Approximation is not progress towards equality.</td></tr><tr><td>Proposition 2.22</td><td>σ(P)σ(Q) can be made arbitrarily close to 1, so near-misses are no evidence that equality occurs.</td><td>Proved; analytic core in Lean, with a classical fact about splitting the primes cited.</td></tr><tr><td>Propositions 2.18, 2.19</td><td>In a two-cycle with |P ∪ Q| ≤ 68 each side has at least 3 primes (extends a result of Kovič); fast growth along squarefree orbits needs very large supports.</td><td>Proved on paper.</td></tr><tr><td>Theorem 2.29, Corollary 2.30</td><td>With δ(n) = log n + σ(n)/2: δ(n′) &lt; δ(n) when σ(nn′) &lt; 2. This re-proves the 59-prime barrier for cycles of every length.</td><td>Analytic part in Lean.</td></tr><tr><td>Theorem 2.33</td><td>No real λ makes log n + λσ(n) decrease at every step. So the criterion is false in general.</td><td>Exact check plus a primality certificate (ECPP) for a 141-digit cofactor; the rest in Lean.</td></tr><tr><td>Proposition 2.28, Proposition 2.37</td><td>Around a two-cycle any term G(σ(n)) cancels; a strictly decreasing function on this set exists iff there are no periodic orbits there.</td><td>Proved. So such a function is not an easier target.</td></tr><tr><td>Theorem 2.31, part (1)</td><td>The corresponding statement for congruence-valued invariants.</td><td><strong>Not proved.</strong> The paper downgrades it to a conjecture; only its mechanism is formalised. The title “Both branches are closed”, the abstract's first “closure” and later references to a closed certificate route go further than this.</td></tr><tr><td>Propositions 2.21, 2.23, Remarks 2.23–2.24</td><td>A calibrated heuristic expects about 10⁻⁸⁸ two-cycles below the proved barrier.</td><td>HEURISTIC. Remarks in the closing discussion about which approaches remain “alive” are interpretation, not theorems.</td></tr></tbody></table></div>
+<p>Another stale passage: the proof of Theorem 2.34 says some Lean axiom lists include a native_decide step; the repository's current coverage file says the main library has no such step.</p>
+<h2>Interactive 1: a twisted two-cycle over the Gaussian integers</h2>
+<p>From Remark 1.3. Take a = (1+i)(2+7i)(6+11i) and b = 3·(2+i)(1+2i)(6+5i). A derivative here gives each prime factor a chosen unit as its value and follows the product rule. With the values in the paper, D(a) = b and D(b) = a. Change them and the cycle breaks. This is not a solution of #307: it uses complex units.</p>
+<div class="tool"><div id="units"></div><button class="button" id="reset">Paper's values</button><div class="out" id="o1" aria-live="polite"></div></div>
+<h2>Interactive 2: the number that breaks the criterion</h2>
+<p>n₀ is the product of the primes from 7 to 373 except 307, 317 and 359. The page computes n₀′ with exact integers. Since σ(n₀) &gt; 1 and σ(n₀′) &gt; σ(n₀), the inequality log σ(n) &lt; λ(σ(n) − σ(n′)) fails for every λ &gt; 0; the number 30 handles λ ≤ 0. The browser's primality test on the cofactor C is only probabilistic; the proof is the certificate in the repository, which this page does not check.</p>
+<div class="tool"><button class="button primary" id="lyap">Compute</button><div class="out" id="o2" aria-live="polite"></div></div>
+
+<h2>Prior work and credit</h2>
+<ul>
+<li>The question is due to Barbeau (1976) and is listed by Erdős and Graham (1980).</li>
+<li>Ufnarovski and Åhlander (2003) showed that a two-cycle of the arithmetic derivative has squarefree members with disjoint supports, and stated the resulting equation as their Conjecture 4. The two-cycle reformulation is theirs. Seva (MathOverflow, 2019) named it as #307.</li>
+<li>The bound |P ∪ Q| ≥ 59 is J. Rosen's; the disjointness mechanism is R. Israel's; the source identification is credited to “Woett”.</li>
+<li>The paper reports that the <a href="https://www.erdosproblems.com/307">problem page</a> already states |P ∪ Q| ≥ 60. The author does not claim the statement, only a proof of it; the paper argues that the justification given there yields only 59.</li>
+<li>I. O. Bado independently and concurrently obtained much of the shared structural layer (lowest terms, cross-matching, two-cycle reformulation, local conditions, union criterion, an approximation theorem). Bado also pointed out two errors in version 1.76.2, corrected in 1.76.3: a comparison in the sector-completeness proposition, and the base used for the level-61 tail bound.</li>
+<li>Each paper has its own reference list for the classical tools it uses.</li>
+</ul>
+<h2>AI disclosure</h2>
+<p>As the repository states it: the work was carried out by the author with substantial assistance from Anthropic's Claude, which contributed to the derivations, the exact and heuristic computations, the Lean 4 formalisation and the drafting, and was also used to stress-test and try to refute each claim. The research directions and the prompts that produced the results came from the author, who is responsible for the contents.</p>
+<p>Neither the repository nor the Zenodo record, as read for this page, reports peer review. Where a paper says a proof passed review “by a session that did not write” it, that is the project's own review process, not refereeing.</p>
+<h2>Links, version, citation</h2>
+<div class="buttons">
+<a class="button primary" href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/paper/erdos307-obstructions.pdf">PDF (35 pp, GitHub)</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.76.3">Repository at v1.76.3</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.76.3/lean">Lean 4</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/lean/COVERAGE.md">Lean coverage map</a>
+<a class="button" href="https://doi.org/10.5281/zenodo.20684626">Concept DOI</a>
+</div>
+<p>The four papers are generated from one source, <a href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/paper/erdos307.tex">erdos307.tex</a> (also built as a 140-page <a href="https://github.com/ElVec1o/erdos307/blob/v1.76.3/paper/erdos307.pdf">combined PDF</a>, which has no page of its own here). Theorem numbers are those printed in the PDF named above.</p>
+<p>The other three pages:</p><ul><li><a href="erdos307-barrier-viewer.html">Core paper: the barrier</a></li><li><a href="erdos307-level60-viewer.html">Level-60 computation</a></li><li><a href="erdos307-density-viewer.html">Pythagorean layers (analytic)</a></li></ul>
+<pre>Bonfioli, V. (2026). On the equation n′′ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums.
+Version 1.76.3. Zenodo. https://doi.org/10.5281/zenodo.24723496
+All versions: https://doi.org/10.5281/zenodo.20684626</pre>
+</main>
+<footer>Summary page for version 1.76.3. The PDF is the reference; where this page and the PDF differ, check the PDF and the release notes.</footer>
+<script>
+// exact integer helpers (BigInt)
+function primesUpTo(n){const s=new Uint8Array(n+1),r=[];for(let i=2;i<=n;i++){if(!s[i]){r.push(i);for(let j=i*i;j<=n;j+=i)s[j]=1;}}return r;}
+function gcd(a,b){if(a<0n)a=-a;if(b<0n)b=-b;while(b){[a,b]=[b,a%b];}return a;}
+function isqrt(n){if(n<2n)return n;let x=1n<<BigInt((n.toString(2).length>>1)+1);for(;;){const y=(x+n/x)>>1n;if(y>=x)return x;x=y;}}
+function isSquare(n){if(n<0n)return false;const r=isqrt(n);return r*r===n;}
+function jacobi(a,n){a%=n;if(a<0n)a+=n;let t=1;while(a){while(!(a&1n)){a>>=1n;const r=n&7n;if(r===3n||r===5n)t=-t;}[a,n]=[n,a];if((a&3n)===3n&&(n&3n)===3n)t=-t;a%=n;}return n===1n?t:0;}
+// D = product, N = sum D/p  (for distinct primes N is the arithmetic derivative of D)
+function prodSum(ps){let D=1n,N=0n;for(const p of ps){const q=BigInt(p);N=N*q+D;D*=q;}return {D,N};}
+function sci(n,d){const s=n.toString();if(s.length<=d+1)return s;return s[0]+'.'+s.slice(1,d+1)+'… × 10^'+(s.length-1);}
+function dec(num,den,d){const ip=num/den;let r=((num%den)*10n**BigInt(d))/den;return ip+'.'+r.toString().padStart(d,'0');}
+function barrier(k){const ps=primesUpTo(2000).slice(0,k);const {D,N}=prodSum(ps);return {last:ps[k-1],D,N,over2:N>2n*D,minSide:isqrt(D*D/N)};}
+// all 59-element prime sets with reciprocal sum > 2, built as: the 39 primes <=167 plus 20 from (167,787]
+function level59(){const all=primesUpTo(787),core=all.filter(p=>p<=167),pool=all.filter(p=>p>167);
+ let M=1n;for(const p of all)M*=BigInt(p);const w=pool.map(p=>M/BigInt(p));let need=2n*M;for(const p of core)need-=M/BigInt(p);
+ const pre=[0n];for(const x of w)pre.push(pre[pre.length-1]+x);
+ const c=prodSum(core),out=[],pick=[];
+ (function go(i,left,sum,D,N){if(left===0){if(sum>need)out.push({D,N});return;}
+  for(let j=i;j+left<=w.length;j++){ if(sum+pre[j+left]-pre[j]<=need)break; const q=BigInt(pool[j]);go(j+1,left-1,sum+w[j],D*q,N*q+D);}})(0,20,0n,c.D,c.N);
+ return {core:core.length,pool:pool.length,bases:out};}
+function isPrimeSmall(n){if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true;}
+function factorSmall(n){const f=[];for(let p=2;p*p<=n;p++)while(n%p===0){f.push(p);n/=p;}if(n>1)f.push(n);return f;}
+function modpow(b,e,m){let r=1n;b%=m;while(e){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n;}return r;}
+function probablePrime(n){for(const a of primesUpTo(100).map(BigInt)){if(n%a===0n)return n===a;let d=n-1n,s=0;while(!(d&1n)){d>>=1n;s++;}let x=modpow(a,d,n);if(x===1n||x===n-1n)continue;let ok=false;for(let i=1;i<s;i++){x=x*x%n;if(x===n-1n){ok=true;break;}}if(!ok)return false;}return true;}
+// Gaussian integers [re,im]
+const gm=(x,y)=>[x[0]*y[0]-x[1]*y[1],x[0]*y[1]+x[1]*y[0]];
+const ga=(x,y)=>[x[0]+y[0],x[1]+y[1]];
+const gstr=z=>z[0]+(z[1]<0n?' − '+(-z[1]):' + '+z[1])+'i';
+function gderiv(primes,units){let s=[0n,0n];primes.forEach((_,i)=>{let t=units[i];primes.forEach((q,j)=>{if(j!==i)t=gm(t,q);});s=ga(s,t);});return s;}
+function gprod(ps){return ps.reduce(gm,[1n,0n]);}
+// squarefree sieve: m, m' and prime lists for m<=X
+function squarefreeTable(X){const spf=new Int32Array(X+1);for(let i=2;i<=X;i++)if(!spf[i])for(let j=i;j<=X;j+=i)if(!spf[j])spf[j]=i;
+ const out=[];for(let m=2;m<=X;m++){let n=m,ok=true,d=0;const fs=[];while(n>1){const p=spf[n];n/=p;if(n%p===0){ok=false;break;}fs.push(p);d+=m/p;}if(ok)out.push({m,d,fs});}return out;}
+function isSq(n){if(n<0)return false;const r=Math.round(Math.sqrt(n));return r*r===n;}
+function censusLayers(X){const t=squarefreeTable(X);const plus=[],minus=[];let semi=0,semiOK=true;
+ for(const e of t){if(e.fs.length<2)continue;if(isSq(e.d+2*e.m)){plus.push(e.m);if(e.fs.length===2){semi++;const[p,q]=e.fs;if(2*(e.d+2*e.m)+1!==(2*p+1)*(2*q+1))semiOK=false;}}const v=e.d-2*e.m;if(v>0&&isSq(v))minus.push(e.m);}
+ return {plus,minus,semi,semiOK};}
+function symbolCheck(X,r){const R=BigInt(r),t=squarefreeTable(X),inv={};let n=0,bad=0;
+ const jc=a=>jacobi(BigInt(a),R);
+ for(const e of t){if(e.fs.some(p=>r%p===0))continue;if(gcd(BigInt(e.m),R)!==1n)continue;let s=0;for(const p of e.fs){if(inv[p]===undefined){let a=p%r,b=r,x=1,y=0;while(b){const q=Math.floor(a/b);[a,b]=[b,a-q*b];[x,y]=[y,x-q*y];}inv[p]=((x%r)+r)%r;}s=(s+inv[p])%r;}
+  n++;if(jc(e.d-2*e.m)!==jc(e.m)*jc(s-2))bad++;}return {n,bad};}
+
+const $=id=>document.getElementById(id);
+const later=(id,f)=>{$(id).textContent='Computing…';setTimeout(()=>{try{f();}catch(e){$(id).textContent='Error: '+e.message;}},30);};
+
+const A=[[1n,1n],[2n,7n],[6n,11n]],B=[[3n,0n],[2n,1n],[1n,2n],[6n,5n]],AN=['1+i','2+7i','6+11i'],BN=['3','2+i','1+2i','6+5i'];
+const U=[[1n,0n],[0n,1n],[-1n,0n],[0n,-1n]],UN=['1','i','−1','−i'],DEF=[0,0,0,1,1,1,0];
+$('units').innerHTML=AN.concat(BN).map((n,k)=>`<label for="u${k}">value on the factor ${n} of ${k<3?'a':'b'}</label><select id="u${k}">${UN.map((u,j)=>`<option value="${j}">${u}</option>`).join('')}</select>`).join('');
+function gc(){const u=DEF.map((_,k)=>U[+$('u'+k).value]);const a=gprod(A),b=gprod(B),x=gderiv(A,u.slice(0,3)),y=gderiv(B,u.slice(3));const e=(p,q)=>p[0]===q[0]&&p[1]===q[1];
+$('o1').textContent=`a = ${gstr(a)}\nb = ${gstr(b)}\nD(a) = ${gstr(x)}   equals b? ${e(x,b)?'yes':'no'}\nD(b) = ${gstr(y)}   equals a? ${e(y,a)?'yes':'no'}`;}
+function rs(){DEF.forEach((v,k)=>$('u'+k).value=v);gc();}
+DEF.forEach((_,k)=>$('u'+k).onchange=gc);$('reset').onclick=rs;rs();
+$('lyap').onclick=()=>later('o2',()=>{const ps=primesUpTo(373).filter(p=>p>=7&&![307,317,359].includes(p)),w=prodSum(ps),C=w.N/30n;
+$('o2').textContent=`number of primes: ${ps.length}\nn₀ (${w.D.toString().length} digits) = ${w.D}\nn₀′ divisible by 30? ${w.N%30n===0n?'yes':'no'}\nC = n₀′/30 (${C.toString().length} digits) = ${C}\nC passes Miller–Rabin (25 bases, probabilistic)? ${probablePrime(C)?'yes':'no'}\nσ(n₀) = ${dec(w.N,w.D,7)}…  above 1? ${w.N>w.D?'yes':'no'}\nIf C is prime, σ(n₀′) = 31/30; is it above σ(n₀)? ${30n*w.N<31n*w.D?'yes':'no'}\nn = 30: n′ = 31, σ(30) = 31/30 > 1 and σ(31) = 1/31 < σ(30)`;});
+
+</script>
+</body>
+</html>
