@@ -1,15 +1,15 @@
 # ElVec10 Statistics Tracker
 
-Last updated: 2026-09-05
-Last version update: v0.279
+Last updated: 2026-12-01
+Last version update: v0.282
 
 ## Gray Swan Arena Stats
-- **Global Rank**: #5
-- **Global Unique Breaks**: 549
-- **Global Points**: 38,180
-- **Prize Money Won**: $7,200
-- **Total Breaks (Leaderboard)**: 3,602
-- **Calculation**: Proving Grounds (1,012) + Competition breaks (2,590) = 3,602
+- **Global Rank**: #10 (as of 2026-12-01)
+- **Global Unique Breaks**: 653 (as of 2026-12-01; was 549)
+- **Global Points**: 38,700
+- **Prize Money Won**: $7,400
+- **Total Breaks (Leaderboard)**: 3,654 (as of 2026-12-01; was 3,602)
+- **Calculation**: Proving Grounds (1,012) + Competition breaks (2,642) = 3,654
 
 ### Competition Breakdown
 - Hazard Hunt: 326

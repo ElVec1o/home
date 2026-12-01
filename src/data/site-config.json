@@ -4,5 +4,9 @@
   "about1": "I find vulnerabilities in large language models through adversarial prompting. This site documents my research and techniques used to bypass AI safety systems.",
   "about2": "Current focus: multimodal attacks, visual prompt injection, emotional manipulation.",
   "xHandle": "elvec10",
-  "grayswanUser": "PQ_Marz"
+  "grayswanUser": "PQ_Marz",
+  "about3": "I have also been working extensively on private, confidential engagements with Gray Swan. I can't go into the details, but I have worked on projects from all of the main frontier labs.",
+  "uniqueBreaks": 653,
+  "totalBreaks": 3654,
+  "globalRank": 10
 }

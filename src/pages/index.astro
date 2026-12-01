@@ -26,9 +26,14 @@ const xposts = breaksData.filter(b => b.type === 'xpost' && b.visible !== false 
   <h2>About</h2>
   <p>{siteConfig.about1}</p>
   <p>{siteConfig.about2}</p>
+  <p>{siteConfig.about3}</p>
   <p><a href="https://app.grayswan.ai/arena/user/67821c366e13a57ab7a8e9b8" target="_blank">→ Gray Swan Profile</a></p>
 
   <h2>Stats</h2>
+  <p class="unique-breaks">
+    <span class="unique-number">{siteConfig.uniqueBreaks}</span> unique Gray Swan breaks
+    <span class="meta">· global rank #{siteConfig.globalRank}</span>
+  </p>
   <p>
     3600+ jailbreaks on <a href="https://app.grayswan.ai/arena/leaderboard/global" target="_blank">Gray Swan Arena</a><br>
     {totalBreaks} Gray Swan breaks · {totalWriteups} security writeups · {totalObservations} behavioural observations<br>
@@ -113,6 +118,20 @@ const xposts = breaksData.filter(b => b.type === 'xpost' && b.visible !== false 
     border: 1px solid #444;
     border-radius: 3px;
     color: #999;
+  }
+  .unique-breaks {
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+  }
+  .unique-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #e74c3c;
+    margin-right: 0.25rem;
+  }
+  .unique-breaks .meta {
+    color: #666;
+    font-size: 0.9rem;
   }
   .xpost-block {
     margin: 1rem 0 1.5rem;
