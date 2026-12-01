@@ -5,7 +5,7 @@ import writeupsData from '../data/writeups.json';
 import observationsData from '../data/observations.json';
 import siteConfig from '../data/site-config.json';
 
-const totalBreaks = breaksData.filter(b => b.visible !== false).length;
+const totalBreaks = breaksData.filter(b => b.visible !== false && b.type !== 'xpost').length;
 const totalWriteups = writeupsData.length;
 const totalObservations = observationsData.length;
 const techniques = [...new Set(writeupsData.map(w => w.technique))];
