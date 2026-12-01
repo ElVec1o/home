@@ -48,6 +48,42 @@
     "doi": "10.5281/zenodo.24531021"
   },
   {
+    "id": "e634-primes-and-200",
+    "type": "Paper",
+    "title": "Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets",
+    "date": "2026-11-18",
+    "summary": "Work on Erdős Problem 634, which is not solved: prime tile counts (where D. Paliy’s proof was public first), the counts up to 200, new no-tiling theorems and constructions, and a census. Statements carry different labels (Lean, written proof, computation); not refereed, not audited outside the project, produced with substantial AI assistance.",
+    "status": "Published (Zenodo)",
+    "href": "files/e634-primes-and-200-viewer.html",
+    "repo": "https://github.com/ElVec1o/erdos634_primes_and_N200",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.23400433"
+  },
+  {
+    "id": "e634-lean-formalization",
+    "type": "Formalization",
+    "title": "Formalizing triangle tiling in Lean",
+    "date": "2026-10-26",
+    "summary": "Lean 4 formalization of triangle-tiling results mostly due to others (Laczkovich, Beeson, Beeson–Roșu, Beeson–Laczkovich–Zhang, Beeson–Zhang, Zhang and others). Kernel-checked, but no one outside the project has compared the statements with the print; it does not claim Erdős Problem 634 solved; AI-assisted.",
+    "status": "Published (Zenodo)",
+    "href": "files/e634-lean-formalization-viewer.html",
+    "repo": "https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.23624586"
+  },
+  {
+    "id": "e634-signed-direction",
+    "type": "Paper",
+    "title": "Two signed-direction invariants for tilings by a triangle with an angle 2π/3",
+    "date": "2026-10-22",
+    "summary": "A written-out proof that no prime number of such tiles (α/π irrational) tiles a non-equilateral isosceles triangle, with an exactly checkable 2673-tiling showing primality is needed. The note claims no new theorem over the author’s earlier repository, builds on Laczkovich’s sign weight, and does not solve Erdős Problem 634; AI-assisted.",
+    "status": "Published (Zenodo)",
+    "href": "files/e634-signed-direction-viewer.html",
+    "repo": "https://github.com/ElVec1o/signed-direction-invariants-2pi3",
+    "repoLabel": "GitHub Repo",
+    "doi": "10.5281/zenodo.23556246"
+  },
+  {
     "id": "moving-sofa-postmortem",
     "type": "Post-mortem",
     "title": "Chasing the ambidextrous moving sofa: how we attacked it, and how we were beaten",

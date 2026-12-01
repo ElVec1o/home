@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        canvas.tiling { width: 100%; height: auto; display: block; touch-action: manipulation; }
+        .controls select { font: inherit; padding: 0.3rem; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets</h1>
+                <div class="meta">
+                    <span>Mathematical paper and Lean 4 library · version 6.0, November 2026</span>
+                    <span><a href="https://github.com/ElVec1o/erdos634_primes_and_N200" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.23400433" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>A positive integer <code>N</code> is a <em>tile count</em> if some triangle can be cut into <code>N</code> congruent triangles (mirror images allowed, not necessarily edge-to-edge). <strong>Erdős Problem 634</strong> asks which <code>N</code> are tile counts. <strong>The problem is not solved.</strong> The repository holds a Lean 4 library and papers on the prime case, the counts up to 200, a family of isosceles targets and a census. Release 6.0 adds a no-tiling theorem for a family of triangles <code>W_M(e,f)</code>, two families of constructions, 132 further tile counts by explicit tilings and an updated census.</p>
+    <div class="callout"><strong>Not refereed; not audited outside the project.</strong> No reader outside the project has checked any statement, proof, tiling or count. A Lean theorem shows that the formal statement has a kernel-checked proof; the formal statements have not been compared with the mathematical ones by an independent reader. The work was carried out with substantial AI assistance.</div>
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/main/paper/erdos634_v6_main.pdf" class="button primary">PDF Paper (v6.0)</a>
+        <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/main/paper/erdos634_v6_companion.pdf" class="button">Companion data paper</a>
+        <a href="https://github.com/ElVec1o/erdos634_primes_and_N200" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.23400433" class="button">DOI 10.5281/zenodo.23400433</a>
+        <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/tree/main/lean" class="button">Lean code</a>
+    </div>
+
+    <h2>The Prime Case: Who Did What</h2>
+    <p>The repository states: a prime <code>p</code> is a tile count if and only if <code>p = 3</code> or <code>p ≢ 3 (mod 4)</code> (Lean; internal audits only). <strong>This result is covered by other work, and D. Paliy’s proof was public first</strong> (29 September 2026, repository <code>DenisUkranian/erdos-634-tilings</code>). The repository describes its own proof as obtained independently, by different arguments at scale one; its exclusion of the sub-family <code>e = 1</code> was public on 12 September 2026 and the rest was published later (first release 15 October 2026). M. Beeson and G. Roşu have a preprint (arXiv:2607.23453) stating a result on prime tile counts; the repository claims nothing about their proof. The earlier history, including what was later withdrawn, is in the <a href="https://github.com/ElVec1o/erdos_634_proof/releases">releases of the earlier repository</a>. See the repository’s <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/main/TIMELINE.md">TIMELINE</a>.</p>
+
+    <h2>Interactive: Tile Counts up to 200</h2>
+    <p>Source: Theorem 1.3 of the repository README and the list in Section 1.2 of the version 2.2 paper. The list has 105 numbers. The page rebuilds it from the theorem’s description (the forms <code>k², 3k², 6k², x²+y²</code> with <code>x, y ≥ 1</code>, <code>7m², 11m²</code> with <code>m ≥ 2</code>, and 77, 84, 88, 126, 143, 189) and checks the result against the printed list. It does not decide anything itself, and it stops at 200.</p>
+    <div class="panel">
+        <div class="controls"><label>N (1 to 200)<input id="n" type="number" min="1" max="200" value="135"></label></div>
+        <p class="out" id="nout" aria-live="polite"></p>
+        <svg class="fig" id="grid" viewBox="0 0 360 372" style="max-width:520px;margin:0 auto" role="img" aria-label="Grid of N from 1 to 200; blue squares are tile counts"></svg>
+        <p class="out" id="chk"></p>
+    </div>
+    <p>The theorem is a conjunction of separate Lean theorems that are not assembled into one formal statement (memory limit). Several entries rest on the work of others, among them D. Paliy (earlier announcements of the exclusions of 105, 135 and 154, and the earlier exclusion of 60 listed in the repository’s credits), M. Beeson, J. P. Harries and the constructions credited below.</p>
+
+    <h2>Main Statements of Release 6.0</h2>
+    <p>Marks as in the paper: <strong>F</strong> Lean theorem (standard axioms, no <code>sorry</code>), statement compared by an auditor inside the project; <strong>F*</strong> one reader only; <strong>W</strong> written proof, not formalized; <strong>S</strong> program output with exact verification, no Lean certificate.</p>
+    <div class="scroll"><table>
+        <thead><tr><th>Result</th><th>Mark</th></tr></thead>
+        <tbody>
+        <tr><td><strong>W-gap theorem.</strong> For coprime <code>2 ≤ e &lt; f</code> with <code>f ≤ Me</code> and <code>M(f−e) &lt; f</code>, the triangle <code>W_M(e,f)</code> is not tiled by <code>(2f²−e²)M²</code> copies of <code>(ef, f²−e², f²)</code>. The written proof is not what Lean uses.</td><td>F</td></tr>
+        <tr><td>With a decision rule, this and weaker rung versions exclude 5,593 values <code>N ≤ 10⁶</code>, each with its own Lean theorem (<code>¬ TileCount N</code>).</td><td>Lean, internal audit</td></tr>
+        <tr><td>Three structural statements about every tiling of two families of targets; they decide no <code>N</code>.</td><td>F*</td></tr>
+        <tr><td>Notch seed family, with an explicit threshold; exact threshold for <code>e = 1</code> (the release notes record that one direction rests on a module whose audit has an inherited gap); band theorem; 1,410 tile-count instances. These are constructions.</td><td>F</td></tr>
+        <tr><td>The “foot property”, a conjectured route, is false.</td><td>S</td></tr>
+        <tr><td>132 further tile counts by explicit tilings, checked by exact programs, not by Lean; 50 witness files are in the repository, the other 82 are not stored there.</td><td>S</td></tr>
+        <tr><td>Census of non-squarefree <code>N ≤ 10⁶</code>: undecided values went from 62,372 to 52,045 (27 of them below 1000, the smallest 236). 161 of the newly decided values rest on tilings, and 471 of the change are corrections, not new mathematics.</td><td>S</td></tr>
+        </tbody>
+    </table></div>
+    <p>The census does not say that open values are not tile counts, and squarefree <code>N</code> are not counted in it. Open: the bottom rung of <code>W</code>, the thresholds for the targets <code>T_M</code> and <code>θ_t</code>, and the family <code>γ = 2α</code>. Three conjectures in the paper are unproved.</p>
+
+    <h2>Interactive: Does the W-gap Theorem Apply?</h2>
+    <p>Tests the hypotheses of the theorem for given <code>e, f, M</code> in exact integer arithmetic. A “yes” excludes only this one representation of the number of tiles; it does not by itself show that the number is not a tile count.</p>
+    <div class="panel">
+        <div class="controls"><label>e<input id="e" type="number" value="2"></label><label>f<input id="f" type="number" value="3"></label><label>M<input id="M" type="number" value="2"></label></div>
+        <p class="out" id="wout" aria-live="polite"></p>
+    </div>
+
+    <h2>Earlier Results Kept in the Repository</h2>
+    <ul>
+        <li>For a tile with angles <code>(α, β, 2π/3)</code>, <code>α/π</code> irrational, no prime number of copies tiles an isosceles, non-equilateral triangle (see <a href="e634-signed-direction-viewer.html">the separate note</a>).</li>
+        <li>For the isosceles targets <code>T_M(e,f)</code>: tilings exist for every <code>M ≥ f</code> (<strong>the statement and constructions are D. Paliy’s and M. Beeson’s</strong>; the repository adds a Lean proof). Some smaller scales are excluded; the others are open.</li>
+        <li>Version 5.0: an up-set theorem for isosceles targets is a <strong>hand proof, not formalized</strong>, with an AI-assisted internal audit. Zhang’s 40 values there are Lean instances that were not audited.</li>
+    </ul>
+
+    <h2>Corrections on Record</h2>
+    <p>Releases v1.10, v1.12.1, v1.13.1 and v3.0 state corrections: census figures of v1.5 to v1.9.1 had added values excluded by a result that was not then formalized; a hand-level census undercounted; one census split was misstated; and version 3.0 lists, among others, that 183 is not a tile count (an earlier draft had listed it) and that the scale <code>f</code> is not the threshold for <code>e ≥ 2</code>. Details are in the README and TIMELINE.</p>
+
+    <h2>Prior Work and Credit</h2>
+    <ul>
+        <li><strong>M. Laczkovich:</strong> the classification of tilings of a triangle, the conjugate-tiling method, macro-dissections, junction lemmas.</li>
+        <li><strong>M. Beeson:</strong> the case-by-case programme, targets and seeds, Theorem 11.7 of 2012 (reproduced as a special case), theta targets and gluing.</li>
+        <li><strong>M. Beeson and G. Roşu:</strong> the boundary-run method, Theorem 37 and lemmas on which several inductions are modelled.</li>
+        <li><strong>D. Paliy:</strong> first public proof of the prime case; the two-annulus theorem; alpha hub; collar and W/beta framework; family constructions; several tile counts and exclusions.</li>
+        <li><strong>Y. X. Zhang:</strong> the families of tilings with a <code>2π/3</code> angle and nesting; with Beeson, rationality results.</li>
+        <li><strong>B. Herdt</strong> (seeds and skeleton layouts), <strong>J. P. Harries</strong> (row constructions and unresolved-value lists), S. L. Snover, C. Waiveris and J. K. Williams (rep-tiling).</li>
+    </ul>
+
+    <h2>Use of AI</h2>
+    <p>The paper’s disclosure: the work was carried out with substantial assistance from an AI system (Anthropic’s Claude), under the author’s direction and review. It has not been refereed. This web page was also prepared with an AI system.</p>
+
+    <h2>Version History</h2>
+    <p>Concept DOI (all versions): <a href="https://doi.org/10.5281/zenodo.23400433">10.5281/zenodo.23400433</a>. Dates are Zenodo publication dates; the last column is the Zenodo record number (DOI prefix 10.5281/zenodo.).</p>
+    <div class="scroll"><table><thead><tr><th>Version</th><th>Date</th><th>Content (short)</th><th>DOI</th></tr></thead><tbody>
+<tr><td>v6.0</td><td>2026-11-18</td><td>W-gap theorem with 5,593 per-value Lean statements, notch and band theorems, 132 further tile counts, census update</td><td><a href="https://doi.org/10.5281/zenodo.24345081">24345081</a></td></tr>
+<tr><td>v5.0</td><td>2026-11-01</td><td>Up-set theorem (hand proof), collar at (2,3), 117 further explicit tile counts, census update</td><td><a href="https://doi.org/10.5281/zenodo.23857682">23857682</a></td></tr>
+<tr><td>v4.0</td><td>2026-10-22</td><td>Band theorem (Lean, internal audit), registry extract, census update</td><td><a href="https://doi.org/10.5281/zenodo.23557194">23557194</a></td></tr>
+<tr><td>v3.1</td><td>2026-10-20</td><td>Further Lean exclusions, census update, a computer-assisted note (not a theorem)</td><td><a href="https://doi.org/10.5281/zenodo.23488114">23488114</a></td></tr>
+<tr><td>v3.0</td><td>2026-10-19</td><td>Theorem W, collar family, macro-piece tile counts, Conjecture C, corrections</td><td><a href="https://doi.org/10.5281/zenodo.23483290">23483290</a></td></tr>
+<tr><td>v1.16</td><td>2026-10-19</td><td>Eight template tile counts in Lean; census evidence for one family</td><td><a href="https://doi.org/10.5281/zenodo.23463057">23463057</a></td></tr>
+<tr><td>v1.15</td><td>2026-10-19</td><td>Paliy’s family theorems formalized; template tilings; census recount</td><td><a href="https://doi.org/10.5281/zenodo.23461949">23461949</a></td></tr>
+<tr><td>v2.0</td><td>2026-10-18</td><td>Self-contained readable paper</td><td><a href="https://doi.org/10.5281/zenodo.23455228">23455228</a></td></tr>
+<tr><td>v1.14</td><td>2026-10-18</td><td>Theorem D′ for every g ≥ 1; one theorem for 199,140 exclusions</td><td><a href="https://doi.org/10.5281/zenodo.23455212">23455212</a></td></tr>
+<tr><td>v1.13.1</td><td>2026-10-18</td><td>Correction of the census wording of v1.13</td><td><a href="https://doi.org/10.5281/zenodo.23450257">23450257</a></td></tr>
+<tr><td>v1.13</td><td>2026-10-18</td><td>Theorem D′ formalized</td><td><a href="https://doi.org/10.5281/zenodo.23449165">23449165</a></td></tr>
+<tr><td>v1.12.2</td><td>2026-10-18</td><td>Attribution update</td><td><a href="https://doi.org/10.5281/zenodo.23446122">23446122</a></td></tr>
+<tr><td>v1.12.1</td><td>2026-10-18</td><td>Correction of a hand-level census</td><td><a href="https://doi.org/10.5281/zenodo.23443278">23443278</a></td></tr>
+<tr><td>v1.12</td><td>2026-10-17</td><td>Theorems C and D′ (hand proofs)</td><td><a href="https://doi.org/10.5281/zenodo.23442288">23442288</a></td></tr>
+<tr><td>v1.11</td><td>2026-10-17</td><td>Non-squarefree census, formal count raised</td><td><a href="https://doi.org/10.5281/zenodo.23442277">23442277</a></td></tr>
+<tr><td>v1.10</td><td>2026-10-17</td><td>Includes corrections to the census of v1.5 to v1.9.1</td><td><a href="https://doi.org/10.5281/zenodo.23439869">23439869</a></td></tr>
+<tr><td>v1.9.1</td><td>2026-10-17</td><td>v1.9 with the paper compiled correctly</td><td><a href="https://doi.org/10.5281/zenodo.23432855">23432855</a></td></tr>
+<tr><td>v1.9</td><td>2026-10-17</td><td>Tilings on the branch γ = 2α</td><td><a href="https://doi.org/10.5281/zenodo.23432843">23432843</a></td></tr>
+<tr><td>v1.8</td><td>2026-10-17</td><td>Zhang’s constructions, uniform in the tile (Lean)</td><td><a href="https://doi.org/10.5281/zenodo.23432158">23432158</a></td></tr>
+<tr><td>v1.7</td><td>2026-10-17</td><td>A (3,5,7) isosceles family</td><td><a href="https://doi.org/10.5281/zenodo.23431808">23431808</a></td></tr>
+<tr><td>v1.6</td><td>2026-10-17</td><td>(3,5,7) equilateral semigroup</td><td><a href="https://doi.org/10.5281/zenodo.23427110">23427110</a></td></tr>
+<tr><td>v1.5</td><td>2026-10-17</td><td>Census of non-squarefree N (corrected in v1.10)</td><td><a href="https://doi.org/10.5281/zenodo.23426936">23426936</a></td></tr>
+<tr><td>v1.4</td><td>2026-10-17</td><td>Census of non-squarefree N</td><td><a href="https://doi.org/10.5281/zenodo.23426692">23426692</a></td></tr>
+<tr><td>v1.3</td><td>2026-10-16</td><td>A further family row (Lean)</td><td><a href="https://doi.org/10.5281/zenodo.23426500">23426500</a></td></tr>
+<tr><td>v1.2</td><td>2026-10-16</td><td>A further family row (Lean)</td><td><a href="https://doi.org/10.5281/zenodo.23425752">23425752</a></td></tr>
+<tr><td>v1.1</td><td>2026-10-16</td><td>A family theorem (Lean)</td><td><a href="https://doi.org/10.5281/zenodo.23425263">23425263</a></td></tr>
+<tr><td>v1.0</td><td>2026-10-15</td><td>Prime counts, tile counts up to 200, an isosceles family (Lean 4)</td><td><a href="https://doi.org/10.5281/zenodo.23400434">23400434</a></td></tr>
+    </tbody></table></div>
+
+    <h2>Related Pages</h2>
+    <ul><li><a href="e634-lean-formalization-viewer.html">Formalizing triangle tiling in Lean</a></li><li><a href="e634-signed-direction-viewer.html">Two signed-direction invariants</a></li><li><a href="https://github.com/ElVec1o/erdos_634_proof/releases">Earlier preprint (partly superseded)</a></li></ul>
+
+    <h2>Citation</h2>
+    <pre>@misc{bonfioli2026e634primes,
+  title={Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets},
+  author={Bonfioli, Vico},
+  year={2026},
+  doi={10.5281/zenodo.23400433},
+  note={Not refereed}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+<script>
+// MATH-BEGIN
+const LIST='1 2 3 4 5 6 8 9 10 12 13 16 17 18 20 24 25 26 27 28 29 32 34 36 37 40 41 44 45 48 49 50 52 53 54 58 61 63 64 65 68 72 73 74 75 77 80 81 82 84 85 88 89 90 96 97 98 99 100 101 104 106 108 109 112 113 116 117 121 122 125 126 128 130 136 137 143 144 145 146 147 148 149 150 153 157 160 162 164 169 170 173 175 176 178 180 181 185 189 192 193 194 196 197 200'.split(' ').map(Number);
+function forms(n){const o=[];for(const [c,l,m0] of [[1,'k²',1],[3,'3k²',1],[6,'6k²',1],[7,'7m²',2],[11,'11m²',2]])for(let k=m0;c*k*k<=n;k++)if(c*k*k===n)o.push(`${l} with ${l.includes('m')?'m':'k'} = ${k}`);
+  for(let x=1;2*x*x<=n;x++)for(let y=x;x*x+y*y<=n;y++)if(x*x+y*y===n){o.push(`x²+y² with (x,y) = (${x},${y})`);}
+  if([77,84,88,126,143,189].includes(n))o.push('one of the six listed numbers 77, 84, 88, 126, 143, 189');return o;}
+function isPrime(n){if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true;}
+function summary(){const built=[],out=[];for(let n=1;n<=200;n++)(forms(n).length?built:out).push(n);
+  const p=out.filter(n=>isPrime(n)&&n%4===3);return {same:built.join()===LIST.join(),yes:built.length,no:out.length,primes:p.length,composite:out.filter(n=>!isPrime(n)).length};}
+function wgap(e,f,M){e=BigInt(e);f=BigInt(f);M=BigInt(M);let a=e,b=f;while(b){[a,b]=[b,a%b];}
+  const conds=[['gcd(e,f) = 1',a===1n],['2 ≤ e < f',e>=2n&&e<f],['f ≤ Me',f<=M*e],['M(f−e) < f',M*(f-e)<f]];
+  return {conds,ok:M>=1n&&conds.every(c=>c[1]),N:(2n*f*f-e*e)*M*M,tile:[e*f,f*f-e*e,f*f],sides:[M*f*(f*f-e*e),M*e*(2n*f*f-e*e),M*f*f*f]};}
+// MATH-END
+const $=id=>document.getElementById(id);
+function showN(){const n=Number($('n').value);if(!Number.isInteger(n)||n<1||n>200){$('nout').innerHTML='<span class="bad">Enter an integer from 1 to 200.</span>';draw(0);return;}
+  if(LIST.includes(n))$('nout').innerHTML=`<span class="ok">${n} is in the list of tile counts.</span> Matching description: ${forms(n).join('; ')}.`;
+  else $('nout').innerHTML=`<span class="bad">${n} is not a tile count, by Theorem 1.3 of the repository.</span> ${isPrime(n)?'It is a prime ≡ 3 (mod 4) (see “The prime case” above: Paliy first).':'It is one of the composite excluded values.'}`;
+  draw(n);}
+function draw(sel){let s='';for(let n=1;n<=200;n++){const x=(n-1)%10*36,y=Math.floor((n-1)/10)*18.6,y1=LIST.includes(n);s+=`<g data-n="${n}" style="cursor:pointer"><rect x="${x+1}" y="${y+1}" width="34" height="16.6" fill="${y1?'#0066cc':'#fff'}" stroke="${n===sel?'#b42318':'#ccc'}" stroke-width="${n===sel?2.5:1}"/><text x="${x+18}" y="${y+13}" font-size="11" text-anchor="middle" fill="${y1?'#fff':'#444'}">${n}</text></g>`;}$('grid').innerHTML=s;}
+$('grid').addEventListener('click',ev=>{const g=ev.target.closest('[data-n]');if(g){$('n').value=g.dataset.n;showN();}});
+$('n').addEventListener('input',showN);
+const S=summary();$('chk').innerHTML=S.same?`<span class="ok">Check passed:</span> the rebuilt set equals the printed list: ${S.yes} tile counts and ${S.no} others (${S.primes} primes ≡ 3 (mod 4) and ${S.composite} composite numbers). Blue squares are tile counts.`:'<span class="bad">Check failed.</span>';
+function runW(){const v=['e','f','M'].map(i=>Number($(i).value));if(!v.every(x=>Number.isInteger(x)&&x>=1&&x<=1000000)){$('wout').innerHTML='<span class="bad">Enter positive integers up to 1,000,000.</span>';return;}
+  const r=wgap(...v);$('wout').innerHTML=r.conds.map(c=>`${c[0]}: <span class="${c[1]?'ok':'bad'}">${c[1]?'yes':'no'}</span>`).join('<br>')+'<br>'+(r.ok?`<strong>The theorem applies:</strong> the triangle with sides ${r.sides.join(', ')} is not cut into ${r.N} copies of the tile (${r.tile.join(', ')}).`:'The theorem does not apply. This says nothing about whether such a tiling exists.');}
+['e','f','M'].forEach(i=>$(i).addEventListener('input',runW));
+showN();runW();
+
+</script>
+</body>
+</html>
