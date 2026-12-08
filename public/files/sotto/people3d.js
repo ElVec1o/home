@@ -30,7 +30,7 @@
       const p = o.geometry.attributes.position, mark = new Float32Array(p.count);
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).divideScalar(k);
-        mark[i] = v.y > 99 && v.y < 153 && Math.abs(v.x) < 59 ? 1 : v.y > 13 && v.y <= 99 && Math.abs(v.x) < 32 ? 2 : 0;
+        mark[i] = v.y > 91 && v.y < 153 && Math.abs(v.x) < 59 ? 1 : v.y > 13 && v.y <= 91 && Math.abs(v.x) < 32 ? 2 : 0;
       }
       o.geometry.setAttribute('aTint', new T.BufferAttribute(mark, 1));
     });
@@ -73,6 +73,16 @@
     bone.quaternion.copy(parent.invert().multiply(turn).multiply(world));
     bone.updateWorldMatrix(false, true);
   }
+  /* turn a bone about its own length (the forearm, to lay a palm down or against the body) */
+  function roll(bone, child, angle) {
+    if (!bone || !child) return;
+    bone.updateWorldMatrix(true, true);
+    const axis = child.getWorldPosition(new T.Vector3()).sub(bone.getWorldPosition(new T.Vector3())).normalize();
+    const turn = new T.Quaternion().setFromAxisAngle(axis, angle);
+    const world = bone.getWorldQuaternion(new T.Quaternion()), parent = bone.parent.getWorldQuaternion(new T.Quaternion());
+    bone.quaternion.copy(parent.invert().multiply(turn).multiply(world));
+    bone.updateWorldMatrix(false, true);
+  }
   const down = (rx, ry, rz, base) => {
     const q = new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0, 'YXZ'));
     return base ? base.clone().multiply(q) : q;
@@ -88,10 +98,12 @@
       const hand = B(side + '_Hand');
       if (!hand) continue;
       const sx = hand.getWorldPosition(new T.Vector3()).x > 0 ? 1 : -1, k = sx > 0 ? 'R' : 'L';
-      const rz = p['arm' + k + 'z'] !== undefined ? p['arm' + k + 'z'] : sx * 0.1;
+      // arms at rest hang close to the body, the forearm turned a little in and forward (held out sideways they read as a shop dummy)
+      const rz = p['arm' + k + 'z'] !== undefined ? p['arm' + k + 'z'] : sx * 0.045;
       const upper = down(p['arm' + k], 0, rz, chest), lower = down(p['elbow' + k], p['elbow' + k + 'y'], 0, upper);
       aim(B(side + '_UpperArm'), B(side + '_Forearm'), ray(upper));
-      aim(B(side + '_Forearm'), hand, ray(lower).add(new T.Vector3(sx * 0.02, 0, 0.03)));
+      aim(B(side + '_Forearm'), hand, ray(lower).add(new T.Vector3(-sx * 0.05, 0, 0.05)));
+      if (p['wrist' + k]) roll(B(side + '_Forearm'), hand, p['wrist' + k]);
       // fingers rest a little curled
       for (let f = 0; f < 5; f++) for (const joint of ['', '1', '2']) { const bone = B(`${side}_Finger${f}${joint}`); if (bone) bone.rotateZ(f === 0 ? 0.06 : 0.2); }
       const thigh = down(p['leg' + k], 0, sx * 0.03), shin = down(p['knee' + k], 0, 0, thigh);

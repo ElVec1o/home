@@ -13,9 +13,13 @@
     R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;      // asked for per picture below
-    const pm = new T.PMREMGenerator(R);
-    env = pm.fromScene(new lib.RoomEnvironment(), 0.04).texture; pm.dispose();
-    canvas.addEventListener('webglcontextlost', () => { ready = false; });
+    const light = () => { const pm = new T.PMREMGenerator(R); env = pm.fromScene(new lib.RoomEnvironment(), 0.04).texture; pm.dispose(); };
+    light();
+    // a browser short of memory takes the drawing surface away and may hand it back: without this the cards stayed flat for good
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
+    canvas.addEventListener('webglcontextrestored', () => {
+      try { if (lensRT) { lensRT.dispose(); lensRT = null; } light(); ready = true; if (queue.length) setTimeout(pump, 60); } catch (err) { console.warn('pictures not restored', err); }
+    });
     ready = true;
     if (queue.length) setTimeout(pump, 60);      // pictures asked for before this point
   }
@@ -24,7 +28,10 @@
     scene.traverse(o => {
       if (o.isSkinnedMesh) o.skeleton.dispose();
       if (o.geometry && !o.isSkinnedMesh && !o.isSprite) o.geometry.dispose();      // sprites share one quad across the page
-      for (const m of [].concat(o.material || [])) { if (m.map && m.map.userData.own) m.map.dispose(); m.dispose(); }
+      for (const m of [].concat(o.material || [])) {
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].userData.own) m[k].dispose();      // every copy made for this picture, not only the colour
+        m.dispose();
+      }
       if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose();
     });
   }
@@ -204,7 +211,7 @@ float rnd(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 vec3 aces(vec3 x){ const mat3 mi=mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777); const mat3 mo=mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
  x=mi*x; vec3 a=x*(x+0.0245786)-0.000090537; vec3 b=x*(0.983729*x+0.4329510)+0.238081; return clamp(mo*(a/b),0.0,1.0); }
 void main(){
- vec3 P=vpos(vUv); float z=-P.z; vec3 n=normalize(cross(dFdx(P),dFdy(P)));
+ vec3 P=vpos(vUv); float z=-P.z; vec3 n=cross(dFdx(P),dFdy(P)); n/=max(length(n),1e-9);
  float a0=rnd(gl_FragCoord.xy)*6.2832, ao=0.0;
  float rad=0.16/(z*uTan.y*2.0);
  for(int i=0;i<AO_N;i++){ float f=(float(i)+0.5)/float(AO_N), a=a0+float(i)*2.39996;
@@ -218,7 +225,7 @@ void main(){
   vec2 q=vUv+d*f*coc; float wq=(lin(q)>uFocus-0.2||z<uFocus)?1.0:0.12;
   c+=texture2D(tC,q).rgb*wq; tot+=wq;
   glow+=max(texture2D(tC,vUv+d*f*uRes.y*0.035).rgb-1.1,0.0); }
- c/=tot; c*=mix(1.0,ao,1.0-clamp(max(c.r,max(c.g,c.b))-0.8,0.0,1.0));
+ c/=max(tot,0.001); c*=mix(1.0,ao,1.0-clamp(max(c.r,max(c.g,c.b))-0.8,0.0,1.0));
  c+=glow/float(DOF_N)*0.55;
  c=aces(c*uExp); c=pow(c,vec3(1.0/2.2));
  float l=dot(c,vec3(0.299,0.587,0.114));
@@ -233,7 +240,7 @@ void main(){
       lensCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     }
     if (!lensRT || lensRT.width !== w || lensRT.height !== h) {
-      if (lensRT) lensRT.dispose();
+      if (lensRT) { lensRT.depthTexture.dispose(); lensRT.dispose(); }
       lensRT = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 });
       lensRT.depthTexture = new T.DepthTexture(w, h);
     }
@@ -280,7 +287,8 @@ void main(){
     return { scene, M, put, box, cyl, ball, pipe, point, lamp, who };
   }
   function room(K, warm, seed) {
-    const wall = new T.PlaneGeometry(12, 5, 300, 130), p = wall.attributes.position;
+    // wide enough for the long, low picture at the end of a run: at 12 m the wall's ends and the dark beyond them were in view
+    const WIDE = 18, wall = new T.PlaneGeometry(WIDE, 5, 450, 130), p = wall.attributes.position;
     const ridge = (u, v, f) => 1 - Math.abs(vn(u * f, v * f, 997) * 2 - 1);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) + seed * 3.1, y = p.getY(i);
@@ -288,19 +296,19 @@ void main(){
     }
     wall.computeVertexNormals();
     const A3 = window.Assets.tex, tint = warm ? '#e2c4a8' : '#93a4c8';
-    const wallMat = A3.rock ? { color: tint, map: repeat(A3.rock, 4, 1.7), normalMap: repeat(A3.rockN, 4, 1.7), normalScale: new T.Vector2(1.4, 1.4), roughnessMap: repeat(A3.rockR, 4, 1.7), roughness: 1 }
-      : { map: repeat(stoneTex(warm), 3, 1.25), bumpMap: repeat(stoneBump(), 3, 1.25), bumpScale: 5, roughness: 0.88 };
-    const floorMat = A3.floor ? { color: warm ? '#c8b29c' : '#97a2b8', map: repeat(A3.floor, 4, 2.33), normalMap: repeat(A3.floorN, 4, 2.33), roughnessMap: repeat(A3.floorR, 4, 2.33), roughness: 0.95, metalness: 0.06 }
-      : { map: repeat(floorTex(warm), 4, 2.33), bumpMap: repeat(grain(), 8, 5), bumpScale: 1.6, roughness: 0.95, roughnessMap: repeat(wetTex(), 3, 2), metalness: 0.08 };
+    const wallMat = A3.rock ? { color: tint, map: repeat(A3.rock, 6, 1.7), normalMap: repeat(A3.rockN, 6, 1.7), normalScale: new T.Vector2(1.4, 1.4), roughnessMap: repeat(A3.rockR, 6, 1.7), roughness: 1 }
+      : { map: repeat(stoneTex(warm), 4.5, 1.25), bumpMap: repeat(stoneBump(), 4.5, 1.25), bumpScale: 5, roughness: 0.88 };
+    const floorMat = A3.floor ? { color: warm ? '#c8b29c' : '#97a2b8', map: repeat(A3.floor, 6, 2.33), normalMap: repeat(A3.floorN, 6, 2.33), roughnessMap: repeat(A3.floorR, 6, 2.33), roughness: 0.95, metalness: 0.06 }
+      : { map: repeat(floorTex(warm), 6, 2.33), bumpMap: repeat(grain(), 12, 5), bumpScale: 1.6, roughness: 0.95, roughnessMap: repeat(wetTex(), 4.5, 2), metalness: 0.08 };
     K.put(wall, new T.MeshStandardMaterial(wallMat), 0, 2.1, -2.1);
-    K.put(new T.PlaneGeometry(12, 7), new T.MeshStandardMaterial(floorMat), 0, 0, 0.6, -Math.PI / 2);
+    K.put(new T.PlaneGeometry(WIDE, 7), new T.MeshStandardMaterial(floorMat), 0, 0, 0.6, -Math.PI / 2);
     for (let i = 0; i < 90; i++) {                   // fallen grit along the foot of the wall
       const g = K.put(new T.DodecahedronGeometry(0.012 + hash(i + seed) ** 3 * 0.09), new T.MeshStandardMaterial({ map: window.Assets.tex.rock || stoneTex(warm), color: warm ? '#d0b49a' : '#8c9cbc', roughness: 0.95 }), -3.2 + hash(i + 1 + seed) * 6.4, 0.012, -1.85 + hash(i + 2) ** 2 * 0.9, hash(i + 3) * 3, hash(i + 4) * 3, 0);
       g.scale.y = 0.6;
     }
-    for (const x of [-2.65, 2.75]) { K.box(0.16, 3.6, 0.18, '#4d4a46', x, 1.8, -1.72, 0, { metalness: 0.8, roughness: 0.45 }); for (let i = 0; i < 9; i++) K.ball(0.022, '#8c867c', x, 0.25 + i * 0.38, -1.62, { metalness: 0.9, roughness: 0.3 }); }
-    K.pipe([[-5, 2.55, -1.8], [-1, 2.52, -1.8], [5, 2.58, -1.8]], 0.07, '#7a6a52');
-    K.pipe([[-5, 2.36, -1.75], [5, 2.36, -1.75]], 0.035, warm ? '#8a4a32' : '#3f6a7a');
+    for (const x of [-8.1, -5.4, -2.65, 2.75, 5.5, 8.2]) { K.box(0.16, 3.6, 0.18, '#4d4a46', x, 1.8, -1.72, 0, { metalness: 0.8, roughness: 0.45 }); for (let i = 0; i < 9; i++) K.ball(0.022, '#8c867c', x, 0.25 + i * 0.38, -1.62, { metalness: 0.9, roughness: 0.3 }); }
+    K.pipe([[-9, 2.57, -1.8], [-5, 2.55, -1.8], [-1, 2.52, -1.8], [5, 2.58, -1.8], [9, 2.55, -1.8]], 0.07, '#7a6a52');
+    K.pipe([[-9, 2.36, -1.75], [9, 2.36, -1.75]], 0.035, warm ? '#8a4a32' : '#3f6a7a');
   }
   const table = (K, x, z, w, d) => {
     K.box(w, 0.07, d, '#7d5a38', x, 0.86, z, 0, { roughness: 0.55 });
@@ -349,8 +357,8 @@ void main(){
       return t => { steam(t); queue.forEach((p, i) => C.alive(p, t, i + 3)); };
     } },
     quake: { cold: true, pose: 'talk', build(K) {
-      K.pipe([[-0.3, 3.2, -1.5], [0.1, 1.9, -1.55], [1.0, 1.55, -1.55], [3, 1.5, -1.55]], 0.12, '#8a7a62');
-      K.pipe([[0.5, 3.2, -1.6], [0.7, 1.25, -1.6], [3, 1.15, -1.6]], 0.07, '#5a7a70');
+      K.pipe([[-0.3, 3.2, -1.5], [0.1, 1.9, -1.55], [1.0, 1.55, -1.55], [3, 1.5, -1.55], [9.5, 1.5, -1.55]], 0.12, '#8a7a62');
+      K.pipe([[0.5, 3.2, -1.6], [0.7, 1.25, -1.6], [3, 1.15, -1.6], [9.5, 1.15, -1.6]], 0.07, '#5a7a70');
       const crack = [[0.15, 3.1], [0.34, 2.35], [0.12, 1.9], [0.45, 1.35], [0.3, 0.85], [0.55, 0.02]];
       for (let i = 0; i < crack.length - 1; i++) { const [x0, y0] = crack[i], [x1, y1] = crack[i + 1]; const len = Math.hypot(x1 - x0, y1 - y0); K.put(new T.BoxGeometry(0.07 - i * 0.008, len, 0.05), new T.MeshBasicMaterial({ color: 0x020103 }), (x0 + x1) / 2, (y0 + y1) / 2, -1.78, 0, 0, Math.atan2(-(x1 - x0), y1 - y0)); }
       for (let i = 0; i < 26; i++) { const q = K.put(new T.DodecahedronGeometry(0.03 + hash(i) * hash(i + 1) * 0.17), K.M('#5c5048'), -0.1 + hash(i + 2) * 1.7, 0.05, -1.4 + hash(i + 3) * 0.9, hash(i), hash(i + 1), 0); q.position.y = 0.02 + hash(i + 4) * 0.06; }
@@ -393,7 +401,7 @@ void main(){
       for (let i = 0; i < 8; i++) K.cyl(0.022, 1.65, '#7a6a58', 0.1 + i * 0.185, 0.83, -1.62, { metalness: 0.8, roughness: 0.45 });
       K.cyl(0.025, 1.5, '#7a6a58', 0.75, 0.75, -1.6, { metalness: 0.8 }, 0, Math.PI / 2);
       K.put(new T.PlaneGeometry(2.6, 1.7), new T.MeshStandardMaterial({ color: '#0c2b3a', roughness: 0.03, metalness: 0.6 }), 0.75, 0.012, -0.85, -Math.PI / 2);
-      K.pipe([[-3, 0.9, -1.6], [-0.4, 0.9, -1.6], [-0.4, 0.12, -1.35], [0.2, 0.12, -1.2]], 0.1, '#587078');
+      K.pipe([[-9.5, 0.9, -1.6], [-3, 0.9, -1.6], [-0.4, 0.9, -1.6], [-0.4, 0.12, -1.35], [0.2, 0.12, -1.2]], 0.1, '#587078');
       K.cyl(0.17, 0.04, '#a8442f', -0.9, 0.9, -1.45, { metalness: 0.5 }, Math.PI / 2);
       K.point('#3aa0ff', 3, 0.75, 0.5, -1.25, 4);
       const drip = swarm(K, 14, '#8fd8ff', 0.045, 0.9, (q, t, i) => { const k = (t * (0.7 + hash(i) * 0.5) + hash(i + 1)) % 1; q.position.set(0.1 + hash(i + 2) * 1.3, 1.68 - k * k * 1.65, -1.5 + hash(i + 3) * 0.2); });
@@ -467,8 +475,11 @@ void main(){
       return t => { flame.forEach((f, i) => { const k = Math.sin(t * 11 + i * 3) * 0.5 + Math.sin(t * 23 + i) * 0.3; f[0].scale.set(0.075 + k * 0.008, 0.14 + k * 0.025, 1); f[1].material.opacity = 0.28 + k * 0.05; }); lights.forEach((l, i) => { l.intensity = 1.4 + Math.sin(t * 9 + i * 2) * 0.18; }); quiet.forEach((p, i) => C.alive(p, t, i)); };
     } },
     council: { pose: 'talk', build(K) {
-      K.cyl(0.95, 0.08, '#7d5a38', 0.95, 0.82, -0.7, { roughness: 0.5 }); K.cyl(0.12, 0.8, '#4a3524', 0.95, 0.4, -0.7);
-      const all = [0, 1, 2, 3, 4].map(i => K.who(CROWD[i + 1], 0.0 + i * 0.5, -1.45, 0.2 - i * 0.12, { pose: i % 2 ? 'talk' : 'sit', legs: LEGS[i % 4] }));
+      K.cyl(0.72, 0.08, '#7d5a38', 0.95, 0.82, -0.62, { roughness: 0.5 }); K.cyl(0.12, 0.8, '#4a3524', 0.95, 0.4, -0.62);
+      // three stand behind the table and one sits at each end of it, on a stool: nobody is inside the table top
+      const seats = [[-0.12, -0.78, 1.15, 'sit'], [0.42, -1.52, 0.2, 'talk'], [0.98, -1.58, 0, 'stand'], [1.52, -1.52, -0.2, 'talk'], [2.04, -0.78, -1.15, 'sit']];
+      const all = seats.map(([x, z, ry, pose], i) => K.who(CROWD[i + 1], x, z, ry, { pose, legs: LEGS[i % 4] }));
+      for (const [x, z, , pose] of seats) if (pose === 'sit') K.cyl(0.2, 0.46, '#5a4632', x, 0.23, z);
       return t => all.forEach((p, i) => C.alive(p, t, i));
     } }
   };
@@ -504,10 +515,12 @@ void main(){
     return {
       draw(target, t) {
         if (dead || !ready) return;
+        sc.environment = env;
         R.shadowMap.needsUpdate = !phone || frames++ % 3 === 0;          // on a phone the shadows (point lights draw six) every third picture
         const w = target.width, h = target.height;
         if (R.domElement.width !== w || R.domElement.height !== h) size(w, h);
-        cam.aspect = w / h; cam.updateProjectionMatrix();
+        // a narrow picture (a phone's card) opens the lens so that the speaker at the left is not cut off
+        cam.aspect = w / h; cam.fov = cam.aspect < 2 ? Math.atan(0.2493 * Math.min(1.4, 2 / cam.aspect)) * 360 / Math.PI : 28; cam.updateProjectionMatrix();
         cam.position.set(Math.sin(t * 0.23) * 0.14, 1.5 + Math.sin(t * 0.17) * 0.03, 4.55);
         if (main) { C.alive(main, t, 1); main.userData.head.rotation.x = Math.sin(t * 3.1) * 0.03 + Math.sin(t * 1.7) * 0.02; }
         if (term) term(t);

@@ -52,11 +52,21 @@
     if (what) $('loadwhat').textContent = what;
     b.querySelector('.loader').setAttribute('aria-valuenow', Math.floor(shown * 100));
   }
+  /* the lettering drawn on canvases (the studio mark in the film, the signs in the rooms) needs the fonts in hand first */
+  const FONTS = ['800 40px "Big Shoulders Stencil"', '700 40px "Barlow Semi Condensed"', '500 16px "Barlow Semi Condensed"', '400 16px "Barlow"', '600 16px "Barlow"'];
+  const fonts = () => {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    const all = Promise.all(FONTS.map(f => document.fonts.load(f))).catch(() => {});
+    return Promise.race([all, new Promise(r => setTimeout(r, 4000))]);          // a font that will not come does not hold the game
+  };
+  const lettering = fonts();
   function loaded(is3d) {
     progress(1, 'Ready');
-    ready = true;
-    const b = $('boot');
-    if (b) { b.classList.add('ready'); if (!is3d) $('bootnote').textContent = 'The 3D picture could not start. The game will run flat.'; }
+    lettering.then(() => {
+      ready = true;
+      const b = $('boot');
+      if (b) { b.classList.add('ready'); if (!is3d) $('bootnote').textContent = 'The 3D picture could not start. The game will run flat.'; }
+    });
   }
   /* play the ident and, if asked, the opening film; then the menu */
   function film(o) {
@@ -126,14 +136,14 @@
 
   const said = html => window.Mobile.touch ? window.Mobile.words(html).replace(/Wheel zooms/, 'Pinch zooms').replace(/<kbd>space<\/kbd>.*?<br>/, '').replace(/Hover for the detail/, 'Tap one for the detail').replace(/, <kbd>H<\/kbd> shows all/, '').replace(/in the bar at the bottom/, 'at the left') : html;
   function howto() {
-    const card = (n, title, text) => `<section><i>${n}</i><h3>${title}</h3><p>${said(text)}</p></section>`;
+    const card = (sign, title, text) => `<section><i class="ic ic-${sign}" aria-hidden="true"></i><h3>${title}</h3><p>${said(text)}</p></section>`;
     panel('How to play', el('div', 'howto',
-      card(1, 'Send your technicians', 'Click one of the nine in the bar at the bottom, then a room. Or drag them there. With someone picked, any click on a room orders them; pick someone else from the bar. Off their own trade they are slow.') +
-      card(2, 'Crew the work rooms', 'The + and &minus; in a room move the other adults: the winch, the grow bay, the bench, the care corner.') +
-      card(3, 'Watch the six gauges', 'Water, ice, air, power, food and support. Each one has a clock. Hover for the detail.') +
-      card(4, 'Take it to the council', 'Rations and power change only by vote. Lose their support for too long and the key is taken.') +
-      card(5, 'Ask CUSTODE', 'The machine never lies when asked. It may not volunteer, and it cannot see everywhere.') +
-      card(6, window.Mobile.touch ? 'Touch' : 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>N</kbd> to do &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> picture<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
+      card('tally', 'Send your technicians', 'Click one of the nine in the bar at the bottom, then a room. Or drag them there. With someone picked, any click on a room orders them; pick someone else from the bar. Off their own trade they are slow.') +
+      card('person', 'Crew the work rooms', 'The + and &minus; in a room move the other adults: the winch, the grow bay, the bench, the care corner.') +
+      card('dial', 'Watch the six gauges', 'Water, ice, air, power, food and support. Each one has a clock. Hover for the detail.') +
+      card('vote', 'Take it to the council', 'Rations and power change only by vote. Lose their support for too long and the key is taken.') +
+      card('lamps', 'Ask CUSTODE', 'The machine never lies when asked. It may not volunteer, and it cannot see everywhere.') +
+      card(window.Mobile.touch ? 'touch' : 'keys', window.Mobile.touch ? 'Touch' : 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>N</kbd> to do &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> picture<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
   }
 
   function credits() {
@@ -145,11 +155,12 @@
       ${block('Created by', 'ElVec1o')}
       ${block('The world', 'The Sotto dossier: theory, canon, series and book')}
       ${block('Code, pictures, music and game writing', 'Made with Claude')}
-      ${block('Soundtrack', 'The Key &middot; Day Watch &middot; Lamps Low &middot; Something Breaks &middot; Your Answer &middot; The Doors Hold &middot; Silence Below')}
+      ${block('Soundtrack', 'The Key, Day Watch, Lamps Low, Something Breaks, Your Answer, The Doors Hold, Silence Below')}
       ${block('Characters', 'Microsoft Rocketbox, MIT licence')}
       ${block('Surfaces', 'Poly Haven, CC0')}
       ${block('Earth imagery', 'NASA')}
       ${block('3D library', 'Three.js, MIT licence')}
+      ${block('Lettering', 'Big Shoulders Stencil and Barlow, SIL Open Font Licence')}
       <p class="fiction">A work of fiction. No such comet is known.<br>Every run is a non-canon branch of the Sotto world.</p></div>`));
     const turning = document.querySelector('#panel canvas.emblem');
     if (turning) try { window.Intro.emblem(hooks.lib(), turning, 384); } catch (e) { turning.outerHTML = MARK; }

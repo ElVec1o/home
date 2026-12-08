@@ -174,16 +174,18 @@
   const POSES = {
     stand: { elbowL: -0.15, elbowR: -0.15 },
     // the speaking hand rests at about the height of the belt rather than held out level at the viewer
-    talk: { armL: -0.1, elbowL: -0.35, armR: -0.2, elbowR: -0.8, armRz: 0.12 },
-    point: { armL: -0.06, elbowL: -0.25, armR: -0.4, elbowR: -0.62, armRz: 0.16 },
+    talk: { armL: -0.1, elbowL: -0.35, armR: -0.2, elbowR: -0.8, armRz: 0.06 },
+    point: { armL: -0.06, elbowL: -0.25, armR: -0.4, elbowR: -0.62, armRz: 0.08 },
     // startled by a shock: hands drawn in toward the chest, knees bent (arms held out sideways read as a shop dummy)
     brace: { armL: -0.55, elbowL: -1.3, armR: -0.3, elbowR: -1.05, armLz: -0.1, armRz: 0.14, chest: 0.2, head: -0.32, legL: -0.4, legR: 0.18, kneeL: 0.55, kneeR: 0.22, drop: 0.02 },
     shield: { armR: -0.95, elbowR: -0.75, armRz: -0.05, armL: -0.3, elbowL: -0.55, armLz: -0.45, chest: -0.13, head: 0.08, legL: -0.3, legR: 0.26, kneeL: 0.36, kneeR: 0.1 },
-    cross: { armL: -0.28, armR: -0.34, elbowL: -1.45, elbowR: -1.62, armLz: 0.06, armRz: -0.06, elbowLy: 1.35, elbowRy: -1.35 },
+    // arms folded: forearms turned so that each hand lies palm down on the other arm (palms up, they looked held out to beg)
+    cross: { armL: -0.28, armR: -0.34, elbowL: -1.45, elbowR: -1.62, armLz: 0.06, armRz: -0.06, elbowLy: 1.35, elbowRy: -1.35, wristL: -1.4, wristR: 1.4 },
     work: { armL: -0.8, armR: -0.95, elbowL: -0.85, elbowR: -0.7, chest: 0.2 },
     sit: { legL: -1.5, legR: -1.5, kneeL: 1.55, kneeR: 1.55, armL: -0.35, armR: -0.35, elbowL: -0.9, elbowR: -0.9, drop: 0.4 },
     slump: { legL: -1.5, legR: -1.45, kneeL: 1.4, kneeR: 1.6, armL: -0.7, armR: -0.7, elbowL: -1.0, elbowR: -1.0, chest: 0.55, head: 0.4, drop: 0.4 },
-    raise: { armR: -2.6, elbowR: -0.5, armRz: 0.2, elbowL: -0.3 },
+    // a hand put up to be counted: the elbow stays bent (an arm locked straight overhead reads as a shop dummy)
+    raise: { armR: -1.85, elbowR: -1.1, armRz: 0.16, elbowL: -0.3 },
     cough: { armR: -1.15, elbowR: -2.0, armRz: -0.3, chest: 0.3, head: 0.25, elbowL: -0.5 },
     stir: { armL: -0.55, armR: -0.85, elbowL: -1.0, elbowR: -0.75, chest: 0.14, head: 0.12 }
   };

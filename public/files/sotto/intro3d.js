@@ -42,8 +42,11 @@ float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*n3(p); p=p*2.0
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('acol', new T.BufferAttribute(col, 3)); g.setAttribute('asize', new T.BufferAttribute(size, 1)); g.setAttribute('aa', new T.BufferAttribute(alpha, 1));
     const m = new T.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uScale: { value: 600 }, uA: { value: 1 }, uFixed: { value: o && o.fixed ? 1 : 0 } },
-      vertexShader: 'attribute vec3 acol; attribute float asize, aa; varying vec4 vc; uniform float uScale, uFixed, uA; void main(){ vc=vec4(acol,aa*uA); vec4 mv=modelViewMatrix*vec4(position,1.0); float px=uFixed>0.5?asize*uScale/600.0:asize*uScale/-mv.z; if(px<2.5){ vc.a*=px*px/6.25; px=2.5; } gl_PointSize=min(px,255.0); gl_Position=projectionMatrix*mv; }',
-      fragmentShader: 'varying vec4 vc; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard; float a=1.0-smoothstep(0.0,0.5,d); gl_FragColor=vec4(vc.rgb, vc.a*a*a*1.6); }'
+      // A small point is spread over the pixels it lies between (a one-pixel tent), so the light it gives is the same wherever
+      // it falls: with the round falloff alone, a star two pixels wide went bright and dim as the camera moved, and the glow
+      // made that a flicker. Larger points keep the round falloff.
+      vertexShader: 'attribute vec3 acol; attribute float asize, aa; varying vec4 vc; varying float vPx; uniform float uScale, uFixed, uA; void main(){ vc=vec4(acol,aa*uA); vec4 mv=modelViewMatrix*vec4(position,1.0); float px=uFixed>0.5?asize*uScale/600.0:asize*uScale/max(-mv.z,0.0001); if(px<2.5){ vc.a*=px*px/6.25; px=2.5; } px=min(px,255.0); vPx=px; gl_PointSize=px; gl_Position=projectionMatrix*mv; }',
+      fragmentShader: 'varying vec4 vc; varying float vPx; void main(){ vec2 q=gl_PointCoord-0.5; float d=length(q); float a=1.0-smoothstep(0.0,0.5,d); float round=d>0.5?0.0:a*a*1.6; vec2 w=max(1.0-abs(q)*vPx*0.8,0.0); float k=mix(w.x*w.y*1.05,round,smoothstep(3.0,6.0,vPx)); if(k<=0.0) discard; gl_FragColor=vec4(vc.rgb, vc.a*k); }'
     });
     const p = new T.Points(g, m); p.frustumCulled = false;
     // `still` colours were set before the first picture and are not sent again
@@ -256,6 +259,19 @@ void main(){ vec3 V=normalize(cameraPosition-vW); float x=dot(-vN,V); float a=sm
   };
   const ribbon = (pts, color, r) => new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 400, r, 6, false), new T.MeshBasicMaterial({ color }));
 
+  /* The library's glow blurs with a bell curve cut off at one width, which is nearly a flat box: every bright point got
+     a square of light round it (the white squares round the stars). Give it a real bell curve instead; with `more`,
+     over half as many samples again, so the glow reaches as far as before. */
+  function roundGlow(bloom, more) {
+    for (const m of bloom.separableBlurMaterials || []) {
+      const u = m.uniforms.gaussianCoefficients;
+      if (!u || !m.defines || !m.defines.KERNEL_RADIUS) return;
+      const r0 = m.defines.KERNEL_RADIUS, r = more ? Math.round(r0 * 1.5) : r0, sigma = r / 2.4, c = [];
+      for (let i = 0; i < r; i++) c.push(Math.exp(-0.5 * i * i / (sigma * sigma)));
+      m.defines.KERNEL_RADIUS = r; u.value = c; m.needsUpdate = true;
+    }
+  }
+
   /* ---------- the film ---------- */
   const readout = rows => rows.map(r => `<div><small>${r[0]}</small><b>${r[1]}</b></div>`).join('');
 
@@ -286,7 +302,8 @@ void main(){ vec3 c=pow(aces(texture2D(tDiffuse,vUv).rgb*1.5),vec3(1.0/2.2)); c=
     cam.position.set(0, 0, 4.7); scene.add(m.mark, ...m.lights());
     const composer = new lib.EffectComposer(renderer, new T.WebGLRenderTarget(px, px, { type: T.HalfFloatType, samples: 4 }));
     composer.setSize(px, px);
-    composer.addPass(new lib.RenderPass(scene, cam)); composer.addPass(new lib.UnrealBloomPass(new T.Vector2(px, px), 0.45, 0.5, 0.72)); composer.addPass(new lib.ShaderPass(PLAIN));
+    const glow = new lib.UnrealBloomPass(new T.Vector2(px, px), 0.45, 0.5, 0.72); roundGlow(glow, true);
+    composer.addPass(new lib.RenderPass(scene, cam)); composer.addPass(glow); composer.addPass(new lib.ShaderPass(PLAIN));
     let id = 0, over = false;
     const stop = () => { if (over) return; over = true; cancelAnimationFrame(id); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); };
     const frame = now => {
@@ -303,7 +320,7 @@ void main(){ vec3 c=pow(aces(texture2D(tDiffuse,vUv).rgb*1.5),vec3(1.0/2.2)); c=
     scene.background = new T.Color(0x030204);
     const c = document.createElement('canvas'); c.width = 1400; c.height = 420; const x = c.getContext('2d');
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    const font = s => `800 ${s}px "DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif`;
+    const font = s => `700 ${s}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;   // the studio mark's face; Shell holds the start until the fonts are in
     x.font = font(220); x.fillText("ElVec1o's", 700, 170);
     x.font = font(86); if ('letterSpacing' in x) x.letterSpacing = '34px'; x.fillText('GAME STUDIOS', 716, 336);
     const px = x.getImageData(0, 0, 1400, 420).data, spots = [];
@@ -723,6 +740,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
         if (landTex && !running) { landTex.dispose(); landTex.image.width = landTex.image.height = 0; landTex = null; }
         for (const t of [dotTex, window.Assets.tex.earthDay, window.Assets.tex.earthNight]) if (t) t.dispose();
         if (composer) composer.dispose(); if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
+        shots.length = 0; if (api.seek === seek) api.seek = null;          // or the last film's scenes are held until the next one
         root.remove();
       }, 700);
     };
@@ -750,7 +768,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
       composer = new lib.EffectComposer(renderer, rt);
       pass = new lib.RenderPass(new T.Scene(), new T.PerspectiveCamera()); composer.addPass(pass);
       composer.addPass(new lib.ShaderPass(CLEAN));
-      bloom = new lib.UnrealBloomPass(new T.Vector2(256, 256), 0.8, 0.55, 0.78); composer.addPass(bloom);
+      bloom = new lib.UnrealBloomPass(new T.Vector2(256, 256), 0.8, 0.55, 0.78); roundGlow(bloom, !light()); composer.addPass(bloom);
       if (light()) { const full = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => full(Math.round(w / 2), Math.round(h / 2)); }
       fin = new lib.ShaderPass(FINAL); fin.uniforms.uShake.value = new T.Vector2(); composer.addPass(fin);
     } catch (e) { console.warn('intro unavailable', e); root.remove(); if (opts.done) opts.done(); return; }
@@ -811,9 +829,9 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
       draw();
       frameId = requestAnimationFrame(frame);
     }
-    api.seek = (i, t) => { index = clamp(i, 0, makers.length - 1); clock = t; capNow = hudNow = bigNow = 'x'; draw(); };
+    const seek = api.seek = (i, t) => { if (!running) return; index = clamp(i, 0, makers.length - 1); clock = t; capNow = hudNow = bigNow = 'x'; draw(); };
     frameId = requestAnimationFrame(frame);
   }
 
-  const api = window.Intro = { play, emblem, hold: false, seek: null, get active() { return !!running; } };
+  const api = window.Intro = { play, emblem, roundGlow, hold: false, seek: null, get active() { return !!running; } };
 })();

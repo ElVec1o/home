@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sotto: Year One · ElVec1o's Game Studios</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='32' rx='29' ry='11' transform='rotate(-24 32 32)' fill='none' stroke='%23ffb347' stroke-width='3'/%3E%3Cpath d='M23 22 34 18 44 23 47 33 41 43 30 47 20 40 18 30Z' fill='%23e89a45'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#070505">
+<title>Sotto: Year One</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='32' rx='29' ry='11' transform='rotate(-24 32 32)' fill='none' stroke='%23ebe8dc' stroke-width='3'/%3E%3Cpath d='M23 22 34 18 44 23 47 33 41 43 30 47 20 40 18 30Z' fill='%23e3a52c'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a0b0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sotto">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/mark.png">
-<link rel="stylesheet" href="style.css?v=0.4">
-<script src="mobile.js?v=0.4"></script>
+<link rel="preload" href="assets/fonts/BigShouldersStencil.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/BarlowSemiCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/BarlowSemiCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/Barlow-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css?v=0.5">
+<script src="mobile.js?v=0.5"></script>
 <!-- The 3D stage loads Three.js at run time from a pinned CDN build; nothing is stored in the project. -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -27,7 +31,6 @@
   <div class="studiomark"><img class="emblem" src="assets/mark.png" alt=""><b>ElVec1o's</b><span>GAME STUDIOS</span></div>
   <p class="bootver">Sotto: Year One <b class="verline"></b></p>
   <div class="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-    <div class="spin" aria-hidden="true"></div>
     <div class="bootbar"><i></i></div>
     <p class="loadline"><span id="loadwhat">Loading the game</span><b id="loadpct">0%</b></p>
   </div>
@@ -40,7 +43,7 @@
   <canvas id="titleart"></canvas>
   <div class="titlebox">
     <h1>SOTTO</h1>
-    <p class="kicker">YEAR ONE</p>
+    <p class="kicker">Year One</p>
     <p class="pitch">A comet has struck. Forty-six people are sealed into a refuge built for thirty. You hold the key.</p>
     <nav class="mainmenu">
       <button id="resume" hidden>Continue</button>
@@ -60,7 +63,7 @@
   <div class="studiomark auto corner"></div>
   <p id="gfxnote" class="note" hidden>3D view unavailable (no WebGL 2 or no network for the Three.js library): showing the flat view.</p>
   <p id="loading" class="note">Descending&hellip;</p>
-  <p class="foot"><span class="verline"></span> &middot; &copy; 2026 ElVec1o's Game Studios &middot; Every run is a non-canon branch of the Sotto world.</p>
+  <p class="foot"><span class="verline"></span><span>&copy; 2026 ElVec1o's Game Studios</span><span>Every run is a non-canon branch of the Sotto world.</span></p>
 </section>
 
 <main id="game" hidden>
@@ -81,21 +84,21 @@
     <div id="toasts" aria-live="polite"></div>
     <div id="inspect" hidden></div>
     <div id="askbox" hidden><header><b>CUSTODE</b><button type="button">Close</button></header><div class="heard"></div><small>Ask</small></div>
-    <div id="pausebadge" hidden>PAUSED &middot; orders can still be given</div>
+    <div id="pausebadge" hidden><b>Paused</b><span>Orders can still be given</span></div>
   </div>
 
   <footer id="bottom">
     <button id="custode" data-tip="Ask CUSTODE. It never lies; it may not volunteer.">
       <span class="lamps"><i></i><i></i><i></i></span>
-      <span class="voice"><small>CUSTODE &middot; click to read</small><span id="voiceline"></span></span>
+      <span class="voice"><small>CUSTODE</small><em><span class="mouse">Click to read</span><span class="finger">Tap to read</span></em><span id="voiceline"></span></span>
     </button>
     <div id="roster"></div>
     <div id="controls">
       <div class="speeds">
-        <button data-speed="0" data-tip="Pause (space)" aria-label="Pause">&#10074;&#10074;</button>
-        <button data-speed="1" data-tip="Play (1)" aria-label="Play">&#9654;</button>
-        <button data-speed="2" data-tip="Fast (2)" aria-label="Fast">&#9654;&#9654;</button>
-        <button data-speed="4" data-tip="Faster (3)" aria-label="Faster">&#9654;&#9654;&#9654;</button>
+        <button data-speed="0" data-tip="Pause (space)" aria-label="Pause"><i class="ic ic-pause"></i></button>
+        <button data-speed="1" data-tip="Play (1)" aria-label="Play"><i class="ic ic-play"></i></button>
+        <button data-speed="2" data-tip="Fast (2)" aria-label="Fast"><i class="ic ic-fast"></i></button>
+        <button data-speed="4" data-tip="Faster (3)" aria-label="Faster"><i class="ic ic-faster"></i></button>
       </div>
       <div class="tools">
         <button id="councilbtn" data-tip="Council: rations, power and your standing orders (C)">Council</button>
@@ -117,7 +120,7 @@
 <section id="end" class="screen" hidden>
   <div class="endwrap">
     <canvas id="endart" width="900" height="200"></canvas>
-    <p class="kicker">NON-CANON BRANCH &middot; <span id="endday"></span></p>
+    <p class="kicker"><span>Non-canon branch</span><span id="endday"></span></p>
     <h1 id="endtitle"></h1>
     <p id="endtext"></p>
   <p id="endhint"></p>
@@ -133,25 +136,25 @@
 
 <div id="tip" hidden></div>
 
-<script src="version.js?v=0.4"></script>
-<script src="data.js?v=0.4"></script>
-<script src="sim.js?v=0.4"></script>
-<script src="art.js?v=0.4"></script>
-<script src="people.js?v=0.4"></script>
-<script src="assets.js?v=0.4"></script>
-<script src="chars3d.js?v=0.4"></script>
-<script src="human3d.js?v=0.4"></script>
-<script src="people3d.js?v=0.4"></script>
-<script src="crowd3d.js?v=0.4"></script>
-<script src="cards3d.js?v=0.4"></script>
-<script src="sets3d.js?v=0.4"></script>
-<script src="stage3d.js?v=0.4"></script>
-<script src="music.js?v=0.4"></script>
-<script src="sound.js?v=0.4"></script>
-<script src="intro3d.js?v=0.4"></script>
-<script src="shell.js?v=0.4"></script>
-<script src="tutorial.js?v=0.4"></script>
-<script src="notices.js?v=0.4"></script>
-<script src="ui.js?v=0.4"></script>
+<script src="version.js?v=0.5"></script>
+<script src="data.js?v=0.5"></script>
+<script src="sim.js?v=0.5"></script>
+<script src="art.js?v=0.5"></script>
+<script src="people.js?v=0.5"></script>
+<script src="assets.js?v=0.5"></script>
+<script src="chars3d.js?v=0.5"></script>
+<script src="human3d.js?v=0.5"></script>
+<script src="people3d.js?v=0.5"></script>
+<script src="crowd3d.js?v=0.5"></script>
+<script src="cards3d.js?v=0.5"></script>
+<script src="sets3d.js?v=0.5"></script>
+<script src="stage3d.js?v=0.5"></script>
+<script src="music.js?v=0.5"></script>
+<script src="sound.js?v=0.5"></script>
+<script src="intro3d.js?v=0.5"></script>
+<script src="shell.js?v=0.5"></script>
+<script src="tutorial.js?v=0.5"></script>
+<script src="notices.js?v=0.5"></script>
+<script src="ui.js?v=0.5"></script>
 </body>
 </html>

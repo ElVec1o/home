@@ -121,6 +121,7 @@
     screen = name;
     if (name !== 'end') dropEnd();
     for (const id of ['title', 'game', 'end']) $(id).hidden = id !== name;
+    $('tip').hidden = true;                    // whatever the pointer was resting on has gone
     if (name === 'game') resize();
     // a new screen starts its own piece; the game may change it at once (no stale mood from an earlier run)
     if (!window.Intro.active && name !== 'end') { Sound.music(name === 'game' ? 'day' : 'menu'); moodAt = -1e9; mood = ''; }
@@ -185,8 +186,8 @@
     return alarm;
   }
   function toast(message, kind, l) {
-    const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> &middot; ${esc(message)}`);
-    t.onclick = () => { t.remove(); Notices.show(true); };                 // a message leads to what can be done about it
+    const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> ${esc(message)}`);
+    t.onclick = () => { t.remove(); Notices.show(true); Lesson.note('todo'); };                 // a message leads to what can be done about it
     $('toasts').prepend(t);
     while ($('toasts').children.length > 3) $('toasts').lastChild.remove();
     setTimeout(() => t.remove(), kind === 'bad' ? 12000 : 7000);
@@ -267,6 +268,10 @@
     head.append(c, el('div', '', `<b>${esc(t.name)}</b><em>${T.skills[t.skill]}</em><em>Now: ${state}</em>`));
     faceOn(c, t.id, t.fatigue > 65 ? -1 : 0, { tired: t.fatigue > 50, hurt: t.out > 0 });
   }
+  /* the card is redrawn as days pass: not while a button on it is held, or the press would be lost */
+  let pressing = false;
+  $('inspect').addEventListener('pointerdown', () => { pressing = true; });
+  for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => { pressing = false; });
   $('inspect').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !selected) return;
     const d = b.dataset.do;
@@ -314,10 +319,10 @@
     if (small) g.querySelector('small').textContent = small;
   }
   function hud() {
-    const f = Sim.forecast(s), done = s.plant.stage === 'done' && s.kw > 0;
+    const f = Sim.forecast(s), done = s.plant.stage === 'done' && s.kw > 0, c = Sim.checks(s);
     $('day').textContent = 'Day ' + s.day;
     const n = night();
-    $('shift').textContent = `of ${V.days} · ${n > 0.5 ? 'night watch' : 'day watch'}`;
+    $('shift').textContent = `of ${V.days}, ${n > 0.5 ? 'night watch' : 'day watch'}`;
     $('yearfill').style.width = (100 * s.day / V.days) + '%';
     const wd = Math.floor(f.waterDays);
     gauge('water', s.cistern / V.cisternL, done ? '∞' : wd + 'd', done ? 0 : wd < 25 ? 2 : wd < 60 ? 1 : 0,
@@ -339,16 +344,21 @@
       onGrid ? 'Power kW' : 'Battery');
     const yr = f.foodDay / 365.25;
     gauge('food', (yr - 20) / 6, 'y' + Math.floor(yr), f.foodDay < V.designDays ? 2 : f.foodDay < V.foodTargetDays ? 1 : 0,
-      `At today's farm output the food runs out in year ${yr.toFixed(1)}.\nGoal: past year ${(V.foodTargetDays / 365.25).toFixed(0)}. Farm at ${Math.round(100 * s.farm)}%.`);
+      `At today's farm output the food runs out in year ${yr.toFixed(1)}.\nGrow bay at ${Math.round(100 * s.farm)}%${farmWhy() ? ' (' + farmWhy() + ')' : ''}.\n` +
+      `Goal: past year ${(V.foodTargetDays / 365.25).toFixed(0)}. It counts the farm over the whole year: year ${(c.foodDays / 365.25).toFixed(1)} so far.`);
     gauge('trust', s.support / 100, String(Math.round(s.support)), s.support < V.removalSupport + 4 ? 2 : s.support < 42 ? 1 : 0,
       `Support for your office.\nVetted ${Math.round(s.trust.vetted)}, staff ${Math.round(s.trust.staff)}, unrecorded ${Math.round(s.trust.unrecorded)}${s.roll ? '' : ' (no vote)'}.\nBelow ${V.removalSupport}, or the vetted below 12, for ${V.removalDays} days and the key is taken.`);
     $('objtext').textContent = objective();
-    const c = Sim.checks(s);
     $('goals').innerHTML = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']]
-      .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${c[k] ? '✓ ' : ''}${n_}</span>`).join('');
+      .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${n_}</span>`).join('');
     roster();
     Lesson.check(); Lesson.light(); Notices.update();
     if (screen === 'game' && !s.over) setMood();
+  }
+  /* why the grow bay gives nothing, by the test sim.js uses for the farm; '' when it is growing */
+  function farmWhy() {
+    return !s.sinkBack ? 'dark until the coolers are out' : !s.restarted || s.tripped ? 'dark: the units are down' :
+      s.heat >= V.heatShedDays ? 'shut down by the heat' : Sim.availableHands(s) <= 0 || !s.hands.farm ? 'nobody is tending it' : '';
   }
   /* why heat is building, by the same test sim.js uses for "cooled" (s.kw is 0 only when nothing is powered) */
   function heatState() {
@@ -361,7 +371,7 @@
   }
   function objective() {
     const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting).length;
-    if (s.faults.some(f => f.kind === 'pump')) return 'Cooling pumps are down: repair them in il Nocciolo (click the !)';
+    if (s.faults.some(f => f.kind === 'pump')) return `Cooling pumps are down: repair them in il Nocciolo (${window.Mobile.touch ? 'tap' : 'click'} the !)`;
     if (s.heat > 0 && s.ice <= 0 && s.faults.some(f => f.kind === 'chiller')) return 'The chillers are down and the ice is spent: repair them in the Ice store';
     // on battery only the chemical stock cleans the air; once the units run, a fault or too little farm is the cause
     if (s.co2 > 1.5) return !s.restarted || s.tripped ? 'The air is going bad: get the units running again' :
@@ -430,17 +440,22 @@
     art.append(back, el('span', 'clock', 'DAY ' + s.day), el('div', 'plate', `<h2>${esc(title)}</h2><div class="speaker">${esc(T.who[who])}</div>`));
     if (portrait) art.append(portrait);
     const body = el('div', 'body', `<p class="quote">${esc(quote)}</p>`);
-    const row = el('div', 'choices');
+    const row = el('div', 'choices'), born = performance.now();
     options.forEach((label, i) => {
       const chips = stakes(ev.options[i].fx);
       // an event that starts a loss (the hoard's leak) keeps it going unless the answer stops it
       if (ev.start && ev.start.leak && ev.options[i].fx.leak === undefined) chips.push('<span class="stake down">the cistern keeps losing water</span>');
-      const b = el('button', 'choice', `<b>${esc(label)}</b>${chips.join('') || '<span class="stake">no cost you can see</span>'}`);
+      const b = el('button', 'choice', `<b>${esc(label)}</b>${(chips.join('') || '<span class="stake">no cost you can see</span>').replace(/▲/g, '<i class="ic ic-up"></i>').replace(/▼/g, '<i class="ic ic-down"></i>')}`);   // the trust marks are drawn signs
       b.onclick = () => {
-        // compare like with like: support is weighted by who votes, so measure it before and after
-        const before = s.support;
+        // a click already on its way (the second of a double-click on the card before, or one meant for the refuge) is not an answer
+        if (performance.now() - born < 450) return;
+        // compare like with like: support is weighted by who votes, and an answer can change who does,
+        // so weigh the trust from before and after by the voters there are after it
+        const was = Object.assign({}, s.trust);
         Sim.choose(s, i); closeModal(); Sound.play('gavel'); const alarm = news();
-        const d = s.support - before;
+        const votes = { vetted: V.groups.vetted, staff: V.groups.staff, unrecorded: s.roll ? V.groups.unrecorded : 0 };
+        const mean = t => Object.keys(votes).reduce((a, g) => a + t[g] * votes[g], 0) / Object.values(votes).reduce((a, b) => a + b, 0);
+        const d = mean(s.trust) - mean(was);
         toast(`${label}.${Math.abs(d) > 2 ? (d > 0 ? ' People approve.' : ' People take it badly.') : ''}`, d < -4 ? 'bad' : 'good');
         hud(); save();
         if (s.pending.length) openEvent(run && !alarm); else setSpeed(!run || alarm || (tut && tut.step !== 'watch') ? 0 : resumeSpeed);
@@ -482,6 +497,7 @@
     const draft = {};
     for (const l of LEVERS) draft[l[0]] = s.policy[l[0]];
     const paint = () => {
+      const at = modal === 'council' ? $('card').scrollTop : 0;          // a lever lower down must not throw the table back to the top
       const card = openModal('council', true);
       const head = el('div', 'chead', '<h2>The council table</h2>');
       const x = el('button', '', 'Close'); x.onclick = () => { closeModal(); Sound.play('click'); $('pausebadge').hidden = false; Lesson.note('councilClosed'); };
@@ -494,7 +510,7 @@
         let hands = '';
         for (let i = 0; i < n; i++) hands += `<i class="${!can ? 'nv' : s.powers > 0 || i < yes ? 'y' : ''}"></i>`;
         const mood = s.trust[g] >= 55 ? 'with you' : s.trust[g] >= 40 ? 'watching' : s.trust[g] >= 25 ? 'resentful' : 'against you';
-        box.append(c, el('div', '', `<b>${name} (${n})</b><small>${mood}${can ? '' : ' · no vote'}</small><div class="hands">${hands}</div>`));
+        box.append(c, el('div', '', `<b>${name} (${n})</b><small>${mood}${can ? '' : ', no vote'}</small><div class="hands">${hands}</div>`));
         box.dataset.tip = `Trust ${Math.round(s.trust[g])} of 100. Voice: ${T.who[who]}.`;
         faceOn(c, who, moodOf(s.trust[g]));
         voters.append(box);
@@ -533,6 +549,7 @@
       foot.append(el('span', '', status), go);
       card.style.animation = 'none';
       card.append(head, voters, el('div', 'section', 'BY VOTE'), levers, el('div', 'section', 'YOUR STANDING ORDERS, NO VOTE'), own, foot);
+      card.scrollTop = at;
     };
     $('card').style.animation = '';
     paint(); Sound.play('card');
@@ -542,7 +559,7 @@
   function openMenu() {
     if (modal === 'event') return;
     const card = openModal('menu');
-    const m = el('div', 'menu', '<h2>Paused</h2><p>Space: pause or play &middot; 1, 2, 3: speed &middot; C: council &middot; N: to do &middot; M: sound &middot; Esc: close. Click a technician, then a room; or drag them there. The +/&minus; in a room moves other adults.</p><p>View: wheel to zoom, drag the rock to move, double-click a room to look closer, H for the whole refuge, Q for picture quality.</p>');
+    const m = el('div', 'menu', '<h2>Paused</h2><p>Space: pause or play; 1, 2, 3: speed; C: council; N: to do; M: sound; Esc: close. Click a technician, then a room; or drag them there. The +/&minus; in a room moves other adults.</p><p>View: wheel to zoom, drag the rock to move, double-click a room to look closer, H for the whole refuge, Q for picture quality.</p>');
     const b = (label, cls, fn) => { const x = el('button', 'big ' + cls, label); x.onclick = fn; m.append(x); };
     if (window.Mobile.touch) for (const p of m.querySelectorAll('p')) p.innerHTML = p.previousElementSibling.tagName === 'H2' ? 'Tap a technician, then a room, or drag them there. The +/&minus; in a room moves other adults.' : 'View: pinch to zoom, drag the rock to move, double-tap a room to look closer.';
     b('Back to the refuge', 'primary', () => { closeModal(); $('pausebadge').hidden = false; });
@@ -558,7 +575,7 @@
   const QUESTIONS = [
     ['How long is the water?', () => { const f = Sim.forecast(s); return f.waterDays === Infinity ? 'The plant returns water. The cistern is filling.' : `At today's draw the cistern is empty in about ${Math.floor(f.waterDays)} days, near day ${Math.floor(s.day + f.waterDays)}.`; }],
     ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : s.tripped ? 'The ice is spent and the units have tripped. They cannot run again until the coolers are out.' : !s.restarted ? `The units are down, so little heat reaches the ice. It stands at ${Math.round(100 * s.ice / V.iceKwDays)}%. Once they run it melts fast.` : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
-    ['How is the air?', () => `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${Math.floor(s.chem)} days of chemical stock. ${s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.'}`],
+    ['How is the air?', () => `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${Math.floor(s.chem)} days of chemical stock. ${s.kw <= 0 ? 'Nothing is treating the air: there is no power.' : !s.restarted || s.tripped ? 'On battery only the chemical stock cleans it.' : s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.'}`],
     ['When does the food end?', () => `At today's farm output and full count, in year ${(Sim.forecast(s).foodDay / 365.25).toFixed(1)}. That assumes nothing spoils, which I cannot promise.`],
     ['What can you not see?', () => s.fired.hoard ? T.custode.blindDrain : T.custode.blind],
     ['What should I do?', () => T.custode.noAdvice]
@@ -656,7 +673,7 @@
     $('endhint').textContent = hintFor(s.over);
     const c = Sim.checks(s);
     $('endgoals').innerHTML = [[c.plant, 'Water renews' + (s.flags.plantDay ? ` (day ${s.flags.plantDay})` : '')], [c.food, `Food past year ${(V.foodTargetDays / 365.25).toFixed(0)} (year ${(c.foodDays / 365.25).toFixed(1)})`], [c.people, 'One people'], [c.skill, 'A new skill holder']]
-      .map(([ok, t]) => `<span class="goal ${ok ? 'on' : ''}">${ok ? '✓' : '✗'} ${t}</span>`).join('');
+      .map(([ok, t]) => `<span class="goal ${ok ? 'on' : ''}">${t}</span>`).join('');
 
     const marks = s.log.filter(l => ['restart', 'sink', 'diagnosed', 'plant', 'trip', 'gap', 'confidence', 'dry', 'newholder', 'fault'].includes(l.code));
     $('timeline').innerHTML = '<div class="axis"></div>' + marks.map(l => {
@@ -726,17 +743,19 @@
   const fingers = new Map();
   const apart = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
   const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) spread = 0; };
-  cv.addEventListener('pointercancel', e => { lift(e); down = null; drag = null; });
+  /* a drag broken off (a second finger, a system gesture): the technician stays picked, so their card comes back */
+  const dropDrag = () => { const was = drag; down = null; drag = null; if (was && selected) inspectCard(); };
+  cv.addEventListener('pointercancel', e => { lift(e); dropDrag(); });
   cv.addEventListener('pointerdown', e => {
     if (!s || modal) return;
     if (e.pointerType === 'touch') {
       if (e.isPrimary) fingers.clear();
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (fingers.size === 2) { down = null; drag = null; clearTimeout(clickTimer); spread = apart().d; return; }       // a pinch, not an order
+      if (fingers.size === 2) { dropDrag(); clearTimeout(clickTimer); spread = apart().d; return; }       // a pinch, not an order
     }
     Sound.init();
     const p = toWorld(e), hit = hits.find(h => h.type === 'hand' && inBox(p, h));
-    $('askbox').hidden = true;
+    $('askbox').hidden = true; if (e.pointerType === 'touch') $('tip').hidden = true;
     if (hit) return hand(hit.key, hit.d);
     const a = agentAt(p, e);
     clearTimeout(clickTimer);
@@ -806,7 +825,8 @@
     S3.zoom(e.deltaY * (e.deltaMode === 1 ? 30 : 1), e.clientX, e.clientY);
   }, { passive: false });
   const score = (t, kind) => (V.faultSkill[kind] === t.skill ? 10 : 0) + (t.job === 'maintain' ? 3 : t.job === 'rest' ? 2 : 0) - t.fatigue / 100;
-  cv.addEventListener('pointerleave', () => { hover = null; $('tip').hidden = true; });
+  // a finger lifting also "leaves": that must not take away the note its tap has just put up
+  cv.addEventListener('pointerleave', e => { hover = null; if (e.pointerType !== 'touch') $('tip').hidden = true; });
 
   function roomInfo(id) {
     const info = {
@@ -818,10 +838,11 @@
       school: 'Send a technician here to train an apprentice. A skill that lives in few people can be lost.',
       care: 'Care corner. Crew it and people hold together.',
       resA: 'Residential A. Technicians sent here rest.', resA2: 'Residential A. Technicians sent here rest.', resB: 'Residential B, converted bunks.',
-      grow: `Grow bay at ${Math.round(100 * s.farm)}%. It needs power, the heat sink and hands.`,
+      grow: `Grow bay at ${Math.round(100 * s.farm)}%${farmWhy() ? ': ' + farmWhy() : ''}. It needs power, the heat sink and hands.`,
       algae: 'Algae, fish and rabbits.',
       ice: `Ice store, ${Math.round(100 * s.ice / V.iceKwDays)}% frozen.`,
-      reactor: s.restarted ? 'The reactor units. Water fitters on rounds, anywhere, keep the cooling pumps healthy.' : s.scenario === 'series' ? 'The units are shut down. In the series timings they return on day 5, whatever is done.' : 'The units are shut down. Electricians can bring the restart closer.',
+      reactor: s.tripped ? (s.sinkBack ? 'The units tripped. With the coolers out they are starting again.' : 'The units tripped when the ice ran out. They cannot run again until the coolers are out.') :
+        s.restarted ? 'The reactor units. Water fitters on rounds, anywhere, keep the cooling pumps healthy.' : s.scenario === 'series' ? `The units are shut down. In the series timings they return on day ${s.restartBy}, whatever is done.` : 'The units are shut down. Electricians can bring the restart closer.',
       grid: s.gridDone ? 'Switchgear, repaired.' : 'The grid is damaged: not all the rated power gets through.',
       bench: 'The bench. Parts are made here.', pump: s.plant.stage === 'done' ? 'The recovery plant is running.' : 'The recovery plant is broken.',
       cistern: `The cistern: ${Math.round(s.cistern / 1000)} m³.`, air: `Air plant. ${Math.floor(s.chem)} days of chemical stock beside it.`
@@ -891,7 +912,7 @@
     else if (['1', '2', '3'].includes(e.key) && !modal) { resumeSpeed = [1, 2, 4][Number(e.key) - 1]; setSpeed(resumeSpeed); }
     else if (e.key === 'c' || e.key === 'C') { if (modal === 'council') { closeModal(); $('pausebadge').hidden = false; Lesson.note('councilClosed'); } else if (!modal) openCouncil(); }
     else if (e.key === 'm' || e.key === 'M') $('mute').onclick();
-    else if (e.key === 'n' || e.key === 'N') { Notices.show(!Notices.open); if (Notices.open) Lesson.note('todo'); }
+    else if (e.key === 'n' || e.key === 'N') { if (modal) return; Notices.show(!Notices.open); if (Notices.open) Lesson.note('todo'); }      // not behind a card
     else if ((e.key === 'q' || e.key === 'Q') && use3d) pickQuality(LEVELS[(LEVELS.indexOf(S3.quality) + 1) % 3]);
     else if (use3d && (e.key === 'h' || e.key === 'H' || e.key === 'Home')) S3.home();
     else if (use3d && (e.key === 'f' || e.key === 'F') && !modal) { if (hover) S3.focus(hover); else S3.home(); }
@@ -928,7 +949,7 @@
       if (screen === 'game') {
         People.update(agents, s, dt, { t: clock, night: night(), ordered, paused: !speed || !!modal, pace: [1, 1, 1.5, 1.5, 2.2][speed] || 1, watch: WATCH });
         draw();
-        if (clock - lastHud > 0.35) { lastHud = clock; hud(); if (selected && !drag && s.day !== frame.day) inspectCard(); frame.day = s.day; }
+        if (clock - lastHud > 0.35) { lastHud = clock; hud(); if (selected && !drag && !pressing && s.day !== frame.day) { inspectCard(); frame.day = s.day; } }
         if (modal === 'event' && $('card')._paint) $('card')._paint();
         if (voice.n < voice.full.length) voice.n = Math.min(voice.full.length, voice.n + dt * 70);
         const shown = voice.full.slice(0, Math.ceil(voice.n));

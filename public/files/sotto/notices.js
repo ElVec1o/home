@@ -5,7 +5,7 @@
   'use strict';
   const V = Data.V, T = Data.TEXT;
   const $ = id => document.getElementById(id);
-  let host = null, open = false, drawn = '';
+  let host = null, open = false, drawn = '', held = false;
 
   const room = id => Art.byId[id].name;
   /* the technician of a trade best placed to take on a job */
@@ -34,14 +34,17 @@
     }
     const f = Sim.forecast(s), days = Math.floor(f.waterDays);
     if (s.plant.stage !== 'done') {
-      if (!on('plant')) add(2, 'Nobody is on the water plant', `The cistern has about ${days} days.`, [sendTo('water', 'plant', 'pump'), show('pump')]);
+      const dry = s.cistern <= 0 && [2, 'The cistern is empty', `${Math.max(0, V.dryDaysLimit - s.dryDays)} more dry days and the refuge is lost. Only the repaired plant brings water back.`];
+      if (!on('plant')) add(2, 'Nobody is on the water plant', dry ? dry[2] : `The cistern has about ${days} days.`, [sendTo('water', 'plant', 'pump'), show('pump')]);
+      else if (dry) add(dry[0], dry[1], dry[2], [sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench'), show('pump')]);
       else if (days < 45) add(days < 25 ? 2 : 1, `Water for ${days} days`, 'Ration it, or hurry the repair.', [council, sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench')]);
       else if (s.plant.stage !== 'unknown' && s.hands.shop < 4) add(1, 'The bench is short of help', 'More hands make the pump wheel sooner.', [more('shop', 2, '+2 at the bench'), show('bench')]);
     }
     if (!s.restarted && s.scenario !== 'series' && !on('inspect')) add(1, 'The reactors are down', 'Electricians bring the restart closer.', [sendTo('power', 'inspect', 'reactor'), show('reactor')]);
     if (!s.sinkBack && (on('coolers') < 2 || s.hands.winch < 4)) {
       const ice = Math.floor(f.iceDays), urgent = s.restarted && !s.tripped && ice < 15;
-      add(urgent || s.heat > 0 ? 2 : 1, 'The coolers are still stowed', s.restarted && !s.tripped ? `The ice lasts about ${ice} more days.` : 'Once the reactors run, the ice melts fast.',
+      add(urgent || s.tripped || s.heat > 0 ? 2 : 1, 'The coolers are still stowed', s.tripped ? 'The ice is spent and the units have tripped. They cannot run again until the coolers are out.' :
+        s.restarted ? `The ice lasts about ${ice} more days.` : 'Once the reactors run, the ice melts fast.',
         [on('coolers') < 3 && sendTo('air', 'coolers', 'winch'), more('winch', 2, '+2 on the winch'), show('winch')]);
     }
     // once the coolers are out the winch has nothing left to do: its crew is better in the grow bay
@@ -61,6 +64,10 @@
     const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting);
     if (idle.length) add(1, `${idle.length} technician${idle.length > 1 ? 's have' : ' has'} nothing to do`, idle.map(t => t.name).join(', ') + '.',
       [['Put on rounds', () => host.rounds(idle.map(t => t.id))], [`Pick ${idle[0].name}`, () => host.select(idle[0].id)]]);
+    // an event has taken hands away: the crews shown in the rooms are not all working
+    const away = V.hands - Sim.availableHands(s), posted = Sim.handsUsed(s), can = Sim.availableHands(s);
+    if (away > 0 && posted > can) add(1, `${away} people are away from the crews`,
+      `Only ${can} of the ${posted} you posted can work, every crew thinned alike, for ${Math.max(...s.handsOut.map(h => h.days))} more days. Take people off the crews that matter least.`, []);
     return out.sort((a, b) => b.level - a.level);
   }
 
@@ -76,7 +83,7 @@
     if (!open) return;
     const said = host.heard().slice(-8).reverse();
     const key = JSON.stringify([list.map(i => [i.title, i.text, i.level, i.acts.map(a => a[0])]), said.length && said[0]]);
-    if (key === drawn) return;                    // unchanged: leave the buttons where the pointer is
+    if (key === drawn || held) return;            // unchanged, or a button is being pressed: leave the buttons where the pointer is
     drawn = key;
     const body = box.querySelector('.items');
     body.textContent = '';
@@ -111,6 +118,9 @@
       $('todobtn').onclick = () => { host.sound('click'); set(!open); if (open) host.opened(); };
       $('inbox').querySelector('header button').onclick = () => { host.sound('click'); set(false); };
       window.addEventListener('resize', () => { if (open) { open = false; set(true); } });
+      // the list is redrawn as days pass: not while a button in it is held, or the press would be lost
+      $('inbox').addEventListener('pointerdown', () => { held = true; });
+      for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => { held = false; });
     },
     update, issues: s => issues(s),
     show: on => { set(on); },

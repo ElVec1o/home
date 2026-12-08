@@ -163,7 +163,8 @@
       let fire = false;
       if (ev.day) {
         const when = ev.day[0] + Math.floor(rand(s.seed, 0, 'ev' + ev.id) * (ev.day[1] - ev.day[0] + 1));
-        fire = ev.needs ? (s.flags[ev.needs] && s.day >= when) : s.day === when;
+        // `needs` (an earlier answer) or `when` (a state the words assume) hold the event back until they are true
+        fire = ev.needs || ev.when ? ((!ev.needs || !!s.flags[ev.needs]) && (!ev.when || ev.when(s)) && s.day >= when) : s.day === when;
       } else if (ev.chance) {
         const k = (ev.longShiftFactor && s.policy.shift === 'long') ? ev.longShiftFactor : 1;
         fire = s.plant.stage === 'part' && rand(s.seed, s.day, 'ev' + ev.id) < ev.chance * k;
@@ -350,7 +351,7 @@
     s.flood = powered ? Math.max(0, s.flood - 10 / V.floodDays) : s.flood + 1 / V.floodDays;
 
     // drinking water (DRV-002)
-    if (s.plant.stage === 'done' && powered) s.cistern = Math.min(V.cisternL, s.cistern + V.refillL);
+    if (s.plant.stage === 'done' && powered) s.cistern = Math.min(V.cisternL, s.cistern + V.refillL - s.leak);
     else s.cistern = Math.max(0, s.cistern - s.demand * V.waterCut[p.water] - s.leak);
     if (s.cistern <= 0) { if (!s.dryDays) say(s, 'dry', {}, 'alert'); s.dryDays++; } else s.dryDays = 0;
   }

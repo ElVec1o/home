@@ -261,15 +261,21 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   function makeSigns(B) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1024;
     const c = cv.getContext('2d'); let n = 0; const CW = 256, CH = 64, list = [];
-    B.sign = (text, w, x, y, z, o) => {
-      o = o || {};
-      const cx0 = (n % 4) * CW, cy0 = Math.floor(n / 4) * CH; n++;
+    // the game's own stencil face; a sign painted before the font arrived is painted again once it has
+    const FACE = '"Big Shoulders Stencil","Barlow Semi Condensed","Arial Narrow",sans-serif', painted = []; let tex = null;
+    const paint = (text, cx0, cy0, o) => {
       c.fillStyle = o.bg || '#1c1a18'; c.fillRect(cx0, cy0, CW, CH);
       if (o.stripe) { c.fillStyle = o.stripe; c.fillRect(cx0, cy0 + CH - 9, CW, 9); c.fillRect(cx0, cy0, CW, 5); }
       c.fillStyle = o.fg || '#e8dcc0'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      let size = o.size || 40; c.font = `800 ${size}px "DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif`;
-      while (c.measureText(text).width > CW - 20 && size > 12) { size -= 2; c.font = `800 ${size}px "DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif`; }
+      let size = o.size || 40; c.font = `800 ${size}px ${FACE}`;
+      while (c.measureText(text).width > CW - 20 && size > 12) { size -= 2; c.font = `800 ${size}px ${FACE}`; }
       c.fillText(text, cx0 + CW / 2, cy0 + CH / 2 + 2);
+    };
+    if (document.fonts && document.fonts.load) document.fonts.load('800 40px "Big Shoulders Stencil"').then(() => { for (const p of painted) paint(...p); if (tex) tex.needsUpdate = true; }).catch(() => {});
+    B.sign = (text, w, x, y, z, o) => {
+      o = o || {};
+      const cx0 = (n % 4) * CW, cy0 = Math.floor(n / 4) * CH; n++;
+      paint(text, cx0, cy0, o); painted.push([text, cx0, cy0, o]);
       const g = new T.PlaneGeometry(w, w / 4).toNonIndexed(), uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (cx0 + uv.getX(i) * CW) / 1024, 1 - (cy0 + (1 - uv.getY(i)) * CH) / 1024);
       g.rotateY(o.ry || 0); g.translate(B.wx(x), B.wy(y), z);
@@ -277,7 +283,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     };
     B.finishSigns = () => {
       if (!list.length) return null;
-      const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+      tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
       const mesh = new T.Mesh(mergeGeometries(list), lit(new T.MeshStandardMaterial({ map: tex, roughness: 0.7 })));
       mesh.receiveShadow = true; return mesh;
     };
@@ -815,6 +821,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=(1.0-sm
     composer.setPixelRatio(pr); composer.setSize(W, H);
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new T.Vector2(W, H), 0.7, 0.6, 0.95);
+    if (window.Intro && window.Intro.roundGlow) window.Intro.roundGlow(bloom, quality !== 'low');          // round glows, not square ones (see intro3d.js)
     const bs = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bs(Math.round(w / 3), Math.round(h / 3));      // a third of the size is plenty for glow
     bloom.setSize(W * pr, H * pr);
     composer.addPass(bloom);

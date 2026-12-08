@@ -7,6 +7,7 @@ Pictures were shrunk and converted to JPG or PNG; the character model files are 
 | `earth/` | Blue Marble (December) and Earth at night | NASA Earth Observatory, https://science.nasa.gov/earth/earth-observatory/ | NASA imagery, public domain; credit NASA |
 | `surf/` | rock_face_03, concrete_floor_worn_001, wood_table_001, rusty_metal_04, denim_fabric_04 | Poly Haven, https://polyhaven.com | CC0 |
 | `people/` | Rocketbox avatars: Female_Adult_01–15 and 17, Male_Adult_01–19 and 21, Business_Female_01–03, Business_Male_04, the four Children | https://github.com/microsoft/Microsoft-Rocketbox | MIT, text below |
+| `fonts/` | Big Shoulders Stencil, Barlow, Barlow Semi Condensed | https://github.com/google/fonts (`ofl/`) | SIL Open Font License 1.1; the licence texts are in the folder |
 
 ## Microsoft Rocketbox licence
 

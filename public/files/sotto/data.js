@@ -91,6 +91,7 @@
   ];
 
   /* Events. Trigger: day window [from, to] with one drawn day (or daily chance), optional `if`.
+   * With `needs` (a flag) or `when` (a test of the state) it comes on the first day from the drawn one on which they hold.
    * Effects are numbers only; sim.js applies them. `roll` gives a second outcome with probability p.
    * t: all-group trust; v / s / u: vetted / staff / unrecorded. */
   const EVENTS = [
@@ -112,13 +113,15 @@
     { id: 'outbreak', drv: 'DRV-014', day: [40, 300], options: [
       { fx: { handsOut: [8, 8], t: -2 } },
       { fx: { roll: { p: 0.6, fx: { handsOut: [12, 16], techsOut: [3, 12], t: -6 } } } }] },
-    { id: 'hoard', drv: 'DRV-002', sec: 'SEC-005', day: [50, 80], start: { leak: 45 }, options: [
+    // `when`: the words speak of a falling cistern, so not once the plant is refilling it
+    { id: 'hoard', drv: 'DRV-002', sec: 'SEC-005', day: [50, 80], when: s => s.plant.stage !== 'done', start: { leak: 45 }, options: [
       { fx: { handsOut: [5, 6], leak: 0, flag: 'found' } },
       { fx: { v: -4 } }] },
     { id: 'hoard_found', drv: 'DRV-023', sec: 'SEC-005', day: [57, 100], needs: 'found', options: [
       { fx: { v: 6, s: 2, u: -14, water: 900 } },
       { fx: { v: -6, u: 8, s: 1, water: 900 } }] },
-    { id: 'fouling', drv: 'DRV-010', day: [60, 260], options: [
+    // `when`: there must be a crop to lose
+    { id: 'fouling', drv: 'DRV-010', day: [60, 260], when: s => s.farm > 0.1, options: [
       { fx: { farm: 0.35 } },
       { fx: { roll: { p: 0.5, fx: { farm: 0, stores: -2500, t: -4 } } } }] },
     { id: 'door', drv: 'DRV-023', sec: 'SEC-004', day: [86, 100], options: [

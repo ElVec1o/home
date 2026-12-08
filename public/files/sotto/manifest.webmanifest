@@ -5,7 +5,7 @@
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#070505",
-  "theme_color": "#070505",
+  "background_color": "#0a0b0b",
+  "theme_color": "#0a0b0b",
   "icons": [{ "src": "assets/mark.png", "sizes": "384x384", "type": "image/png" }]
 }

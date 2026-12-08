@@ -139,12 +139,12 @@
       `The <b>To do</b> button at the top right lists everything that needs you now: a breakdown, a job nobody is on, people turning against you.`,
       `Each item has <b>buttons that deal with it</b>: send a named person, add hands, open the council, or show the room. An item disappears once it is dealt with.`,
       `It opens by itself on a serious alarm, and clicking any message opens it too.`],
-      task: `Open <b>To do</b> (or <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo },
+      task: `Open <b>To do</b> (or <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo || !!(window.Notices && window.Notices.open) },          // it may be open already: a clicked message opens it too
 
     // ---------------------------------------------------------------- time and decisions
     { id: 'cards', ch: 'Decisions', title: 'People will bring you decisions', text: [
       `Now and then time stops and a card appears: someone needs an answer.`,
-      `Each choice shows what it costs. <b>▲ ▼</b> mean trust rising or falling, for everyone or for one group. It also shows people kept busy, things lost, and the <b>chance of something going wrong</b>.`,
+      `Each choice shows what it costs. <b><i class="ic ic-up"></i> <i class="ic ic-down"></i></b> mean trust rising or falling, for everyone or for one group. It also shows people kept busy, things lost, and the <b>chance of something going wrong</b>.`,
       `Read them. There is rarely a free answer.`] },
     { id: 'play', ch: 'Decisions', title: 'Start the clock', glow: ['[data-speed="1"]'], text: [
       `You have given your first orders. Let the days run and watch people walk to their work.`],
@@ -241,7 +241,7 @@
     if (!s || !s.done || timer || wasDone) return;
     if (s.done(context())) {
       const box = $('coach'), task = box.querySelector('.task');
-      if (task) { task.classList.add('ok'); task.innerHTML = '&#10003; Done'; }
+      if (task) { task.classList.add('ok'); task.innerHTML = 'Done'; }
       host.sound('good');
       timer = setTimeout(next, 900);
     }
@@ -262,9 +262,9 @@
     const i = AT(s.id);
     wasDone = !!(s.done && s.done(context()));          // already true on arrival: offer Next, do not jump
     const say = window.Mobile && window.Mobile.touch ? window.Mobile.words : x => x;
-    box.innerHTML = `<small>${s.ch} &middot; step ${i + 1} of ${STEPS.length}</small><i class="prog"><i style="width:${100 * (i + 1) / STEPS.length}%"></i></i><h3>${s.title}</h3>` +
+    box.innerHTML = `<small><span>${s.ch}</span><b>Step ${i + 1} of ${STEPS.length}</b></small><i class="prog"><i style="width:${100 * (i + 1) / STEPS.length}%"></i></i><h3>${s.title}</h3>` +
       `<div class="words">${s.text.map(p => p.startsWith('<ul') ? say(p) : `<p>${say(p)}</p>`).join('')}</div>` +
-      (s.task ? `<div class="task${wasDone ? ' ok' : ''}">${wasDone ? '&#10003; Already done' : `<b>Your turn</b> ${say(s.task)}`}</div>` : '') +
+      (s.task ? `<div class="task${wasDone ? ' ok' : ''}">${wasDone ? 'Already done' :`<b>Your turn</b> ${say(s.task)}`}</div>` : '') +
       '<div class="row"></div>';
     const row = box.lastChild;
     // a phone has no room for both: a step with something to do shrinks to a strip over the refuge

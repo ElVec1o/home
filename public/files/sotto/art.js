@@ -36,7 +36,7 @@
   const disc = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
   function line(c, x1, y1, x2, y2, col, w) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w || 1; c.stroke(); }
   function text(c, str, x, y, size, col, align, weight) {
-    c.font = `${weight || 600} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    c.font = `${weight || 600} ${size}px ${(weight || 600) > 600 ? '"Barlow Semi Condensed", ' : ''}"Barlow", "Helvetica Neue", Arial, sans-serif`;   // redrawn every frame, so it takes the fonts as they arrive
     c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(str, x, y);
   }
   function glow(c, x, y, r, rgb, a) {
@@ -396,7 +396,7 @@
 
   /* ---------- the whole refuge ---------- */
   function plate(c, x, y, label, frac, col) {
-    c.font = '700 10px system-ui, sans-serif';
+    c.font = '700 10px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
     const w = Math.max(62, c.measureText(label).width + 14);
     round(c, x - w / 2, y, w, 19, 4, 'rgba(12,9,7,0.85)');
     text(c, label, x, y + 7, 10, '#f3e9d6', 'center', 700);
@@ -462,7 +462,7 @@
 
     // labels
     for (const r of ROOMS) {
-      c.font = '800 10px system-ui, sans-serif';
+      c.font = '800 10px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
       const label = r.name.toUpperCase(), lw = c.measureText(label).width;
       round(c, r.x + 4, r.y + 3, lw + 10, 14, 3, 'rgba(10,7,6,0.62)');
       text(c, label, r.x + 9, r.y + 10.5, 10, '#eadcc2', 'left', 800);
@@ -500,7 +500,7 @@
       const label = w.targets && w.targets[r.id];
       if (label && w.hover === r.id) {
         c.lineWidth = 2.5; round(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 6, 'rgba(255,220,130,0.13)', '#ffdc82');
-        c.font = '800 12px system-ui, sans-serif';
+        c.font = '800 12px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
         const lw = c.measureText(label).width + 18;
         round(c, r.x + r.w / 2 - lw / 2, r.floor - 22, lw, 20, 10, '#ffdc82'); text(c, label, r.x + r.w / 2, r.floor - 12, 12, '#2a1c08', 'center', 800);
       } else if (w.selected && label) { c.lineWidth = 1; c.setLineDash([4, 5]); round(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 6, null, 'rgba(255,220,130,0.35)'); c.setLineDash([]); }
@@ -512,7 +512,7 @@
       c.fillStyle = SKILL_COLOR[a.skill]; c.beginPath(); c.moveTo(a.x - 4, a.y - 36); c.lineTo(a.x + 4, a.y - 36); c.lineTo(a.x, a.y - 31); c.fill();
       if (sel) {
         c.lineWidth = 2; c.strokeStyle = '#fff2c2'; c.beginPath(); c.ellipse(a.x, a.y, 12, 4, 0, 0, 7); c.stroke();
-        c.font = '800 11px system-ui, sans-serif'; const lw = c.measureText(a.name).width + 12;
+        c.font = '800 11px "Barlow Semi Condensed", "Arial Narrow", sans-serif'; const lw = c.measureText(a.name).width + 12;
         round(c, a.x - lw / 2, a.y - 54, lw, 15, 4, '#fff2c2'); text(c, a.name, a.x, a.y - 46, 11, '#241a0a', 'center', 800);
       }
     }

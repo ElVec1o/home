@@ -19,7 +19,7 @@
     floor.connect(squash); squash.connect(roof); roof.connect(ac.destination);
     master = ac.createGain(); master.connect(floor);
     sfx = ac.createGain(); sfx.connect(master); mus = ac.createGain(); mus.connect(master);
-    levels();
+    master.gain.value = muted ? 0 : vol.master * 0.7; sfx.gain.value = vol.effects; mus.gain.value = vol.music;
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     let x = 1;
@@ -37,7 +37,9 @@
   }
   function levels() {
     if (!ac) return;
-    master.gain.value = muted ? 0 : vol.master * 0.7; sfx.gain.value = vol.effects; mus.gain.value = vol.music;
+    // glide to the new level: a volume set in one step is a click, and a slider dragged is a string of them
+    const t = ac.currentTime, to = (g, v) => { g.cancelScheduledValues(t); g.setTargetAtTime(v, t, 0.02); };
+    to(master.gain, muted ? 0 : vol.master * 0.7); to(sfx.gain, vol.effects); to(mus.gain, vol.music);
   }
   function setVolume(kind, v) { vol[kind] = Math.max(0, Math.min(1, v)); levels(); try { localStorage.setItem('sotto-volume', JSON.stringify(vol)); } catch (e) { /* no storage */ } }
 
@@ -104,7 +106,8 @@
   function padNow(t0, out, notes, dur, v, attack, open) {
     const f = ac.createBiquadFilter(), g = ac.createGain();
     f.type = 'lowpass'; f.frequency.setValueAtTime(260, t0); f.frequency.linearRampToValueAtTime(open || 900, t0 + dur * 0.7); f.frequency.linearRampToValueAtTime(300, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + (attack || dur * 0.35)); g.gain.setValueAtTime(v, t0 + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); const up = Math.min(attack || dur * 0.35, dur * 0.95);
+    g.gain.linearRampToValueAtTime(v, t0 + up); g.gain.setValueAtTime(v, t0 + Math.max(up, dur * 0.7)); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
     f.connect(g); g.connect(out);
     for (const n of notes) for (const det of small() ? [0] : [-6, 5]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = n; o.detune.value = det; o.connect(f); o.start(t0); o.stop(t0 + dur + 0.1); bin(o, g); }
   }
@@ -191,11 +194,13 @@
   }
   // a hidden tab is silent, and the film's score waits with its picture; muted, the sound stops working altogether
   // (nothing is built or mixed, which spares a phone's processor)
-  let asleep = false;                                      // a phone held upright
+  let asleep = false, parked = 0;                          // a phone held upright
   function wake() {
     if (!ac) return;
     const hold = document.hidden || asleep || muted;
-    if (hold) { if (ac.state === 'running') ac.suspend().catch(() => {}); }
+    clearTimeout(parked);
+    // stopped a moment after the level has fallen, not on a live wave (that is a click)
+    if (hold) { if (ac.state === 'running') parked = setTimeout(() => { if (ac.state === 'running' && (document.hidden || asleep || muted)) ac.suspend().catch(() => {}); }, muted && !document.hidden ? 120 : 0); }
     else if (ac.state !== 'running') ac.resume().catch(() => {});
   }
   document.addEventListener('visibilitychange', wake);
