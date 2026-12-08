@@ -110,14 +110,19 @@
     .checkpoint:hover .checkpoint-tooltip { opacity: 1; }
 
     /* READING CONTENT */
-    .reading-container { max-width: 700px; margin: 0 auto; padding: 80px 25px 150px; }
+    .reading-container { width: 100%; min-width: 0; max-width: 700px; margin: 0 auto; padding: 80px 25px 150px; box-sizing: border-box; }
+    .book-content { overflow-wrap: break-word; }
+    .book-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 1.3em; text-align: left; font-size: 0.8em; line-height: 1.4; hyphens: manual; }
+    .book-content td, .book-content th { border: 1px solid var(--border-color); padding: 4px 8px; vertical-align: top; }
+    .book-content td p, .book-content th p { margin: 0; text-indent: 0; }
+    .book-content img { max-width: 100%; height: auto; }
     .book-header-section { text-align: center; margin-bottom: 50px; padding-bottom: 30px; border-bottom: 2px solid var(--border-color); }
     .book-header-section h1 { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--accent-color); margin-bottom: 10px; }
     .book-header-section .author { font-size: 1.1rem; font-style: italic; opacity: 0.8; }
     .book-content { line-height: 1.95; text-align: justify; hyphens: auto; }
     .book-content p { margin-bottom: 1.3em; text-indent: 1.5em; }
-    .book-content p:first-of-type { text-indent: 0; }
-    .book-content p:first-of-type::first-letter { font-size: 3.5em; float: left; line-height: 0.8; padding-right: 10px; font-family: 'Playfair Display', serif; color: var(--accent-color); }
+    .book-content > p:first-of-type { text-indent: 0; }
+    .book-content > p:first-of-type::first-letter { font-size: 3.5em; float: left; line-height: 0.8; padding-right: 10px; font-family: 'Playfair Display', serif; color: var(--accent-color); }
     .book-content h1, .book-content h2, .book-content h3 { font-family: 'Playfair Display', serif; color: var(--accent-color); margin: 2em 0 1em; text-align: center; }
     .book-content h1 { font-size: 1.8rem; }
     .book-content h2 { font-size: 1.5rem; }
@@ -183,6 +188,14 @@
     .credits a { color: var(--accent-color); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
     .credits a:hover { text-decoration: underline; }
     .credits svg { width: 16px; height: 16px; }
+
+    /* CHAPTERS */
+    .chapter-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border-color); color: var(--text-color); font: inherit; font-size: 0.95rem; padding: 11px 4px; cursor: pointer; }
+    .chapter-list button:hover { color: var(--accent-color); }
+    .chapter-list button.part { font-weight: 700; color: var(--accent-color); }
+    .chapter-list button.sub { padding-left: 18px; }
+    .chapter-list button.here { background: var(--secondary-bg); }
+    .book-content p.jump { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
     /* DICTIONARY */
     .dict-popup { position: fixed; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 10px 40px var(--shadow-color); padding: 18px; width: 300px; max-width: 90vw; z-index: 2000; display: none; }
@@ -289,11 +302,20 @@
         <button class="icon-btn" onclick="toggleTTS()" title="Read aloud">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
         </button>
+        <button class="icon-btn" id="chaptersBtn" onclick="toggleChapters()" title="Chapters" aria-label="Chapters" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        </button>
         <button class="icon-btn" onclick="toggleSettings()" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         </button>
       </div>
     </header>
+
+    <div class="panel-overlay" id="chaptersOverlay" onclick="closeChapters()"></div>
+    <aside class="panel" id="chaptersPanel" aria-label="Chapters">
+      <div class="panel-header"><h3>Chapters</h3><button class="dict-close" onclick="closeChapters()" aria-label="Close">×</button></div>
+      <div class="panel-content chapter-list" id="chapterList"></div>
+    </aside>
 
     <div class="checkpoints-bar" id="checkpointsBar">
       <div class="checkpoint-stats">
@@ -495,7 +517,8 @@
           file: book.filename,
           summary: book.description,
           series: book.series || null,
-          type: book.type || null
+          type: book.type || null,
+          words: book.words || null
         }));
         console.log('Loaded ' + BOOKS.length + ' books from JSON');
       } catch (e) {
@@ -607,6 +630,10 @@
 
     async function loadBookStats(book) {
       const t = TEXTS[settings.lang];
+      if (book.words) {
+        document.getElementById('stats-' + book.id).innerHTML = '<span>📝 ' + book.words.toLocaleString() + ' ' + t.words + '</span><span>⏱️ ' + Math.ceil(book.words / WORDS_PER_MINUTE) + ' ' + t.min + '</span>';
+        return;
+      }
       try {
         const url = BASE_URL + encodeURIComponent(book.file);
         const response = await fetch(url);
@@ -648,6 +675,7 @@
       document.getElementById('ttsLang').textContent = currentBook.language === 'it' ? '🇮🇹' : '🇬🇧';
       document.getElementById('bookContent').innerHTML = '<div class="loading-indicator"><div class="spinner"></div><p style="margin-top: 15px;">' + t.loading + '</p></div>';
       renderCheckpoints();
+      document.getElementById('chaptersBtn').hidden = true;
       try {
         const url = BASE_URL + encodeURIComponent(currentBook.file);
         const response = await fetch(url);
@@ -655,6 +683,7 @@
         const arrayBuffer = await response.arrayBuffer();
         const result = await mammoth.convertToHtml({ arrayBuffer });
         document.getElementById('bookContent').innerHTML = result.value;
+        buildChapters();
         const text = document.getElementById('bookContent').textContent;
         bookStats.chars = text.length;
         bookStats.words = text.split(/\s+/).filter(w => w.length > 0).length;
@@ -674,6 +703,7 @@
     }
 
     function closeBook() {
+      closeChapters();
       stopTTS();
       stopReadingDetection();
       saveCurrentProgress();
@@ -777,6 +807,40 @@
         if (saved) savedProgress = JSON.parse(saved);
       } catch (e) {}
     }
+
+    // the chapter menu is made from the book's own headings; books without them simply have no button
+    let chapterHeads = [];
+    function goToHeading(h) { closeChapters(); window.scrollTo({ top: h.getBoundingClientRect().top + window.scrollY - 70 }); }
+    function buildChapters() {
+      const content = document.getElementById('bookContent'), list = document.getElementById('chapterList');
+      chapterHeads = [...content.querySelectorAll('h1, h2')].filter(h => h.textContent.trim());
+      document.getElementById('chaptersBtn').hidden = chapterHeads.length < 3;
+      list.replaceChildren(...chapterHeads.map(h => {
+        const b = document.createElement('button');
+        b.textContent = h.textContent.trim();
+        b.className = h.tagName === 'H1' && content.querySelector('h2') ? 'part' : 'sub';
+        b.onclick = () => goToHeading(h);
+        return b;
+      }));
+      // the printed contents at the front: its lines become links too
+      const byName = new Map(chapterHeads.map(h => [h.textContent.trim(), h]));
+      for (const p of content.querySelectorAll('p')) {
+        if (chapterHeads.length && (p.compareDocumentPosition(chapterHeads[0]) & Node.DOCUMENT_POSITION_PRECEDING)) break;
+        const h = byName.get(p.textContent.trim());
+        if (h) { p.classList.add('jump'); p.onclick = () => goToHeading(h); }
+      }
+    }
+    function toggleChapters() {
+      const panel = document.getElementById('chaptersPanel'), open = !panel.classList.contains('active');
+      if (!open) return closeChapters();
+      closeSettings();
+      let here = -1;
+      chapterHeads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) here = i; });
+      [...document.getElementById('chapterList').children].forEach((b, i) => b.classList.toggle('here', i === here));
+      panel.classList.add('active'); document.getElementById('chaptersOverlay').classList.add('active');
+      if (here >= 0) document.getElementById('chapterList').children[here].scrollIntoView({ block: 'center' });
+    }
+    function closeChapters() { document.getElementById('chaptersPanel').classList.remove('active'); document.getElementById('chaptersOverlay').classList.remove('active'); }
 
     function toggleSettings() {
       document.getElementById('settingsPanel').classList.add('active');
@@ -918,7 +982,7 @@
         if (!popup.contains(e.target) && popup.classList.contains('active')) closeDict();
       });
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeDict(); closeSettings(); }
+        if (e.key === 'Escape') { closeDict(); closeSettings(); closeChapters(); }
       });
       let lastScroll = 0;
       window.addEventListener('scroll', () => {

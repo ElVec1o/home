@@ -3,23 +3,43 @@ import Base from '../layouts/Base.astro';
 import booksData from '../data/books.json';
 
 const base = import.meta.env.BASE_URL;
+
 // screenplays have a reader of their own, which keeps the script layout
 const readHref = (b) => b.type === 'script'
   ? `${base}/files/script-reader.html?script=${b.id}`
   : `${base}/files/ebook-reader.html?book=${encodeURIComponent('../books/' + b.filename)}`;
 
+// how long it is: the word count, and the time to read it at 200 words a minute
+const length = (b) => {
+  if (!b.words) return b.size;
+  const minutes = b.words / 200;
+  const time = minutes < 90 ? `about ${Math.round(minutes / 5) * 5} minutes` : `about ${Math.round(minutes / 60)} hours`;
+  return `${b.words.toLocaleString('en-US')} words, ${time}`;
+};
+
 // Featured book (sticky at top)
 const featuredId = 'book-of-views';
 const featured = booksData.find(b => b.id === featuredId);
 
-// Separate by language
-const enBooks = booksData.filter(b => b.language === 'en' && b.id !== featuredId);
-const itBooks = booksData.filter(b => b.language === 'it');
-const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
+// Separate by language; the works that go with the game are shelved together
+const rest = booksData.filter(b => b.id !== featuredId);
+const isSotto = (b) => (b.series || '').startsWith('Companion to Sotto');
+const tabs = [
+  { lang: 'en', flag: '🇬🇧', name: 'English', empty: 'No English books yet', books: rest.filter(b => b.language === 'en') },
+  { lang: 'it', flag: '🇮🇹', name: 'Italiano', empty: 'Nessun libro in italiano', books: rest.filter(b => b.language === 'it') },
+  { lang: 'other', flag: '🌐', name: 'Other', empty: '', books: rest.filter(b => !b.language) },
+].filter(t => t.lang !== 'other' || t.books.length);
+const shelves = (books) => [
+  { title: 'The world of Sotto', game: true, books: books.filter(isSotto) },
+  { title: books.some(isSotto) ? 'Other books' : '', books: books.filter(b => !isSotto(b)) },
+].filter(s => s.books.length);
+
+const scripts = booksData.filter(b => b.type === 'script').length;
+const count = `${booksData.length - scripts} books` + (scripts ? ` and ${scripts} scripts` : '');
 ---
 <Base title="Books — elvec1o">
   <h1>Books</h1>
-  <p>{booksData.length} books available</p>
+  <p>{count} available</p>
 
   <div class="reader-banner">
     <span class="banner-icon">📖</span>
@@ -38,11 +58,11 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
         <div class="featured-info">
           <h2>{featured.title}</h2>
           {featured.subtitle && <p class="featured-subtitle">{featured.subtitle}</p>}
-          <p class="meta">by {featured.author} · {featured.size}</p>
+          <p class="meta">by {featured.author} · {length(featured)}</p>
           <p>{featured.description}</p>
         </div>
         <div class="book-actions">
-          <a href={`${base}/files/ebook-reader.html?book=${encodeURIComponent('../books/' + featured.filename)}`} class="read-btn" target="_blank">📖 Read</a>
+          <a href={readHref(featured)} class="read-btn" target="_blank">📖 Read</a>
           <a href={`${base}/books/${featured.filename}`} class="download-btn" download>↓ Download</a>
         </div>
       </div>
@@ -51,92 +71,47 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
 
   {/* Language Tabs */}
   <div class="lang-tabs">
-    <button class="lang-tab active" data-lang="en">
-      <span class="flag">🇬🇧</span> English <span class="count">{enBooks.length}</span>
-    </button>
-    <button class="lang-tab" data-lang="it">
-      <span class="flag">🇮🇹</span> Italiano <span class="count">{itBooks.length}</span>
-    </button>
-    {otherBooks.length > 0 && (
-      <button class="lang-tab" data-lang="other">
-        <span class="flag">🌐</span> Other <span class="count">{otherBooks.length}</span>
+    {tabs.map((t, i) => (
+      <button class:list={['lang-tab', { active: i === 0 }]} data-lang={t.lang}>
+        <span class="flag">{t.flag}</span> {t.name} <span class="count">{t.books.length}</span>
       </button>
-    )}
+    ))}
   </div>
 
-  {/* English Books */}
-  <div class="book-section active" id="section-en">
-    {enBooks.length === 0 ? (
-      <p class="empty">No English books yet</p>
-    ) : (
-      <div class="book-list">
-        {enBooks.map(book => (
-          <div class="book-entry">
-            <div class="book-info">
-              <h3>{book.title}</h3>
-              {book.subtitle && <p class="book-subtitle">{book.subtitle}</p>}
-              {book.type === 'script' && <span class="script-badge">Script</span>}
-              {book.series && <span class="series-badge">{book.series}</span>}
-              <p class="meta">by {book.author} · {book.size}</p>
-              <p>{book.description}</p>
+  {tabs.map((t, i) => (
+    <div class:list={['book-section', { active: i === 0 }]} id={`section-${t.lang}`}>
+      {t.books.length === 0 && <p class="empty">{t.empty}</p>}
+      {shelves(t.books).map(shelf => (
+        <div class="shelf">
+          {shelf.title && (
+            <div class="shelf-head">
+              <h2>{shelf.title}</h2>
+              {shelf.game && <a href={`${base}/files/sotto/`} class="play-btn" target="_blank">▶ Play the game</a>}
             </div>
-            <div class="book-actions">
-              <a href={readHref(book)} class="read-btn" target="_blank">📖 Read</a>
-              <a href={`${base}/books/${book.filename}`} class="download-btn" download>↓ Download</a>
-            </div>
+          )}
+          <div class="book-list">
+            {shelf.books.map(book => (
+              <div class="book-entry">
+                <div class="book-info">
+                  <h3>{book.title}</h3>
+                  {book.subtitle && <p class="book-subtitle">{book.subtitle}</p>}
+                  {book.type === 'script' && <span class="script-badge">Script</span>}
+                  {book.series && !isSotto(book) && <span class="series-badge">{book.series}</span>}
+                  <p class="meta">by {book.author} · {length(book)}</p>
+                  <p>{book.description}</p>
+                </div>
+                <div class="book-actions">
+                  <a href={readHref(book)} class="read-btn" target="_blank">📖 Read</a>
+                  <a href={`${base}/books/${book.filename}`} class="download-btn" download>↓ {book.pdf ? 'Word' : 'Download'}</a>
+                  {book.pdf && <a href={`${base}/books/${book.pdf}`} class="download-btn" download>↓ PDF</a>}
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-    )}
-  </div>
-
-  {/* Italian Books */}
-  <div class="book-section" id="section-it">
-    {itBooks.length === 0 ? (
-      <p class="empty">Nessun libro in italiano</p>
-    ) : (
-      <div class="book-list">
-        {itBooks.map(book => (
-          <div class="book-entry">
-            <div class="book-info">
-              <h3>{book.title}</h3>
-              {book.subtitle && <p class="book-subtitle">{book.subtitle}</p>}
-              {book.type === 'script' && <span class="script-badge">Script</span>}
-              {book.series && <span class="series-badge">{book.series}</span>}
-              <p class="meta">by {book.author} · {book.size}</p>
-              <p>{book.description}</p>
-            </div>
-            <div class="book-actions">
-              <a href={readHref(book)} class="read-btn" target="_blank">📖 Read</a>
-              <a href={`${base}/books/${book.filename}`} class="download-btn" download>↓ Download</a>
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-  </div>
-
-  {/* Other Books */}
-  {otherBooks.length > 0 && (
-    <div class="book-section" id="section-other">
-      <div class="book-list">
-        {otherBooks.map(book => (
-          <div class="book-entry">
-            <div class="book-info">
-              <h3>{book.title}</h3>
-              {book.subtitle && <p class="book-subtitle">{book.subtitle}</p>}
-              <p class="meta">by {book.author} · {book.size}</p>
-              <p>{book.description}</p>
-            </div>
-            <div class="book-actions">
-              <a href={`${base}/files/ebook-reader.html?book=${encodeURIComponent('../books/' + book.filename)}`} class="read-btn" target="_blank">📖 Read</a>
-              <a href={`${base}/books/${book.filename}`} class="download-btn" download>↓ Download</a>
-            </div>
-          </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
-  )}
+  ))}
 
   <p style="margin-top: 2rem;"><a href={`${base}/`}>← Back home</a></p>
 </Base>
@@ -151,9 +126,10 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
     padding: 1rem 1.5rem;
     margin: 1.5rem 0;
     border-radius: 8px;
+    flex-wrap: wrap;
   }
   .banner-icon { font-size: 2rem; }
-  .banner-text { flex: 1; }
+  .banner-text { flex: 1 1 13rem; }
   .banner-text strong { display: block; color: #5c4a32; }
   .banner-text p { margin: 0.2rem 0 0; font-size: 0.85rem; color: #7a6a52; }
   .open-reader-btn {
@@ -236,6 +212,10 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
   .book-section { display: none; }
   .book-section.active { display: block; }
 
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 1.6rem; border-bottom: 2px solid #111; padding-bottom: 0.5rem; }
+  .shelf-head h2 { margin: 0; border: none; padding: 0; font-size: 1.05rem; }
+  .play-btn { background: #111; color: #fff; text-decoration: none; font-size: 0.85rem; padding: 0.45rem 0.9rem; white-space: nowrap; }
+  .play-btn:hover { background: #333; color: #fff; }
   .book-list { margin: 1rem 0; }
   .book-entry {
     display: flex;
@@ -268,7 +248,7 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
     border-radius: 10px;
     margin-bottom: 0.3rem;
   }
-  .book-actions { display: flex; gap: 0.5rem; }
+  .book-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .read-btn, .download-btn {
     padding: 0.5rem 1rem;
     text-decoration: none;
