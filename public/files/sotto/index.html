@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Sotto">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/mark.png">
-<link rel="stylesheet" href="style.css?v=0.2">
-<script src="mobile.js?v=0.2"></script>
+<link rel="stylesheet" href="style.css?v=0.21">
+<script src="mobile.js?v=0.21"></script>
 <!-- The 3D stage loads Three.js at run time from a pinned CDN build; nothing is stored in the project. -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -76,16 +76,18 @@
 
   <div id="stage">
     <canvas id="scene" aria-label="Cross-section of the refuge. Select a technician below, then click a room."></canvas>
+    <canvas id="spot" aria-hidden="true" hidden></canvas>
+    <button id="todobtn" data-tip="Everything that needs you, with buttons to deal with it (N)" hidden>To do</button>
     <div id="toasts" aria-live="polite"></div>
     <div id="inspect" hidden></div>
-    <div id="askbox" hidden></div>
+    <div id="askbox" hidden><header><b>CUSTODE</b><button type="button">Close</button></header><div class="heard"></div><small>Ask</small></div>
     <div id="pausebadge" hidden>PAUSED &middot; orders can still be given</div>
   </div>
 
   <footer id="bottom">
     <button id="custode" data-tip="Ask CUSTODE. It never lies; it may not volunteer.">
       <span class="lamps"><i></i><i></i><i></i></span>
-      <span class="voice"><small>CUSTODE &middot; click to ask</small><span id="voiceline"></span></span>
+      <span class="voice"><small>CUSTODE &middot; click to read</small><span id="voiceline"></span></span>
     </button>
     <div id="roster"></div>
     <div id="controls">
@@ -108,6 +110,7 @@
 </main>
 
 <aside id="coach" hidden aria-live="polite"></aside>
+<aside id="inbox" hidden aria-label="To do"><header><b>To do</b><button type="button">Close</button></header><div class="items"></div></aside>
 
 <div id="modal" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
 
@@ -130,23 +133,24 @@
 
 <div id="tip" hidden></div>
 
-<script src="version.js?v=0.2"></script>
-<script src="data.js?v=0.2"></script>
-<script src="sim.js?v=0.2"></script>
-<script src="art.js?v=0.2"></script>
-<script src="people.js?v=0.2"></script>
-<script src="assets.js?v=0.2"></script>
-<script src="chars3d.js?v=0.2"></script>
-<script src="human3d.js?v=0.2"></script>
-<script src="people3d.js?v=0.2"></script>
-<script src="crowd3d.js?v=0.2"></script>
-<script src="cards3d.js?v=0.2"></script>
-<script src="sets3d.js?v=0.2"></script>
-<script src="stage3d.js?v=0.2"></script>
-<script src="sound.js?v=0.2"></script>
-<script src="intro3d.js?v=0.2"></script>
-<script src="shell.js?v=0.2"></script>
-<script src="tutorial.js?v=0.2"></script>
-<script src="ui.js?v=0.2"></script>
+<script src="version.js?v=0.21"></script>
+<script src="data.js?v=0.21"></script>
+<script src="sim.js?v=0.21"></script>
+<script src="art.js?v=0.21"></script>
+<script src="people.js?v=0.21"></script>
+<script src="assets.js?v=0.21"></script>
+<script src="chars3d.js?v=0.21"></script>
+<script src="human3d.js?v=0.21"></script>
+<script src="people3d.js?v=0.21"></script>
+<script src="crowd3d.js?v=0.21"></script>
+<script src="cards3d.js?v=0.21"></script>
+<script src="sets3d.js?v=0.21"></script>
+<script src="stage3d.js?v=0.21"></script>
+<script src="sound.js?v=0.21"></script>
+<script src="intro3d.js?v=0.21"></script>
+<script src="shell.js?v=0.21"></script>
+<script src="tutorial.js?v=0.21"></script>
+<script src="notices.js?v=0.21"></script>
+<script src="ui.js?v=0.21"></script>
 </body>
 </html>

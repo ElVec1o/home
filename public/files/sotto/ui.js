@@ -104,13 +104,13 @@
     for (const id of ['title', 'game', 'end']) $(id).hidden = id !== name;
     if (name === 'game') resize();
     if (!window.Intro.active) Sound.music(name === 'game' ? 'game' : 'menu');
-    Lesson.render();
+    Lesson.render(); Notices.update();
   }
   function toTitle() { closeModal(); $('resume').hidden = !store.get(); $('overwrite').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title'); }
 
   function start(state, tutorial, posts) {
     s = state; agents = People.make(s); speed = 0; acc = 0; drag = null; down = null; clearTimeout(clickTimer); resumeSpeed = 1; logSeen = s.log.length;
-    ordered = {};
+    ordered = {}; heard = []; Notices.show(false);
     for (const [id, o] of Object.entries(posts || {})) ordered[id] = Object.assign({}, o, { at: clock, arrived: false });
     select(null);
     tut = tutorial; closeModal(); $('toasts').innerHTML = ''; $('askbox').hidden = true;
@@ -160,16 +160,28 @@
       else if (good) { say(logText(l)); Sound.play(l.code === 'fixed' ? 'select' : 'good'); }
       else if (!l.code.startsWith('vote')) { say(logText(l)); if (!QUIET.includes(l.code)) Sound.play('alert'); }
     }
+    if (alarm && !tut) Notices.show(true);
     return alarm;
   }
   function toast(message, kind, l) {
     const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> &middot; ${esc(message)}`);
-    t.onclick = () => t.remove();
+    t.onclick = () => { t.remove(); Notices.show(true); };                 // a message leads to what can be done about it
     $('toasts').prepend(t);
     while ($('toasts').children.length > 3) $('toasts').lastChild.remove();
     setTimeout(() => t.remove(), kind === 'bad' ? 12000 : 7000);
   }
-  function say(line) { voice = { full: line, n: 0, until: clock + 3 }; }
+  let heard = [];
+  function say(line) {
+    voice = { full: line, n: 0, until: clock + 3 };
+    if (s) { heard.push({ day: s.day, line }); if (heard.length > 40) heard.shift(); }
+    if (!$('askbox').hidden) showHeard();
+  }
+  function showHeard() {
+    const box = $('askbox').querySelector('.heard');
+    box.textContent = '';
+    for (const m of heard.slice(-6).reverse()) { const p = el('p'); p.append(el('b', '', 'Day ' + m.day), document.createTextNode(' ' + m.line)); box.append(p); }
+    box.scrollTop = 0;
+  }
 
   /* ---------- orders ---------- */
   function jobFor(roomId, t) {
@@ -310,7 +322,7 @@
     $('goals').innerHTML = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']]
       .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${c[k] ? '✓ ' : ''}${n_}</span>`).join('');
     roster();
-    Lesson.check(); Lesson.light();
+    Lesson.check(); Lesson.light(); Notices.update();
   }
   function objective() {
     const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting).length;
@@ -512,11 +524,12 @@
     const box = $('askbox');
     box.hidden = !box.hidden;
     Sound.play('custode');
-    if (!box.hidden) select(null);
+    if (!box.hidden) { select(null); showHeard(); }
   };
+  $('askbox').querySelector('header button').onclick = () => { Sound.play('click'); $('askbox').hidden = true; };
   QUESTIONS.forEach(([q, fn]) => {
     const b = el('button', '', q);
-    b.onclick = () => { say(fn()); Sound.play('custode'); $('askbox').hidden = true; Lesson.note('asked'); };
+    b.onclick = () => { say(fn()); Sound.play('custode'); Lesson.note('asked'); };                // the answer appears above, in full
     $('askbox').append(b);
   });
 
@@ -533,11 +546,25 @@
     Sound.play('send'); hud();
   }
   const uiUnit = () => Math.max(1, Math.min(3, Math.min(window.innerWidth * 0.00078, window.innerHeight * 0.0014)));
+  function sides() {
+    if (!(S3 && S3.ready)) return;
+    S3.inset = document.body.classList.contains('coaching') ? (window.Mobile.phone ? 266 : 308) * uiUnit() : 0;
+    S3.insetR = Notices.open ? (window.Mobile.phone ? 236 : 300) * uiUnit() : 0;
+    if (screen === 'game') S3.home();
+  }
+  window.Notices.init({
+    state: () => s, screen: () => screen, heard: () => heard,
+    send: (id, where) => send(id, where), hand: (key, d) => hand(key, d),
+    rounds: ids => { for (const id of ids) { Sim.assign(s, id, 'maintain'); ordered[id] = { at: clock, arrived: false }; } Sound.play('send'); hud(); },
+    select: id => { Notices.show(false); select(id); }, council: () => { if (!modal) openCouncil(); },
+    show: id => { if (use3d) { if (S3.focused !== id) S3.focus(id); } Sound.play('click'); },
+    sound: name => Sound.play(name), layout: () => sides(), opened: () => Lesson.note('todo')
+  });
   window.Lesson.init({
     tut: () => tut, set: t => { tut = t; },
     context: () => ({ s, selected, speed, modal, screen, pause, rounds: ids => { for (const id of ids) { Sim.assign(s, id, 'maintain'); ordered[id] = { at: clock, arrived: false }; } hud(); } }),
     sound: name => Sound.play(name), save: () => save(),
-    layout: on => { if (S3 && S3.ready) { S3.inset = on ? (window.Mobile.phone ? 266 : 308) * uiUnit() : 0; if (screen === 'game') S3.home(); } },
+    layout: () => sides(),
     skip: early => { if (early) { followTrades(); Sim.setHands(s, 'winch', 6); } tut = null; hud(); save(); }
   });
 
@@ -801,10 +828,12 @@
     else if (['1', '2', '3'].includes(e.key) && !modal) { resumeSpeed = [1, 2, 4][Number(e.key) - 1]; setSpeed(resumeSpeed); }
     else if (e.key === 'c' || e.key === 'C') { if (modal === 'council') { closeModal(); $('pausebadge').hidden = false; Lesson.note('councilClosed'); } else if (!modal) openCouncil(); }
     else if (e.key === 'm' || e.key === 'M') $('mute').onclick();
+    else if (e.key === 'n' || e.key === 'N') { Notices.show(!Notices.open); if (Notices.open) Lesson.note('todo'); }
     else if ((e.key === 'q' || e.key === 'Q') && use3d) pickQuality(LEVELS[(LEVELS.indexOf(S3.quality) + 1) % 3]);
     else if (use3d && (e.key === 'h' || e.key === 'H' || e.key === 'Home')) S3.home();
     else if (use3d && (e.key === 'f' || e.key === 'F') && !modal) { if (hover) S3.focus(hover); else S3.home(); }
     else if (e.key === 'Escape') {
+      if (Notices.open && !modal && !selected) return Notices.show(false);
       if (modal === 'council' || modal === 'menu') { const was = modal; closeModal(); $('pausebadge').hidden = false; if (was === 'council') Lesson.note('councilClosed'); }
       else { select(null); $('askbox').hidden = true; }
     }
@@ -852,6 +881,7 @@
     let targets = null, pulse = null;
     if (selected) { targets = {}; const t = tech(selected); for (const r of A.ROOMS) targets[r.id] = jobFor(r.id, t).label; }
     pulse = Lesson.pulse;
+    Lesson.spot(use3d ? S3 : null);
     hits = [];
     if (use3d) return S3.render({ mode: 'game', s, t: clock, night: night(), agents, selected, hover, targets, pulse, drag, talking: clock < voice.until, moving: !!speed && !modal, dim: !!modal });
     const c = cv.getContext('2d'), k = view.dpr;

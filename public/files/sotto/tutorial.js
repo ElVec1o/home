@@ -69,7 +69,7 @@
 
     // ---------------------------------------------------------------- technicians
     { id: 'techs', ch: 'Your technicians', title: 'Nine people who can fix things', glow: ['#roster'], text: [
-      `The nine faces at the bottom are your <b>technicians</b>. The colour is the trade: <b style="color:#4aa3df">blue</b> water fitters, <b style="color:#e8b63c">yellow</b> electricians, <b style="color:#4fc4a0">green</b> air technicians.`,
+      `The nine faces at the bottom are your <b>technicians</b>. The colour is the trade: <b class="swatch" style="background:#4aa3df">blue</b> water fitters, <b class="swatch" style="background:#e8b63c">yellow</b> electricians, <b class="swatch" style="background:#4fc4a0">green</b> air technicians.`,
       `Outside their own trade they work at about a quarter of the speed. The line under each name says what they are doing.`,
       `The small bar is <b>tiredness</b>. A spent technician stops to rest and returns by themselves. They can also be hurt or fall ill. <b>Rest the mouse on a face</b> to read that person's strength.`] },
     { id: 'select', ch: 'Your technicians', title: 'Pick someone', pulse: { agent: 'w1' }, glow: ['.chip[data-id="w1"]'], text: [
@@ -122,6 +122,12 @@
       `Send a technician to these rooms when you can spare one:`,
       `<ul><li><b>Switchgear:</b> repair the grid for more power (electricians).</li><li><b>Grow bay:</b> repair it for more food (air technicians).</li><li><b>Archive and teaching:</b> they train an apprentice in their own trade. It takes about two months of teaching, and it meets a goal.</li><li><b>Bunks or care corner:</b> rest.</li></ul>`] },
 
+    { id: 'todo', ch: 'Everyone else', title: 'Your list of things to do', glow: ['#todobtn'], text: [
+      `The <b>To do</b> button at the top right lists everything that needs you now: a breakdown, a job nobody is on, people turning against you.`,
+      `Each item has <b>buttons that deal with it</b>: send a named person, add hands, open the council, or show the room. An item disappears once it is dealt with.`,
+      `It opens by itself on a serious alarm, and clicking any message opens it too.`],
+      task: `Open <b>To do</b> (or press <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo },
+
     // ---------------------------------------------------------------- time and decisions
     { id: 'cards', ch: 'Decisions', title: 'People will bring you decisions', text: [
       `Now and then time stops and a card appears: someone needs an answer.`,
@@ -148,12 +154,46 @@
       `Around <b>day 15</b> someone will ask whether the eight unrecorded people count. Think about it beforehand: the goal <b>One people</b> cannot be met unless they are put on the roll.`,
       `If the water count looks short, ration early. A small cut kept for a long time stretches further than a hard one at the end.`] },
     { id: 'custode', ch: 'The council', title: 'Ask the machine', glow: ['#custode'], text: [
-      `CUSTODE measures the water, the ice, the air and the food. It does not lie when asked. It will not tell you what to do, and it cannot see everywhere.`],
+      `CUSTODE measures the water, the ice, the air and the food. It does not lie when asked. It will not tell you what to do, and it cannot see everywhere.`,
+      `Its box is small: <b>click it to read everything it has said in full</b>, and to ask.`],
       task: `Click <b>CUSTODE</b> at the bottom left and ask it a question.`, done: c => !!c.flags.asked },
     { id: 'plan', ch: 'Ready', title: 'A plan for the year', text: [
       `<ul><li>Keep all three fitters on the water plant until it runs.</li><li>Get the coolers out, then move the winch people to the grow bay.</li><li>Repair faults at once.</li><li>Keep a couple of people in the care corner.</li><li>Put everyone on the roll.</li><li>Once water runs, set someone to teaching.</li></ul>`,
       `Watch the <b>NOW</b> line. <b>How to play</b>, in the menu, has the controls again. The year is yours.`], finish: 'Take the key' }
   ];
+  /* the rooms each step is talking about: they stay lit and the rest of the refuge falls into shadow */
+  const ROOMS = {
+    water: ['cistern', 'pump'], ice: ['ice', 'winch'], air: ['air'], power: ['reactor', 'grid'], food: ['store', 'grow'], support: ['care', 'council', 'mess'],
+    plant: ['pump'], wheel: ['pump', 'bench'], fitters: ['pump'], restart: ['reactor'], coolers: ['winch'], winch: ['winch'], bench: ['bench'], care: ['care'], grow: ['grow'],
+    faults: ['reactor', 'grid', 'air', 'ice'], jobs: ['grid', 'grow', 'school', 'resA'], council: ['council'], custode: ['core']
+  };
+  let shade = 0, last = '';
+  function spot(stage) {
+    const box = $('spot');
+    if (!box) return;
+    const s = current(), list = (s && ROOMS[s.id]) || [];
+    const want = stage && list.length && !$('coach').hidden ? 1 : 0;
+    $('stage').classList.toggle('spotting', want === 1);
+    shade += (want - shade) * 0.14;
+    if (want) last = list.join();
+    if (shade < 0.02) { if (!box.hidden) { box.hidden = true; for (const t of document.querySelectorAll('.tag.dim')) t.classList.remove('dim'); } return; }
+    box.hidden = false;
+    const r = $('stage').getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+    if (box.width !== w || box.height !== h) { box.width = w; box.height = h; }
+    const c = box.getContext('2d'), lit = last.split(',');
+    c.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = `rgba(3, 2, 2, ${0.76 * shade})`; c.fillRect(0, 0, w, h);
+    const quads = stage ? lit.map(id => stage.roomQuad(id)).filter(Boolean) : [];
+    const path = q => { c.beginPath(); q.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p.x - r.left, p.y - r.top)); c.closePath(); };
+    c.globalCompositeOperation = 'destination-out';
+    c.shadowColor = '#000'; c.shadowBlur = 18; c.fillStyle = '#000';
+    for (const q of quads) { path(q); c.fill(); }
+    c.shadowBlur = 0; c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = `rgba(255, 214, 100, ${0.9 * shade})`; c.lineWidth = 2.5;
+    for (const q of quads) { path(q); c.stroke(); }
+    for (const t of document.querySelectorAll('.tag')) t.classList.toggle('dim', want === 1 && !lit.includes(t.dataset.room));
+  }
   const AT = id => STEPS.findIndex(s => s.id === id);
 
   let host = null, shown = '', wasDone = false, timer = 0;
@@ -241,7 +281,7 @@
   window.Lesson = {
     first: STEPS[0].id,
     init(h) { host = h; window.addEventListener('resize', () => { if (!$('coach').hidden) place(); }); },
-    render, check, light,
+    render, check, light, spot,
     /* a new game or a loaded one: forget what was on screen; a step from an older version starts the lesson over */
     reset() { clearTimeout(timer); timer = 0; shown = ''; const t = host.tut(); if (t && AT(t.step) < 0) t.step = STEPS[0].id; render(); },
     note(flag) { const t = host && state(); if (!t) return; (t.flags || (t.flags = {}))[flag] = true; check(); },

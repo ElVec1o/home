@@ -1,0 +1,112 @@
+/* "To do": everything that needs the keyholder right now, each with buttons that deal with it, and below it
+ * the latest messages. The list is worked out from the state of the refuge each time, so an item goes away
+ * by itself once it has been dealt with. It offers actions; it does nothing until one is pressed. */
+(function () {
+  'use strict';
+  const V = Data.V, T = Data.TEXT;
+  const $ = id => document.getElementById(id);
+  let host = null, open = false, drawn = '';
+
+  const room = id => Art.byId[id].name;
+  /* the technician of a trade best placed to take on a job */
+  function free(s, skill, job) {
+    const rank = t => (t.job === 'rest' ? 3 : t.job === 'maintain' ? 2 : 1) - t.fatigue / 200;
+    return s.techs.filter(t => t.skill === skill && !t.out && !t.resting && t.job !== job).sort((a, b) => rank(b) - rank(a))[0];
+  }
+
+  function issues(s) {
+    const out = [], on = job => s.techs.filter(t => t.job === job && !t.out).length;
+    const add = (level, title, text, acts) => out.push({ level, title, text, acts: acts.filter(Boolean) });
+    const sendTo = (skill, job, where) => { const t = free(s, skill, job); return t && [`Send ${t.name}`, () => host.send(t.id, where)]; };
+    const more = (key, n, label) => (Sim.availableHands(s) > Sim.handsUsed(s) && s.hands[key] < V.handCaps[key]) && [label, () => host.hand(key, n)];
+    const show = id => ['Show room', () => host.show(id)];
+    const council = ['Open council', () => host.council()];
+
+    for (const f of s.faults) {
+      const where = Art.FAULT_ROOM[f.kind], t = s.techs.filter(x => x.skill === V.faultSkill[f.kind] && !x.out && !x.resting)
+        .sort((a, b) => (a.job === 'maintain' ? 0 : 1) - (b.job === 'maintain' ? 0 : 1) || a.fatigue - b.fatigue)[0];
+      add(f.kind === 'pump' ? 2 : 1, `Broken: ${T.faults[f.kind]}`, `In ${room(where)}. About ${Math.ceil(f.left)} days of work.` + (on('maintain') ? ' Those on rounds are already on it.' : ' Nobody is on rounds.'),
+        [t && [`Send ${t.name}`, () => host.send(t.id, where)], show(where)]);
+    }
+    const f = Sim.forecast(s), days = Math.floor(f.waterDays);
+    if (s.plant.stage !== 'done') {
+      if (!on('plant')) add(2, 'Nobody is on the water plant', `The cistern has about ${days} days.`, [sendTo('water', 'plant', 'pump'), show('pump')]);
+      else if (days < 45) add(days < 25 ? 2 : 1, `Water for ${days} days`, 'Ration it, or hurry the repair.', [council, sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench')]);
+      else if (s.plant.stage !== 'unknown' && s.hands.shop < 4) add(1, 'The bench is short of help', 'More hands make the pump wheel sooner.', [more('shop', 2, '+2 at the bench'), show('bench')]);
+    }
+    if (!s.restarted && s.scenario !== 'series' && !on('inspect')) add(1, 'The reactors are down', 'Electricians bring the restart closer.', [sendTo('power', 'inspect', 'reactor'), show('reactor')]);
+    if (!s.sinkBack && (on('coolers') < 2 || s.hands.winch < 4)) {
+      const ice = Math.floor(f.iceDays), urgent = s.restarted && !s.tripped && ice < 15;
+      add(urgent || s.heat > 0 ? 2 : 1, 'The coolers are still stowed', s.restarted && !s.tripped ? `The ice lasts about ${ice} more days.` : 'Once the reactors run, the ice melts fast.',
+        [on('coolers') < 3 && sendTo('air', 'coolers', 'winch'), more('winch', 2, '+2 on the winch'), show('winch')]);
+    }
+    if (s.sinkBack && s.hands.farm < 4) {
+      const move = s.hands.winch > 0 && ['Move winch people here', () => { const n = s.hands.winch; host.hand('winch', -n); host.hand('farm', Math.min(n, V.handCaps.farm - s.hands.farm)); }];
+      add(1, 'The grow bay is short-handed', 'It can be lit now. The food date depends on it.', [move, more('farm', 2, '+2 in the grow bay'), show('grow')]);
+    }
+    if (s.support < V.removalSupport + 12 || s.trust.vetted < 20) add(s.lowDays ? 2 : 1, 'People are turning against you', s.lowDays ? `The key goes in ${Math.max(0, V.removalDays - s.lowDays)} days unless support recovers.` : `Support is ${Math.round(s.support)}. Under ${V.removalSupport} is dangerous.`,
+      [more('care', 2, '+2 in the care corner'), council]);
+    if ((s.chem < 20 || s.co2 > 1.5) && !s.faults.some(x => x.kind === 'air')) add(s.co2 > 1.5 || s.chem < 8 ? 2 : 1, 'Air stock is low', `${Math.floor(s.chem)} days of chemicals left. A lit grow bay helps.`, [show('air'), s.sinkBack && more('farm', 2, '+2 in the grow bay')]);
+    if (s.plant.stage === 'done' && !s.newHolders.length && !on('teach')) {
+      const t = s.techs.filter(x => !x.out && !x.resting).sort((a, b) => (a.trait === 'teacher' ? -1 : 0) - (b.trait === 'teacher' ? -1 : 0) || (a.job === 'rest' ? -1 : 0))[0];
+      add(1, 'Nobody is teaching', 'One apprentice meets a goal for the year.', [t && [`${t.name}: teach`, () => host.send(t.id, 'school')]]);
+    }
+    const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting);
+    if (idle.length) add(1, `${idle.length} technician${idle.length > 1 ? 's have' : ' has'} nothing to do`, idle.map(t => t.name).join(', ') + '.',
+      [['Put on rounds', () => host.rounds(idle.map(t => t.id))], [`Pick ${idle[0].name}`, () => host.select(idle[0].id)]]);
+    return out.sort((a, b) => b.level - a.level);
+  }
+
+  function update() {
+    const s = host && host.state(), btn = $('todobtn'), box = $('inbox');
+    if (!btn) return;
+    if (!s || host.screen() !== 'game' || s.over) { btn.hidden = true; if (open) set(false); return; }
+    const list = issues(s), worst = list.reduce((a, i) => Math.max(a, i.level), 0);
+    btn.hidden = false;
+    btn.className = worst === 2 ? 'bad' : worst === 1 ? 'warn' : 'calm';
+    const label = list.length ? `To do <b>${list.length}</b>` : 'All in hand';
+    if (btn.innerHTML !== label) btn.innerHTML = label;
+    if (!open) return;
+    const said = host.heard().slice(-8).reverse();
+    const key = JSON.stringify([list.map(i => [i.title, i.text, i.level, i.acts.map(a => a[0])]), said.length && said[0]]);
+    if (key === drawn) return;                    // unchanged: leave the buttons where the pointer is
+    drawn = key;
+    const body = box.querySelector('.items');
+    body.textContent = '';
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    if (!list.length) body.append(el('p', 'none', 'Nothing needs you just now. Let time run.'));
+    for (const i of list) {
+      const card = el('section', i.level === 2 ? 'bad' : ''), row = el('div', 'acts');
+      card.append(el('h4', '', i.title), el('p', '', i.text));
+      for (const [name, run] of i.acts) { const b = el('button', '', name); b.onclick = () => { run(); drawn = ''; update(); }; row.append(b); }
+      card.append(row); body.append(card);
+    }
+    if (said.length) {
+      body.append(el('h5', '', 'Latest messages'));
+      for (const m of said) { const p = el('p', 'said'); p.append(el('b', '', 'Day ' + m.day), document.createTextNode(' ' + m.line)); body.append(p); }
+    }
+  }
+
+  function set(on) {
+    if (open === on) return;
+    open = on; drawn = '';
+    const box = $('inbox');
+    box.hidden = !on;
+    document.body.classList.toggle('todo', on);
+    if (on) { const r = $('stage').getBoundingClientRect(); box.style.top = (r.top + 4) + 'px'; box.style.maxHeight = (r.height - 8) + 'px'; }
+    host.layout(on);
+    update();
+  }
+
+  window.Notices = {
+    init(h) {
+      host = h;
+      $('todobtn').onclick = () => { host.sound('click'); set(!open); if (open) host.opened(); };
+      $('inbox').querySelector('header button').onclick = () => { host.sound('click'); set(false); };
+      window.addEventListener('resize', () => { if (open) { open = false; set(true); } });
+    },
+    update, issues: s => issues(s),
+    show: on => { set(on); },
+    get open() { return open; }
+  };
+})();

@@ -173,8 +173,10 @@
 
   const POSES = {
     stand: { elbowL: -0.15, elbowR: -0.15 },
-    talk: { armL: -0.15, elbowL: -0.5, armR: -0.55, elbowR: -1.25, armRz: 0.18 },
-    point: { armR: -1.25, elbowR: -0.25, armRz: 0.12, elbowL: -0.25 },
+    talk: { armL: -0.1, elbowL: -0.35, armR: -0.32, elbowR: -1.15, armRz: 0.16 },
+    point: { armL: -0.06, elbowL: -0.25, armR: -0.5, elbowR: -0.85, armRz: 0.2 },
+    brace: { armL: -0.35, elbowL: -0.55, armR: -0.45, elbowR: -0.6, armLz: -0.55, armRz: 0.55, chest: 0.16, head: -0.3, legL: -0.4, legR: 0.18, kneeL: 0.55, kneeR: 0.22, drop: 0.02 },
+    shield: { armR: -0.95, elbowR: -0.75, armRz: -0.05, armL: -0.3, elbowL: -0.55, armLz: -0.45, chest: -0.13, head: 0.08, legL: -0.3, legR: 0.26, kneeL: 0.36, kneeR: 0.1 },
     cross: { armL: -0.28, armR: -0.34, elbowL: -1.45, elbowR: -1.62, armLz: 0.06, armRz: -0.06, elbowLy: 1.35, elbowRy: -1.35 },
     work: { armL: -0.8, armR: -0.95, elbowL: -0.85, elbowR: -0.7, chest: 0.2 },
     sit: { legL: -1.5, legR: -1.5, kneeL: 1.55, kneeR: 1.55, armL: -0.35, armR: -0.35, elbowL: -0.9, elbowR: -0.9, drop: 0.4 },

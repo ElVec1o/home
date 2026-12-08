@@ -340,7 +340,7 @@ void main(){
       const crack = [[0.15, 3.1], [0.34, 2.35], [0.12, 1.9], [0.45, 1.35], [0.3, 0.85], [0.55, 0.02]];
       for (let i = 0; i < crack.length - 1; i++) { const [x0, y0] = crack[i], [x1, y1] = crack[i + 1]; const len = Math.hypot(x1 - x0, y1 - y0); K.put(new T.BoxGeometry(0.07 - i * 0.008, len, 0.05), new T.MeshBasicMaterial({ color: 0x020103 }), (x0 + x1) / 2, (y0 + y1) / 2, -1.78, 0, 0, Math.atan2(-(x1 - x0), y1 - y0)); }
       for (let i = 0; i < 26; i++) { const q = K.put(new T.DodecahedronGeometry(0.03 + hash(i) * hash(i + 1) * 0.17), K.M('#5c5048'), -0.1 + hash(i + 2) * 1.7, 0.05, -1.4 + hash(i + 3) * 0.9, hash(i), hash(i + 1), 0); q.position.y = 0.02 + hash(i + 4) * 0.06; }
-      const other = K.who('ada', 1.35, -0.7, -0.35, { pose: 'raise', legs: LEGS[1], mood: -1 });
+      const other = K.who('ada', 1.35, -0.7, -0.35, { pose: 'brace', legs: LEGS[1], mood: -1 });
       const dust = swarm(K, 90, '#b9a68c', 0.035, 0.7, (q, t, i) => { const k = (t * (0.35 + hash(i) * 0.5) + hash(i + 1)) % 1; q.position.set(-0.4 + hash(i + 2) * 2.2, 3 - k * 3, -1.4 + hash(i + 3) * 1.6); }, true);
       return (t, cam) => { dust(t); C.alive(other, t, 5); const s = Math.max(0, Math.sin(t * 0.9)) ** 8; cam.position.x += Math.sin(t * 53) * 0.014 * s; cam.position.y += Math.sin(t * 61) * 0.012 * s; };
     } },
@@ -429,7 +429,7 @@ void main(){
       K.box(0.62, 0.14, 0.2, '#4a5560', 1.1, 0.92, -0.85, 0, { metalness: 0.85, roughness: 0.35 });
       K.cyl(0.11, 0.2, '#8a939c', 0.88, 1.05, -0.85, { metalness: 0.9, roughness: 0.25 }, 0, Math.PI / 2); K.cyl(0.03, 0.36, '#c9ced4', 1.18, 1.05, -0.85, { metalness: 0.9, roughness: 0.2 }, 0, Math.PI / 2);
       const burn = flames(K, 0.55, 0.88, -0.85);
-      const other = K.who('contractor', 1.75, -0.35, -0.9, { pose: 'raise', legs: LEGS[3], mood: -1 });
+      const other = K.who('contractor', 1.85, -0.35, -0.9, { pose: 'shield', legs: LEGS[3], mood: -1 });
       return t => { burn(t); C.alive(other, t, 6); };
     } },
     gavel: { pose: 'point', build(K) {
@@ -449,7 +449,7 @@ void main(){
         if (i % 2 === 0) lights.push(K.point('#ffab50', 1.5, x, 1.1 + h, z + 0.12, 3.5, i === 2));
       }
       for (let i = 0; i < 6; i++) { K.cyl(0.095, 0.025, '#b9b2a0', 0.1 + i * 0.3, 0.91, -0.1); K.ball(0.05, '#8a5a30', 0.1 + i * 0.3, 0.93, -0.1, {}, 1, 0.5, 1); }
-      const quiet = [0, 1, 2, 3].map(i => K.who(CROWD[i * 2], 0.2 + i * 0.56, -1.15, -0.1 * i, { pose: 'sit', legs: LEGS[i] }));
+      const quiet = [0, 1, 2, 3].map(i => K.who(CROWD[i * 2], 0.15 + i * 0.58, -1.3, -0.1 * i, { pose: 'stand', legs: LEGS[i] }));          // standing, so no flame is across a face
       return t => { flame.forEach((f, i) => { const k = Math.sin(t * 11 + i * 3) * 0.5 + Math.sin(t * 23 + i) * 0.3; f[0].scale.set(0.075 + k * 0.008, 0.14 + k * 0.025, 1); f[1].material.opacity = 0.28 + k * 0.05; }); lights.forEach((l, i) => { l.intensity = 1.4 + Math.sin(t * 9 + i * 2) * 0.18; }); quiet.forEach((p, i) => C.alive(p, t, i)); };
     } },
     council: { pose: 'talk', build(K) {

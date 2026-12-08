@@ -430,7 +430,7 @@ body:has(#inspect:not([hidden])) #pausebadge { visibility: hidden; }
 #coach .words p { margin: 0 0 calc(7 * var(--u)); }
 #coach .words ul { margin: 0 0 calc(7 * var(--u)) calc(16 * var(--u)); }
 #coach .words li { margin-bottom: calc(3 * var(--u)); }
-#coach kbd { font: 700 calc(12 * var(--u)) var(--cond); border: calc(1 * var(--u)) solid #a8834c; border-radius: calc(3 * var(--u)); padding: 0 calc(5 * var(--u)); background: #fff7e2; }
+#coach kbd { font: 700 calc(12 * var(--u)) var(--cond); border: calc(1 * var(--u)) solid #a8834c; border-radius: calc(3 * var(--u)); padding: 0 calc(5 * var(--u)); background: #fff7e2; color: #2c1e10; }
 #coach .task { flex: none; font-size: calc(13.5 * var(--u)); line-height: 1.35; background: #2c1e10; color: #ffeccb; padding: calc(8 * var(--u)) calc(10 * var(--u)); border-left: calc(4 * var(--u)) solid #ffb347; }
 #coach .task > b:first-child { display: block; font-family: var(--cond); letter-spacing: .2em; text-transform: uppercase; color: #ffb347; font-size: calc(12 * var(--u)); }
 #coach .task.ok { background: #2f5a28; border-left-color: #9fe08a; color: #eaffe0; font-weight: 700; }
@@ -507,3 +507,58 @@ html.phone .chip span { font-size: 9.5px; letter-spacing: 0; }
 html.phone .tag .step button { padding: 3px 6px 2px; }
 html.phone .tag .step b { min-width: 16px; font-size: 12px; }
 html.phone .tag .step b::before { content: none; }
+#coach .swatch { color: #1c1206; padding: 0 calc(5 * var(--u)); border-radius: calc(3 * var(--u)); }
+
+/* ---------- tutorial spotlight ---------- */
+#spot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#spot[hidden] { display: none; }
+.tag { transition: opacity .35s; }
+.tag.dim { opacity: .12; }
+
+/* ---------- To do ---------- */
+#todobtn { position: absolute; right: calc(12 * var(--u)); top: calc(6 * var(--u)); z-index: 5; display: flex; align-items: center; gap: calc(7 * var(--u)); font-size: calc(15 * var(--u)); padding: calc(7 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)); }
+#todobtn[hidden] { display: none; }
+#todobtn b { display: inline-block; min-width: calc(20 * var(--u)); padding: 0 calc(5 * var(--u)); border-radius: calc(10 * var(--u)); background: var(--amber); color: #241305; font-size: calc(14 * var(--u)); text-align: center; }
+#todobtn.bad { background: linear-gradient(180deg, #b0382a, #721c12); }
+#todobtn.bad b { background: #fff0e8; color: #721c12; }
+body.todo #todobtn { visibility: hidden; }
+#inbox { position: fixed; right: calc(6 * var(--u)); width: calc(290 * var(--u)); z-index: 18; display: flex; flex-direction: column; background: rgba(18, 14, 13, .96); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--line2), 0 calc(10 * var(--u)) calc(34 * var(--u)) rgba(0, 0, 0, .6); clip-path: var(--cut); }
+#inbox[hidden] { display: none; }
+#inbox header { flex: none; display: flex; justify-content: space-between; align-items: center; padding: calc(9 * var(--u)) calc(10 * var(--u)); border-bottom: calc(2 * var(--u)) solid var(--amber); }
+#inbox header b { font-family: var(--cond); font-size: calc(19 * var(--u)); letter-spacing: .1em; text-transform: uppercase; }
+#inbox header button { font-size: calc(12 * var(--u)); padding: calc(5 * var(--u)) calc(9 * var(--u)); }
+#inbox .items { overflow-y: auto; min-height: 0; padding: calc(8 * var(--u)); display: flex; flex-direction: column; gap: calc(7 * var(--u)); user-select: text; }
+#inbox section { flex: none; padding: calc(8 * var(--u)) calc(9 * var(--u)); background: rgba(70, 56, 44, .5); border-left: calc(3 * var(--u)) solid var(--amber); }
+#inbox section.bad { background: rgba(110, 30, 20, .55); border-left-color: var(--red); }
+#inbox h4 { font-family: var(--cond); font-size: calc(16 * var(--u)); letter-spacing: .05em; line-height: 1.15; }
+#inbox p { font-size: calc(12.5 * var(--u)); line-height: 1.35; color: #e6dac6; margin-top: calc(3 * var(--u)); }
+#inbox .acts { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)); margin-top: calc(7 * var(--u)); }
+#inbox .acts button { font-size: calc(12.5 * var(--u)); padding: calc(6 * var(--u)) calc(9 * var(--u)) calc(5 * var(--u)); }
+#inbox h5 { font-family: var(--cond); letter-spacing: .2em; text-transform: uppercase; font-size: calc(12 * var(--u)); color: var(--amber2); margin-top: calc(6 * var(--u)); }
+#inbox .said { color: var(--dim); }
+#inbox .said b { color: var(--amber2); }
+body.todo #toasts { display: none; }
+body.todo #inspect, body.todo #pausebadge { left: calc(50% - 148 * var(--u)); max-width: calc(100% - 320 * var(--u)); }
+body.todo.coaching #inspect, body.todo.coaching #pausebadge { left: 50%; max-width: calc(100% - 620 * var(--u)); }
+body.todo #modal { padding-right: calc(300 * var(--u)); }
+#toasts { top: calc(48 * var(--u)); }
+.toast { pointer-events: auto; cursor: pointer; }
+
+/* ---------- CUSTODE, readable in full ---------- */
+#askbox { max-height: calc(100% - 12 * var(--u)); overflow-y: auto; width: calc(330 * var(--u)); z-index: 8; }
+#askbox header { display: flex; justify-content: space-between; align-items: center; }
+#askbox header b { font-family: var(--cond); letter-spacing: .2em; color: #a9c8ff; }
+#askbox header button { text-align: center; font-size: calc(12 * var(--u)); }
+#askbox .heard { flex: none; max-height: calc(170 * var(--u)); overflow-y: auto; user-select: text; }
+#askbox .heard p { font-size: calc(13 * var(--u)); line-height: 1.4; color: #8e9ab4; padding: calc(4 * var(--u)) 0; border-bottom: calc(1 * var(--u)) solid rgba(110, 160, 230, .2); }
+#askbox .heard p:first-child { color: #eef3ff; font-size: calc(14.5 * var(--u)); }
+#askbox .heard b { font-family: var(--cond); letter-spacing: .08em; color: #a9c8ff; }
+#askbox small { font-family: var(--cond); letter-spacing: .2em; text-transform: uppercase; color: #a9c8ff; }
+#custode small { white-space: nowrap; }
+
+html.phone #todobtn { font-size: 13px; padding: 6px 10px; top: 3px; }
+html.phone #inbox { width: 232px; right: 3px; }
+html.phone #inbox p { font-size: 11.5px; }
+html.phone #inbox .acts button { padding: 9px 10px 8px; }
+html.phone body.todo #modal { padding-right: 236px; }
+#stage.spotting .bubble { opacity: .08; }

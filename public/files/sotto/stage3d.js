@@ -553,9 +553,9 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     // a strip is kept free above the refuge for the lesson and the card of whoever is selected
     const lane = mode === 'game' ? (window.Mobile && window.Mobile.phone ? 30 : 52) * Math.max(1, Math.min(3, Math.min(W * 0.00078, H * 0.0014))) : 0;
     const th = Math.tan(VFOV * Math.PI / 360), hh = Math.max(200, (r.height || H * 0.8) - lane);
-    const side = mode === 'game' ? api.inset : 0;
+    const side = mode === 'game' ? api.inset + api.insetR : 0, skew = mode === 'game' ? api.inset - api.insetR : 0;
     const distV = 16.8 / (th * hh / H), distH = 33.0 / (th * (W - side) / H);
-    homeV.dist = Math.max(distV, distH); homeV.tx = -side * th * homeV.dist / H; homeV.yaw = 0; homeV.pitch = 0.15;
+    homeV.dist = Math.max(distV, distH); homeV.tx = -skew * th * homeV.dist / H; homeV.yaw = 0; homeV.pitch = 0.15;
     // centre the refuge in the part of the window the bars leave free
     const centre = (r.top + lane + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
     homeV.ty = -13.0 + centre * 2 * th * homeV.dist;
@@ -667,7 +667,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
         st.dataset.key = key; st.classList.add('stepper');
         t.append(st); t.step = st.querySelector('b');
       }
-      tags.append(t); OV.tags[r.id] = t;
+      t.dataset.room = r.id; tags.append(t); OV.tags[r.id] = t;
     }
     for (const kind of Object.keys(A.FAULT_ROOM)) {
       const b = el('button', 'faultbadge', '!'); b.hidden = true;
@@ -923,7 +923,9 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
   }
 
   const api = window.Stage3D = {
-    ready: false, failed: false, lost: false, fps: 60, pinned: false, inset: 0,
+    ready: false, failed: false, lost: false, fps: 60, pinned: false, inset: 0, insetR: 0,
+    /* the four corners of a room's open face, on screen */
+    roomQuad(id) { const R = rooms[id]; return R ? [[R.x0, R.fy], [R.x1, R.fy], [R.x1, R.cy], [R.x0, R.cy]].map(([x, y]) => project(x, y, 0, {})) : null; },
     init(hostEl, h) {
       host = hostEl; Object.assign(hooks, h || {});
       if (!webgl() || !window.Sets3D) { api.failed = true; return Promise.reject(new Error('no WebGL 2')); }
