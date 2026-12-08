@@ -147,6 +147,14 @@
           "doi": "10.5281/zenodo.23400433"
         },
         {
+          "id": "e634-census-video",
+          "type": "Video",
+          "status": "Not refereed",
+          "title": "Erdős #634: census update, in 46 seconds",
+          "note": "A short film of the tilings and the v8.0 numbers. The problem is not solved.",
+          "href": "files/e634-census-video.html"
+        },
+        {
           "id": "e634-atlas",
           "type": "Atlas",
           "status": "Not refereed",
