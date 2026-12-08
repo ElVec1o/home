@@ -102,6 +102,14 @@
       "blurb": "Work on Erdős problems #307, #634 and #835. Problem #307 is still open.",
       "papers": [
         {
+          "id": "erdos307-short",
+          "type": "Paper",
+          "title": "Two-cycles of the arithmetic derivative and Erdős Problem #307: any solution involves at least 61 primes",
+          "href": "files/erdos307-short-viewer.html",
+          "repo": "https://github.com/ElVec1o/erdos307-two-cycles",
+          "doi": "10.5281/zenodo.24987900"
+        },
+        {
           "id": "erdos307-barrier",
           "type": "Paper",
           "title": "On the equation n″ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums (Erdős #307)",
