@@ -37,7 +37,9 @@
       o.connect(dest); o.start(t); o.stop(end); return o;
     };
     const shaped = (t, v, attack, hold, end) => {
-      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack);
+      // silent before its own start too: a gain is 1 until its first event, and a voice started between two samples
+      // sounds one sample early, at full level (a click on every note)
+      const g = ac.createGain(); g.gain.value = 0; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack);
       if (hold > attack) g.gain.setValueAtTime(v, t + hold);
       g.gain.exponentialRampToValueAtTime(0.0001, end); g.connect(out); return g;
     };

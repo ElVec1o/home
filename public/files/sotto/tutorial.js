@@ -10,6 +10,7 @@
   const techs = c => c.s.techs;
   const on = (c, job, ids) => ids.filter(id => techs(c).find(t => t.id === id).job === job).length;
   const k = key => `<kbd>${key}</kbd>`;
+  const idle = (c, ids, jobs) => ids.filter(id => jobs.includes(techs(c).find(t => t.id === id).job));
 
   /* ch: chapter. text: paragraphs. task + done: something to do. pulse: a room and technician marked in the refuge.
      glow: parts of the screen to light up. */
@@ -50,6 +51,7 @@
     { id: 'ice', ch: 'The six gauges', title: 'Ice', glow: ['#g-heat'], text: [
       `Reactors make power, and also heat. The coolers that should throw the heat away are folded up on the surface.`,
       `Until your people haul them out, the heat goes into a store of <b>ice</b>. Once the reactors run, that ice lasts only about <b>a month</b>. When it is gone the reactors shut down.`,
+      `While they are down the ring shows how much ice is left; once they run, the days it will last.`,
       `<b>Get the coolers out before the ice is gone.</b>`] },
     { id: 'air', ch: 'The six gauges', title: 'Air', glow: ['#g-air'], text: [
       `The air plant can clean the breath of <b>${V.airRating} people</b>. There are ${V.people}.`,
@@ -67,7 +69,7 @@
       `There are many years of food in the long store. The number is the <b>year in which it runs out</b> at today's rate.`,
       `It must reach past year ${Math.round(V.foodTargetDays / 365.25)}. Two things help: a <b>grow bay</b> that is lit and tended (only possible once the coolers are out), and smaller <b>rations</b>.`] },
     { id: 'support', ch: 'The six gauges', title: 'Support', glow: ['#g-trust'], text: [
-      `This is how far people still accept you. It mixes the trust of three groups: the <b>vetted</b> (${V.groups.vetted}), the <b>staff</b> (${V.groups.staff}) and the <b>unrecorded</b> (${V.groups.unrecorded}, who are not on the list at all).`,
+      `This is how far people still accept you. It mixes the trust of three groups: the <b>vetted</b> (${V.groups.vetted}), the <b>staff</b> (${V.groups.staff}) and the <b>unrecorded</b> (${V.groups.unrecorded}, who are not on the list at all and count only once they are put on it).`,
       `Rations, long shifts, dim lights, shortages and unfair answers wear it down. Care for people and visible progress build it up.`,
       `Under <b>${V.removalSupport}</b> for ${V.removalDays} days and the key is taken from you.`] },
 
@@ -121,12 +123,13 @@
       `<b>When the coolers are out, move your winch people to the grow bay.</b> Your food goal depends on it.`] },
     { id: 'others', ch: 'Everyone else', title: 'The rest of the technicians', text: [
       `<b>Cap</b> and <b>Greybeard</b> have no orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
-      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(['p3', 'a3']), done: c => on(c, 'maintain', ['p3', 'a3']) === 2,
+      // only those still without orders: an order the player has already given is not undone
+      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest'])), done: c => !idle(c, ['p3', 'a3'], ['rest']).length,
       // with the series timings the electricians have no restart to work on, so they go on rounds too
       series: { text: [
         `<b>Gaunt</b>, <b>Specs</b>, <b>Cap</b> and <b>Greybeard</b> have no useful orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
-        run: c => c.rounds(['p3', 'a3'].concat(['p1', 'p2'].filter(id => ['rest', 'inspect'].includes(c.s.techs.find(t => t.id === id).job)))),
-        done: c => on(c, 'maintain', ['p3', 'a3']) === 2 && !['p1', 'p2'].some(id => ['rest', 'inspect'].includes(c.s.techs.find(t => t.id === id).job)) } },
+        run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest']).concat(idle(c, ['p1', 'p2'], ['rest', 'inspect']))),
+        done: c => !idle(c, ['p3', 'a3'], ['rest']).length && !idle(c, ['p1', 'p2'], ['rest', 'inspect']).length } },
     { id: 'faults', ch: 'Everyone else', title: 'When something breaks', text: [
       `A broken machine puts a red <b>!</b> on its room. Click the <b>!</b> to send the best person, or select someone first to send them.`,
       `There are only a few <b>spare parts</b>. Without a spare, a repair takes twice as long.`,
@@ -170,7 +173,8 @@
     { id: 'custode', ch: 'The council', title: 'Ask the machine', glow: ['#custode'], text: [
       `CUSTODE measures the water, the ice, the air and the food. It does not lie when asked. It will not tell you what to do, and it cannot see everywhere.`,
       `Its box is small: <b>click it to read everything it has said in full</b>, and to ask.`],
-      task: `Click <b>CUSTODE</b> at the bottom left and ask it a question.`, done: c => !!c.flags.asked },
+      // its corner moves with the window's shape (bottom left, top left in a narrow window, right on a phone)
+      task: `Click <b>CUSTODE</b>, lit up in its corner, and ask it a question.`, done: c => !!c.flags.asked },
     { id: 'plan', ch: 'Ready', title: 'A plan for the year', text: [
       `<ul><li>Keep all three fitters on the water plant until it runs.</li><li>Get the coolers out, then move the winch people to the grow bay.</li><li>Repair faults at once.</li><li>Keep a couple of people in the care corner.</li><li>Put everyone on the roll.</li><li>Once water runs, set someone to teaching.</li></ul>`,
       `Watch the <b>NOW</b> line. <b>How to play</b>, in the menu, has the controls again. The year is yours.`], finish: 'Take the key' }
@@ -273,7 +277,8 @@
     host.layout(true);
     const button = (label, cls, fn) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = e => { e.stopPropagation(); fn(b); }; row.append(b); return b; };
     let sure = false;
-    button('Skip all', 'skip', b => { if (!sure) { sure = true; b.textContent = window.Mobile.touch ? 'Tap again to skip' : 'Click again to skip'; return; } host.skip(AT(s.id) <= AT('others')); render(); });
+    // asking to be sure keeps the label short: a longer one pushed the other buttons onto a second row
+    button('Skip all', 'skip', b => { if (!sure) { sure = true; b.textContent = 'Skip all?'; b.dataset.tip = window.Mobile.touch ? 'Tap again to skip the lesson' : 'Click again to skip the lesson'; return; } host.skip(AT(s.id) <= AT('others')); render(); });
     if (i > 0) button('Back', '', () => { host.sound('click'); go(i - 1); });
     if (s.run && !wasDone) button(s.button, 'primary', () => { host.sound('click'); s.run(context()); check(); });
     else if (s.finish) button(s.finish, 'primary', () => { host.sound('good'); host.set(null); render(); host.save(); });

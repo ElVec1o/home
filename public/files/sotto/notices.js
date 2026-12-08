@@ -16,7 +16,8 @@
 
   function issues(s) {
     const out = [], on = job => s.techs.filter(t => t.job === job && !t.out).length;
-    const add = (level, title, text, acts) => out.push({ level, title, text, acts: acts.filter(Boolean) });
+    const one = x => x.replace(/\b1 (more )?days\b/g, '1 $1day');
+    const add = (level, title, text, acts) => out.push({ level, title: one(title), text: one(text), acts: acts.filter(Boolean) });
     const sendTo = (skill, job, where) => { const t = free(s, skill, job); return t && [`Send ${t.name}`, () => host.send(t.id, where)]; };
     const more = (key, n, label) => (Sim.availableHands(s) > Sim.handsUsed(s) && s.hands[key] < V.handCaps[key]) && [label, () => host.hand(key, n)];
     const show = id => ['Show room', () => host.show(id)];
@@ -35,9 +36,10 @@
     const f = Sim.forecast(s), days = Math.floor(f.waterDays);
     if (s.plant.stage !== 'done') {
       const dry = s.cistern <= 0 && [2, 'The cistern is empty', `${Math.max(0, V.dryDaysLimit - s.dryDays)} more dry days and the refuge is lost. Only the repaired plant brings water back.`];
-      if (!on('plant')) add(2, 'Nobody is on the water plant', dry ? dry[2] : `The cistern has about ${days} days.`, [sendTo('water', 'plant', 'pump'), show('pump')]);
+      const left = days < 1 ? 'less than a day' : `${days} days`;
+      if (!on('plant')) add(2, 'Nobody is on the water plant', dry ? dry[2] : `The cistern has about ${left} left.`, [sendTo('water', 'plant', 'pump'), show('pump')]);
       else if (dry) add(dry[0], dry[1], dry[2], [sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench'), show('pump')]);
-      else if (days < 45) add(days < 25 ? 2 : 1, `Water for ${days} days`, 'Ration it, or hurry the repair.', [council, sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench')]);
+      else if (days < 45) add(days < 25 ? 2 : 1, `Water for ${left}`, 'Ration it, or hurry the repair.', [council, sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench')]);
       else if (s.plant.stage !== 'unknown' && s.hands.shop < 4) add(1, 'The bench is short of help', 'More hands make the pump wheel sooner.', [more('shop', 2, '+2 at the bench'), show('bench')]);
     }
     if (!s.restarted && s.scenario !== 'series' && !on('inspect')) add(1, 'The reactors are down', 'Electricians bring the restart closer.', [sendTo('power', 'inspect', 'reactor'), show('reactor')]);
@@ -61,7 +63,8 @@
       const t = s.techs.filter(x => !x.out && !x.resting).sort((a, b) => (a.trait === 'teacher' ? -1 : 0) - (b.trait === 'teacher' ? -1 : 0) || (a.job === 'rest' ? -1 : 0))[0];
       add(1, 'Nobody is teaching', 'One apprentice meets a goal for the year.', [t && [`${t.name}: teach`, () => host.send(t.id, 'school')]]);
     }
-    const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting);
+    // told to rest and still tired is not idle
+    const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting && !(host.rested && host.rested(t.id) && t.fatigue > 30));
     if (idle.length) add(1, `${idle.length} technician${idle.length > 1 ? 's have' : ' has'} nothing to do`, idle.map(t => t.name).join(', ') + '.',
       [['Put on rounds', () => host.rounds(idle.map(t => t.id))], [`Pick ${idle[0].name}`, () => host.select(idle[0].id)]]);
     // an event has taken hands away: the crews shown in the rooms are not all working
@@ -78,7 +81,8 @@
     const list = issues(s), worst = list.reduce((a, i) => Math.max(a, i.level), 0);
     btn.hidden = false;
     btn.className = worst === 2 ? 'bad' : worst === 1 ? 'warn' : 'calm';
-    const label = list.length ? `To do <b>${list.length}</b>` : 'All in hand';
+    // the button keeps its name when nothing is waiting: the lesson and the help send people to "To do"
+    const label = `To do <b>${list.length}</b>`;
     if (btn.innerHTML !== label) btn.innerHTML = label;
     if (!open) return;
     const said = host.heard().slice(-8).reverse();

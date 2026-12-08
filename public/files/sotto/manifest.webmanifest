@@ -1,6 +1,8 @@
 {
   "name": "Sotto: Year One",
   "short_name": "Sotto",
+  "id": "./",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

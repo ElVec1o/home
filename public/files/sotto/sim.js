@@ -177,6 +177,23 @@
     }
   }
 
+  /* the fault someone on rounds works on: the one they were sent to, else one of their own trade. Outside their trade
+   * they share out, in roster order, over the faults nobody of the trade is on (the cooling pumps first); a fault that
+   * has its own trade on it is left to them, and the rest go on walking their rounds; only the cooling pumps, where
+   * heat builds within days, take every spare pair of hands */
+  function faultFor(s, t) {
+    const open = s.faults.filter(f => f.left > 0);
+    if (!open.length) return null;
+    const mine = x => open.find(f => f.kind === x.target) || open.find(f => V.faultSkill[f.kind] === x.skill) || null;
+    const own = mine(t);
+    if (own) return own;
+    const crew = s.techs.filter(x => x === t || (x.job === 'maintain' && !(x.out > 0) && !x.resting));
+    const pump = open.filter(f => f.kind === 'pump');
+    const bare = open.filter(f => !crew.some(x => mine(x) === f)).sort((a, b) => (b.kind === 'pump') - (a.kind === 'pump'));
+    const list = bare.length ? bare : pump;
+    return list.length ? list[crew.filter(x => !mine(x)).indexOf(t) % list.length] : null;
+  }
+
   function work(s) {
     const effort = {}; const add = (k, x) => { effort[k] = (effort[k] || 0) + x; };
     const maint = { water: 0, power: 0, air: 0 };
@@ -200,8 +217,7 @@
       const rate = (long ? V.longRate : 1) * tired * mood * (tr.rate || 1);
       const wear = x => { t.fatigue = Math.min(100, t.fatigue + x * (tr.wear || 1)); };
       if (job === 'maintain') {
-        const open = s.faults.filter(f => f.left > 0);
-        const fault = open.find(f => f.kind === t.target) || open.find(f => V.faultSkill[f.kind] === t.skill) || open[0];
+        const fault = faultFor(s, t);
         wear(fault ? (long ? 3 : 1.4) : (long ? 1 : 0.2));
         if (fault) {
           fault.left -= rate * (V.faultSkill[fault.kind] === t.skill ? 1 : (tr.offSkill || 0.3)) * (s.policy.delegate ? 1.25 : 1);
@@ -483,6 +499,6 @@
   const save = s => JSON.stringify(s);
   const load = str => { const s = JSON.parse(str); if (!s || s.version !== 2) throw new Error('bad save'); return s; };
 
-  const Sim = { newGame, step, run, choose, assign, setHands, propose, forecastVote, order, forecast, checks, availableHands, handsUsed, save, load, rand };
+  const Sim = { newGame, step, run, choose, assign, setHands, propose, forecastVote, order, forecast, checks, availableHands, handsUsed, working, faultFor, save, load, rand };
   if (typeof module !== 'undefined' && module.exports) module.exports = Sim; else root.Sim = Sim;
 })(this);

@@ -134,7 +134,7 @@
     panel('Settings', body);
   }
 
-  const said = html => window.Mobile.touch ? window.Mobile.words(html).replace(/Wheel zooms/, 'Pinch zooms').replace(/<kbd>space<\/kbd>.*?<br>/, '').replace(/Hover for the detail/, 'Tap one for the detail').replace(/, <kbd>H<\/kbd> shows all/, '').replace(/in the bar at the bottom/, 'at the left') : html;
+  const said = html => window.Mobile.touch ? window.Mobile.words(html).replace(/Wheel zooms/, 'Pinch zooms').replace(/(<span class="kp">)?<kbd>space<\/kbd>.*?<br>/, '').replace(/Hover for the detail/, 'Tap one for the detail').replace(/, <kbd>H<\/kbd> shows all/, '').replace(/in the bar at the bottom/, 'at the left') : html;
   function howto() {
     const card = (sign, title, text) => `<section><i class="ic ic-${sign}" aria-hidden="true"></i><h3>${title}</h3><p>${said(text)}</p></section>`;
     panel('How to play', el('div', 'howto',
@@ -143,7 +143,7 @@
       card('dial', 'Watch the six gauges', 'Water, ice, air, power, food and support. Each one has a clock. Hover for the detail.') +
       card('vote', 'Take it to the council', 'Rations and power change only by vote. Lose their support for too long and the key is taken.') +
       card('lamps', 'Ask CUSTODE', 'The machine never lies when asked. It may not volunteer, and it cannot see everywhere.') +
-      card(window.Mobile.touch ? 'touch' : 'keys', window.Mobile.touch ? 'Touch' : 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>N</kbd> to do &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> picture<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
+      card(window.Mobile.touch ? 'touch' : 'keys', window.Mobile.touch ? 'Touch' : 'Keys', '<span class="kp"><kbd>space</kbd> pause</span> &nbsp; <span class="kp"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed</span> &nbsp; <span class="kp"><kbd>C</kbd> council</span> &nbsp; <span class="kp"><kbd>N</kbd> to do</span> &nbsp; <span class="kp"><kbd>M</kbd> sound</span> &nbsp; <span class="kp"><kbd>Q</kbd> picture</span><br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
   }
 
   function credits() {
@@ -176,6 +176,35 @@
     on('howbtn', howto); on('setbtn', settings); on('credbtn', credits);
     document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const b = e.target.closest && e.target.closest('#title button, .panel button, .menu button, .choice'); if (b && b !== menu.over) Sound.play('hover'); menu.over = b; });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('panel')) { e.stopPropagation(); close(); } }, true);
+    cardFocus();
+  }
+
+  /* A card (council, decision, pause menu) takes the keyboard while it is up: Tab goes round its own controls, not
+     the technicians and buttons hidden behind it, and the keyboard goes back where it was when the card closes. */
+  function cardFocus() {
+    const modal = $('modal'), card = $('card');
+    if (!modal || !card || !window.MutationObserver) return;
+    card.tabIndex = -1;
+    let back = null;
+    new MutationObserver(() => {
+      if (!modal.hidden) {
+        if (!back) back = document.activeElement;
+        // the card itself, not its first button: Enter must not answer a decision the player has not read
+        if (!card.contains(document.activeElement)) try { card.focus({ preventScroll: true }); } catch (e) { /* old browser */ }
+      } else if (back) {
+        const b = back; back = null;
+        if (b.isConnected && b.offsetParent && !$('panel')) try { b.focus({ preventScroll: true }); } catch (e) { /* gone */ }
+      }
+    }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Tab' || modal.hidden || $('panel')) return;
+      const all = [...card.querySelectorAll('button, input, select, a[href], [tabindex]:not([tabindex="-1"])')].filter(q => !q.disabled && q.offsetParent);
+      if (!all.length) { e.preventDefault(); return; }
+      const first = all[0], last = all[all.length - 1], at = document.activeElement;
+      if (!card.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && (at === first || at === card)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    }, true);
   }
 
   window.Shell = { boot, progress, offerEarly, loaded, wipe, settings, howto, credits, close: () => close(), get open() { return !!$('panel'); } };

@@ -1,7 +1,7 @@
 [
   {
     "id": "sotto-year-one",
-    "name": "Sotto: Year One v0.5",
+    "name": "Sotto: Year One v0.6",
     "type": "game",
     "description": "3D survival strategy game - a comet has struck, and you hold the key to a sealed refuge of forty-six people. Best on a computer; phones play it held sideways. The first load fetches about 55 MB.",
     "filename": "sotto/index.html",
@@ -9,7 +9,7 @@
     "playable": true,
     "vibe": true,
     "size": "~55 MB",
-    "date": "2026-12-08"
+    "date": "2026-12-09"
   },
   {
     "id": "sonnet-system-prompt",

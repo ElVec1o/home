@@ -557,9 +557,12 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
 
   /* ---------- camera ---------- */
   const VFOV = 36;
+  const free = { h: 600, w: 1000, dx: 0, dy: 0 };      // the part of the window left free for the refuge, from fit()
   function fit() {
     const W = window.innerWidth, H = window.innerHeight;
     if (!W || !H) return;                          // a hidden or collapsed window: keep the last framing rather than divide by nothing
+    // a view left at the whole refuge follows the new framing, however much the window changed (a closer look is kept)
+    const settled = mode === 'game' && !focused && goal.dist >= homeV.dist * 0.985;
     const r = host.getBoundingClientRect();
     if (r.height) hostRect = { left: r.left, top: r.top };
     // a strip is kept free above the refuge for the lesson and the card of whoever is selected
@@ -568,19 +571,31 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     const pocket = !!(window.Mobile && window.Mobile.phone), wide = mode === 'game' && pocket && r.width ? r.width : W;
     const side = mode === 'game' ? api.inset + api.insetR : 0, skew = mode === 'game' ? api.inset - api.insetR + (pocket && r.width ? 2 * (r.left + r.width / 2 - W / 2) : 0) : 0;
     const distV = (pocket ? 15.6 : 16.8) / (th * hh / H), distH = (pocket ? 32.3 : 33.0) / (th * Math.max(160, wide - side) / H);
-    homeV.dist = Math.max(distV, distH); homeV.tx = -skew * th * homeV.dist / H; homeV.yaw = 0; homeV.pitch = 0.15;
+    homeV.dist = Math.max(distV, distH); homeV.yaw = 0; homeV.pitch = 0.15;
     // centre the refuge in the part of the window the bars leave free
     const centre = (r.top + lane + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
     homeV.ty = -13.0 + centre * 2 * th * homeV.dist;
+    // the sideways shift is worked out at the top of the refuge's front wall (y 0, z 0), its widest outline as seen from
+    // above, which is nearer the camera than the point it looks at (z -3): worked out there, the refuge sat off to one side
+    const near = homeV.dist - 3 * Math.cos(homeV.pitch) + homeV.ty * Math.sin(homeV.pitch);
+    homeV.tx = -skew * th * near / H;
+    free.h = hh; free.w = Math.max(160, wide - side); free.dx = skew / 2; free.dy = centre * H;
+    if (settled) { Object.assign(goal, homeV); if (fly) Object.assign(fly.to, homeV); }
   }
   function home(instant) { fit(); Object.assign(goal, homeV); focused = null; fly = null; if (instant) Object.assign(cam, homeV); }
   function focus(id) {
     const R = rooms[id]; if (!R) return home();
     if (focused === id) return home();
     fit(); focused = id; fly = null;
-    const th = Math.tan(VFOV * Math.PI / 360), asp = window.innerWidth / window.innerHeight;
-    goal.dist = clamp(Math.max((R.h / 2 + 1.7) / th, (R.w / 2 + 1.4) / (th * asp)), 7, homeV.dist);
-    goal.tx = (R.x0 + R.x1) / 2; goal.ty = (R.fy + R.cy) / 2 - 0.1; goal.yaw = 0; goal.pitch = 0.2;
+    const th = Math.tan(VFOV * Math.PI / 360), H = window.innerHeight || 1;
+    // the camera aims 3 m into the rock (z = -3), so the open face of the room is 3 m nearer than `dist`: without that the
+    // room came out half as large again as meant, its walls and name sign off the sides of the window.
+    // The room is fitted into, and centred in, the part of the window the lesson, the lists and the bars leave free:
+    // centred on the whole window it sat half under the lesson panel
+    goal.dist = clamp(Math.max((R.h / 2 + 1.2) / (th * free.h / H), (R.w / 2 + 1.0) / (th * free.w / H)) + 3, 7, homeV.dist);
+    const perPx = 2 * th * (goal.dist - 3) / H;
+    // and, looking down at 0.2, what sits mid-screen on that face is 3 tan(0.2) m above the aim: aim that much lower
+    goal.tx = (R.x0 + R.x1) / 2 - free.dx * perPx; goal.ty = (R.fy + R.cy) / 2 - 3 * Math.tan(0.2) + free.dy * perPx; goal.yaw = 0; goal.pitch = 0.2;
   }
   function limit() {
     goal.dist = clamp(goal.dist, 6.5, homeV.dist * 1.08);
@@ -709,6 +724,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   function updateOverlay(w) {
     const s = w.s, hr = hostRect, o = {}, pl = plates(s), m = pxPerM();
     tags.classList.toggle('far', m < 17);
+    tags.classList.toggle('tiny', m < 12 * Math.max(1, Math.min(3, Math.min(innerWidth * 0.00078, innerHeight * 0.0014))));                          // a narrow window: smaller signs, so they do not run into each other
     for (const r of A.ROOMS) {
       const R = rooms[r.id], t = OV.tags[r.id];
       project(R.x0 + 0.25, R.cy - 0.2, 0, o);
@@ -716,9 +732,10 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
       const list = pl[r.id] || [], sig = list.map(q => q[0] + Math.round(q[1] * 40)).join('|');
       if (t.sig !== sig) { t.sig = sig; t.querySelector('.pl').innerHTML = list.map(q => `<i><em>${q[0]}</em><u><u style="width:${Math.round(q[1] * 100)}%;background:${q[2]}"></u></u></i>`).join(''); }
       if (t.step) {
-        const key = ROOM_HAND[r.id], v = String(s.hands[key]);
+        // while some are away on other business, show how many of those posted are really there
+        const key = ROOM_HAND[r.id], n = s.hands[key], at = window.People.crews(s)[key], v = at < n ? `${at}/${n}` : String(n);
         if (t.step.textContent !== v) t.step.textContent = v;
-        t.lastChild.dataset.tip = `${v} of the other adults working here (not technicians)`;
+        t.lastChild.dataset.tip = at < n ? `${at} of the ${n} posted here are working; the rest are away` : `${n} of the other adults working here (not technicians)`;
       }
       t.classList.toggle('hot', w.hover === r.id);
       t.classList.toggle('alarm', !!R.fault);
@@ -808,18 +825,26 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=(1.0-sm
  c+=(g-0.5)*0.02;
  gl_FragColor=vec4(c,1.0); }`
   };
-  function setupComposer() {
+  /* a pixel budget for the window as it is now */
+  function density() {
     const W = window.innerWidth, H = window.innerHeight, dpr = window.devicePixelRatio || 1;
     // a pixel budget rather than the full density of the screen: sharp enough with multisampling, and it holds 60 frames
     // SD and HD stay within the screen's own density; 4K draws 3840 x 2160 dots' worth whatever the screen, and shrinks it down
     const pocket = !!(window.Mobile && window.Mobile.phone);
     const pr = quality === 'ultra' ? Math.min(3, Math.sqrt(8.3e6 / (W * H))) : Math.min(dpr, Math.sqrt((quality === 'high' ? 2.8e6 : pocket ? 7.5e5 : 1.3e6) / (W * H)), 2);
+    return pr;
+  }
+  function particleScale(H, pr) { FX.add.points.material.uniforms.uScale.value = FX.norm.points.material.uniforms.uScale.value = H * pr / (2 * Math.tan(VFOV * Math.PI / 360)); }
+  function setupComposer() {
+    const W = window.innerWidth, H = window.innerHeight, pr = density();
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     if (composer) { for (const pass of composer.passes) if (pass.dispose) pass.dispose(); composer.dispose(); }
     const rt = new T.WebGLRenderTarget(W * pr, H * pr, { type: T.HalfFloatType, samples: quality === 'ultra' ? 4 : quality === 'high' ? 2 : 0 });
     composer = new EffectComposer(renderer, rt);
     composer.setPixelRatio(pr); composer.setSize(W, H);
     composer.addPass(new RenderPass(scene, camera));
+    // a pixel that is not a number is mended before the glow can smear it into black blocks (as the film does)
+    if (window.Intro && window.Intro.CLEAN) composer.addPass(new ShaderPass(window.Intro.CLEAN));
     bloom = new UnrealBloomPass(new T.Vector2(W, H), 0.7, 0.6, 0.95);
     if (window.Intro && window.Intro.roundGlow) window.Intro.roundGlow(bloom, quality !== 'low');          // round glows, not square ones (see intro3d.js)
     const bs = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bs(Math.round(w / 3), Math.round(h / 3));      // a third of the size is plenty for glow
@@ -828,15 +853,23 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=(1.0-sm
     grade = new ShaderPass(GRADE); composer.addPass(grade);
     sun.shadow.mapSize.setScalar(window.Mobile && window.Mobile.phone ? 1024 : quality === 'low' ? 2048 : 4096);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
-    FX.add.points.material.uniforms.uScale.value = FX.norm.points.material.uniforms.uScale.value = H * pr / (2 * Math.tan(VFOV * Math.PI / 360));
+    particleScale(H, pr);
   }
   function resize() {
-    if (!renderer) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    setupComposer();
+    const W = window.innerWidth, H = window.innerHeight;
+    if (!renderer || !W || !H) return;
+    camera.aspect = W / H;
+    // only the sizes change: the passes and their compiled shaders are kept, so no half-built picture is ever shown
+    const pr = density();
+    renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+    composer.setPixelRatio(pr); composer.setSize(W, H);
+    particleScale(H, pr);
     const was = focused; fit();
     if (mode === 'game' && !was && !fly && goal.dist >= homeV.dist * 0.9) Object.assign(goal, homeV);
     limit();
+    camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate = true;
+    composer.render();                    // setting the size wipes the canvas: draw again at once rather than flash black
   }
   function setQuality(q, auto) {
     quality = q === 'low' || q === 'ultra' ? q : 'high';

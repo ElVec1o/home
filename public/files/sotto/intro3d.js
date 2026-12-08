@@ -480,8 +480,11 @@ void main(){ float d=uQ-vUv.x; if(d<0.0) discard;
         a.copy(p).add(tmp.set(-2.6, 1.0, 5.2)); aAim.copy(p).add(tmp.set(0.2, 1.1, 0));
         const d = 25 + Math.hypot(p.x, p.y) * 1.45, turn = 0.18 + t * 0.018;            // always holds Sun and comet
         bAim.set(p.x * 0.5 + 2, p.y * 0.5 - 0.5, 0); b.set(bAim.x + Math.sin(turn) * d * 0.92, bAim.y + d * 0.44, Math.cos(turn) * d * 0.92);
-        const gap = Math.min(14, p.distanceTo(E)), reach = 4.6 + gap * 0.75;                      // frame Earth and comet together
-        cAim.copy(E).lerp(p, 0.42); c.set(cAim.x - reach * 0.48, cAim.y + reach * 0.3, reach * 0.82);
+        // frame Earth and comet together: half the gap has to fit in the part of the picture the bars and the caption leave
+        // (about 0.27 of the distance, less a margin for the planet's size); with the old 4.6 + 0.75 gap both were behind the bars
+        // for the last seconds of the shot
+        const gap = Math.min(30, p.distanceTo(E)), reach = Math.max(4.6 + gap * 0.75, gap * 2.4);
+        cAim.copy(E).lerp(p, 0.5); c.set(cAim.x - reach * 0.48, cAim.y + reach * 0.3, reach * 0.82);
         const out = smooth(0.4, 6.5, t), home = smooth(7.5, 13.8, t);
         cam.position.copy(a).lerp(b, out).lerp(c, home); aim.copy(aAim).lerp(bAim, out).lerp(cAim, home); cam.lookAt(aim);
         const big = clamp(cam.position.distanceTo(p) / 15, 1, 3.4);              // never so small that it is lost
@@ -728,7 +731,10 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
     const $ = s => root.querySelector(s), canvas = $('canvas'), hud = $('.hud'), cap = $('.cap'), big = $('.big'), marks = root.querySelectorAll('.mark');
     let renderer, composer, pass, bloom, fin;
     const done = () => {
-      if (!running) return;
+      // only this film may end itself: the surface of the last one is let go 0.7 s after it ends, and the browser reports that
+      // loss later still; if the film had been started again by then, that report ended the new film's bookkeeping and left
+      // its picture frozen over the menu, keys and all
+      if (running !== root) return;
       running = null; cancelAnimationFrame(frameId);
       window.removeEventListener('keydown', key, true); window.removeEventListener('resize', resized); clearTimeout(settle);
       Sound.cut();
@@ -738,7 +744,8 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
         for (const s of shots) if (s) s.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
         // the drawn map's canvas is large: let it go (it is painted again if the film is ever replayed)
         if (landTex && !running) { landTex.dispose(); landTex.image.width = landTex.image.height = 0; landTex = null; }
-        for (const t of [dotTex, window.Assets.tex.earthDay, window.Assets.tex.earthNight]) if (t) t.dispose();
+        // the shared pictures too, unless the film has been started again meanwhile and is drawing with them
+        if (!running) for (const t of [dotTex, window.Assets.tex.earthDay, window.Assets.tex.earthNight]) if (t) t.dispose();
         if (composer) composer.dispose(); if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
         shots.length = 0; if (api.seek === seek) api.seek = null;          // or the last film's scenes are held until the next one
         root.remove();
@@ -833,5 +840,5 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
     frameId = requestAnimationFrame(frame);
   }
 
-  const api = window.Intro = { play, emblem, roundGlow, hold: false, seek: null, get active() { return !!running; } };
+  const api = window.Intro = { play, emblem, roundGlow, CLEAN, hold: false, seek: null, get active() { return !!running; } };
 })();

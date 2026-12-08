@@ -16,7 +16,12 @@
     const squash = ac.createDynamicsCompressor(); squash.threshold.value = -20; squash.knee.value = 12; squash.ratio.value = 12; squash.attack.value = 0.004; squash.release.value = 0.2;
     const floor = ac.createBiquadFilter(); floor.type = 'highpass'; floor.frequency.value = small() ? 130 : 38; floor.Q.value = 0.7;
     const roof = ac.createGain(); roof.gain.value = small() ? 0.8 : 0.92;
-    floor.connect(squash); squash.connect(roof); roof.connect(ac.destination);
+    // the compressor is too slow for the sharpest attacks (a drum, a tick): at full volume on a phone they reached
+    // past full scale. Above 0.7 the wave is rounded off softly, so it can never reach 1 and crack
+    const guard = ac.createWaveShaper(), curve = new Float32Array(1025);
+    for (let i = 0; i < curve.length; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = a < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); }
+    guard.curve = curve;
+    floor.connect(squash); squash.connect(roof); roof.connect(guard); guard.connect(ac.destination);
     master = ac.createGain(); master.connect(floor);
     sfx = ac.createGain(); sfx.connect(master); mus = ac.createGain(); mus.connect(master);
     master.gain.value = muted ? 0 : vol.master * 0.7; sfx.gain.value = vol.effects; mus.gain.value = vol.music;
@@ -51,11 +56,15 @@
     make(Math.max(ac.currentTime, t0));
   }
   const bin = (source, end) => { source.onended = () => end.disconnect(); };
+  // a gain that is silent until its own events begin. A new gain is 1 until then, and a sound started between two
+  // samples is heard one sample early: at full level, through a filter that has just met the noise's first value
+  // (-1), that one sample was a click on every noise burst (measured: -3 dBFS spikes on the film's ticks)
+  const quiet = () => { const g = ac.createGain(); g.gain.value = 0; return g; };
   function tone(f, dur, type, v, delay, slide, out) {
     soon(out, ac.currentTime + (delay || 0), at => toneNow(at, f, dur, type, v, slide, out));
   }
   function toneNow(t0, f, dur, type, v, slide, out) {
-    const o = ac.createOscillator(), g = ac.createGain();
+    const o = ac.createOscillator(), g = quiet();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v || 0.2, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -65,7 +74,7 @@
     soon(out, ac.currentTime + (delay || 0), at => burstNow(at, dur, freq, v, out, type, to));
   }
   function burstNow(t0, dur, freq, v, out, type, to) {
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = quiet();
     s.buffer = noise; s.loop = true; f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t0); f.Q.value = 1.2;
     if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);      // no click at the start
@@ -98,13 +107,26 @@
   }
 
   /* ---------- the score ---------- */
-  const bus = () => { const g = ac.createGain(); g.connect(mus); if (verb) { const send = ac.createGain(); send.gain.value = 0.6; g.connect(send); send.connect(verb); } return g; };
+  // a phone's speaker loses everything under about 130 Hz, which is where most of the film's score lives: it is
+  // played louder there, or the film is some 9 dB quieter than the menu music that follows it (now about 4)
+  const bus = () => { const g = ac.createGain(); g.gain.value = small() ? 1.7 : 1; g.connect(mus); if (verb) { const send = ac.createGain(); send.gain.value = 0.6; g.connect(send); send.connect(verb); } return g; };
+  /* noise that swells and holds, for a sound that has to last (a rush of air, a rumble) rather than strike */
+  function swell(out, at, dur, freq, to, v, rise, type) {
+    soon(out, ac.currentTime + at, t0 => {
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = quiet();
+      s.buffer = noise; s.loop = true; f.type = type || 'lowpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(freq, t0);
+      if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + dur * rise);
+      g.gain.setValueAtTime(v, t0 + dur * Math.max(rise, 0.7)); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + dur + 0.05); bin(s, g);
+    });
+  }
   /* bowed, slightly out of tune with itself */
   function pad(out, notes, dur, v, attack, delay, open) {
     soon(out, ac.currentTime + (delay || 0), at => padNow(at, out, notes, dur, v, attack, open));
   }
   function padNow(t0, out, notes, dur, v, attack, open) {
-    const f = ac.createBiquadFilter(), g = ac.createGain();
+    const f = ac.createBiquadFilter(), g = quiet();
     f.type = 'lowpass'; f.frequency.setValueAtTime(260, t0); f.frequency.linearRampToValueAtTime(open || 900, t0 + dur * 0.7); f.frequency.linearRampToValueAtTime(300, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); const up = Math.min(attack || dur * 0.35, dur * 0.95);
     g.gain.linearRampToValueAtTime(v, t0 + up); g.gain.setValueAtTime(v, t0 + Math.max(up, dur * 0.7)); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
@@ -116,7 +138,7 @@
     soon(out, ac.currentTime + at, t0 => noteNow(t0, out, f, dur, v, o || {}));
   }
   function noteNow(t0, out, f, dur, v, o) {
-    const lp = ac.createBiquadFilter(), g = ac.createGain(), a = o.attack || 0.012;
+    const lp = ac.createBiquadFilter(), g = quiet(), a = o.attack || 0.012;
     lp.type = 'lowpass'; lp.Q.value = o.q || 0.8;
     lp.frequency.setValueAtTime(o.from || 2400, t0); lp.frequency.exponentialRampToValueAtTime(o.to || 500, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.setValueAtTime(v, t0 + Math.max(a, dur * (o.hold || 0.25))); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -138,12 +160,15 @@
     under: o => {
       const B = 0.6, bar = B * 4, chords = [[73.4, [146.8, 174.6, 220]], [58.3, [116.5, 146.8, 174.6]], [49, [116.5, 146.8, 196]], [55, [110, 138.6, 164.8]]];
       const ENDS = { comet: 12, orbit: 23, attempt: 38, refuge: 47, stop: 56.4 };
-      note(o, 36.7, 0, ENDS.stop, 0.11, { type: 'sine', single: true, attack: 3, hold: 0.9 });
+      // the deep note stays modest: small speakers cannot sound it, and loud it makes the limiter duck all the rest
+      note(o, 36.7, 0, ENDS.stop, 0.07, { type: 'sine', single: true, attack: 3, hold: 0.9 });
       for (let n = 0; n * bar < ENDS.stop - 0.5; n++) {
         const at = n * bar, [root, chord] = chords[n % 4];
         const lift = at < ENDS.comet ? 0.15 : at < ENDS.orbit ? 0.35 : at < ENDS.attempt ? 0.45 + 0.4 * (at - ENDS.orbit) / 15 : at < ENDS.refuge ? 0.9 : 0.3;
         const len = Math.min(bar * 1.25, ENDS.stop - at);
-        for (const f of chord) note(o, f, at, len, 0.012 + lift * 0.018, { attack: len * 0.35, hold: 0.7, from: 280 + lift * 700, to: 500 + lift * 1300 });
+        const early = at < ENDS.orbit;                       // the quiet opening has to carry on a laptop's or a phone's speaker
+        for (const f of chord) note(o, f, at, len, (0.012 + lift * 0.018) * (early ? 1.8 : 1), { attack: n ? len * 0.35 : 0.5, hold: 0.7, from: (early ? 700 : 280) + lift * 700, to: (early ? 1200 : 500) + lift * 1300 });
+        if (early) for (const f of [chord[0] * 2, chord[2] * 2]) note(o, f, at, len, 0.014, { attack: n ? len * 0.3 : 0.6, hold: 0.8, from: 1400, to: 2400, vibrato: true });
         note(o, root, at, Math.min(bar, len), 0.05, { type: 'triangle', attack: 0.15, hold: 0.7, from: 600, to: 300 });
         if (at >= ENDS.comet && at < ENDS.refuge) for (let i = 0; i < 8; i++) note(o, root * 2 * [1, 1.5, 2, 1.5, 1, 1.5, 2, 2.4][i], at + i * B / 2, B * 0.45, 0.012 + lift * 0.028 + (i % 4 === 0 ? 0.008 : 0), { from: 400 + lift * 1800, to: 170 });
         if (at >= ENDS.orbit && at < ENDS.refuge) {
@@ -154,20 +179,28 @@
       }
       // the tune: four falling notes, heard far off at the sighting, plainly along the path, and once more underground
       const tune = (at, octave, v) => [[440, 0], [392, 1], [349.2, 2], [329.6, 3]].forEach(([f, k]) => note(o, f * octave, at + k * B * 2, B * 2.6, v, { attack: 0.35, hold: 0.7, from: 1100, to: 1800, vibrato: true }));
-      tune(4.8, 1, 0.016); tune(14.4, 1, 0.02); tune(24, 1, 0.028); tune(28.8, 2, 0.022); tune(33.6, 2, 0.028); tune(48, 1, 0.032);
+      tune(4.8, 1, 0.045); tune(14.4, 1, 0.042); tune(24, 1, 0.028); tune(28.8, 2, 0.022); tune(33.6, 2, 0.028); tune(48, 1, 0.032);
     },
     drone: (o, d) => { tone(36.7, d || 12, 'sine', 0.28, 0, 0, o); pad(o, [73.4, 110], d || 12, 0.035, 3, 0, 520); },
-    ping: o => { tone(1760, 1.6, 'sine', 0.09, 0, 0, o); tone(2637, 1.2, 'sine', 0.035, 0.02, 0, o); },
+    ping: o => { tone(1760, 1.6, 'sine', 0.14, 0, 0, o); tone(2637, 1.2, 'sine', 0.055, 0.02, 0, o); },
     rise: (o, d) => { burst(d || 6, 200, 0.001, 0, o); pad(o, [146.8, 174.6, 220], d || 6, 0.06, (d || 6) * 0.9, 0, 2600); tone(55, d || 6, 'sawtooth', 0.05, 0, 220, o); },
     braam: o => { for (const f of [36.7, 55, 73.4, 110.4]) tone(f, 3.4, 'sawtooth', 0.11, 0, f * 0.96, o); burst(1.2, 500, 0.35, 0, o, 'lowpass', 90); },
     lament: o => { pad(o, [146.8, 174.6, 220], 5.2, 0.05); pad(o, [116.5, 146.8, 233], 5.2, 0.05, 1.6, 4.6); pad(o, [130.8, 164.8, 196], 5.4, 0.05, 1.6, 9.2); },
     launch: o => { burst(3, 120, 0.4, 0, o, 'lowpass', 900); tone(70, 3, 'sawtooth', 0.07, 0, 260, o); },
     fail: o => { drum(o, 0, 0.55); burst(1.6, 1200, 0.3, 0, o, 'lowpass', 60); tone(73.4, 2.6, 'sine', 0.35, 0, 36.7, o); },
-    fall: o => { burst(4.2, 150, 0.04, 0, o, 'bandpass', 2400); tone(880, 4.2, 'sine', 0.09, 0, 60, o); tone(40, 4.2, 'sawtooth', 0.1, 0, 90, o); },
-    impact: o => { burst(7, 900, 0.9, 0, o, 'lowpass', 30); tone(90, 6, 'sine', 0.7, 0, 18, o); tone(45, 7, 'sawtooth', 0.18, 0.05, 22, o); burst(0.35, 3000, 0.6, 0, o); for (let i = 0; i < 9; i++) burst(0.5, 180 + i * 25, 0.25, 1 + i * 0.55, o, 'lowpass'); },
+    // the rush of the entry grows all the way down and breaks off a moment before the hit (it used to die away
+    // over its first second, leaving three seconds of near silence before the impact)
+    fall: o => { swell(o, 0, 4.5, 150, 2400, 0.07, 0.9, 'bandpass'); tone(880, 4.2, 'sine', 0.09, 0, 60, o); tone(40, 4.2, 'sawtooth', 0.1, 0, 90, o); },
+    // the blow, then the ground settling until the dark shot's wind takes over (9 s later): before, everything had
+    // gone under -60 dB within six seconds, and a phone's speaker, deaf to the low rumble, went quiet after two
+    impact: o => {
+      burst(7, 900, 0.9, 0, o, 'lowpass', 30); tone(90, 6, 'sine', 0.7, 0, 18, o); tone(45, 7, 'sawtooth', 0.18, 0.05, 22, o); burst(0.35, 3000, 0.6, 0, o);
+      for (let i = 0; i < 14; i++) burst(0.5 + i * 0.03, 180 + (i % 9) * 25, 0.25 - i * 0.008, 1 + i * 0.55, o, 'lowpass');
+      swell(o, 0.3, 9.3, 520, 170, 0.2, 0.1);
+    },
     wind: (o, d) => { for (let i = 0; i < (d || 10) / 2.4; i++) burst(3.6, 380 + (i % 3) * 140, 0.09, i * 2.4, o, 'bandpass', 220 + (i % 2) * 260); },
     title: o => { CUES.braam(o); pad(o, [146.8, 220, 293.7, 440], 7, 0.06, 0.4, 0.1, 2200); tone(36.7, 6, 'sine', 0.4, 0, 0, o); },
-    logo: o => { burst(1.9, 300, 0.001, 0, o); tone(110, 2, 'sawtooth', 0.06, 0, 440, o); [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone(f, 2.6, 'triangle', 0.09, 1.75 + i * 0.07, 0, o)); tone(65.4, 2.8, 'sine', 0.4, 1.75, 0, o); burst(0.4, 5000, 0.2, 1.75, o); }
+    logo: o => { burst(1.9, 300, 0.001, 0, o); tone(110, 2, 'sawtooth', 0.06, 0, 440, o); [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone(f, 2.6, 'triangle', 0.09, 1.75 + i * 0.07, 0, o)); tone(65.4, 2.8, 'sine', 0.4, 1.75, 0, o); burst(0.4, 5000, 0.2, 1.75, o); pad(o, [261.6, 329.6, 392, 523.3], 4.8, 0.035, 0.5, 2.0, 2400); }   // the chord holds until the film begins
   };
   function cue(name, arg) { if (ac && !muted && score) CUES[name](score, arg); }
   /* a fresh channel for a sequence, so that skipping it cuts everything it had started */
@@ -204,8 +237,9 @@
     else if (ac.state !== 'running') ac.resume().catch(() => {});
   }
   document.addEventListener('visibilitychange', wake);
-  // iPhones stop the sound after a call or an alarm ("interrupted") and only a touch may start it again
-  for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, () => { if (ac && ac.state !== 'running') wake(); }, true);
+  // iPhones stop the sound after a call or an alarm ("interrupted") and only a touch may start it again. A finger's
+  // pointerdown does not count as one there (only its touchend, pointerup or click does), so those are listened to too
+  for (const kind of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(kind, () => { if (ac && ac.state !== 'running') wake(); }, true);
   const sleep = on => { asleep = on; wake(); };
   window.Sound = { sleep, init, play, ambient, toggle, music, begin, cue, cut, setVolume, volume: k => vol[k], isMuted: () => muted };
 })();

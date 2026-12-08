@@ -42,6 +42,9 @@
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTint; uniform vec3 uShirt, uLegs; uniform vec2 uOn;').replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 s=pow(diffuseColor.rgb,vec3(0.4545));
   float skin=smoothstep(0.0,0.04,s.r-s.g)*smoothstep(0.0,0.03,s.g-s.b)*smoothstep(0.1,0.17,s.r-s.b)*smoothstep(0.34,0.45,s.r)*(1.0-smoothstep(0.5,0.62,(s.r-s.b)/max(s.r,0.01)));
+  // khaki is skin-coloured but yellower than red, and lighter than the dark skins that share its hue: it is cloth, so it takes
+  // the dye (khaki trousers and shirts were left their own tan, a patch on the back of a technician)
+  skin*=1.0-smoothstep(0.0,0.035,(s.g-s.b)-(s.r-s.g))*smoothstep(0.48,0.56,s.r);
   float lum=dot(diffuseColor.rgb,vec3(0.299,0.587,0.114));
   float top=step(0.5,vTint)*step(vTint,1.5), low=step(1.5,vTint);
   vec3 dye=mix(uLegs,uShirt,top)*clamp(pow(lum,0.45)*1.35,0.25,1.15);

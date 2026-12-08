@@ -172,7 +172,7 @@ window.Sets3D = function (C) {
     B.box('matte', '#3a3d3f', 3.6, 0.22, 0.9, cx, 0, z + 0.55);                      // step
     hazard(1.4, 5.0, -4.85, 0.22);
     B.box('paint', DARK, 0.3, 0.16, 0.2, cx, h - 0.46, z + 0.3); B.sp('glow', '#ff8a2a', 0.1, cx, h - 0.5, z + 0.36);
-    B.sign('LEVEL 1  THRESHOLD', 2.2, 8.2, 2.9, -5.88, { fg: '#e8dcc0' });
+    B.sign('LEVEL 1  THRESHOLD', 2.2, 8.2, 2.48, -5.88, { fg: '#e8dcc0' });          // below the line of the ceiling strip, which hid its top
     // the two-key post
     B.box('paint', '#40464c', 0.26, 1.05, 0.24, 5.75, 0, -4.9); B.box('paint', '#1d2024', 0.36, 0.3, 0.07, 5.75, 1.05, -4.82, 0, -0.5);
     B.sp('glow', '#ffb347', 0.035, 5.66, 1.16, -4.74); B.sp('glow', '#58b7ff', 0.035, 5.84, 1.16, -4.74);

@@ -405,14 +405,16 @@
 
   const HAND_ROOM = { winch: 'winch', farm: 'grow', shop: 'bench', care: 'care' };
   function stepper(c, hits, r, key, s) {
-    const x = r.x + r.w - 66, y = r.y + 3;
-    round(c, x, y, 62, 18, 9, 'rgba(15,11,8,0.88)', 'rgba(255,225,180,0.35)');
-    text(c, '−', x + 10, y + 9, 15, '#ffd9a0', 'center', 800); text(c, '+', x + 52, y + 9, 15, '#ffd9a0', 'center', 800);
+    const n = s.hands[key], at = window.People.crews(s)[key], away = at < n;
+    // "3/4" needs more room than "4": the plate widens, so the count is neither squeezed against the + nor shrunk
+    const W = away ? 76 : 62, x = r.x + r.w - W - 4, y = r.y + 3;
+    round(c, x, y, W, 18, 9, 'rgba(15,11,8,0.88)', 'rgba(255,225,180,0.35)');
+    text(c, '−', x + 10, y + 9, 15, '#ffd9a0', 'center', 800); text(c, '+', x + W - 10, y + 9, 15, '#ffd9a0', 'center', 800);
     disc(c, x + 25, y + 6, 2.6, '#e8dcc6'); round(c, x + 21.5, y + 9, 7, 6, 2, '#e8dcc6');
-    text(c, String(s.hands[key]), x + 38, y + 10, 12, '#fff', 'center', 800);
+    text(c, away ? `${at}/${n}` : String(n), x + (W + 11) / 2, y + 10, away ? 11 : 12, away ? '#ffd27a' : '#fff', 'center', 800);
     hits.push({ x: x - 2, y: y - 2, w: 22, h: 22, type: 'hand', key, d: -1 });
-    hits.push({ x: x + 42, y: y - 2, w: 22, h: 22, type: 'hand', key, d: 1 });
-    hits.push({ x: x + 20, y, w: 22, h: 18, type: 'tip', tip: `${s.hands[key]} of the other adults working here (not technicians)` });
+    hits.push({ x: x + W - 20, y: y - 2, w: 22, h: 22, type: 'hand', key, d: 1 });
+    hits.push({ x: x + 20, y, w: W - 40, h: 18, type: 'tip', tip: at < n ? `${at} of the ${n} posted here are working; the rest are away` : `${n} of the other adults working here (not technicians)` });
   }
 
   /* w: { s, t, night, agents, selected, hover, targets: {roomId: label}, pulse: roomId, hits: [] } */
@@ -476,7 +478,7 @@
       plate(c, r.x + r.w / 2, r.y + 50, { unknown: 'find fault', part: 'new wheel', fit: 'fit wheel' }[p.stage], Math.min(0.97, p.done / V.work[key][1]), '#4aa3df');
     }
     if (!s.gridDone && s.progress.grid > 0) plate(c, byId.grid.x + 76, byId.grid.y + 28, 'grid repair', s.progress.grid / V.work.grid[1]);
-    if (s.bay < 1 && s.progress.bay > 0) plate(c, byId.grow.x + 490, byId.grow.y + 6, 'bay repair', s.progress.bay / V.work.bay[1], '#6fd05a');
+    if (s.bay < 1 && s.progress.bay > 0) plate(c, byId.grow.x + 420, byId.grow.y + 6, 'bay repair', s.progress.bay / V.work.bay[1], '#6fd05a');
     let ti = 0;
     for (const k of Object.keys(s.teach)) if (s.teach[k] > 0 && !s.newHolders.includes(k)) plate(c, byId.school.x + 130, byId.school.y + 22 + 22 * ti++, 'apprentice: ' + k, s.teach[k] / V.work.teach[1], SKILL_COLOR[k]);
 
@@ -665,8 +667,11 @@
     const crowd = (n, from, step, act) => { for (let i = 0; i < n; i++) figure(c, from + i * step, h - 34 - (i % 2) * 3, 2, ['#6b4750', '#4a5d6c', '#6a6746', '#9a6a3a'][i % 4], act, t, i); };
     if (kind === 'held' || kind === 'thin') {
       for (let i = 0; i < 6; i++) glow(c, w * (0.1 + i * 0.16), 20, 130, '255,215,150', kind === 'held' ? 0.35 : 0.14);
-      rect(c, w * 0.08, h - 62, w * 0.84, 8, '#8a6b49'); crowd(kind === 'held' ? 20 : 11, w * 0.09, kind === 'held' ? w * 0.043 : w * 0.08, 'walk');
-      for (let i = 0; i < 14; i++) { const x = w * 0.12 + i * w * 0.056; line(c, x, h - 62, x, h - 62 - (kind === 'held' ? 18 : 7), '#5fd05a', 3); disc(c, x + 4, h - 74, kind === 'held' ? 5 : 2, '#5fd05a'); }
+      // the people stand behind the long planter, so the shoots are in front of their chests (drawn at head height
+      // and over them, the shoots read as green caps)
+      crowd(kind === 'held' ? 20 : 11, w * 0.09, kind === 'held' ? w * 0.043 : w * 0.08, 'walk');
+      rect(c, w * 0.08, h - 46, w * 0.84, 12, '#8a6b49'); rect(c, w * 0.08, h - 46, w * 0.84, 3, '#a8865c');
+      for (let i = 0; i < 14; i++) { const x = w * 0.12 + i * w * 0.056; line(c, x, h - 46, x, h - 46 - (kind === 'held' ? 14 : 6), '#5fd05a', 3); disc(c, x + 3, h - 46 - (kind === 'held' ? 16 : 7), kind === 'held' ? 5 : 2, '#5fd05a'); }
     } else if (kind === 'divided') {
       crowd(6, w * 0.07, w * 0.055, 'argue'); crowd(6, w * 0.64, w * 0.055, 'argue');
       c.setLineDash([9, 7]); line(c, w / 2, 14, w / 2, h - 10, '#d8402c', 4); c.setLineDash([]);

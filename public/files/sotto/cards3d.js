@@ -321,8 +321,9 @@ void main(){
     if (withSleeper) {
       const s = C.person(look, { mood: -1, tired: true }); s.rotation.set(0, 0, -Math.PI / 2); s.position.set(x - 0.88, 0.74, z + 0.02);
       s.userData.head.rotation.y = 1.0; K.scene.add(s);
-      const cover = new T.CapsuleGeometry(0.2, 0.75, 8, 24); cover.rotateZ(Math.PI / 2); cover.scale(1, 0.58, 1.6);
-      K.put(cover, K.M('#5c4038', { roughness: 1 }), x - 0.15, 0.76, z + 0.03);
+      // she lies on her side, so the blanket has to be as tall as her shoulders are wide: a flat one left an arm sticking up out of it
+      const cover = new T.CapsuleGeometry(0.2, 0.95, 8, 24); cover.rotateZ(Math.PI / 2); cover.scale(1, 1.02, 1.5);
+      K.put(cover, K.M('#5c4038', { roughness: 1 }), x - 0.1, 0.77, z + 0.03);              // up to her neck
     }
     K.box(1.5, 0.09, 0.78, '#3f6470', x - 0.2, 1.7, z);
   };

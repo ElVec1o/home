@@ -21,10 +21,12 @@
     del() { try { localStorage.removeItem(KEY); } catch (e) { /* not available */ } }
   };
   const save = () => s && !s.over && store.set(JSON.stringify({ sim: Sim.save(s), tut, posts: ordered }));
+  const one = x => String(x).replace(/\b1 (more )?days\b/g, '1 $1day');          // "1 days" never reaches the screen
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const night = () => { const p = (clock % WATCH) / WATCH; return p < 0.62 ? 0 : p < 0.68 ? (p - 0.62) / 0.06 : p < 0.94 ? 1 : 1 - (p - 0.94) / 0.06; };
   const tech = id => s.techs.find(t => t.id === id);
+  const sentToRest = t => !!(ordered[t.id] && ordered[t.id].job === 'rest');          // told to rest, not merely without orders
   const faceOn = (canvas, who, mood, flags) => {
     const size = canvas.width, c = canvas.getContext('2d'), P3 = window.Cards3D;
     const shot = use3d && P3 && P3.ready ? P3.portrait(who, mood, flags) : null;
@@ -66,7 +68,7 @@
       building: () => Shell.progress(0.14, 'Digging out the refuge'),
       hand: (key, d) => { if (s && !modal) { Sound.init(); hand(key, d); } },
       fault: kind => { if (s && !modal) { Sound.init(); callFault(kind); } },
-      quality: () => { gfxLook(); if (screen === 'game') toast('Picture quality lowered to keep the game smooth. Press Q to change it.', ''); },
+      quality: () => { gfxLook(); if (screen === 'game') toast(`Picture quality lowered to keep the game smooth. ${window.Mobile.touch ? 'Change it in Settings.' : 'Press Q to change it.'}`, ''); },
       lost: flatView
     }).then(() => {
       use3d = true;
@@ -131,14 +133,16 @@
 
   function start(state, tutorial, posts) {
     s = state; agents = People.make(s); speed = 0; acc = 0; drag = null; down = null; clearTimeout(clickTimer); resumeSpeed = 1; logSeen = s.log.length;
-    ordered = {}; heard = []; Notices.show(false);
+    ordered = {}; Notices.show(false);
+    // a run taken up again: what CUSTODE said before comes back from the record, so its box is not empty
+    heard = s.day > 0 ? s.log.filter(l => !l.code.startsWith('vote')).slice(-12).map(l => ({ day: l.day, line: one(logText(l)) })) : [];
     for (const [id, o] of Object.entries(posts || {})) ordered[id] = Object.assign({}, o, { at: clock, arrived: false });
     select(null);
     tut = tutorial; closeModal(); $('toasts').innerHTML = ''; $('askbox').hidden = true;
     Lesson.reset();                      // forget the last run's lesson before anything checks a task against this one
     buildRoster(); show('game'); settle(); setSpeed(0); hud();
     if (use3d) S3.enter();
-    say(s.day === 0 ? T.log.sealed : 'Day ' + s.day + '. I have kept the record where you left it.');
+    say(s.day === 0 ? T.log.sealed : 'I have kept the record where you left it.');   // the list of messages puts the day before it already
     if (s.pending.length) openEvent();
   }
   /* put the figures where they belong before the first frame */
@@ -186,14 +190,16 @@
     return alarm;
   }
   function toast(message, kind, l) {
-    const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> ${esc(message)}`);
+    const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> ${esc(one(message))}`);
     t.onclick = () => { t.remove(); Notices.show(true); Lesson.note('todo'); };                 // a message leads to what can be done about it
+    if (selected) t.style.pointerEvents = 'none';
     $('toasts').prepend(t);
     while ($('toasts').children.length > 3) $('toasts').lastChild.remove();
     setTimeout(() => t.remove(), kind === 'bad' ? 12000 : 7000);
   }
   let heard = [];
   function say(line) {
+    line = one(line);
     voice = { full: line, n: 0, until: clock + 3 };
     if (s) { heard.push({ day: s.day, line }); if (heard.length > 40) heard.shift(); }
     if (!$('askbox').hidden) showHeard();
@@ -246,6 +252,7 @@
 
   function select(id) {
     selected = id;
+    for (const m of $('toasts').children) m.style.pointerEvents = id ? 'none' : '';          // with someone picked, a click on the refuge is an order, even under a message
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c.dataset.id === id));
     inspectCard();
     if (id) {
@@ -259,7 +266,7 @@
     if (box.hidden) return;
     const t = tech(selected), trait = T.traits[t.trait];
     const col = t.fatigue > 65 ? '#ff5c4d' : t.fatigue > 45 ? '#e8b63c' : '#7fd06a';
-    const state = t.out > 0 ? `hurt or ill, ${t.out} days` : t.resting ? 'resting until recovered' : JOB[t.job];
+    const state = t.out > 0 ? one(`hurt or ill, ${t.out} days`) : t.resting ? 'resting until recovered' : t.job === 'rest' && !sentToRest(t) ? 'idle, no orders' : JOB[t.job];
     box.innerHTML = `<div class="head"></div><div class="about"><p class="trait"><b>${trait[0]}.</b> ${trait[1]}</p>` +
       `<p>Fatigue: ${t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh enough'}</p><div class="bar"><i style="width:${t.fatigue}%;background:${col}"></i></div></div>` +
       `<p style="color:#ffdc82">${window.Mobile.touch ? 'Tap' : 'Click'} a room to send ${esc(t.name)}.</p>` +
@@ -285,16 +292,35 @@
       const b = el('button', 'chip'); b.dataset.id = t.id; b.style.setProperty('--c', A.SKILL_COLOR[t.skill]);
       const c = faceCanvas(160);
       b.append(c, el('b', '', esc(t.name)), el('span'), el('i', '', '<i></i>'));
-      b.onclick = () => select(selected === t.id ? null : t.id);
+      b.onclick = () => { if (chipDragged) { chipDragged = false; return; } select(selected === t.id ? null : t.id); };
+      // a face can also be dragged up into a room (with a mouse: on a phone the row scrolls)
+      b.addEventListener('pointerdown', e => { if (s && !modal && e.pointerType !== 'touch' && !e.button) chipDown = { id: t.id, x: e.clientX, y: e.clientY }; });
       box.append(b);
     }
   }
+  let chipDown = null, chipDragged = false;
+  window.addEventListener('pointermove', e => {
+    if (!chipDown || !s || modal) return;
+    if (!drag && Math.hypot(e.clientX - chipDown.x, e.clientY - chipDown.y) < 10) return;
+    if (!drag) { if (selected !== chipDown.id) select(chipDown.id); $('inspect').hidden = true; $('tip').hidden = true; }
+    const p = toWorld(e), room = roomAt(p);
+    drag = { agent: agents.find(a => a.id === chipDown.id), x: p.x, y: p.y, chip: true };
+    hover = room ? room.id : null;
+  });
+  window.addEventListener('pointerup', e => {
+    const was = chipDown; chipDown = null;
+    if (!was || !drag || !drag.chip) return;
+    drag = null; chipDragged = !!e.target.closest && !!e.target.closest('.chip');
+    setTimeout(() => { chipDragged = false; }, 0);                  // the click that follows a drag on the row is not a pick
+    const room = $('stage').contains(e.target) && !e.target.closest('#inspect, #toasts, #askbox, #todobtn, #pausebadge') ? roomAt(toWorld(e)) : null;
+    if (room && s && !modal) send(was.id, room.id); else select(null);
+  });
   function roster() {
     for (const b of $('roster').children) {
       const t = tech(b.dataset.id);
       b.classList.toggle('hurt', t.out > 0);
-      b.classList.toggle('idle', !t.out && t.job === 'rest' && !t.resting);
-      b.querySelector('span').textContent = t.out > 0 ? `hurt ${t.out}d` : t.resting ? 'resting' : t.job === 'rest' ? 'idle' : JOB[t.job];
+      b.classList.toggle('idle', !t.out && t.job === 'rest' && !t.resting && !sentToRest(t));
+      b.querySelector('span').textContent = t.out > 0 ? `hurt ${t.out}d` : t.resting ? 'resting' : t.job === 'rest' ? (sentToRest(t) ? 'resting' : 'idle') : JOB[t.job];
       const bar = b.querySelector('i i');
       bar.style.width = t.fatigue + '%';
       bar.style.background = t.fatigue > 65 ? '#ff5c4d' : t.fatigue > 45 ? '#e8b63c' : '#7fd06a';
@@ -313,9 +339,15 @@
   function gauge(id, frac, label, level, tip, small) {
     const g = $('g-' + id), c = 2 * Math.PI * 21;
     g.querySelector('.fg').setAttribute('stroke-dasharray', `${c * Math.max(0.001, Math.min(1, frac))} ${c}`);
-    g.querySelector('text').textContent = label;
+    const tx = g.querySelector('text');
+    if (tx.textContent !== label) {
+      // a wide reading ("100%", "128d" in the phone's larger type) ran over the ring: squeeze it to the inside of the ring
+      tx.textContent = label; tx.removeAttribute('textLength');
+      const w = tx.getComputedTextLength ? tx.getComputedTextLength() : 0;
+      if (w > 32) { tx.setAttribute('textLength', '32'); tx.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    }
     g.classList.toggle('warn', level === 1); g.classList.toggle('bad', level === 2);
-    g.dataset.tip = tip;
+    g.dataset.tip = one(tip);
     if (small) g.querySelector('small').textContent = small;
   }
   function hud() {
@@ -348,7 +380,7 @@
       `Goal: past year ${(V.foodTargetDays / 365.25).toFixed(0)}. It counts the farm over the whole year: year ${(c.foodDays / 365.25).toFixed(1)} so far.`);
     gauge('trust', s.support / 100, String(Math.round(s.support)), s.support < V.removalSupport + 4 ? 2 : s.support < 42 ? 1 : 0,
       `Support for your office.\nVetted ${Math.round(s.trust.vetted)}, staff ${Math.round(s.trust.staff)}, unrecorded ${Math.round(s.trust.unrecorded)}${s.roll ? '' : ' (no vote)'}.\nBelow ${V.removalSupport}, or the vetted below 12, for ${V.removalDays} days and the key is taken.`);
-    $('objtext').textContent = objective();
+    $('objtext').textContent = one(objective());
     $('goals').innerHTML = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']]
       .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${n_}</span>`).join('');
     roster();
@@ -378,8 +410,14 @@
       s.faults.some(f => f.kind === 'air') ? 'The air is going bad: repair the air plant' : 'The air is going bad: light and crew the grow bay';
     if (s.support < V.removalSupport + 6 || s.trust.vetted < 18) return 'Win people back: ease rations, crew the care corner';
     if (!s.restarted && s.scenario !== 'series' && !s.techs.some(t => t.job === 'inspect')) return 'Send electricians to il Nocciolo to restart it';
-    if (!s.sinkBack) return s.tripped ? 'Haul out the coolers: the units cannot run again until they are out' :
+    // once people are on the winch the order has been given: the line moves on to the next thing rather than repeat it
+    const hauling = s.hands.winch > 0 || s.techs.some(t => t.job === 'coolers' && !t.out);
+    if (!s.sinkBack && (s.tripped || !hauling || (s.restarted && Sim.forecast(s).iceDays < 10))) return s.tripped ? 'Haul out the coolers: the units cannot run again until they are out' :
       s.restarted ? `Haul out the coolers before the ice is gone (${Math.floor(Sim.forecast(s).iceDays)} days)` : 'Haul out the coolers: the ice melts fast once the reactors run';
+    // a short cistern outranks the next stage of the repair: rationing is the one lever that buys days
+    const wd = Sim.forecast(s).waterDays;
+    if (s.plant.stage !== 'done' && wd < 25) return s.cistern <= 0 ? `The cistern is dry: ${Math.max(0, V.dryDaysLimit - s.dryDays)} days left to fit the wheel` :
+      s.policy.water < 2 && !(s.voteWait > 0 && s.powers <= 0) ? `Water for ${wd < 1 ? 'less than a day' : Math.floor(wd) + ' days'}: ration it in the council` : `Water for ${wd < 1 ? 'less than a day' : Math.floor(wd) + ' days'}: crew the bench and finish the wheel`;
     if (s.plant.stage === 'unknown') return 'Find out what broke the water plant';
     if (s.plant.stage === 'part') return 'Make the new pump wheel at the bench';
     if (s.plant.stage === 'fit') return 'Fit the wheel and start the water';
@@ -533,7 +571,8 @@
       for (const o of ORDERS) own.append(lever(o, s.policy[o[0]], null, (k, v) => { Sim.order(s, k, v); paint(); hud(); }));
       const foot = el('div', 'cfoot');
       const wait = s.voteWait > 0 && s.powers <= 0;
-      const status = s.powers > 0 ? `Emergency powers: your word is enough for ${s.powers} more days.` : wait ? `The council will not sit again for ${s.voteWait} days.` :
+      const days = n => n === 1 ? 'another day' : `${n} days`;
+      const status = s.powers > 0 ? `Emergency powers: your word is enough for ${s.powers === 1 ? 'one more day' : s.powers + ' more days'}.` : wait ? `The council will not sit again for ${days(s.voteWait)}.` :
         changed ? `If you put it now: <b style="color:${f.pass ? '#9fe08a' : '#ff8a7a'}">${f.yes} of ${f.n} for</b>` : `Change a lever to put it to a vote. Shares are ${s.policy.rule === 'need' ? 'by need' : 'equal'}.`;
       const go = el('button', 'primary big', 'Call the vote');
       go.disabled = !changed || wait;
@@ -607,19 +646,54 @@
     if (!s.hands.care) Sim.setHands(s, 'care', 2);
     Sound.play('send'); hud();
   }
+  const DOCK = 196;                         // least height of the lesson when it lies along the bottom (style.css, --dock)
+  const TODO_DOCK = 220;                    // least height of the To do list when it lies along the bottom (style.css, --tododock)
   const uiUnit = () => Math.max(1, Math.min(3, Math.min(window.innerWidth * 0.00078, window.innerHeight * 0.0014)));
   function insets() {
     const coaching = document.body.classList.contains('coaching');
-    if (window.Mobile.phone) { S3.inset = 0; S3.insetR = Notices.open || (coaching && !$('coach').classList.contains('mini')) ? 244 : 0; S3.insetB = coaching && !Notices.open && $('coach').classList.contains('mini') ? 50 : 0; }          // both columns are on the right there
-    else { S3.inset = coaching ? 308 * uiUnit() : 0; S3.insetR = Notices.open ? 300 * uiUnit() : 0; }
+    if (window.Mobile.phone) { S3.inset = 0; S3.insetR = Notices.open || (coaching && !$('coach').classList.contains('mini')) ? 244 : 0; S3.insetB = coaching && !Notices.open && $('coach').classList.contains('mini') ? Math.max(50, $('coach').offsetHeight + 4) : 0; }          // both columns are on the right there
+    else deskPanels(coaching);
+  }
+  /* Only one panel takes room from the refuge at a time: while the To do list is open the lesson steps aside,
+     and comes back when it is closed. The lesson stands at the left, or lies along the bottom if that leaves
+     the refuge bigger (a narrow or tall window). */
+  function deskPanels(coaching) {
+    const u = uiUnit(), r = $('stage').getBoundingClientRect(), aside = coaching && Notices.open;
+    let L = 0, B = 0, dock = false;
+    if (coaching && !aside && r.height) {
+      const shape = 33 / 16.8, tall = r.height - 52 * u;                    // the refuge's width over height, as stage3d frames it
+      const beside = Math.min(r.width - 308 * u, tall * shape), under = Math.min(r.width, (tall - DOCK * u) * shape);
+      dock = under > beside;
+      if (dock) {                                                           // along the bottom it also takes whatever height the refuge cannot use
+        B = Math.max(DOCK * u, Math.min(320 * u, tall - r.width / shape));
+        document.documentElement.style.setProperty('--dock', B + 'px');
+      } else L = 308 * u;
+    }
+    // the To do list likewise stands at the right, or lies along the bottom when a column would leave the refuge a strip
+    let R = 0, todoDock = false;
+    if (Notices.open && r.height) {
+      const shape = 33 / 16.8, tall = r.height - 52 * u;
+      const beside = Math.min(r.width - 300 * u, tall * shape), under = Math.min(r.width, (tall - TODO_DOCK * u) * shape);
+      todoDock = under > beside;
+      if (todoDock) {
+        B = Math.max(TODO_DOCK * u, Math.min(360 * u, tall - r.width / shape));
+        document.documentElement.style.setProperty('--tododock', B + 'px');
+        document.documentElement.style.setProperty('--stagefoot', Math.max(0, window.innerHeight - r.bottom) + 'px');
+      } else R = 300 * u;
+    }
+    document.body.classList.toggle('dock', dock);
+    document.body.classList.toggle('aside', aside);
+    document.body.classList.toggle('tododock', todoDock);
+    S3.inset = L; S3.insetR = R; S3.insetB = B;
   }
   function sides() {
+    if (!use3d) { if (screen === 'game') resize(); return; }          // the flat drawing makes room the same way
     if (!(S3 && S3.ready)) return;
     insets();
     if (screen === 'game') S3.home();
   }
   window.Notices.init({
-    state: () => s, screen: () => screen, heard: () => heard,
+    state: () => s, screen: () => screen, heard: () => heard, rested: id => sentToRest(tech(id)),
     send: (id, where) => send(id, where), hand: (key, d) => hand(key, d),
     rounds: ids => { for (const id of ids) { Sim.assign(s, id, 'maintain'); ordered[id] = { at: clock, arrived: false }; } Sound.play('send'); hud(); },
     select: id => { Notices.show(false); select(id); }, council: () => { if (!modal) openCouncil(); },
@@ -647,22 +721,29 @@
   }
   /* after the run, what would have helped: plain statements of the game's own rules */
   function hintFor(end) {
-    const p = s.plant.stage;
+    const p = s.plant.stage, c = Sim.checks(s);
     const water = p === 'unknown' ? 'Nobody found the fault. Send a water fitter to the Recovery plant in the first days.' :
       'The new wheel was not fitted in time. Keep all three fitters on it, crew the bench, give the bench priority power, and ration water early.';
     return {
       water,
-      heat: s.sinkBack ? 'A cooling fault was left too long. Send someone to a broken pump or chiller at once, and keep people on rounds.' : 'The coolers never got out. Put air technicians and winch hands on them from the first day.',
+      heat: s.sinkBack || s.faults.some(f => f.kind === 'pump' || f.kind === 'chiller') ? 'A cooling fault was left too long. Send someone to a broken pump or chiller at once, and keep people on rounds.' : 'The coolers never got out. Put air technicians and winch hands on them from the first day.',
       air: s.faults.some(f => f.kind === 'air') ? 'The chemical stock ran out with the air plant failing. Repair air faults at once and keep the grow bay lit.' :
         `The chemical stock ran out. It covers the ${V.people - V.airRating} people over the air plant's rating until a lit, crewed grow bay does; repair air faults at once.`,
       flood: s.restarted ? 'The ice ran out before the coolers were out, the units tripped, and the battery emptied. Put air technicians and winch hands on the coolers from the first day.' :
         s.scenario === 'series' ? 'The battery ran out before the units came back. Keep the bench off the battery until the restart.' :
         'The battery ran out before the units came back. Get electricians to il Nocciolo early, and keep the bench off the battery.',
       removed: 'Trust drains every day under rations, long shifts and a list that leaves people off it. Ease them, and crew the care corner.',
-      thin: 'You are short of one goal: the water plant, the food date (crew the grow bay) or an apprentice (use Teach).',
+      thin: 'Short of: ' + [!c.plant && 'the water plant', !c.food && 'the food date (crew the grow bay)', !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.',
       divided: 'One group was left behind. Put everyone on the roll and watch the council table for who is turning.',
       held: ''
     }[end] || '';
+  }
+  /* the flat ending picture, drawn at its box's own size so that nothing is stretched or cut off */
+  function paintFlatEnd() {
+    const art = $('endart'), dpr = Math.min(2, window.devicePixelRatio || 1), w = art.clientWidth, h = art.clientHeight;
+    if (!w || !h) return;
+    if (art.width !== Math.round(w * dpr) || art.height !== Math.round(h * dpr)) { art.width = Math.round(w * dpr); art.height = Math.round(h * dpr); }
+    const k = h / 200, c = art.getContext('2d'); c.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); A.ending(c, endKind, w / k, 200, clock);
   }
   function finish() {
     pause(); closeModal(); store.del(); endKind = s.over; show('end');
@@ -672,7 +753,8 @@
     $('endtext').textContent = textv;
     $('endhint').textContent = hintFor(s.over);
     const c = Sim.checks(s);
-    $('endgoals').innerHTML = [[c.plant, 'Water renews' + (s.flags.plantDay ? ` (day ${s.flags.plantDay})` : '')], [c.food, `Food past year ${(V.foodTargetDays / 365.25).toFixed(0)} (year ${(c.foodDays / 365.25).toFixed(1)})`], [c.people, 'One people'], [c.skill, 'A new skill holder']]
+    // a run that ended early met no food date: the figure is only where it was heading
+    $('endgoals').innerHTML = [[c.plant, 'Water renews' + (s.flags.plantDay ? ` (day ${s.flags.plantDay})` : '')], [won && c.food, `Food past year ${(V.foodTargetDays / 365.25).toFixed(0)} (${won ? '' : 'heading for '}year ${(c.foodDays / 365.25).toFixed(1)})`], [c.people, 'One people'], [c.skill, 'A new skill holder']]
       .map(([ok, t]) => `<span class="goal ${ok ? 'on' : ''}">${t}</span>`).join('');
 
     const marks = s.log.filter(l => ['restart', 'sink', 'diagnosed', 'plant', 'trip', 'gap', 'confidence', 'dry', 'newholder', 'fault'].includes(l.code));
@@ -689,7 +771,8 @@
     };
     for (const t of s.techs) {
       const bits = [];
-      if (!won && s.over !== 'removed') bits.push(t.job === 'rest' ? 'Was in the bunks at the end' : `Was on ${JOB[t.job]} at the end`);
+      if (!won && s.over !== 'removed') bits.push(t.out > 0 ? 'Was hurt or ill at the end' : t.job === 'rest' || t.resting ? 'Was in the bunks at the end' :
+        `Was ${{ maintain: 'on rounds', inspect: 'at the reactors', coolers: 'on the coolers', plant: 'on the water plant', grid: 'on the switchgear', bay: 'repairing the grow bay', teach: 'teaching' }[t.job]} at the end`);
       if (t.taught > 20) bits.push(s.newHolders.includes(t.skill) ? 'Left an apprentice who knows the work' : 'Began teaching; not finished');
       if (t.hurt) bits.push(`Lost ${t.hurt} days to injury or illness`);
       if (t.fixed) bits.push(`Cleared ${t.fixed} fault${t.fixed > 1 ? 's' : ''}`);
@@ -708,7 +791,7 @@
       const [picture, who] = { held: ['candle', 'cook'], thin: ['candle', 'cook'], divided: ['door', 'nino'], water: ['drain', 'teresa'], air: ['cough', 'volunteer'], heat: ['fire', 'teresa'], flood: ['drain', 'bruno'], removed: ['gavel', 'vetted'] }[endKind];
       endShot = window.Cards3D.scene(picture, who, won ? 0 : -1);
     } catch (e) { console.warn('ending scene failed', e); }
-    if (!endShot) A.ending(art.getContext('2d'), endKind, 900, 200, clock);
+    if (!endShot) paintFlatEnd();
     $('end').scrollTop = 0;
     Sound.ambient(0); Sound.play('end'); Sound.music(won ? 'won' : 'lost');
   }
@@ -719,10 +802,14 @@
     if (use3d) { if (cv.width !== 2) { cv.width = cv.height = 2; } if (S3.ready) insets(); return S3.resize(); }   // the side columns change width with the window
     const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    // the drawing keeps clear of the lesson and the To do list as the 3D view does (it lay half under the lesson)
+    if (S3 && screen === 'game') insets();
+    const L = S3 && screen === 'game' ? S3.inset || 0 : 0, R = S3 && screen === 'game' ? S3.insetR || 0 : 0, B = S3 && screen === 'game' ? S3.insetB || 0 : 0;
+    const fw = Math.max(160, r.width - L - R), fh = Math.max(120, r.height - B);
     // fill the window; a little stretch is better than bars of empty rock
-    const kx = r.width / A.W, ky = r.height / A.H, k = Math.min(kx, ky);
+    const kx = fw / A.W, ky = fh / A.H, k = Math.min(kx, ky);
     const sx = Math.min(kx, k * 1.14), sy = Math.min(ky, k * 1.14);
-    view = { sx, sy, dx: (r.width - A.W * sx) / 2, dy: (r.height - A.H * sy) / 2, dpr, w: r.width, h: r.height };
+    view = { sx, sy, dx: L + (fw - A.W * sx) / 2, dy: (fh - A.H * sy) / 2, dpr, w: r.width, h: r.height };
   }
   let resizeWait = 0;
   window.addEventListener('resize', () => { clearTimeout(resizeWait); resizeWait = setTimeout(() => { if (screen === 'game' || use3d) resize(); }, 120); });
@@ -865,7 +952,7 @@
     if (!t) return;
     tip.textContent = t;
     const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = Math.max(4, Math.min(window.innerWidth - w - (window.Mobile.phone ? 104 : 8), e.clientX + 16)) + 'px';   // on phones, clear of the controls
+    tip.style.left = Math.max(4, Math.min(window.innerWidth - w - (window.Mobile.phone ? $('controls').offsetWidth + 4 : 8), e.clientX + 16)) + 'px';   // on phones, clear of the controls
     tip.style.top = (e.clientY + h + 24 > window.innerHeight ? e.clientY - h - 12 : e.clientY + 18) + 'px';
   }
   document.addEventListener('pointermove', e => {
@@ -873,6 +960,8 @@
     const t = e.target.closest && e.target.closest('[data-tip]');
     showTip(t ? t.dataset.tip : '', e);
   });
+  // a press always clears the tip: the panel it described may be about to change under it (it showed on over a new card)
+  document.addEventListener('pointerdown', e => { if (e.target !== cv) $('tip').hidden = true; }, true);
   document.addEventListener('pointerup', e => {
     if (e.pointerType !== 'touch' || e.target === cv) return;
     const t = e.target.closest && e.target.closest('[data-tip]');
@@ -959,7 +1048,7 @@
         setMood();
         if (speed && s.faults.length && Math.random() < dt * 0.5) Sound.play(s.faults[0].kind === 'pump' ? 'drip' : 'spark');
       }
-    } else if (screen === 'end') { if (endShot) paintEnd(); else A.ending($('endart').getContext('2d'), endKind, 900, 200, clock); }
+    } else if (screen === 'end') { if (endShot) paintEnd(); else paintFlatEnd(); }
     requestAnimationFrame(frame);
   }
   function draw() {

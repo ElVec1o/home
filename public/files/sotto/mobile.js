@@ -11,11 +11,27 @@
   const api = window.Mobile = { touch, phone, blocked: false };
   if (!touch) return;
   root.classList.add('touch');
+  const view = document.querySelector('meta[name="viewport"]');
+  // a double tap or a pinch that zooms the whole page leaves a fixed game half off the glass (the map has its own pinch)
+  if (view && !phone) view.setAttribute('content', 'width=device-width, initial-scale=1, user-scalable=no');
   if (phone) {
-    // lay the game out as on a small computer screen, and let the phone shrink the whole of it to fit
-    const view = document.querySelector('meta[name="viewport"]');
-    if (view) view.setAttribute('content', 'width=900, user-scalable=no, viewport-fit=cover');
+    // lay the game out as on a small computer screen, and let the phone shrink the whole of it to fit. Not under the
+    // notch: no layout here keeps clear of it, so the page stays inside the safe area (viewport-fit=cover put the
+    // technicians or the controls behind the camera of a modern iPhone held sideways)
+    if (view) view.setAttribute('content', 'width=900, user-scalable=no');
     root.classList.add('phone');
+    // on a phone narrower than the page, everything shrinks with it but a fingertip does not: what is pressed grows back.
+    // The long side of the screen is its width when held sideways (iPhones do not swap screen.width on turning); the
+    // page's real scale, once the phone has laid it out, also counts the notch's margins
+    const long = Math.max(screen.width || 0, screen.height || 0) || 900;
+    const fit = () => {
+      if (window.innerHeight > window.innerWidth) return;
+      const vv = window.visualViewport, k = Math.min(1, long / 900, vv && vv.scale > 0.3 ? vv.scale : 1);
+      root.style.setProperty('--tap', Math.round(Math.min(64, Math.max(48, 40 / k))) + 'px');
+      root.classList.toggle('pinched', k < 0.9);
+    };
+    fit();
+    window.addEventListener('resize', fit);
   }
 
   const canFill = !!(root.requestFullscreen || root.webkitRequestFullscreen);
