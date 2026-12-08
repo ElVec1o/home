@@ -708,6 +708,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
       setTimeout(() => {
         for (const s of shots) if (s) s.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
         if (landTex) { landTex.dispose(); }
+        for (const t of [dotTex, window.Assets.tex.earthDay, window.Assets.tex.earthNight]) if (t) t.dispose();
         if (composer) composer.dispose(); if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
         root.remove();
       }, 700);
@@ -715,7 +716,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
     let frameId = 0, shots = [], dots = 1;
     const makers = (opts.ident ? [shotIdent] : []).concat(opts.film ? [shotSurvey, shotComet, shotOrbit, shotAttempt, shotRefuge, shotImpact, shotDark, shotTitle] : []);
     // a key or the button leaves the ident, or the whole film
-    const skip = () => { if (opts.ident && opts.film && index === 0) { clock = shots[0].dur; return; } done(); };
+    const skip = () => { if (opts.ident && opts.film && index === 0) { clock = get(0).dur; return; } done(); };
     const key = e => { if ([' ', 'Escape', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); skip(); } };
     let index = 0, clock = 0, total = 0, last = performance.now(), fired = {}, capNow = '', hudNow = '', bigNow = '';
     const size = () => {

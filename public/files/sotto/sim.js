@@ -69,8 +69,9 @@
   const availableHands = s => Math.max(0, V.hands - s.handsOut.reduce((a, h) => a + h.n, 0));
   const handsUsed = s => Object.values(s.hands).reduce((a, b) => a + b, 0);
   function setHands(s, key, n) {
-    const others = handsUsed(s) - s.hands[key];
-    s.hands[key] = clamp(Math.round(n), 0, Math.max(0, Math.min(V.handCaps[key], availableHands(s) - others)));
+    const now = s.hands[key], want = Math.round(n), others = handsUsed(s) - now;
+    // asking for more never takes anyone away, even when an event has left too few; asking for fewer takes just those
+    s.hands[key] = want > now ? Math.max(now, Math.min(want, V.handCaps[key], availableHands(s) - others)) : Math.max(0, want);
   }
   /* hands actually working today: scaled down if some were taken by events */
   function working(s, key) {
@@ -107,7 +108,11 @@
     return r;
   }
   /* Keyholder's own standing orders (no vote). */
-  function order(s, key, value) { if (['shift', 'rota', 'autoRest', 'delegate'].includes(key)) s.policy[key] = value; }
+  function order(s, key, value) {
+    if (!['shift', 'rota', 'autoRest', 'delegate'].includes(key)) return;
+    s.policy[key] = value;
+    if (key === 'autoRest' && !value) for (const t of s.techs) t.resting = false;
+  }
 
   function applyFx(s, fx, tag) {
     if (fx.policy) Object.assign(s.policy, fx.policy);
@@ -176,7 +181,7 @@
     const maint = { water: 0, power: 0, air: 0 };
     const mood = clamp(0.7 + 0.3 * s.support / 55, 0.7, 1.08);
     const long = s.policy.shift === 'long';
-    const count = {};
+    const crews = {};
     for (const t of s.techs) {
       const tr = V.traits[t.trait] || {};
       if (t.out > 0) { t.out--; t.fatigue = Math.max(0, t.fatigue - 4); continue; }
@@ -186,7 +191,7 @@
       } else t.resting = false;
       let job = t.job;
       if ((job === 'inspect' && s.restarted) || (job === 'coolers' && s.sinkBack) || (job === 'plant' && s.plant.stage === 'done') ||
-          (job === 'grid' && s.gridDone) || (job === 'bay' && s.bay >= 1)) job = t.job = 'maintain';
+          (job === 'grid' && s.gridDone) || (job === 'bay' && s.bay >= 1) || (job === 'teach' && s.newHolders.includes(t.skill))) job = t.job = 'maintain';
       if (tr.cheer) for (const g of G) bump(s, g, tr.cheer);
       if (job === 'rest' || t.resting) { t.fatigue = Math.max(0, t.fatigue - 9 * (tr.recover || 1)); continue; }
       t.worked++;
@@ -205,17 +210,18 @@
         wear(long ? 3.2 : 1.4);
         if (job === 'teach') { t.taught++; add('teach_' + t.skill, rate * (tr.teach || 1)); }
         else {
-          count[job] = (count[job] || 0) + 1;
-          add(job, rate * (V.jobSkill[job] === t.skill ? 1 : (tr.offSkill || 0.25)) * (count[job] > 3 ? 0.4 : 1));
+          (crews[job] || (crews[job] = [])).push(rate * (V.jobSkill[job] === t.skill ? 1 : (tr.offSkill || 0.25)));
         }
       }
-      const risk = (0.0004 + 0.00006 * Math.max(0, t.fatigue - 40)) * (long ? 2.2 : 1) * (tr.risk === undefined ? 1 : tr.risk);
+      const risk = (0.0004 + 0.00006 * Math.max(0, t.fatigue - 40)) * (long ? 2.8 : 1) * (tr.risk === undefined ? 1 : tr.risk);
       if (rand(s.seed, s.day, 'inj' + t.id) < risk) {
         t.out = 20 + Math.floor(rand(s.seed, s.day, 'injd' + t.id) * 40);
         t.hurt += t.out;
         say(s, 'injury', { id: t.id, name: t.name, days: t.out }, 'alert');
       }
     }
+    // three on a job work properly; any more are in the way, the weakest first
+    for (const [job, list] of Object.entries(crews)) list.sort((a, b) => b - a).forEach((x, i) => add(job, i < 3 ? x : x * 0.4));
     const handRate = (s.policy.rota === 'named' ? 0.9 : 1) * mood * (long ? 1.2 : 1);
 
     // restart (DRV-001): crews shorten the inspection; the day stays inside PRM-SCN-001
@@ -361,7 +367,7 @@
       if (p.rule === 'equal') { d.staff -= 0.05; d.unrecorded -= 0.08; } else d.vetted -= 0.03;
     }
     if (p.quarters === 0) { all(-0.07); d.unrecorded -= 0.05; }
-    if (p.shift === 'long') all(-0.09);
+    if (p.shift === 'long') all(-0.15);                          // TUNING
     if (p.rota === 'idle' && (s.hands.winch + s.hands.farm + s.hands.shop) > 8) d.unrecorded -= 0.12;
     if (p.rota === 'named') { d.unrecorded += 0.04; d.vetted -= 0.02; }
     if (!s.roll && s.day > 15) d.unrecorded -= 0.1;
@@ -404,8 +410,10 @@
   function foodDay(s) { return s.day + s.stores / (V.people * V.kgPerPersonDay * (1 - s.grown)); }
   /* year-end goals; the food date uses the year's average farm level */
   function checks(s) {
-    const meanGrown = V.grownShare * (s.farmSum / Math.max(1, s.day)) * s.bay / V.bayStart * 0.85;
-    const food = s.day + s.stores / (V.people * V.kgPerPersonDay * (1 - (s.day >= V.days ? meanGrown : s.grown)));
+    // the year's average farm level, assuming today's for the days still to come
+    const level = (s.farmSum + s.farm * Math.max(0, V.days - s.day)) / Math.max(V.days, s.day);
+    const meanGrown = V.grownShare * level * s.bay / V.bayStart * 0.85;
+    const food = s.day + s.stores / (V.people * V.kgPerPersonDay * (1 - meanGrown));
     return {
       plant: s.plant.stage === 'done',
       food: food >= V.foodTargetDays,
@@ -423,7 +431,7 @@
     return {
       waterDays: s.plant.stage === 'done' && s.kw > 0 ? Infinity : s.cistern / use,
       iceDays: s.sinkBack ? Infinity : s.ice / (s.restarted && !s.tripped ? thermal : V.passiveKw + V.bodyKw),
-      batteryDays: s.battery * s.batteryDays,
+      batteryDays: s.battery * s.batteryDays / (1 + (p.workshop && s.plant.stage === 'part' ? V.workshopKw[p.workshop] * 0.5 : 0) / V.passiveKw),
       foodDay: foodDay(s),
       chemDays: s.chem
     };
@@ -457,7 +465,7 @@
     warnOnce(s, 'aircrit', s.co2 > V.co2Emergency * 0.55);
     warnOnce(s, 'flooding', s.flood > 0);
     warnOnce(s, 'floodcrit', s.flood > 0.55);
-    warnOnce(s, 'dimming', s.support < V.removalSupport + 8);
+    warnOnce(s, 'dimming', s.support < V.removalSupport + 8 || s.trust.vetted < 20);
   }
 
   /* advance until something asks for attention, at most `max` days */

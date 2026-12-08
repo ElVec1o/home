@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sotto: Year One · ElVec1o's Game Studios</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='32' rx='29' ry='11' transform='rotate(-24 32 32)' fill='none' stroke='%23ffb347' stroke-width='3'/%3E%3Cpath d='M23 22 34 18 44 23 47 33 41 43 30 47 20 40 18 30Z' fill='%23e89a45'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#070505">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sotto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/mark.png">
+<link rel="stylesheet" href="style.css?v=0.2">
+<script src="mobile.js?v=0.2"></script>
 <!-- The 3D stage loads Three.js at run time from a pinned CDN build; nothing is stored in the project. -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -17,6 +25,7 @@
 
 <div id="boot">
   <div class="studiomark"><img class="emblem" src="assets/mark.png" alt=""><b>ElVec1o's</b><span>GAME STUDIOS</span></div>
+  <p class="bootver">Sotto: Year One <b class="verline"></b></p>
   <div class="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="spin" aria-hidden="true"></div>
     <div class="bootbar"><i></i></div>
@@ -32,13 +41,14 @@
   <div class="titlebox">
     <h1>SOTTO</h1>
     <p class="kicker">YEAR ONE</p>
-    <p class="pitch">A comet has struck. Forty-six people are sealed into a refuge whose air was meant for thirty. You hold the key.</p>
+    <p class="pitch">A comet has struck. Forty-six people are sealed into a refuge built for thirty. You hold the key.</p>
     <nav class="mainmenu">
       <button id="resume" hidden>Continue</button>
       <button id="newgame">New game</button>
       <div id="newbox" hidden>
-        <label><input type="checkbox" id="tut" checked> Show me the first days</label>
-        <label><input type="checkbox" id="series"> The series' restart and battery days</label>
+        <label><input type="checkbox" id="tut" checked> Teach me the game (guided tutorial)</label>
+        <label><input type="checkbox" id="series"> Use the TV series' timings</label>
+        <p id="overwrite" hidden>Starting again replaces your saved run.</p>
         <button id="new" class="primary">Seal the doors</button>
       </div>
       <button id="watch">The opening film</button>
@@ -50,7 +60,7 @@
   <div class="studiomark auto corner"></div>
   <p id="gfxnote" class="note" hidden>3D view unavailable (no WebGL 2 or no network for the Three.js library): showing the flat view.</p>
   <p id="loading" class="note">Descending&hellip;</p>
-  <p class="foot">&copy; 2026 ElVec1o's Game Studios &middot; Every run is a non-canon branch of the Sotto world.</p>
+  <p class="foot"><span class="verline"></span> &middot; &copy; 2026 ElVec1o's Game Studios &middot; Every run is a non-canon branch of the Sotto world.</p>
 </section>
 
 <main id="game" hidden>
@@ -67,7 +77,6 @@
   <div id="stage">
     <canvas id="scene" aria-label="Cross-section of the refuge. Select a technician below, then click a room."></canvas>
     <div id="toasts" aria-live="polite"></div>
-    <div id="coach" hidden></div>
     <div id="inspect" hidden></div>
     <div id="askbox" hidden></div>
     <div id="pausebadge" hidden>PAUSED &middot; orders can still be given</div>
@@ -98,6 +107,8 @@
   </footer>
 </main>
 
+<aside id="coach" hidden aria-live="polite"></aside>
+
 <div id="modal" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
 
 <section id="end" class="screen" hidden>
@@ -106,6 +117,7 @@
     <p class="kicker">NON-CANON BRANCH &middot; <span id="endday"></span></p>
     <h1 id="endtitle"></h1>
     <p id="endtext"></p>
+  <p id="endhint"></p>
     <div id="endgoals"></div>
     <div id="timeline"></div>
     <div id="endpeople"></div>
@@ -118,21 +130,23 @@
 
 <div id="tip" hidden></div>
 
-<script src="data.js"></script>
-<script src="sim.js"></script>
-<script src="art.js"></script>
-<script src="people.js"></script>
-<script src="assets.js"></script>
-<script src="chars3d.js"></script>
-<script src="human3d.js"></script>
-<script src="people3d.js"></script>
-<script src="crowd3d.js"></script>
-<script src="cards3d.js"></script>
-<script src="sets3d.js"></script>
-<script src="stage3d.js"></script>
-<script src="sound.js"></script>
-<script src="intro3d.js"></script>
-<script src="shell.js"></script>
-<script src="ui.js"></script>
+<script src="version.js?v=0.2"></script>
+<script src="data.js?v=0.2"></script>
+<script src="sim.js?v=0.2"></script>
+<script src="art.js?v=0.2"></script>
+<script src="people.js?v=0.2"></script>
+<script src="assets.js?v=0.2"></script>
+<script src="chars3d.js?v=0.2"></script>
+<script src="human3d.js?v=0.2"></script>
+<script src="people3d.js?v=0.2"></script>
+<script src="crowd3d.js?v=0.2"></script>
+<script src="cards3d.js?v=0.2"></script>
+<script src="sets3d.js?v=0.2"></script>
+<script src="stage3d.js?v=0.2"></script>
+<script src="sound.js?v=0.2"></script>
+<script src="intro3d.js?v=0.2"></script>
+<script src="shell.js?v=0.2"></script>
+<script src="tutorial.js?v=0.2"></script>
+<script src="ui.js?v=0.2"></script>
 </body>
 </html>

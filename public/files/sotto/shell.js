@@ -22,18 +22,28 @@
     if (SKIP) { $('boot').remove(); started = true; }
     const go = e => {
       if (started || !ready) return;
-      if (e && e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey)) return;
+      if (e && e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape' || e.key === 'Shift' || e.key === 'Tab')) return;
       started = true;
-      window.removeEventListener('keydown', go); $('boot').removeEventListener('pointerdown', go);
+      window.removeEventListener('keydown', go); $('boot').removeEventListener('click', go);
       Sound.init();
       const seen = pref.get('sotto-intro') === 'seen';
       film({ ident: true, film: !seen, done: () => { pref.set('sotto-intro', 'seen'); } });
       $('boot').classList.add('out'); setTimeout(() => $('boot').remove(), 900);
     };
-    if (!SKIP) { window.addEventListener('keydown', go); $('boot').addEventListener('pointerdown', go); }
+    if (!SKIP) { window.addEventListener('keydown', go); $('boot').addEventListener('click', go); }          // a click counts as leave to play sound and fill the screen
+    if (window.Mobile.touch && $('boot')) $('boot').querySelector('.press').textContent = 'Tap to start';
     menu();
   }
   let shown = 0;
+  /* on a slow line, let the player in while the characters are still on their way */
+  function offerEarly(go) {
+    const box = document.querySelector('#boot .loader');
+    if (!box || ready || box.querySelector('.early')) return;
+    const b = el('button', 'early', 'Start without waiting');
+    b.onclick = e => { e.stopPropagation(); go(); };
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    box.append(b);
+  }
   function progress(f, what) {
     const b = $('boot'); if (!b) return;
     shown = Math.max(shown, Math.min(1, f));
@@ -52,7 +62,7 @@
   function film(o) {
     const after = () => { Sound.music('menu'); if (o.done) o.done(); };
     const lib = hooks.lib && hooks.lib();
-    if (!lib || !window.Intro) return after();
+    if (!lib || !window.Intro) return Sound.music('menu');                    // no film shown: do not count it as seen
     Sound.music('off');
     window.Intro.play(lib, { ident: o.ident, film: o.film, done: after });
   }
@@ -97,15 +107,16 @@
     panel('Settings', body);
   }
 
+  const said = html => window.Mobile.touch ? window.Mobile.words(html).replace(/Wheel zooms/, 'Pinch zooms').replace(/<kbd>space<\/kbd>.*?<br>/, '') : html;
   function howto() {
-    const card = (n, title, text) => `<section><i>${n}</i><h3>${title}</h3><p>${text}</p></section>`;
+    const card = (n, title, text) => `<section><i>${n}</i><h3>${title}</h3><p>${said(text)}</p></section>`;
     panel('How to play', el('div', 'howto',
-      card(1, 'Send your technicians', 'Click one of the nine in the bar at the bottom, then a room. Or drag them there. Off their own trade they are slow.') +
+      card(1, 'Send your technicians', 'Click one of the nine in the bar at the bottom, then a room. Or drag them there. With someone picked, any click on a room orders them; pick someone else from the bar. Off their own trade they are slow.') +
       card(2, 'Crew the work rooms', 'The + and &minus; in a room move the other adults: the winch, the grow bay, the bench, the care corner.') +
       card(3, 'Watch the six gauges', 'Water, ice, air, power, food and support. Each one has a clock. Hover for the detail.') +
       card(4, 'Take it to the council', 'Rations and power change only by vote. Lose their support for too long and the key is taken.') +
       card(5, 'Ask CUSTODE', 'The machine never lies when asked. It may not volunteer, and it cannot see everywhere.') +
-      card(6, 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>M</kbd> sound<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.')), true);
+      card(6, 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> picture<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
   }
 
   function credits() {
@@ -113,6 +124,7 @@
     panel('Credits', el('div', 'credits', `<div class="roll">
       <div class="studiomark">${hooks.lib && hooks.lib() ? '<canvas class="emblem"></canvas>' : MARK}<b>ElVec1o's</b><span>GAME STUDIOS</span></div>
       <h3>SOTTO: YEAR ONE</h3>
+      ${block('Version', 'v' + window.VERSION)}
       ${block('Created by', 'ElVec1o')}
       ${block('The world', 'The Sotto dossier: theory, canon, series and book')}
       ${block('Code, pictures, music and game writing', 'Made with Claude')}
@@ -137,5 +149,5 @@
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('panel')) { e.stopPropagation(); close(); } }, true);
   }
 
-  window.Shell = { boot, progress, loaded, wipe, settings, howto, credits, close, get open() { return !!$('panel'); } };
+  window.Shell = { boot, progress, offerEarly, loaded, wipe, settings, howto, credits, close, get open() { return !!$('panel'); } };
 })();

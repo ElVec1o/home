@@ -24,11 +24,19 @@
     const step = v => { done++; if (onProgress) onProgress(Math.min(1, done / total)); return v; };
     // a small local server sometimes drops a request when many arrive at once: ask again, a few at a time
     const retry = (start, tries) => new Promise(done => {
-      const go = n => start(v => done(v), () => { if (n > 0) setTimeout(() => go(n - 1), 250 + Math.random() * 400); else done(null); });
+      let over = false;
+      const settle = v => { if (!over) { over = true; clearTimeout(stalled); done(v); } };
+      const stalled = setTimeout(() => settle(null), 120000);
+      const go = n => start(settle, () => { if (over) return; if (n > 0) setTimeout(() => go(n - 1), 250 + Math.random() * 400); else settle(null); });
       go(tries === undefined ? 4 : tries);
     });
     const one = (name, url, colour) => retry((ok, no) => new T.TextureLoader().load(url, t => {
       if (colour) t.colorSpace = T.SRGBColorSpace;
+      // a phone has little picture memory: take everything at half size
+      if (window.Mobile && window.Mobile.phone && t.image && t.image.width > 256) {
+        const half = document.createElement('canvas'); half.width = t.image.width >> 1; half.height = t.image.height >> 1;
+        half.getContext('2d').drawImage(t.image, 0, 0, half.width, half.height); t.image = half; t.needsUpdate = true;
+      }
       t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; tex[name] = t; ok(true);
     }, undefined, no)).then(step);
     const figure = (FBXLoader, id) => retry((ok, no) => {

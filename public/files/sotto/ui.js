@@ -20,7 +20,7 @@
     set(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } },
     del() { try { localStorage.removeItem(KEY); } catch (e) { /* not available */ } }
   };
-  const save = () => s && !s.over && store.set(JSON.stringify({ sim: Sim.save(s), tut }));
+  const save = () => s && !s.over && store.set(JSON.stringify({ sim: Sim.save(s), tut, posts: ordered }));
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const night = () => { const p = (clock % WATCH) / WATCH; return p < 0.62 ? 0 : p < 0.68 ? (p - 0.62) / 0.06 : p < 0.94 ? 1 : 1 - (p - 0.94) / 0.06; };
@@ -73,6 +73,7 @@
       document.body.classList.remove('loading'); document.body.classList.add('three');
       // pictures and characters first, so that nothing is drawn with the stand-ins and then replaced
       Shell.progress(0.3, 'Bringing in the people');
+      setTimeout(() => Shell.offerEarly(() => { $('new').disabled = $('resume').disabled = $('watch').disabled = false; Shell.loaded(true); }), 15000);
       window.Assets.load(S3.lib, f => Shell.progress(0.3 + f * 0.65, f < 0.14 ? 'Loading rock, steel and sky' : 'Bringing in the people')).catch(e => console.warn('assets unavailable', e)).then(() => {
         try { window.Cards3D.setup(S3.lib); window.Cards3D.warm(Data.TECHS.map(t => t[0])); } catch (e) { console.warn('3D portraits unavailable', e); }
         $('loading').hidden = true; $('new').disabled = $('resume').disabled = $('watch').disabled = false;
@@ -99,29 +100,34 @@
   /* ---------- screens ---------- */
   function show(name) {
     screen = name;
+    if (name !== 'end') dropEnd();
     for (const id of ['title', 'game', 'end']) $(id).hidden = id !== name;
     if (name === 'game') resize();
     if (!window.Intro.active) Sound.music(name === 'game' ? 'game' : 'menu');
+    Lesson.render();
   }
-  function toTitle() { closeModal(); $('resume').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title'); }
+  function toTitle() { closeModal(); $('resume').hidden = !store.get(); $('overwrite').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title'); }
 
-  function start(state, tutorial) {
-    s = state; agents = People.make(s); speed = 0; acc = 0; selected = null; ordered = {}; drag = null; logSeen = s.log.length;
+  function start(state, tutorial, posts) {
+    s = state; agents = People.make(s); speed = 0; acc = 0; drag = null; down = null; clearTimeout(clickTimer); resumeSpeed = 1; logSeen = s.log.length;
+    ordered = {};
+    for (const [id, o] of Object.entries(posts || {})) ordered[id] = Object.assign({}, o, { at: clock, arrived: false });
+    select(null);
     tut = tutorial; closeModal(); $('toasts').innerHTML = ''; $('askbox').hidden = true;
-    buildRoster(); show('game'); settle(); setSpeed(0); hud(); coach();
+    buildRoster(); show('game'); settle(); setSpeed(0); hud(); Lesson.reset();
     if (use3d) S3.enter();
     say(s.day === 0 ? T.log.sealed : 'Day ' + s.day + '. I have kept the record where you left it.');
     if (s.pending.length) openEvent();
   }
   /* put the figures where they belong before the first frame */
-  function settle() { for (let i = 0; i < 80; i++) People.update(agents, s, 0.5, { t: clock, night: night(), ordered: {}, paused: false, pace: 1 }); }
+  function settle() { for (let i = 0; i < 80; i++) People.update(agents, s, 0.5, { t: clock, night: night(), ordered, paused: false, pace: 1, watch: WATCH }); }
 
   /* ---------- time ---------- */
   function setSpeed(n) {
     speed = n;
     document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', Number(b.dataset.speed) === n));
     $('pausebadge').hidden = n !== 0 || !!modal;
-    if (tut && tut.step === 'play' && n > 0) advanceTut();
+    Lesson.check();
   }
   let resumeSpeed = 1;
   const pause = () => { if (speed) resumeSpeed = speed; setSpeed(0); };
@@ -132,7 +138,7 @@
     if (s.day % 5 === 0) save();
     if (s.over) return finish();
     if (s.pending.length) { openEvent(); return; }
-    if (tut && tut.step === 'wait' && s.day >= 3) { tut.step = 'council'; pause(); coach(); }
+    Lesson.check();
   }
 
   function logText(l) {
@@ -142,17 +148,19 @@
     return (T.log[l.code] || l.code).replace(/\{(\w+)\}/g, (m, k) => v[k]);
   }
   function news() {
+    let alarm = false;
     const fresh = s.log.slice(logSeen);
     logSeen = s.log.length;
     for (const l of fresh) {
       const bad = STOP.includes(l.code) || l.code === 'fault' || l.code === 'injury' || l.code === 'testfail' || l.code === 'co2' || l.code === 'vote_no';
       const good = GOOD.includes(l.code);
       toast(logText(l), bad ? 'bad' : good ? 'good' : '', l);
-      if (STOP.includes(l.code) || (l.code === 'fault' && l.vals.kind === 'pump')) { pause(); say(logText(l)); Sound.play('klaxon'); }
+      if (STOP.includes(l.code) || (l.code === 'fault' && l.vals.kind === 'pump')) { alarm = true; pause(); say(logText(l)); Sound.play('klaxon'); }
       else if (l.code === 'fault') { say(logText(l)); Sound.play('alert'); Sound.play('spark'); }
       else if (good) { say(logText(l)); Sound.play(l.code === 'fixed' ? 'select' : 'good'); }
       else if (!l.code.startsWith('vote')) { say(logText(l)); if (!QUIET.includes(l.code)) Sound.play('alert'); }
     }
+    return alarm;
   }
   function toast(message, kind, l) {
     const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> &middot; ${esc(message)}`);
@@ -174,24 +182,23 @@
       case 'bench': case 'pump': case 'cistern': return s.plant.stage === 'done' ? rounds : { job: 'plant', label: 'Work on the water plant' };
       case 'grid': return s.gridDone ? rounds : { job: 'grid', label: 'Repair the grid' };
       case 'grow': return s.bay >= 1 ? rounds : { job: 'bay', label: 'Repair the grow bay' };
-      case 'school': return { job: 'teach', label: s.newHolders.includes(t.skill) ? 'Teach more ' + T.skills[t.skill] + 's' : 'Teach an apprentice' };
+      case 'school': return s.newHolders.includes(t.skill) ? { job: 'maintain', label: 'The apprentice is trained: rounds' } : { job: 'teach', label: 'Teach an apprentice' };
       case 'resA': case 'resA2': case 'resB': case 'care': return { job: 'rest', label: 'Rest' };
       default: return rounds;
     }
   }
-  function send(id, roomId) {
+  function send(id, roomId, noPlace) {
     const t = tech(id), j = jobFor(roomId, t);
     Sim.assign(s, id, j.job, j.target);
-    ordered[id] = { room: roomId, job: j.job, target: j.target || null, at: clock, arrived: false };
+    ordered[id] = { room: noPlace ? null : roomId, job: j.job, target: j.target || null, at: clock, arrived: false };
     Sound.play('send');
     const off = j.job !== 'rest' && j.job !== 'teach' && j.job !== 'maintain' && V.jobSkill[j.job] !== t.skill;
     // repairs come first for anyone on maintenance, so say so if that takes them somewhere else
     const pulled = j.job === 'maintain' && !j.target ? People.faultFor(s, t) : null;
-    const where = A.byId[pulled ? A.FAULT_ROOM[pulled.kind] : roomId].name;
+    const where = pulled ? A.byId[A.FAULT_ROOM[pulled.kind]].name : noPlace ? (j.job === 'rest' ? 'the bunks' : 'rounds') : A.byId[roomId].name;
     const note = t.out > 0 ? `${t.name} is hurt and cannot go for ${t.out} days.` : t.resting ? `${t.name} will go when rested.` :
-      off ? `${t.name} → ${where}: "Not my trade. I will be slow."` : pulled ? `Nothing to repair in the ${A.byId[roomId].name}. ${t.name} goes to ${where} to repair ${T.faults[pulled.kind]}.` : `${t.name} → ${where}: ${j.label.toLowerCase()}.`;
+      off ? `${t.name} → ${where}: "Not my trade. I will be slow."` : pulled ? `${noPlace ? '' : `Nothing to repair in the ${A.byId[roomId].name}. `}${t.name} goes to ${where} to repair ${T.faults[pulled.kind]}.` : noPlace ? `${t.name}: ${j.label.toLowerCase()}.` : `${t.name} → ${where}: ${j.label.toLowerCase()}.`;
     toast(note, off || t.out ? '' : 'good');
-    tutOrder(t, j.job);
     select(null);
     hud();
   }
@@ -200,8 +207,7 @@
     Sim.setHands(s, key, before + d);
     if (s.hands[key] === before) { Sound.play('no'); if (d > 0) toast(Sim.handsUsed(s) >= Sim.availableHands(s) ? 'Nobody is free. Take someone off another crew.' : 'There is no room for more there.', ''); }
     else Sound.play(d > 0 ? 'select' : 'click');
-    if (tut && tut.step === 'hands' && s.hands.winch >= 4) advanceTut();
-    else if (tut && tut.step === 'hands') coach();
+    Lesson.check();
   }
 
   function select(id) {
@@ -210,19 +216,19 @@
     inspectCard();
     if (id) {
       Sound.play('select'); $('askbox').hidden = true;
-      if (tut && tut.step === 'select' && id === 'w1') advanceTut();
     }
+    Lesson.check();
   }
   function inspectCard() {
     const box = $('inspect');
     box.hidden = !selected;
-    if (!selected) return;
+    if (box.hidden) return;
     const t = tech(selected), trait = T.traits[t.trait];
     const col = t.fatigue > 65 ? '#ff5c4d' : t.fatigue > 45 ? '#e8b63c' : '#7fd06a';
     const state = t.out > 0 ? `hurt or ill, ${t.out} days` : t.resting ? 'resting until recovered' : JOB[t.job];
-    box.innerHTML = `<div class="head"></div><p><b style="font-size:12px">${trait[0]}.</b> ${trait[1]}</p>` +
-      `<p style="margin-bottom:3px">Fatigue: ${t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh enough'}</p><div class="bar"><i style="width:${t.fatigue}%;background:${col}"></i></div>` +
-      `<p style="color:#ffdc82">Click a room to send ${esc(t.name)}.</p>` +
+    box.innerHTML = `<div class="head"></div><div class="about"><p class="trait"><b>${trait[0]}.</b> ${trait[1]}</p>` +
+      `<p>Fatigue: ${t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh enough'}</p><div class="bar"><i style="width:${t.fatigue}%;background:${col}"></i></div></div>` +
+      `<p style="color:#ffdc82">${window.Mobile.touch ? 'Tap' : 'Click'} a room to send ${esc(t.name)}.</p>` +
       `<div class="row"><button data-do="rest">Rest</button><button data-do="maintain">Rounds</button><button data-do="teach">Teach</button><button data-do="close">Done</button></div>`;
     const head = box.firstChild, c = faceCanvas(248);
     head.append(c, el('div', '', `<b>${esc(t.name)}</b><em>${T.skills[t.skill]}</em><em>Now: ${state}</em>`));
@@ -232,7 +238,7 @@
     const b = e.target.closest('button'); if (!b || !selected) return;
     const d = b.dataset.do;
     if (d === 'close') { Sound.play('click'); return select(null); }
-    send(selected, d === 'rest' ? tech(selected).skill && 'care' : d === 'teach' ? 'school' : 'airlock');
+    send(selected, d === 'rest' ? 'care' : d === 'teach' ? 'school' : 'airlock', d !== 'teach');
   });
 
   function buildRoster() {
@@ -287,7 +293,7 @@
     // with the reactors down only body heat reaches the ice, so a count of days would mislead: show how much is left
     const melting = s.restarted && !s.tripped && !s.sinkBack, pct = Math.round(100 * s.ice / V.iceKwDays) + '%';
     gauge('heat', s.ice / V.iceKwDays, s.heat > 0 ? 'HOT' : melting ? id + 'd' : pct, s.heat > 0 ? 2 : !melting ? 0 : id < 8 ? 2 : id < 20 ? 1 : 0,
-      s.heat > 0 ? 'Heat is not leaving. Clear the fault now.' : s.sinkBack ? 'The surface coolers carry the heat away.' : melting ? `Until the coolers are out, the ice takes the heat.\nAbout ${id} days left, then the reactors trip.` : 'The reactors are down, so little heat reaches the ice.\nOnce they run, it melts fast until the coolers are out.');
+      s.heat > 0 ? (s.faults.length ? 'Heat is not leaving. Clear the fault now.' : 'Heat is not leaving. Get the coolers out.') : s.sinkBack ? 'The surface coolers carry the heat away.' : melting ? `Until the coolers are out, the ice takes the heat.\nAbout ${id} days left, then the reactors trip.` : 'The reactors are down, so little heat reaches the ice.\nOnce they run, it melts fast until the coolers are out.');
     gauge('air', s.chem / V.chemDays, s.co2 > 1.5 ? 'CO₂' : Math.floor(s.chem) + 'd', s.co2 > 1.5 || s.chem < 10 ? 2 : s.chem < 25 ? 1 : 0,
       `The air plant is rated for ${V.airRating} people; ${V.people} are inside.\nChemical stock covers the gap and every fault: ${Math.floor(s.chem)} days. It is not refilled.`);
     const onGrid = s.restarted && !s.tripped, bd = Math.floor(f.batteryDays);
@@ -298,19 +304,20 @@
     gauge('food', (yr - 20) / 6, 'y' + Math.floor(yr), f.foodDay < V.designDays ? 2 : f.foodDay < V.foodTargetDays ? 1 : 0,
       `At today's farm output the food runs out in year ${yr.toFixed(1)}.\nGoal: past year ${(V.foodTargetDays / 365.25).toFixed(0)}. Farm at ${Math.round(100 * s.farm)}%.`);
     gauge('trust', s.support / 100, String(Math.round(s.support)), s.support < V.removalSupport + 4 ? 2 : s.support < 42 ? 1 : 0,
-      `Support for your office.\nVetted ${Math.round(s.trust.vetted)}, staff ${Math.round(s.trust.staff)}, unrecorded ${Math.round(s.trust.unrecorded)}${s.roll ? '' : ' (no vote)'}.\nBelow ${V.removalSupport} for ${V.removalDays} days and the key is taken.`);
+      `Support for your office.\nVetted ${Math.round(s.trust.vetted)}, staff ${Math.round(s.trust.staff)}, unrecorded ${Math.round(s.trust.unrecorded)}${s.roll ? '' : ' (no vote)'}.\nBelow ${V.removalSupport}, or the vetted below 12, for ${V.removalDays} days and the key is taken.`);
     $('objtext').textContent = objective();
     const c = Sim.checks(s);
     $('goals').innerHTML = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']]
       .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${c[k] ? '✓ ' : ''}${n_}</span>`).join('');
     roster();
+    Lesson.check(); Lesson.light();
   }
   function objective() {
     const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting).length;
     if (s.faults.some(f => f.kind === 'pump')) return 'Cooling pumps are down: send someone on rounds to the reactor hall';
     if (s.co2 > 1.5) return 'The air is going bad: repair the air plant';
-    if (s.support < V.removalSupport + 6) return 'Win people back: ease rations, crew the care corner';
-    if (!s.restarted && !s.techs.some(t => t.job === 'inspect')) return 'Send electricians to il Nocciolo to restart it';
+    if (s.support < V.removalSupport + 6 || s.trust.vetted < 18) return 'Win people back: ease rations, crew the care corner';
+    if (!s.restarted && s.scenario !== 'series' && !s.techs.some(t => t.job === 'inspect')) return 'Send electricians to il Nocciolo to restart it';
     if (!s.sinkBack) return s.restarted && !s.tripped ? `Haul out the coolers before the ice is gone (${Math.floor(Sim.forecast(s).iceDays)} days)` : 'Haul out the coolers: the ice melts fast once the reactors run';
     if (s.plant.stage === 'unknown') return 'Find out what broke the water plant';
     if (s.plant.stage === 'part') return 'Make the new pump wheel at the bench';
@@ -356,9 +363,11 @@
     return out;
   }
 
-  function openEvent() {
+  /* `run`: whether the clock was going when the question arrived, and should go on after it */
+  function openEvent(run) {
     const id = s.pending[0];
     if (!id) return;
+    if (run === undefined) run = speed > 0;
     const ev = Data.EVENTS.find(e => e.id === id), [title, who, quote, options, picture] = T.events[id];
     const card = openModal('event');
     card.className = 'event';
@@ -375,11 +384,11 @@
       const b = el('button', 'choice', `<b>${esc(label)}</b>${chips.join('') || '<span class="stake">no cost you can see</span>'}`);
       b.onclick = () => {
         const trust = Object.assign({}, s.trust);
-        Sim.choose(s, i); closeModal(); Sound.play('gavel'); news();
+        Sim.choose(s, i); closeModal(); Sound.play('gavel'); const alarm = news();
         const d = s.support - Object.values(trust).reduce((a, x) => a + x, 0) / 3;
         toast(`${label}.${Math.abs(d) > 2 ? (d > 0 ? ' People approve.' : ' People take it badly.') : ''}`, d < -4 ? 'bad' : 'good');
         hud(); save();
-        if (s.pending.length) openEvent(); else setSpeed(tut && tut.step !== 'wait' ? 0 : resumeSpeed);
+        if (s.pending.length) openEvent(run && !alarm); else setSpeed(!run || alarm || (tut && tut.step !== 'watch') ? 0 : resumeSpeed);
       };
       row.append(b);
     });
@@ -402,7 +411,7 @@
 
   const LEVERS = [
     ['water', 'Water ration', [[0, 'Normal'], [1, 'Washing cut'], [2, 'Strict']], 'Cuts stretch the cistern and cost trust every day.'],
-    ['food', 'Food ration', [[0, 'Full'], [1, '90%'], [2, '80%']], 'Pushes the food date back; costs trust every day.'],
+    ['food', 'Food ration', [[0, 'Full'], [1, '90%'], [2, '80%']], 'Each day on cut rations saves food, so the food date creeps later. Costs trust every day.'],
     ['quarters', 'Light in quarters', [[1, 'Normal'], [0, 'Dimmed']], 'Frees power and slows the ice melting.'],
     ['workshop', 'Bench power', [[0, 'Off'], [1, 'Normal'], [2, 'Priority']], 'Priority makes the new wheel faster; it also uses power and ice.'],
     ['farmPriority', 'Grow lights', [[1, 'All spare'], [0, 'Half']], 'Light grows food.']
@@ -420,7 +429,7 @@
     const paint = () => {
       const card = openModal('council', true);
       const head = el('div', 'chead', '<h2>The council table</h2>');
-      const x = el('button', '', 'Close'); x.onclick = () => { closeModal(); Sound.play('click'); $('pausebadge').hidden = false; if (tut && tut.step === 'council') advanceTut(); };
+      const x = el('button', '', 'Close'); x.onclick = () => { closeModal(); Sound.play('click'); $('pausebadge').hidden = false; Lesson.note('councilClosed'); };
       head.append(x);
       const f = Sim.forecastVote(s, draft), changed = LEVERS.some(l => draft[l[0]] !== s.policy[l[0]]);
       const voters = el('div', 'voters');
@@ -472,6 +481,7 @@
     };
     $('card').style.animation = '';
     paint(); Sound.play('card');
+    Lesson.note('councilOpen');
   }
 
   function openMenu() {
@@ -479,18 +489,20 @@
     const card = openModal('menu');
     const m = el('div', 'menu', '<h2>Paused</h2><p>Space: pause or play &middot; 1, 2, 3: speed &middot; C: council &middot; M: sound &middot; Esc: close. Click a technician, then a room; or drag them there. The +/&minus; in a room moves other adults.</p><p>View: wheel to zoom, drag the rock to move, double-click a room to look closer, H for the whole refuge, Q for picture quality.</p>');
     const b = (label, cls, fn) => { const x = el('button', 'big ' + cls, label); x.onclick = fn; m.append(x); };
+    if (window.Mobile.touch) for (const p of m.querySelectorAll('p')) p.innerHTML = p.previousElementSibling.tagName === 'H2' ? 'Tap a technician, then a room, or drag them there. The +/&minus; in a room moves other adults.' : 'View: pinch to zoom, drag the rock to move, double-tap a room to look closer.';
     b('Back to the refuge', 'primary', () => { closeModal(); $('pausebadge').hidden = false; });
     b('How to play', '', () => Shell.howto());
     b('Settings', '', () => Shell.settings());
-    b('Save and leave', '', () => { save(); Shell.wipe(toTitle); });
-    b('Abandon this run', '', () => { store.del(); Shell.wipe(toTitle); });
+    b('Save and leave', '', e => { if (!save()) { e.currentTarget.textContent = 'This browser will not let the game save'; return Sound.play('no'); } Shell.wipe(toTitle); });
+    let sure = false;
+    b('Abandon this run', '', e => { if (!sure) { sure = true; e.currentTarget.textContent = 'Click again to lose this run'; return Sound.play('no'); } store.del(); s.over = 'abandoned'; Shell.wipe(toTitle); });
     card.append(m);
   }
 
   /* ---------- CUSTODE ---------- */
   const QUESTIONS = [
     ['How long is the water?', () => { const f = Sim.forecast(s); return f.waterDays === Infinity ? 'The plant returns water. The cistern is filling.' : `At today's draw the cistern is empty in about ${Math.floor(f.waterDays)} days, near day ${Math.floor(s.day + f.waterDays)}.`; }],
-    ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
+    ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : !s.restarted || s.tripped ? `The units are down, so little heat reaches the ice. It stands at ${Math.round(100 * s.ice / V.iceKwDays)}%. Once they run it melts fast.` : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
     ['How is the air?', () => `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${Math.floor(s.chem)} days of chemical stock. ${s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.'}`],
     ['When does the food end?', () => `At today's farm output and full count, in year ${(Sim.forecast(s).foodDay / 365.25).toFixed(1)}. That assumes nothing spoils, which I cannot promise.`],
     ['What can you not see?', () => s.fired.hoard ? T.custode.blindDrain : T.custode.blind],
@@ -500,72 +512,67 @@
     const box = $('askbox');
     box.hidden = !box.hidden;
     Sound.play('custode');
-    if (!box.hidden) { select(null); $('coach').hidden = true; } else coach();
+    if (!box.hidden) select(null);
   };
   QUESTIONS.forEach(([q, fn]) => {
     const b = el('button', '', q);
-    b.onclick = () => { say(fn()); Sound.play('custode'); $('askbox').hidden = true; coach(); };
+    b.onclick = () => { say(fn()); Sound.play('custode'); $('askbox').hidden = true; Lesson.note('asked'); };
     $('askbox').append(b);
   });
 
-  /* ---------- tutorial: the first days ---------- */
-  const STEPS = {
-    hello: { text: 'The shaking has stopped. The reactors are down, the coolers are stowed and the water plant is broken. You do not run the machines. You decide who does what.', next: 'Show me' },
-    select: { text: 'Teresa is your best water fitter. <b>Click Teresa</b> in the row below.', pulse: { agent: 'w1' } },
-    plant: { text: 'Now <b>click the Recovery plant</b> on level 6 to send her. You can also drag people.', pulse: { room: 'pump', agent: 'w1' } },
-    power: { text: 'Send an <b>electrician</b> (yellow) to <b>il Nocciolo</b>, the reactor hall, to bring the restart closer.', pulse: { room: 'reactor', agent: 'p1' } },
-    air: { text: 'Send an <b>air technician</b> (green) to the <b>cooler winch</b> on level 1. Heat has nowhere to go until the coolers are out.', pulse: { room: 'winch', agent: 'a1' } },
-    hands: { text: 'Twenty other adults can work too. <b>Press +</b> in the cooler winch until four are cranking.', pulse: { room: 'winch' } },
-    rest: { text: 'The other six know their trades. Let them follow the first three, with two spare for repairs. You can move anyone later.', next: 'Let them' },
-    play: { text: 'Time is stopped. <b>Press play</b> (or the space bar). It stops by itself when someone needs you.' },
-    wait: null,
-    council: { text: 'Rations and power change only by vote. <b>Open the Council</b>, look, and close it. Then watch the gauges at the top.' }
-  };
-  const ORDER = ['hello', 'select', 'plant', 'power', 'air', 'hands', 'rest', 'play', 'wait', 'council'];
-  function advanceTut() {
-    if (!tut) return;
-    const i = ORDER.indexOf(tut.step);
-    tut = i + 1 < ORDER.length ? { step: ORDER[i + 1] } : null;
-    coach();
+  if (window.Mobile.touch) {
+    const label = document.querySelector('#custode small'); if (label) label.textContent = label.textContent.replace(/click/i, 'tap');
   }
-  function tutOrder(t, job) {
-    if (!tut) return;
-    if (tut.step === 'plant' && t.id === 'w1' && job === 'plant') advanceTut();
-    else if (tut.step === 'power' && t.skill === 'power' && job === 'inspect') advanceTut();
-    else if (tut.step === 'air' && t.skill === 'air' && job === 'coolers') advanceTut();
-  }
+
+  /* ---------- tutorial (the lesson itself is tutorial.js) ---------- */
   function followTrades() {
-    const plan = { w2: 'plant', w3: 'plant', p1: 'inspect', p2: 'inspect', p3: 'maintain', a1: 'coolers', a2: 'coolers', a3: 'maintain' };
+    const plan = { w1: 'plant', w2: 'plant', w3: 'plant', p1: 'inspect', p2: 'inspect', p3: 'maintain', a1: 'coolers', a2: 'coolers', a3: 'maintain' };
     for (const t of s.techs) if (t.job === 'rest' && plan[t.id]) { Sim.assign(s, t.id, plan[t.id]); ordered[t.id] = { at: clock, arrived: false }; }
     if (!s.hands.shop) Sim.setHands(s, 'shop', 4);
     if (!s.hands.care) Sim.setHands(s, 'care', 2);
     Sound.play('send'); hud();
   }
-  function coach() {
-    const box = $('coach'), step = tut && STEPS[tut.step];
-    box.hidden = !step || screen !== 'game';
-    if (!step) return;
-    const i = ORDER.indexOf(tut.step);
-    box.innerHTML = `<small>${tut.step === 'council' ? 'ONE MORE THING' : 'THE FIRST DAYS ' + (i + 1) + '/8'}</small><p>${step.text}</p><div class="row"></div>`;
-    const row = box.lastChild;
-    const skip = el('button', '', 'Skip the lesson');
-    skip.onclick = () => { if (tut.step !== 'council' && tut.step !== 'play') followTrades(); tut = null; coach(); };
-    row.append(skip);
-    if (step.next) {
-      const b = el('button', 'primary', step.next);
-      b.onclick = () => { Sound.play('click'); if (tut.step === 'rest') followTrades(); advanceTut(); };
-      row.append(b);
-    }
-  }
+  const uiUnit = () => Math.max(1, Math.min(3, Math.min(window.innerWidth * 0.00078, window.innerHeight * 0.0014)));
+  window.Lesson.init({
+    tut: () => tut, set: t => { tut = t; },
+    context: () => ({ s, selected, speed, modal, screen, pause, rounds: ids => { for (const id of ids) { Sim.assign(s, id, 'maintain'); ordered[id] = { at: clock, arrived: false }; } hud(); } }),
+    sound: name => Sound.play(name), save: () => save(),
+    layout: on => { if (S3 && S3.ready) { S3.inset = on ? (window.Mobile.phone ? 266 : 308) * uiUnit() : 0; if (screen === 'game') S3.home(); } },
+    skip: early => { if (early) { followTrades(); Sim.setHands(s, 'winch', 6); } tut = null; hud(); save(); }
+  });
 
   /* ---------- ending ---------- */
-  let endKind = null;
+  let endKind = null, endShot = null;
+  const dropEnd = () => { if (endShot) endShot.dispose(); endShot = null; };
+  function paintEnd() {
+    const art = $('endart'), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(art.clientWidth * dpr), h = Math.round(art.clientHeight * dpr);
+    if (!w || !h) return;
+    if (art.width !== w || art.height !== h) { art.width = w; art.height = h; }
+    endShot.draw(art, clock);
+  }
+  /* after the run, what would have helped: plain statements of the game's own rules */
+  function hintFor(end) {
+    const p = s.plant.stage;
+    const water = p === 'unknown' ? 'Nobody found the fault. Send a water fitter to the Recovery plant in the first days.' :
+      'The new wheel was not fitted in time. Keep all three fitters on it, crew the bench, give the bench priority power, and ration water early.';
+    return {
+      water,
+      heat: s.sinkBack ? 'A cooling fault was left too long. Send someone to a broken pump or chiller at once, and keep people on rounds.' : 'The coolers never got out. Put air technicians and winch hands on them from the first day.',
+      air: 'The chemical stock ran out with the air plant failing. Repair air faults at once and keep the grow bay lit.',
+      flood: 'The battery ran out before the units came back. Get electricians to the reactor hall early.',
+      removed: 'Trust drains every day under rations, long shifts and a list that leaves people off it. Ease them, and crew the care corner.',
+      thin: 'You are short of one goal: the water plant, the food date (crew the grow bay) or an apprentice (use Teach).',
+      divided: 'One group was left behind. Put everyone on the roll and watch the council table for who is turning.',
+      held: ''
+    }[end] || '';
+  }
   function finish() {
     pause(); closeModal(); store.del(); endKind = s.over; show('end');
     const [title, textv] = T.endings[s.over], won = ['held', 'thin', 'divided'].includes(s.over);
     $('endday').textContent = won ? 'ONE YEAR' : 'DAY ' + s.day;
     $('endtitle').textContent = title;
     $('endtext').textContent = textv;
+    $('endhint').textContent = hintFor(s.over);
     const c = Sim.checks(s);
     $('endgoals').innerHTML = [[c.plant, 'Water renews' + (s.flags.plantDay ? ` (day ${s.flags.plantDay})` : '')], [c.food, `Food past year ${(V.foodTargetDays / 365.25).toFixed(0)} (year ${(c.foodDays / 365.25).toFixed(1)})`], [c.people, 'One people'], [c.skill, 'A new skill holder']]
       .map(([ok, t]) => `<span class="goal ${ok ? 'on' : ''}">${ok ? '✓' : '✗'} ${t}</span>`).join('');
@@ -596,7 +603,14 @@
     add('nino', 'The unrecorded', (s.roll ? 'On the roll, with a vote. ' : 'Still not on any list. ') + said(s.trust.unrecorded), moodOf(s.trust.unrecorded));
     add('vetted', 'The vetted', said(s.trust.vetted) + (s.flags.chose_door === 2 ? ' The door was never spoken of.' : ''), moodOf(s.trust.vetted));
     add('bruno', 'The staff', said(s.trust.staff) + (s.flags.chose_door === 0 ? ' One of them gave up a post and keys.' : ''), moodOf(s.trust.staff));
-    A.ending($('endart').getContext('2d'), endKind, 900, 200, clock);
+    dropEnd();
+    const art = $('endart'), live = !!(use3d && window.Cards3D && window.Cards3D.ready);
+    art.width = 900; art.height = 200;
+    if (live) try {
+      const [picture, who] = { held: ['candle', 'cook'], thin: ['candle', 'cook'], divided: ['door', 'nino'], water: ['drain', 'teresa'], air: ['cough', 'volunteer'], heat: ['fire', 'teresa'], flood: ['drain', 'bruno'], removed: ['gavel', 'vetted'] }[endKind];
+      endShot = window.Cards3D.scene(picture, who, won ? 0 : -1);
+    } catch (e) { console.warn('ending scene failed', e); }
+    if (!endShot) A.ending(art.getContext('2d'), endKind, 900, 200, clock);
     $('end').scrollTop = 0;
     Sound.ambient(0); Sound.play('end');
   }
@@ -612,7 +626,8 @@
     const sx = Math.min(kx, k * 1.14), sy = Math.min(ky, k * 1.14);
     view = { sx, sy, dx: (r.width - A.W * sx) / 2, dy: (r.height - A.H * sy) / 2, dpr, w: r.width, h: r.height };
   }
-  window.addEventListener('resize', () => { if (screen === 'game' || use3d) resize(); });
+  let resizeWait = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizeWait); resizeWait = setTimeout(() => { if (screen === 'game' || use3d) resize(); }, 120); });
   const toWorld = e => { if (use3d) return S3.toWorld(e); const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - view.dx) / view.sx, y: (e.clientY - r.top - view.dy) / view.sy }; };
   const inBox = (p, h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h;
   const roomAt = p => A.ROOMS.find(r => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
@@ -626,33 +641,45 @@
     return best;
   }
 
-  let down = null;
+  let down = null, spread = 0;
+  const fingers = new Map();
+  const apart = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+  const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) spread = 0; };
+  cv.addEventListener('pointercancel', e => { lift(e); down = null; drag = null; });
   cv.addEventListener('pointerdown', e => {
     if (!s || modal) return;
+    if (e.pointerType === 'touch') {
+      if (e.isPrimary) fingers.clear();
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2) { down = null; drag = null; clearTimeout(clickTimer); spread = apart().d; return; }       // a pinch, not an order
+    }
     Sound.init();
     const p = toWorld(e), hit = hits.find(h => h.type === 'hand' && inBox(p, h));
-    $('askbox').hidden = true; if (tut) $('coach').hidden = !STEPS[tut.step];
+    $('askbox').hidden = true;
     if (hit) return hand(hit.key, hit.d);
     const a = agentAt(p, e);
     clearTimeout(clickTimer);
     down = { p, agent: a && a.role === 'tech' ? a : null, cx: e.clientX, cy: e.clientY, lx: e.clientX, ly: e.clientY };
-    cv.setPointerCapture(e.pointerId);
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
   });
   cv.addEventListener('pointermove', e => {
     if (!s || screen !== 'game') return;
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size === 2) { const two = apart(); if (use3d && spread) S3.zoom((spread - two.d) * 3, two.x, two.y); spread = two.d; return; }
     const p = toWorld(e), room = roomAt(p);
     hover = room ? room.id : null;
-    if (use3d && down && !down.agent && (down.pan || Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > 6)) {      // drag the rock to move the view
+    if (use3d && down && !down.agent && (down.pan || Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > (e.pointerType === 'touch' ? 14 : 6))) {      // drag the rock to move the view
       down.pan = true; S3.pan(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY;
       cv.style.cursor = 'grabbing'; $('tip').hidden = true; return;
     }
-    if (down && down.agent && (use3d ? Math.hypot(e.clientX - down.cx, e.clientY - down.cy) : Math.hypot(p.x - down.p.x, p.y - down.p.y)) > 8) {
+    if (down && down.agent && (use3d ? Math.hypot(e.clientX - down.cx, e.clientY - down.cy) : Math.hypot(p.x - down.p.x, p.y - down.p.y)) > (e.pointerType === 'touch' ? 16 : 8)) {
       if (!drag) { if (selected !== down.agent.id) select(down.agent.id); $('inspect').hidden = true; }
       drag = { agent: down.agent, x: p.x, y: p.y };
     }
     canvasTip(e, p, room);
   });
   cv.addEventListener('pointerup', e => {
+    lift(e);
     if (!down) return;
     const p = toWorld(e), room = roomAt(p), was = down; down = null;
     if (was.pan) { cv.style.cursor = 'default'; return; }
@@ -660,8 +687,9 @@
     const fault = hits.find(h => h.type === 'fault' && inBox(p, h));
     if (fault && !selected) return callFault(fault.kind);
     const a = agentAt(p, e);
-    if (a && a.role === 'tech') return select(selected === a.id ? null : a.id);
-    if (selected && room) return send(selected, room.id);
+    // with someone picked, a click is an order for them, whoever happens to be standing there
+    if (selected && room) return a && a.id === selected ? select(null) : send(selected, room.id);
+    if (a && a.role === 'tech') return select(a.id);
     if (was.agent) return;
     if (!room) return select(null);
     const act = () => {
@@ -708,7 +736,7 @@
       grow: `Grow bay at ${Math.round(100 * s.farm)}%. It needs power, the heat sink and hands.`,
       algae: 'Algae, fish and rabbits.',
       ice: `Ice store, ${Math.round(100 * s.ice / V.iceKwDays)}% frozen.`,
-      reactor: s.restarted ? 'The reactor units. Rounds here keep the cooling pumps healthy.' : 'The units are shut down. Electricians can bring the restart closer.',
+      reactor: s.restarted ? 'The reactor units. Water fitters on rounds, anywhere, keep the cooling pumps healthy.' : s.scenario === 'series' ? 'The units are shut down. In the series timings they return on day 5, whatever is done.' : 'The units are shut down. Electricians can bring the restart closer.',
       grid: s.gridDone ? 'Switchgear, repaired.' : 'The grid is damaged: not all the rated power gets through.',
       bench: 'The bench. Parts are made here.', pump: s.plant.stage === 'done' ? 'The recovery plant is running.' : 'The recovery plant is broken.',
       cistern: `The cistern: ${Math.round(s.cistern / 1000)} m³.`, air: `Air plant. ${Math.floor(s.chem)} days of chemical stock beside it.`
@@ -753,27 +781,31 @@
     const seed = 'sotto-' + Math.floor(Math.random() * 9000 + 1000);
     const lesson = $('tut').checked, scenario = $('series').checked ? 'series' : 'ranges';
     Shell.wipe(() => {
-      start(Sim.newGame(seed, scenario), lesson ? { step: 'hello' } : null);
+      start(Sim.newGame(seed, scenario), lesson ? { step: Lesson.first, flags: {} } : null);
       if (!lesson) { followTrades(); Sim.setHands(s, 'winch', 6); hud(); }
     });
   };
   $('resume').onclick = () => {
     Sound.init();
-    Shell.wipe(() => { try { const d = JSON.parse(store.get()); start(Sim.load(d.sim), d.tut); } catch (e) { store.del(); toTitle(); } });
+    Shell.wipe(() => { try { const d = JSON.parse(store.get()); start(Sim.load(d.sim), d.tut, d.posts); } catch (e) { store.del(); toTitle(); } });
   };
+  /* closing the page must not lose orders given since the last save */
+  const keep = () => { if (screen === 'game' && s && !s.over) save(); };
+  window.addEventListener('pagehide', keep);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
   $('again').onclick = () => { Sound.play('click'); Shell.wipe(toTitle); };
   $('replay').onclick = () => { Sound.play('good'); start(Sim.newGame(s.seed, s.scenario), null); followTrades(); Sim.setHands(s, 'winch', 6); hud(); };
   window.addEventListener('keydown', e => {
     if (screen !== 'game' || e.metaKey || e.ctrlKey || Shell.open || window.Intro.active) return;
     if (e.code === 'Space') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (!modal) setSpeed(speed ? (resumeSpeed = speed, 0) : resumeSpeed); }
     else if (['1', '2', '3'].includes(e.key) && !modal) { resumeSpeed = [1, 2, 4][Number(e.key) - 1]; setSpeed(resumeSpeed); }
-    else if (e.key === 'c' || e.key === 'C') { if (modal === 'council') { closeModal(); $('pausebadge').hidden = false; if (tut && tut.step === 'council') advanceTut(); } else if (!modal) openCouncil(); }
+    else if (e.key === 'c' || e.key === 'C') { if (modal === 'council') { closeModal(); $('pausebadge').hidden = false; Lesson.note('councilClosed'); } else if (!modal) openCouncil(); }
     else if (e.key === 'm' || e.key === 'M') $('mute').onclick();
     else if ((e.key === 'q' || e.key === 'Q') && use3d) pickQuality(LEVELS[(LEVELS.indexOf(S3.quality) + 1) % 3]);
     else if (use3d && (e.key === 'h' || e.key === 'H' || e.key === 'Home')) S3.home();
     else if (use3d && (e.key === 'f' || e.key === 'F') && !modal) { if (hover) S3.focus(hover); else S3.home(); }
     else if (e.key === 'Escape') {
-      if (modal === 'council' || modal === 'menu') { closeModal(); $('pausebadge').hidden = false; if (tut && tut.step === 'council') advanceTut(); }
+      if (modal === 'council' || modal === 'menu') { const was = modal; closeModal(); $('pausebadge').hidden = false; if (was === 'council') Lesson.note('councilClosed'); }
       else { select(null); $('askbox').hidden = true; }
     }
   });
@@ -781,7 +813,9 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') { pause(); save(); } });
 
   /* ---------- frame loop ---------- */
+  window.addEventListener('sotto-blocked', e => { if (e.detail && screen === 'game' && speed) pause(); });
   function frame(now) {
+    if (window.Mobile.blocked) { last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(0.5, (now - last) / 1000 || 0.016);   // keeps real time when frames are slow
     last = now; clock += dt;
     if (window.Intro.active) { /* the film draws itself */ }
@@ -811,18 +845,13 @@
         Sound.ambient(s.restarted && !s.tripped ? 1 : s.kw > 0 ? 0.3 : 0);
         if (speed && s.faults.length && Math.random() < dt * 0.5) Sound.play(s.faults[0].kind === 'pump' ? 'drip' : 'spark');
       }
-    } else if (screen === 'end') A.ending($('endart').getContext('2d'), endKind, 900, 200, clock);
+    } else if (screen === 'end') { if (endShot) paintEnd(); else A.ending($('endart').getContext('2d'), endKind, 900, 200, clock); }
     requestAnimationFrame(frame);
   }
   function draw() {
     let targets = null, pulse = null;
     if (selected) { targets = {}; const t = tech(selected); for (const r of A.ROOMS) targets[r.id] = jobFor(r.id, t).label; }
-    const step = tut && STEPS[tut.step];
-    if (step && step.pulse) pulse = step.pulse;
-    document.querySelectorAll('.chip').forEach(ch => { ch.style.boxShadow = pulse && pulse.agent === ch.dataset.id && !selected ? `0 0 0 ${2 + 2 * Math.sin(clock * 5)}px #ffd65a` : ''; });
-    $('councilbtn').style.boxShadow = tut && tut.step === 'council' ? `0 0 0 ${3 + 2 * Math.sin(clock * 5)}px #ffd65a` : '';
-    const play = document.querySelector('[data-speed="1"]');
-    play.style.boxShadow = tut && tut.step === 'play' ? `0 0 0 ${3 + 2 * Math.sin(clock * 5)}px #ffd65a` : '';
+    pulse = Lesson.pulse;
     hits = [];
     if (use3d) return S3.render({ mode: 'game', s, t: clock, night: night(), agents, selected, hover, targets, pulse, drag, talking: clock < voice.until, moving: !!speed && !modal, dim: !!modal });
     const c = cv.getContext('2d'), k = view.dpr;

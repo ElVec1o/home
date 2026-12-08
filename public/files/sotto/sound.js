@@ -7,7 +7,7 @@
   try { muted = localStorage.getItem('sotto-mute') === '1'; Object.assign(vol, JSON.parse(localStorage.getItem('sotto-volume') || '{}')); } catch (e) { /* no storage */ }
 
   function init() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running') ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
     ac = new C();
@@ -173,5 +173,10 @@
     try { localStorage.setItem('sotto-mute', muted ? '1' : '0'); } catch (e) { /* no storage */ }
     return muted;
   }
-  window.Sound = { init, play, ambient, toggle, music, begin, cue, cut, setVolume, volume: k => vol[k], isMuted: () => muted };
+  // a hidden tab is silent, and the film's score waits with its picture
+  let asleep = false;                                      // a phone held upright
+  const wake = () => { if (!ac) return; if (document.hidden || asleep) ac.suspend(); else ac.resume(); };
+  document.addEventListener('visibilitychange', wake);
+  const sleep = on => { asleep = on; wake(); };
+  window.Sound = { sleep, init, play, ambient, toggle, music, begin, cue, cut, setVolume, volume: k => vol[k], isMuted: () => muted };
 })();

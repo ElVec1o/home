@@ -190,7 +190,7 @@
       co2: 'Carbon dioxide is above the continuous limit.',
       water30: 'At this draw there is less than a month of water. Rations stretch it. So does the repair.',
       water10: 'Under ten days of water.',
-      cooling: 'Heat is not leaving the refuge. Somebody must clear the fault. I give it a few days.',
+      cooling: 'Heat is not leaving the refuge. A fault must be cleared, or the coolers got out. I give it a few days.',
       heatcrit: 'The rock is hot. Very little time is left.',
       airshort: 'I cannot take the carbon dioxide out as fast as you make it.',
       aircrit: 'The air is turning dangerous.',
@@ -214,7 +214,7 @@
     },
     endings: {
       held: ['Held', 'A year on, the water renews, the food date stands, there is one roll, and the key is still yours without anyone having to be afraid of it.'],
-      divided: ['Held, divided', 'The machines are running. The people are not one people. The next vote will say so.'],
+      divided: ['Held, divided', 'A year on, you are alive. The people are not one people. The next vote will say so.'],
       thin: ['Held, thin', 'You are alive, but the margin is gone: the water, the food date or the skills will come due in a later year.'],
       water: ['The cistern', 'Five days dry. The refuge does not recover.'],
       air: ['The air', 'Carbon dioxide passed the emergency limit with nothing left to take it out.'],

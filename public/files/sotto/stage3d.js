@@ -386,7 +386,9 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   function updatePeople(w, dt) {
     const agents = w.agents, t = w.t;
     const real = window.Crowd.ready();
-    if (agents !== lastAgents || agents.length !== (lastAgents && lastAgents.len) || real !== PL.real) {
+    const cast = real ? Object.keys(window.Assets.people).length : 0;          // recast while characters are still arriving
+    if (agents !== lastAgents || agents.length !== (lastAgents && lastAgents.len) || real !== PL.real || cast !== PL.cast) {
+      PL.cast = cast;
       colourPeople(agents); lastAgents = agents; agents.len = agents.length; PL.real = real;
       if (real) agents.forEach((a, i) => { if (i < P.n) window.Crowd.assign(i, a._look, a.body, a._legs); });
     }
@@ -548,11 +550,14 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   function fit() {
     const W = window.innerWidth, H = window.innerHeight, r = host.getBoundingClientRect();
     if (r.height) hostRect = { left: r.left, top: r.top };
-    const th = Math.tan(VFOV * Math.PI / 360), hh = Math.max(200, r.height || H * 0.8);
-    const distV = 16.8 / (th * hh / H), distH = 33.0 / (th * W / H);
-    homeV.dist = Math.max(distV, distH); homeV.tx = 0; homeV.yaw = 0; homeV.pitch = 0.15;
+    // a strip is kept free above the refuge for the lesson and the card of whoever is selected
+    const lane = mode === 'game' ? (window.Mobile && window.Mobile.phone ? 30 : 52) * Math.max(1, Math.min(3, Math.min(W * 0.00078, H * 0.0014))) : 0;
+    const th = Math.tan(VFOV * Math.PI / 360), hh = Math.max(200, (r.height || H * 0.8) - lane);
+    const side = mode === 'game' ? api.inset : 0;
+    const distV = 16.8 / (th * hh / H), distH = 33.0 / (th * (W - side) / H);
+    homeV.dist = Math.max(distV, distH); homeV.tx = -side * th * homeV.dist / H; homeV.yaw = 0; homeV.pitch = 0.15;
     // centre the refuge in the part of the window the bars leave free
-    const centre = (r.top + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
+    const centre = (r.top + lane + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
     homeV.ty = -13.0 + centre * 2 * th * homeV.dist;
   }
   function home(instant) { fit(); Object.assign(goal, homeV); focused = null; fly = null; if (instant) Object.assign(cam, homeV); }
@@ -567,7 +572,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   function limit() {
     goal.dist = clamp(goal.dist, 6.5, homeV.dist * 1.08);
     const k = 1 - goal.dist / (homeV.dist * 1.08);
-    goal.tx = clamp(goal.tx, -32 * k - 0.01, 32 * k + 0.01); goal.ty = clamp(goal.ty, homeV.ty - 17 * k, homeV.ty + 17 * k);
+    goal.tx = clamp(goal.tx, homeV.tx - 32 * k - 0.01, homeV.tx + 32 * k + 0.01); goal.ty = clamp(goal.ty, homeV.ty - 17 * k, homeV.ty + 17 * k);
   }
   function pan(dx, dy) {
     const perPx = 2 * Math.tan(VFOV * Math.PI / 360) * cam.dist / window.innerHeight;
@@ -584,7 +589,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   }
   const ease = q => q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
   function enter() {            // the descent at the start of a run
-    fit(); mode = 'game'; focused = null;
+    mode = 'game'; fit(); focused = null;
     Object.assign(goal, homeV);
     fly = { t: 0, dur: 3.8, from: { tx: -20, ty: 4.2, dist: 15, yaw: -0.5, pitch: 0.06 }, to: Object.assign({}, homeV) };
     Object.assign(cam, fly.from);
@@ -659,6 +664,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
         const st = el('span', 'step', '<button data-d="-1" aria-label="Fewer hands">&minus;</button><b></b><button data-d="1" aria-label="More hands">+</button>');
         st.addEventListener('click', e => { const b = e.target.closest('button'); if (b && hooks.hand) hooks.hand(key, Number(b.dataset.d)); });
         st.addEventListener('pointerdown', e => e.stopPropagation());
+        st.dataset.key = key; st.classList.add('stepper');
         t.append(st); t.step = st.querySelector('b');
       }
       tags.append(t); OV.tags[r.id] = t;
@@ -707,7 +713,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
       b.hidden = !f; if (!f) continue;
       const R = rooms[A.FAULT_ROOM[kind]];
       project(R.x1 - 0.7, R.cy - 1.0, 0, o); place(b, o.x - hr.left, o.y - hr.top);
-      b.dataset.tip = `Fault: ${Data.TEXT.faults[kind]}\nAbout ${Math.ceil(f.left)} technician-days (${Data.TEXT.skills[Data.V.faultSkill[kind]]} is fastest).\nClick to send the best one.`;
+      b.dataset.tip = `Fault: ${Data.TEXT.faults[kind]}\nAbout ${Math.ceil(f.left)} technician-days (${Data.TEXT.skills[Data.V.faultSkill[kind]]} is fastest).\n${window.Mobile && window.Mobile.touch ? 'Tap' : 'Click'} to send the best one.`;
     }
     const label = w.targets && w.hover && w.targets[w.hover];
     OV.target.hidden = !label;
@@ -793,7 +799,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
     // SD and HD stay within the screen's own density; 4K draws 3840 x 2160 dots' worth whatever the screen, and shrinks it down
     const pr = quality === 'ultra' ? Math.min(3, Math.sqrt(8.3e6 / (W * H))) : Math.min(dpr, Math.sqrt((quality === 'high' ? 2.8e6 : 1.3e6) / (W * H)), 2);
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
-    if (composer) composer.dispose();
+    if (composer) { for (const pass of composer.passes) if (pass.dispose) pass.dispose(); composer.dispose(); }
     const rt = new T.WebGLRenderTarget(W * pr, H * pr, { type: T.HalfFloatType, samples: quality === 'ultra' ? 4 : quality === 'high' ? 2 : 0 });
     composer = new EffectComposer(renderer, rt);
     composer.setPixelRatio(pr); composer.setSize(W, H);
@@ -873,7 +879,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
     ray.r = new T.Raycaster(); ray.p = new T.Vector3(); ndc.v = new T.Vector2();
     makeParticles(); seedStanding();
     makeRings(); makeOverlay();
-    try { const kept = localStorage.getItem('sotto-gfx'); if (kept === 'low' || kept === 'high' || kept === 'ultra') { quality = kept; api.pinned = true; } } catch (e) { /* default */ }
+    try { const kept = localStorage.getItem('sotto-gfx'); if (kept === 'low' || kept === 'high' || kept === 'ultra') { quality = kept; api.pinned = true; } else if (window.Mobile && window.Mobile.phone) quality = 'low'; } catch (e) { /* default */ }
     setupComposer(); home(true);
     window.addEventListener('pointermove', e => { mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = (e.clientY / window.innerHeight) * 2 - 1; });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); api.lost = true; if (hooks.lost) hooks.lost(); });
@@ -917,11 +923,11 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
   }
 
   const api = window.Stage3D = {
-    ready: false, failed: false, lost: false, fps: 60, pinned: false,
+    ready: false, failed: false, lost: false, fps: 60, pinned: false, inset: 0,
     init(hostEl, h) {
       host = hostEl; Object.assign(hooks, h || {});
       if (!webgl() || !window.Sets3D) { api.failed = true; return Promise.reject(new Error('no WebGL 2')); }
-      const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 12000));
+      const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 90000));
       return Promise.race([load(), timeout]).then(() => { if (hooks.building) hooks.building(); return new Promise(next => setTimeout(next, 60)); })     // a moment for the screen to say so
         .then(() => { build(); api.ready = true; }).catch(e => { api.failed = true; throw e; });
     },
