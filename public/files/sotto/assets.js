@@ -42,7 +42,7 @@
       for (const o of lights) o.removeFromParent();
       model.traverse(o => { o.name = o.name.replace(/^Bip02/, 'Bip01'); });      // the children's bones are numbered differently
       const names = ['head', 'body'].concat(extras(id));
-      for (const n of names) await one(`${id}_${n}`, `assets/people/${id}_${n}.${n === 'opacity' ? 'png' : 'jpg'}`, !n.endsWith('_n'));
+      await Promise.all(names.map(n => one(`${id}_${n}`, `assets/people/${id}_${n}.${n === 'opacity' ? 'png' : 'jpg'}`, !n.endsWith('_n'))));
       const maps = {}; for (const n of names) maps[n] = tex[`${id}_${n}`];
       if (maps.head && maps.body) people[id] = { model, maps };
     });
@@ -52,7 +52,10 @@
     })();
     const figures = scenery.then(() => Promise.all([import('three/addons/loaders/FBXLoader.js'), import('three/addons/utils/SkeletonUtils.js')])).then(async ([f, s]) => {
       api.clone = s.clone;
-      for (let i = 0; i < PEOPLE.length; i += 4) await Promise.all(PEOPLE.slice(i, i + 4).map(id => figure(f.FBXLoader, id)));
+      // a web server takes many requests at once; the little local one drops some, so ask it for fewer
+      let next = 0;
+      const lanes = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? 3 : 10;
+      await Promise.all(Array.from({ length: lanes }, async () => { while (next < PEOPLE.length) await figure(f.FBXLoader, PEOPLE[next++]); }));
     }).catch(e => { console.warn('characters unavailable', e); });
     return (started = figures.then(() => true));
   }
