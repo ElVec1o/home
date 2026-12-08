@@ -971,7 +971,7 @@ void main(){ float h=vUv.y; vec2 q=vec2(vUv.x*9.0,h*3.0);
  vec3 c=mix(hor,mid,smoothstep(0.03,0.2,h)); c=mix(c,top,smoothstep(0.14,0.6,h));
  float d=length((vUv-vec2(0.36,0.055))*vec2(4.2,2.6)); c+=vec3(1.6,0.5,0.1)*exp(-d*d*9.0)*(0.75+0.25*sin(uT*0.6))*(1.0-0.6*uDay);
  float d2=length((vUv-vec2(0.63,0.05))*vec2(6.0,3.4)); c+=vec3(0.9,0.25,0.06)*exp(-d2*d2*10.0)*(0.6+0.4*sin(uT*0.43+2.0))*(1.0-0.6*uDay);
- c*=0.35+1.1*cl; c+=vec3(0.25,0.08,0.02)*pow(cl,3.0)*smoothstep(0.4,0.02,h);
+ c*=0.35+1.1*cl; c+=vec3(0.25,0.08,0.02)*pow(cl,3.0)*(1.0-smoothstep(0.02,0.4,h));
  gl_FragColor=vec4(c,1.0); }`
     });
     const sky = new T.Mesh(new T.PlaneGeometry(900, 260), dyn.sky); sky.position.set(0, 127, -190); sky.renderOrder = -10; scene.add(sky);

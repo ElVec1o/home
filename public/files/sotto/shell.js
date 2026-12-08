@@ -68,17 +68,34 @@
   }
 
   /* ---------- panels ---------- */
+  let before = null;                                       // what had the keyboard before the panel opened
   function panel(title, body, wide) {
-    close();
+    if (!$('panel')) before = document.activeElement;
+    close(true);
     const back = el('div', 'panelback'), box = el('div', 'panel' + (wide ? ' wide' : ''));
     const head = el('header', '', `<h2>${title}</h2>`), x = el('button', '', 'Back');
     x.onclick = () => { Sound.play('click'); close(); };
     head.append(x); box.append(head, body); back.append(box); back.id = 'panel';
     back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
+    // the Tab key goes round the panel's own controls, not into the game hidden behind it
+    back.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const all = [...box.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter(q => !q.disabled && q.offsetParent);
+      if (!all.length) return;
+      const first = all[0], last = all[all.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     document.body.append(back);
-    x.focus();
+    x.focus({ preventScroll: true });
   }
-  function close() { const p = $('panel'); if (p) p.remove(); }
+  function close(swap) {
+    const p = $('panel'); if (!p) return;
+    p.remove();
+    if (!swap && before && before.isConnected && before.offsetParent) try { before.focus({ preventScroll: true }); } catch (e) { /* gone */ }
+    if (!swap) before = null;
+  }
 
   function settings() {
     const body = el('div', 'rows');
@@ -128,6 +145,7 @@
       ${block('Created by', 'ElVec1o')}
       ${block('The world', 'The Sotto dossier: theory, canon, series and book')}
       ${block('Code, pictures, music and game writing', 'Made with Claude')}
+      ${block('Soundtrack', 'The Key &middot; Day Watch &middot; Lamps Low &middot; Something Breaks &middot; Your Answer &middot; The Doors Hold &middot; Silence Below')}
       ${block('Characters', 'Microsoft Rocketbox, MIT licence')}
       ${block('Surfaces', 'Poly Haven, CC0')}
       ${block('Earth imagery', 'NASA')}
@@ -149,5 +167,5 @@
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('panel')) { e.stopPropagation(); close(); } }, true);
   }
 
-  window.Shell = { boot, progress, offerEarly, loaded, wipe, settings, howto, credits, close, get open() { return !!$('panel'); } };
+  window.Shell = { boot, progress, offerEarly, loaded, wipe, settings, howto, credits, close: () => close(), get open() { return !!$('panel'); } };
 })();

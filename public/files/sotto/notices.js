@@ -23,9 +23,13 @@
     const council = ['Open council', () => host.council()];
 
     for (const f of s.faults) {
-      const where = Art.FAULT_ROOM[f.kind], t = s.techs.filter(x => x.skill === V.faultSkill[f.kind] && !x.out && !x.resting)
-        .sort((a, b) => (a.job === 'maintain' ? 0 : 1) - (b.job === 'maintain' ? 0 : 1) || a.fatigue - b.fatigue)[0];
-      add(f.kind === 'pump' ? 2 : 1, `Broken: ${T.faults[f.kind]}`, `In ${room(where)}. About ${Math.ceil(f.left)} days of work.` + (on('maintain') ? ' Those on rounds are already on it.' : ' Nobody is on rounds.'),
+      // who is already on it: the same pick the simulation makes for someone on maintenance (People.faultFor mirrors sim.js work())
+      const onIt = s.techs.filter(x => x.job === 'maintain' && !x.out && !x.resting && People.faultFor(s, x) === f);
+      // to send: someone of the trade not already there; if none is fit, anyone fit (slower, but better than nobody)
+      const fit = s.techs.filter(x => !x.out && !x.resting && !onIt.includes(x)), byRounds = (a, b) => (a.job === 'maintain' ? 0 : 1) - (b.job === 'maintain' ? 0 : 1) || a.fatigue - b.fatigue;
+      const where = Art.FAULT_ROOM[f.kind], t = fit.filter(x => x.skill === V.faultSkill[f.kind]).sort(byRounds)[0] || (onIt.length ? null : fit.sort(byRounds)[0]);
+      add(f.kind === 'pump' ? 2 : 1, `Broken: ${T.faults[f.kind]}`, `In ${room(where)}. About ${Math.ceil(f.left)} days of work for one of the trade.` +
+        (onIt.length ? ` ${onIt.map(x => x.name).join(', ')} ${onIt.length > 1 ? 'are' : 'is'} on it.` : ' Nobody is working on it.'),
         [t && [`Send ${t.name}`, () => host.send(t.id, where)], show(where)]);
     }
     const f = Sim.forecast(s), days = Math.floor(f.waterDays);
@@ -40,9 +44,12 @@
       add(urgent || s.heat > 0 ? 2 : 1, 'The coolers are still stowed', s.restarted && !s.tripped ? `The ice lasts about ${ice} more days.` : 'Once the reactors run, the ice melts fast.',
         [on('coolers') < 3 && sendTo('air', 'coolers', 'winch'), more('winch', 2, '+2 on the winch'), show('winch')]);
     }
-    if (s.sinkBack && s.hands.farm < 4) {
-      const move = s.hands.winch > 0 && ['Move winch people here', () => { const n = s.hands.winch; host.hand('winch', -n); host.hand('farm', Math.min(n, V.handCaps.farm - s.hands.farm)); }];
-      add(1, 'The grow bay is short-handed', 'It can be lit now. The food date depends on it.', [move, more('farm', 2, '+2 in the grow bay'), show('grow')]);
+    // once the coolers are out the winch has nothing left to do: its crew is better in the grow bay
+    if (s.sinkBack && (s.hands.farm < 4 || (s.hands.winch > 0 && s.hands.farm < V.handCaps.farm))) {
+      const room_ = V.handCaps.farm - s.hands.farm;
+      const move = s.hands.winch > 0 && room_ > 0 && ['Move winch people here', () => { const n = s.hands.winch; host.hand('winch', -n); host.hand('farm', Math.min(n, V.handCaps.farm - s.hands.farm)); }];
+      if (s.hands.farm < 4) add(1, 'The grow bay is short-handed', 'It can be lit now. The food date depends on it.', [move, more('farm', 2, '+2 in the grow bay'), show('grow')]);
+      else add(1, 'The winch crew has nothing to do', `The coolers are out. ${s.hands.winch} still stand at the winch; the grow bay has room.`, [move, show('grow')]);
     }
     if (s.support < V.removalSupport + 12 || s.trust.vetted < 20) add(s.lowDays ? 2 : 1, 'People are turning against you', s.lowDays ? `The key goes in ${Math.max(0, V.removalDays - s.lowDays)} days unless support recovers.` : `Support is ${Math.round(s.support)}. Under ${V.removalSupport} is dangerous.`,
       [more('care', 2, '+2 in the care corner'), council]);

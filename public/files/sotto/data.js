@@ -9,6 +9,7 @@
   const V = {
     days: 365,                     // first slice: T0 to T0 + 1 year
     people: 46,                    // PRM-POP-001
+    built: 30,                     // PRM-POP-002: people the refuge was built to house
     airRating: 40,                 // PRM-POP-003
     groups: { vetted: 22, staff: 16, unrecorded: 8 },   // PRM-POP-008
 

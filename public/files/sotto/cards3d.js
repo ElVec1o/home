@@ -7,21 +7,23 @@
   const hash = n => A.hash(n * 3.17 + 0.5);
 
   function setup(lib) {
+    if (ready) return;                            // a second call would open a second drawing surface
     T = lib.T; C.setup(lib);
     const canvas = document.createElement('canvas');
     R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
-    R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+    R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;      // asked for per picture below
     const pm = new T.PMREMGenerator(R);
     env = pm.fromScene(new lib.RoomEnvironment(), 0.04).texture; pm.dispose();
     canvas.addEventListener('webglcontextlost', () => { ready = false; });
     ready = true;
+    if (queue.length) setTimeout(pump, 60);      // pictures asked for before this point
   }
   function size(w, h) { R.setPixelRatio(1); R.setSize(w, h, false); }
   function dispose(scene) {
     scene.traverse(o => {
       if (o.isSkinnedMesh) o.skeleton.dispose();
-      if (o.geometry && !o.isSkinnedMesh) o.geometry.dispose();
+      if (o.geometry && !o.isSkinnedMesh && !o.isSprite) o.geometry.dispose();      // sprites share one quad across the page
       for (const m of [].concat(o.material || [])) { if (m.map && m.map.userData.own) m.map.dispose(); m.dispose(); }
       if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose();
     });
@@ -76,8 +78,9 @@
   const queue = [], wanted = {};
   const keyOf = (who, mood, flags) => [who, mood || 0, flags.tired ? 1 : 0, flags.hurt ? 1 : 0].join('|');
   function pump() {
+    if (!ready) return;                           // kept until there is something to draw with
     const job = queue.shift();
-    if (!job || !ready) return;
+    if (!job) return;
     try { if (job.run) job.run(); else cache[job.key] = render(job.who, job.mood, job.flags); } catch (e) { console.warn('picture failed', e); }
     if (queue.length) setTimeout(pump, 90);
   }
@@ -87,11 +90,20 @@
     wanted[key] = true; queue.push({ key, who, mood: mood || 0, flags });
     if (queue.length === 1) setTimeout(pump, 60);
   }
+  const couldBeReal = who => {
+    const P = window.Assets, look = lookOf(who);
+    return who !== 'custode' && !look.silhouette && !!P.clone && Object.keys(P.people).length > 0 && !P.waiting(look.avatar);
+  };
   /* the picture if it is ready; otherwise the same person's plain one, or nothing yet */
   function portrait(who, mood, flags) {
     flags = flags || {};
     const key = keyOf(who, mood, flags);
-    if (cache[key]) return cache[key];
+    const hit = cache[key];
+    if (hit) {
+      // drawn by code before the characters could be handled: paint it again, once, as soon as their model is here
+      if (hit.drawn && !wanted[key + '+'] && couldBeReal(who)) { wanted[key + '+'] = true; queue.push({ key, who, mood: mood || 0, flags }); if (queue.length === 1) setTimeout(pump, 60); }
+      return hit;
+    }
     if (window.Assets.waiting(lookOf(who).avatar)) return null;            // this person has not arrived yet
     ask(who, mood, flags);
     return cache[keyOf(who, 0, {})] || null;
@@ -107,13 +119,13 @@
     dir(scene, '#ffe2bd', 2.5, -1.3, 2.3, 1.7, 0.6, 0, 1.55, 0);
     dir(scene, '#7fb4ff', 2.2, 1.6, 2.0, -1.4, 0, 0, 1.55, 0);
     dir(scene, '#ffb98a', 0.5, 1.5, 1.3, 1.5, 0, 0, 1.55, 0);
-    let head = null;
-    if (who === 'custode') terminal(scene, 0)(0.6); else head = bust(scene, who, mood, flags);
+    let head = null, drawn = false;
+    if (who === 'custode') terminal(scene, 0)(0.6); else { head = bust(scene, who, mood, flags); drawn = !head; }
     const cam = new T.PerspectiveCamera(24, 1, 0.05, 10);
     cam.position.set(0, 1.615, 1.02); cam.lookAt(0, 1.578, 0);
     if (head) { cam.position.set(head.x * 0.5, head.y + 0.08, 1.02); cam.lookAt(head.x, head.y + 0.045, 0); }
-    size(SZ, SZ); R.setClearColor(0x000000, 0); R.render(scene, cam);
-    const out = document.createElement('canvas'); out.width = out.height = SZ;
+    size(SZ, SZ); R.setClearColor(0x000000, 0); R.shadowMap.needsUpdate = true; R.render(scene, cam);
+    const out = document.createElement('canvas'); out.width = out.height = SZ; out.drawn = drawn;
     const x = out.getContext('2d');
     const bg = x.createRadialGradient(SZ * 0.34, SZ * 0.3, 10, SZ * 0.5, SZ * 0.5, SZ * 0.75);
     bg.addColorStop(0, who === 'custode' ? '#26344c' : '#6a503a'); bg.addColorStop(1, who === 'custode' ? '#0a0e16' : '#17110f');
@@ -180,8 +192,9 @@
   function lens(scene, cam, focus) {
     const w = R.domElement.width, h = R.domElement.height;
     if (!lensMat) {
+      const few = !!(window.Mobile && window.Mobile.touch);          // a phone takes fewer samples for the shading and the blur
       lensMat = new T.ShaderMaterial({
-        depthTest: false, depthWrite: false, toneMapped: false,
+        depthTest: false, depthWrite: false, toneMapped: false, defines: { AO_N: few ? 10 : 18, DOF_N: few ? 16 : 28 },
         uniforms: { tC: { value: null }, tD: { value: null }, uRes: { value: new T.Vector2() }, uNear: { value: 0.1 }, uFar: { value: 30 }, uTan: { value: new T.Vector2() }, uFocus: { value: 2.8 }, uTime: { value: 0 }, uExp: { value: 2.05 } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
         fragmentShader: `uniform sampler2D tC, tD; uniform vec2 uRes, uTan; uniform float uNear, uFar, uFocus, uTime, uExp; varying vec2 vUv;
@@ -194,25 +207,25 @@ void main(){
  vec3 P=vpos(vUv); float z=-P.z; vec3 n=normalize(cross(dFdx(P),dFdy(P)));
  float a0=rnd(gl_FragCoord.xy)*6.2832, ao=0.0;
  float rad=0.16/(z*uTan.y*2.0);
- for(int i=0;i<18;i++){ float f=(float(i)+0.5)/18.0, a=a0+float(i)*2.39996;
+ for(int i=0;i<AO_N;i++){ float f=(float(i)+0.5)/float(AO_N), a=a0+float(i)*2.39996;
   vec2 q=vUv+vec2(cos(a)*uRes.y/uRes.x, sin(a))*rad*sqrt(f);
   vec3 v=vpos(q)-P; float l=length(v)+1e-4;
-  ao+=max(0.0,dot(n,v/l)-0.12)*smoothstep(0.3,0.05,l); }
- ao=clamp(1.0-ao/18.0*2.6,0.25,1.0);
+  ao+=max(0.0,dot(n,v/l)-0.12)*(1.0-smoothstep(0.05,0.3,l)); }
+ ao=clamp(1.0-ao/float(AO_N)*2.6,0.25,1.0);
  float coc=clamp((z-uFocus-0.45)/3.2,0.0,1.0)*uRes.y*0.011+clamp((uFocus-0.7-z)/1.0,0.0,1.0)*uRes.y*0.008;
  vec3 c=vec3(0.0); float tot=0.0; vec3 glow=vec3(0.0);
- for(int i=0;i<28;i++){ float f=sqrt((float(i)+0.5)/28.0), a=a0+float(i)*2.39996; vec2 d=vec2(cos(a),sin(a))/uRes;
+ for(int i=0;i<DOF_N;i++){ float f=sqrt((float(i)+0.5)/float(DOF_N)), a=a0+float(i)*2.39996; vec2 d=vec2(cos(a),sin(a))/uRes;
   vec2 q=vUv+d*f*coc; float wq=(lin(q)>uFocus-0.2||z<uFocus)?1.0:0.12;
   c+=texture2D(tC,q).rgb*wq; tot+=wq;
   glow+=max(texture2D(tC,vUv+d*f*uRes.y*0.035).rgb-1.1,0.0); }
  c/=tot; c*=mix(1.0,ao,1.0-clamp(max(c.r,max(c.g,c.b))-0.8,0.0,1.0));
- c+=glow/28.0*0.55;
+ c+=glow/float(DOF_N)*0.55;
  c=aces(c*uExp); c=pow(c,vec3(1.0/2.2));
  float l=dot(c,vec3(0.299,0.587,0.114));
  c=mix(vec3(l),c,0.9);
  c*=mix(vec3(0.9,0.99,1.1),vec3(1.07,1.0,0.91),smoothstep(0.08,0.7,l));
  c=(c-0.5)*1.07+0.5;
- vec2 p=vUv-0.5; c*=mix(0.55,1.0,smoothstep(0.85,0.25,length(p*vec2(0.9,1.15))));
+ vec2 p=vUv-0.5; c*=mix(0.55,1.0,(1.0-smoothstep(0.25,0.85,length(p*vec2(0.9,1.15)))));
  c+=(rnd(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*0.045*(1.0-l*0.5);
  gl_FragColor=vec4(c,1.0); }`
       });
@@ -486,10 +499,12 @@ void main(){
     }
     const motes = swarm(K, 60, '#ffdcae', 0.016, 0.45, (q, t, i) => { q.position.set(-2 + hash(i) * 4.5 + Math.sin(t * 0.2 + i) * 0.2, 0.3 + ((hash(i + 1) * 2.4 + t * 0.03) % 2.4), -1.4 + hash(i + 2) * 3 + Math.cos(t * 0.17 + i) * 0.2); });
     const cam = new T.PerspectiveCamera(28, 2.3, 0.1, 30);
-    let dead = false;
+    let dead = false, frames = 0;
+    const phone = !!(window.Mobile && window.Mobile.touch);
     return {
       draw(target, t) {
         if (dead || !ready) return;
+        R.shadowMap.needsUpdate = !phone || frames++ % 3 === 0;          // on a phone the shadows (point lights draw six) every third picture
         const w = target.width, h = target.height;
         if (R.domElement.width !== w || R.domElement.height !== h) size(w, h);
         cam.aspect = w / h; cam.updateProjectionMatrix();

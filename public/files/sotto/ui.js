@@ -104,12 +104,26 @@
   }
 
   /* ---------- screens ---------- */
+  /* which piece the game calls for just now; it does not change its mind more often than every few seconds */
+  let moodAt = 0, mood = '';
+  function setMood() {
+    const f = Sim.forecast(s);
+    const trouble = s.faults.some(x => x.kind === 'pump') || s.heat > 0 || s.co2 > 1.5 || s.dryDays > 0 || s.lowDays > 0 ||
+      (s.plant.stage !== 'done' && f.waterDays < 20) || (!s.sinkBack && s.restarted && !s.tripped && f.iceDays < 8) || ((!s.restarted || s.tripped) && f.batteryDays < 4);
+    const want = modal === 'event' ? 'decision' : trouble ? 'tension' : night() > 0.5 ? 'night' : 'day';
+    if (want === mood && Music.playing === mood) return;
+    const urgent = want === 'decision' || mood === 'decision' || Music.playing === '';
+    if (!urgent && clock - moodAt < 14) return;
+    mood = want; moodAt = clock;
+    Sound.music(want);
+  }
   function show(name) {
     screen = name;
     if (name !== 'end') dropEnd();
     for (const id of ['title', 'game', 'end']) $(id).hidden = id !== name;
     if (name === 'game') resize();
-    if (!window.Intro.active) Sound.music(name === 'game' ? 'game' : 'menu');
+    // a new screen starts its own piece; the game may change it at once (no stale mood from an earlier run)
+    if (!window.Intro.active && name !== 'end') { Sound.music(name === 'game' ? 'day' : 'menu'); moodAt = -1e9; mood = ''; }
     Lesson.render(); Notices.update();
   }
   function toTitle() { closeModal(); $('resume').hidden = !store.get(); $('overwrite').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title'); }
@@ -120,7 +134,8 @@
     for (const [id, o] of Object.entries(posts || {})) ordered[id] = Object.assign({}, o, { at: clock, arrived: false });
     select(null);
     tut = tutorial; closeModal(); $('toasts').innerHTML = ''; $('askbox').hidden = true;
-    buildRoster(); show('game'); settle(); setSpeed(0); hud(); Lesson.reset();
+    Lesson.reset();                      // forget the last run's lesson before anything checks a task against this one
+    buildRoster(); show('game'); settle(); setSpeed(0); hud();
     if (use3d) S3.enter();
     say(s.day === 0 ? T.log.sealed : 'Day ' + s.day + '. I have kept the record where you left it.');
     if (s.pending.length) openEvent();
@@ -195,7 +210,7 @@
     if (fault) return { job: 'maintain', target: fault.kind, label: 'Repair ' + T.faults[fault.kind] };
     const rounds = { job: 'maintain', label: 'Rounds and prevention' };
     switch (roomId) {
-      case 'reactor': return s.restarted ? rounds : { job: 'inspect', label: 'Inspect for restart' };
+      case 'reactor': return s.restarted ? rounds : { job: 'inspect', label: s.scenario === 'series' ? `Inspect: restart is day ${s.restartBy} anyway` : 'Inspect for restart' };
       case 'winch': return s.sinkBack ? rounds : { job: 'coolers', label: 'Haul out the coolers' };
       case 'bench': case 'pump': case 'cistern': return s.plant.stage === 'done' ? rounds : { job: 'plant', label: 'Work on the water plant' };
       case 'grid': return s.gridDone ? rounds : { job: 'grid', label: 'Repair the grid' };
@@ -310,14 +325,18 @@
     const id = Math.floor(f.iceDays);
     // with the reactors down only body heat reaches the ice, so a count of days would mislead: show how much is left
     const melting = s.restarted && !s.tripped && !s.sinkBack, pct = Math.round(100 * s.ice / V.iceKwDays) + '%';
-    gauge('heat', s.ice / V.iceKwDays, s.heat > 0 ? 'HOT' : melting ? id + 'd' : pct, s.heat > 0 ? 2 : !melting ? 0 : id < 8 ? 2 : id < 20 ? 1 : 0,
-      s.heat > 0 ? (s.faults.length ? 'Heat is not leaving. Clear the fault now.' : 'Heat is not leaving. Get the coolers out.') : s.sinkBack ? 'The surface coolers carry the heat away.' : melting ? `Until the coolers are out, the ice takes the heat.\nAbout ${id} days left, then the reactors trip.` : 'The reactors are down, so little heat reaches the ice.\nOnce they run, it melts fast until the coolers are out.');
+    const hot = heatState();
+    gauge('heat', s.ice / V.iceKwDays, s.heat > 0 ? 'HOT' : melting ? id + 'd' : pct, s.heat > 0 ? (hot.back ? 1 : 2) : !melting ? 0 : id < 8 ? 2 : id < 20 ? 1 : 0,
+      s.heat > 0 ? hot.tip : s.sinkBack ? 'The surface coolers carry the heat away.' : melting ? `Until the coolers are out, the ice takes the heat.\nAbout ${id} days left, then the reactors trip.` : 'The reactors are down, so little heat reaches the ice.\nOnce they run, it melts fast until the coolers are out.');
     gauge('air', s.chem / V.chemDays, s.co2 > 1.5 ? 'CO₂' : Math.floor(s.chem) + 'd', s.co2 > 1.5 || s.chem < 10 ? 2 : s.chem < 25 ? 1 : 0,
       `The air plant is rated for ${V.airRating} people; ${V.people} are inside.\nChemical stock covers the gap and every fault: ${Math.floor(s.chem)} days. It is not refilled.`);
     const onGrid = s.restarted && !s.tripped, bd = Math.floor(f.batteryDays);
+    const why = s.tripped ? (s.sinkBack ? '\nThe units tripped; with the coolers out they are starting again.' : '\nThe units tripped when the ice ran out. They run again once the coolers are out.') :
+      !s.restarted && s.scenario === 'series' ? `\nIn the series timings the units return on day ${s.restartBy}.` : '';
     gauge('power', onGrid ? s.kw / V.ratedKw : s.battery, onGrid ? String(Math.round(s.kw)) : bd + 'd', !onGrid && bd <= 3 ? 2 : !s.restarted || s.tripped ? 1 : 0,
-      s.restarted && !s.tripped ? `${Math.round(s.kw)} kW delivered of ${V.ratedKw} rated.\nCore ${Math.round(s.load.core)}, quarters ${Math.round(s.load.quarters)}, bench ${Math.round(s.load.workshop)}, farm ${Math.round(s.load.farm)}.` : `On battery: about ${Math.floor(f.batteryDays)} days.`,
-      s.restarted && !s.tripped ? 'Power kW' : 'Battery');
+      onGrid ? `${Math.round(s.kw)} kW delivered of ${V.ratedKw} rated.\nCore ${Math.round(s.load.core)}, quarters ${Math.round(s.load.quarters)}, bench ${Math.round(s.load.workshop)}, farm ${Math.round(s.load.farm)}.` :
+        (s.battery <= 0 ? 'The battery is empty. No pumps, no air treatment: the lowest level is flooding.' : `On battery: about ${bd} days.`) + why,
+      onGrid ? 'Power kW' : 'Battery');
     const yr = f.foodDay / 365.25;
     gauge('food', (yr - 20) / 6, 'y' + Math.floor(yr), f.foodDay < V.designDays ? 2 : f.foodDay < V.foodTargetDays ? 1 : 0,
       `At today's farm output the food runs out in year ${yr.toFixed(1)}.\nGoal: past year ${(V.foodTargetDays / 365.25).toFixed(0)}. Farm at ${Math.round(100 * s.farm)}%.`);
@@ -329,18 +348,32 @@
       .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${c[k] ? '✓ ' : ''}${n_}</span>`).join('');
     roster();
     Lesson.check(); Lesson.light(); Notices.update();
+    if (screen === 'game' && !s.over) setMood();
+  }
+  /* why heat is building, by the same test sim.js uses for "cooled" (s.kw is 0 only when nothing is powered) */
+  function heatState() {
+    const has = k => s.faults.some(f => f.kind === k);
+    if (has('pump')) return { tip: 'Heat is not leaving: the cooling pumps are broken. Repair them now.' };
+    if (has('chiller') && s.ice <= 0) return { tip: 'Heat is not leaving: the chillers are down and the ice is spent. Repair them now.' };
+    if (s.kw <= 0) return { tip: 'Heat is not leaving: there is no power to move it.' };
+    if (!s.sinkBack && s.ice <= 0) return { tip: 'Heat is not leaving: the ice is spent. Get the coolers out.' };
+    return { tip: 'Cooling is working again. The rock is slowly giving up its heat.', back: true };
   }
   function objective() {
     const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting).length;
-    if (s.faults.some(f => f.kind === 'pump')) return 'Cooling pumps are down: send someone on rounds to the reactor hall';
-    if (s.co2 > 1.5) return 'The air is going bad: repair the air plant';
+    if (s.faults.some(f => f.kind === 'pump')) return 'Cooling pumps are down: repair them in il Nocciolo (click the !)';
+    if (s.heat > 0 && s.ice <= 0 && s.faults.some(f => f.kind === 'chiller')) return 'The chillers are down and the ice is spent: repair them in the Ice store';
+    // on battery only the chemical stock cleans the air; once the units run, a fault or too little farm is the cause
+    if (s.co2 > 1.5) return !s.restarted || s.tripped ? 'The air is going bad: get the units running again' :
+      s.faults.some(f => f.kind === 'air') ? 'The air is going bad: repair the air plant' : 'The air is going bad: light and crew the grow bay';
     if (s.support < V.removalSupport + 6 || s.trust.vetted < 18) return 'Win people back: ease rations, crew the care corner';
     if (!s.restarted && s.scenario !== 'series' && !s.techs.some(t => t.job === 'inspect')) return 'Send electricians to il Nocciolo to restart it';
-    if (!s.sinkBack) return s.restarted && !s.tripped ? `Haul out the coolers before the ice is gone (${Math.floor(Sim.forecast(s).iceDays)} days)` : 'Haul out the coolers: the ice melts fast once the reactors run';
+    if (!s.sinkBack) return s.tripped ? 'Haul out the coolers: the units cannot run again until they are out' :
+      s.restarted ? `Haul out the coolers before the ice is gone (${Math.floor(Sim.forecast(s).iceDays)} days)` : 'Haul out the coolers: the ice melts fast once the reactors run';
     if (s.plant.stage === 'unknown') return 'Find out what broke the water plant';
     if (s.plant.stage === 'part') return 'Make the new pump wheel at the bench';
     if (s.plant.stage === 'fit') return 'Fit the wheel and start the water';
-    if (!s.newHolders.length) return 'Pass a skill on: send a technician to teach';
+    if (!s.newHolders.length && !s.techs.some(t => t.job === 'teach' && !t.out)) return 'Pass a skill on: send a technician to teach';
     if (idle > 2) return 'Technicians are idle: there is a grid, a grow bay, rounds, teaching';
     if (s.hands.farm < 4) return 'Crew the grow bay: the food date depends on it';
     return `Hold to day ${V.days}`;
@@ -364,7 +397,7 @@
     const out = [];
     const add = (cls, t) => out.push(`<span class="stake ${cls}">${t}</span>`);
     if (fx.handsOut) add('down', `${fx.handsOut[0]} people busy, ${fx.handsOut[1]} days`);
-    if (fx.techsOut) add('down', `${fx.techsOut[0]} technicians down`);
+    if (fx.techsOut) add('down', `${fx.techsOut[0]} technician${fx.techsOut[0] > 1 ? 's' : ''} down, ${fx.techsOut[1]} days`);
     if (fx.fault) add('down', 'breaks ' + T.faults[fx.fault]);
     if (fx.t) add(fx.t > 0 ? 'up' : 'down', (fx.t > 0 ? '▲' : '▼').repeat(Math.abs(fx.t) > 4 ? 2 : 1) + ' everyone');
     for (const k of ['v', 's', 'u']) if (fx[k]) add(fx[k] > 0 ? 'up' : 'down', (fx[k] > 0 ? '▲' : '▼').repeat(Math.abs(fx[k]) > 7 ? 2 : 1) + ' ' + NAMES[k]);
@@ -374,7 +407,7 @@
     if (fx.chem) add('down', `−${-fx.chem} days of air`);
     if (fx.partLoss) add('down', 'bench work lost');
     if (fx.water) add('up', 'some water back');
-    if (fx.powers) add('up', `no votes for ${fx.powers} days`);
+    if (fx.powers) { add('up', `no votes for ${fx.powers} days`); add('down', '▼▼ everyone when they end'); }      // sim.js people(): −8 to every group
     if (fx.leak === 0) add('up', 'finds the cause');
     if (fx.policy && fx.policy.rule) add('', 'sets the rule for any cut');
     if (fx.roll) add('risk', `${Math.round(fx.roll.p * 100)}% risk: ` + (stakes(fx.roll.fx).join('').replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(', ')));
@@ -389,6 +422,7 @@
     const ev = Data.EVENTS.find(e => e.id === id), [title, who, quote, options, picture] = T.events[id];
     const card = openModal('event');
     card.className = 'event';
+    setMood();
     const mood = s.support < 36 ? -1 : 0;
     const live = !!(use3d && window.Cards3D && window.Cards3D.ready && window.Assets.castHere());
     const art = el('div', live ? 'art live' : 'art'), back = el('canvas', 'back'), portrait = live ? null : faceCanvas(372, 'portrait');
@@ -399,11 +433,14 @@
     const row = el('div', 'choices');
     options.forEach((label, i) => {
       const chips = stakes(ev.options[i].fx);
+      // an event that starts a loss (the hoard's leak) keeps it going unless the answer stops it
+      if (ev.start && ev.start.leak && ev.options[i].fx.leak === undefined) chips.push('<span class="stake down">the cistern keeps losing water</span>');
       const b = el('button', 'choice', `<b>${esc(label)}</b>${chips.join('') || '<span class="stake">no cost you can see</span>'}`);
       b.onclick = () => {
-        const trust = Object.assign({}, s.trust);
+        // compare like with like: support is weighted by who votes, so measure it before and after
+        const before = s.support;
         Sim.choose(s, i); closeModal(); Sound.play('gavel'); const alarm = news();
-        const d = s.support - Object.values(trust).reduce((a, x) => a + x, 0) / 3;
+        const d = s.support - before;
         toast(`${label}.${Math.abs(d) > 2 ? (d > 0 ? ' People approve.' : ' People take it badly.') : ''}`, d < -4 ? 'bad' : 'good');
         hud(); save();
         if (s.pending.length) openEvent(run && !alarm); else setSpeed(!run || alarm || (tut && tut.step !== 'watch') ? 0 : resumeSpeed);
@@ -505,7 +542,7 @@
   function openMenu() {
     if (modal === 'event') return;
     const card = openModal('menu');
-    const m = el('div', 'menu', '<h2>Paused</h2><p>Space: pause or play &middot; 1, 2, 3: speed &middot; C: council &middot; M: sound &middot; Esc: close. Click a technician, then a room; or drag them there. The +/&minus; in a room moves other adults.</p><p>View: wheel to zoom, drag the rock to move, double-click a room to look closer, H for the whole refuge, Q for picture quality.</p>');
+    const m = el('div', 'menu', '<h2>Paused</h2><p>Space: pause or play &middot; 1, 2, 3: speed &middot; C: council &middot; N: to do &middot; M: sound &middot; Esc: close. Click a technician, then a room; or drag them there. The +/&minus; in a room moves other adults.</p><p>View: wheel to zoom, drag the rock to move, double-click a room to look closer, H for the whole refuge, Q for picture quality.</p>');
     const b = (label, cls, fn) => { const x = el('button', 'big ' + cls, label); x.onclick = fn; m.append(x); };
     if (window.Mobile.touch) for (const p of m.querySelectorAll('p')) p.innerHTML = p.previousElementSibling.tagName === 'H2' ? 'Tap a technician, then a room, or drag them there. The +/&minus; in a room moves other adults.' : 'View: pinch to zoom, drag the rock to move, double-tap a room to look closer.';
     b('Back to the refuge', 'primary', () => { closeModal(); $('pausebadge').hidden = false; });
@@ -513,14 +550,14 @@
     b('Settings', '', () => Shell.settings());
     b('Save and leave', '', e => { if (!save()) { e.currentTarget.textContent = 'This browser will not let the game save'; return Sound.play('no'); } Shell.wipe(toTitle); });
     let sure = false;
-    b('Abandon this run', '', e => { if (!sure) { sure = true; e.currentTarget.textContent = 'Click again to lose this run'; return Sound.play('no'); } store.del(); s.over = 'abandoned'; Shell.wipe(toTitle); });
+    b('Abandon this run', '', e => { if (!sure) { sure = true; e.currentTarget.textContent = window.Mobile.touch ? 'Tap again to lose this run' : 'Click again to lose this run'; return Sound.play('no'); } store.del(); s.over = 'abandoned'; Shell.wipe(toTitle); });
     card.append(m);
   }
 
   /* ---------- CUSTODE ---------- */
   const QUESTIONS = [
     ['How long is the water?', () => { const f = Sim.forecast(s); return f.waterDays === Infinity ? 'The plant returns water. The cistern is filling.' : `At today's draw the cistern is empty in about ${Math.floor(f.waterDays)} days, near day ${Math.floor(s.day + f.waterDays)}.`; }],
-    ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : !s.restarted || s.tripped ? `The units are down, so little heat reaches the ice. It stands at ${Math.round(100 * s.ice / V.iceKwDays)}%. Once they run it melts fast.` : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
+    ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : s.tripped ? 'The ice is spent and the units have tripped. They cannot run again until the coolers are out.' : !s.restarted ? `The units are down, so little heat reaches the ice. It stands at ${Math.round(100 * s.ice / V.iceKwDays)}%. Once they run it melts fast.` : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
     ['How is the air?', () => `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${Math.floor(s.chem)} days of chemical stock. ${s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.'}`],
     ['When does the food end?', () => `At today's farm output and full count, in year ${(Sim.forecast(s).foodDay / 365.25).toFixed(1)}. That assumes nothing spoils, which I cannot promise.`],
     ['What can you not see?', () => s.fired.hoard ? T.custode.blindDrain : T.custode.blind],
@@ -546,18 +583,22 @@
 
   /* ---------- tutorial (the lesson itself is tutorial.js) ---------- */
   function followTrades() {
-    const plan = { w1: 'plant', w2: 'plant', w3: 'plant', p1: 'inspect', p2: 'inspect', p3: 'maintain', a1: 'coolers', a2: 'coolers', a3: 'maintain' };
+    const restart = s.scenario === 'series' ? 'maintain' : 'inspect';         // with the series timings nothing hurries the restart
+    const plan = { w1: 'plant', w2: 'plant', w3: 'plant', p1: restart, p2: restart, p3: 'maintain', a1: 'coolers', a2: 'coolers', a3: 'maintain' };
     for (const t of s.techs) if (t.job === 'rest' && plan[t.id]) { Sim.assign(s, t.id, plan[t.id]); ordered[t.id] = { at: clock, arrived: false }; }
     if (!s.hands.shop) Sim.setHands(s, 'shop', 4);
     if (!s.hands.care) Sim.setHands(s, 'care', 2);
     Sound.play('send'); hud();
   }
   const uiUnit = () => Math.max(1, Math.min(3, Math.min(window.innerWidth * 0.00078, window.innerHeight * 0.0014)));
-  function sides() {
-    if (!(S3 && S3.ready)) return;
+  function insets() {
     const coaching = document.body.classList.contains('coaching');
     if (window.Mobile.phone) { S3.inset = 0; S3.insetR = Notices.open || (coaching && !$('coach').classList.contains('mini')) ? 244 : 0; S3.insetB = coaching && !Notices.open && $('coach').classList.contains('mini') ? 50 : 0; }          // both columns are on the right there
     else { S3.inset = coaching ? 308 * uiUnit() : 0; S3.insetR = Notices.open ? 300 * uiUnit() : 0; }
+  }
+  function sides() {
+    if (!(S3 && S3.ready)) return;
+    insets();
     if (screen === 'game') S3.home();
   }
   window.Notices.init({
@@ -565,7 +606,8 @@
     send: (id, where) => send(id, where), hand: (key, d) => hand(key, d),
     rounds: ids => { for (const id of ids) { Sim.assign(s, id, 'maintain'); ordered[id] = { at: clock, arrived: false }; } Sound.play('send'); hud(); },
     select: id => { Notices.show(false); select(id); }, council: () => { if (!modal) openCouncil(); },
-    show: id => { if (use3d) { if (S3.focused !== id) S3.focus(id); } Sound.play('click'); },
+    // the flat drawing cannot move closer: say what the room is instead of doing nothing
+    show: id => { if (use3d) { if (S3.focused !== id) S3.focus(id); } else toast(`${A.byId[id].name}: ${roomInfo(id)}`, ''); Sound.play('click'); },
     sound: name => Sound.play(name), layout: () => sides(), opened: () => Lesson.note('todo')
   });
   window.Lesson.init({
@@ -573,7 +615,8 @@
     context: () => ({ s, selected, speed, modal, screen, pause, rounds: ids => { for (const id of ids) { Sim.assign(s, id, 'maintain'); ordered[id] = { at: clock, arrived: false }; } hud(); } }),
     sound: name => Sound.play(name), save: () => save(),
     layout: () => sides(),
-    skip: early => { if (early) { followTrades(); Sim.setHands(s, 'winch', 6); } tut = null; hud(); save(); }
+    // skipping before the orders are all given fills in the rest, without undoing what the player set
+    skip: early => { if (early) { followTrades(); if (!s.sinkBack && s.hands.winch < 6) Sim.setHands(s, 'winch', 6); } tut = null; hud(); save(); }
   });
 
   /* ---------- ending ---------- */
@@ -593,8 +636,11 @@
     return {
       water,
       heat: s.sinkBack ? 'A cooling fault was left too long. Send someone to a broken pump or chiller at once, and keep people on rounds.' : 'The coolers never got out. Put air technicians and winch hands on them from the first day.',
-      air: 'The chemical stock ran out with the air plant failing. Repair air faults at once and keep the grow bay lit.',
-      flood: 'The battery ran out before the units came back. Get electricians to the reactor hall early.',
+      air: s.faults.some(f => f.kind === 'air') ? 'The chemical stock ran out with the air plant failing. Repair air faults at once and keep the grow bay lit.' :
+        `The chemical stock ran out. It covers the ${V.people - V.airRating} people over the air plant's rating until a lit, crewed grow bay does; repair air faults at once.`,
+      flood: s.restarted ? 'The ice ran out before the coolers were out, the units tripped, and the battery emptied. Put air technicians and winch hands on the coolers from the first day.' :
+        s.scenario === 'series' ? 'The battery ran out before the units came back. Keep the bench off the battery until the restart.' :
+        'The battery ran out before the units came back. Get electricians to il Nocciolo early, and keep the bench off the battery.',
       removed: 'Trust drains every day under rations, long shifts and a list that leaves people off it. Ease them, and crew the care corner.',
       thin: 'You are short of one goal: the water plant, the food date (crew the grow bay) or an apprentice (use Teach).',
       divided: 'One group was left behind. Put everyone on the roll and watch the council table for who is turning.',
@@ -647,13 +693,13 @@
     } catch (e) { console.warn('ending scene failed', e); }
     if (!endShot) A.ending(art.getContext('2d'), endKind, 900, 200, clock);
     $('end').scrollTop = 0;
-    Sound.ambient(0); Sound.play('end');
+    Sound.ambient(0); Sound.play('end'); Sound.music(won ? 'won' : 'lost');
   }
 
   /* ---------- pointer ---------- */
   const cv = $('scene');
   function resize() {
-    if (use3d) { if (cv.width !== 2) { cv.width = cv.height = 2; } return S3.resize(); }
+    if (use3d) { if (cv.width !== 2) { cv.width = cv.height = 2; } if (S3.ready) insets(); return S3.resize(); }   // the side columns change width with the window
     const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
     // fill the window; a little stretch is better than bars of empty rock
@@ -798,7 +844,7 @@
     if (!t) return;
     tip.textContent = t;
     const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = Math.min(window.innerWidth - w - 8, e.clientX + 16) + 'px';
+    tip.style.left = Math.max(4, Math.min(window.innerWidth - w - (window.Mobile.phone ? 104 : 8), e.clientX + 16)) + 'px';   // on phones, clear of the controls
     tip.style.top = (e.clientY + h + 24 > window.innerHeight ? e.clientY - h - 12 : e.clientY + 18) + 'px';
   }
   document.addEventListener('pointermove', e => {
@@ -889,6 +935,7 @@
         if ($('voiceline').textContent !== shown) $('voiceline').textContent = shown;
         $('custode').classList.toggle('talking', clock < voice.until);
         Sound.ambient(s.restarted && !s.tripped ? 1 : s.kw > 0 ? 0.3 : 0);
+        setMood();
         if (speed && s.faults.length && Math.random() < dt * 0.5) Sound.play(s.faults[0].kind === 'pump' ? 'drip' : 'spark');
       }
     } else if (screen === 'end') { if (endShot) paintEnd(); else A.ending($('endart').getContext('2d'), endKind, 900, 200, clock); }

@@ -2,16 +2,16 @@
 (function () {
   'use strict';
   let ac = null, master = null, sfx = null, mus = null, hum = null, humGain = null, noise = null, verb = null, muted = false, last = {};
-  let score = null, mode = 'off', timer = 0, bar = 0;
+  let score = null, mode = 'off';
   const vol = { master: 0.8, music: 0.7, effects: 0.8 };
   try { muted = localStorage.getItem('sotto-mute') === '1'; Object.assign(vol, JSON.parse(localStorage.getItem('sotto-volume') || '{}')); } catch (e) { /* no storage */ }
 
   function init() {
-    if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+    if (ac) { wake(); return; }
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
-    // a phone needs a longer buffer to play without gaps
-    ac = small() ? new C({ latencyHint: 'balanced' }) : new C();
+    // a phone needs a long buffer to play without gaps or crackle; a few tens of milliseconds late does not matter here
+    try { ac = small() ? new C({ latencyHint: 'playback' }) : new C(); } catch (e) { ac = new C(); }
     // the last stage: cut the rumble a small speaker can only rattle at, then hold the peaks well under full
     const squash = ac.createDynamicsCompressor(); squash.threshold.value = -20; squash.knee.value = 12; squash.ratio.value = 12; squash.attack.value = 0.004; squash.release.value = 0.2;
     const floor = ac.createBiquadFilter(); floor.type = 'highpass'; floor.frequency.value = small() ? 130 : 38; floor.Q.value = 0.7;
@@ -32,7 +32,8 @@
     humGain = ac.createGain(); humGain.gain.value = 0; humGain.connect(sfx);
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.connect(humGain);
     hum = [55, 55.6, 110.3].map((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = i === 2 ? 0.4 : 0.22; o.connect(g); g.connect(lp); o.start(); return o; });
-    if (mode !== 'off') { const m = mode; mode = 'off'; music(m); }
+    if (window.Music) window.Music.init(ac, mus, verb, small());
+    wake();
   }
   function levels() {
     if (!ac) return;
@@ -172,35 +173,34 @@
     if (!score) return;
     const old = score; score = null; old.dead = true;                   // nothing more is built for it
     old.gain.setTargetAtTime(0, ac.currentTime, 0.25);
-    setTimeout(() => old.disconnect(), 1800);
+    const at = ac.currentTime + 1.8, gone = () => { if (ac.currentTime >= at) old.disconnect(); else setTimeout(gone, 300); };
+    setTimeout(gone, 1800);                                              // by the sound's clock: a hidden tab never cuts it mid-fade
   }
-  /* slow changing chords under the menu and the game */
-  const CHORDS = [[73.4, 146.8, 174.6, 220], [58.3, 116.5, 146.8, 233], [65.4, 130.8, 164.8, 196], [55, 110, 164.8, 220]];
+  /* the soundtrack itself is music.js; this only says which piece */
   function music(m) {
-    if (m === mode) return;
-    mode = m; clearInterval(timer); cut();
-    if (!ac || m === 'off') return;
-    score = bus();
-    const step = () => {
-      if (muted || !score || document.hidden) return;
-      const c = CHORDS[bar++ % CHORDS.length], v = m === 'menu' ? 0.034 : 0.014;
-      pad(score, c, 9.5, v, 3.5, 0, m === 'menu' ? 1100 : 600);
-      if (m === 'menu') { tone(c[3] * 4, 3.5, 'sine', 0.025, 2.2, 0, score); tone(c[1] * 8, 3.5, 'sine', 0.016, 5.4, 0, score); }
-    };
-    step(); timer = setInterval(step, 7600);
+    mode = m;
+    if (window.Music) window.Music.play(m);
   }
 
   /* power 0..1: the machines' hum; silence is a warning in itself */
   function ambient(power) { if (ac) humGain.gain.setTargetAtTime(power * 0.11, ac.currentTime, 0.6); }
   function toggle() {
-    muted = !muted; levels();
+    muted = !muted; levels(); wake();
     try { localStorage.setItem('sotto-mute', muted ? '1' : '0'); } catch (e) { /* no storage */ }
     return muted;
   }
-  // a hidden tab is silent, and the film's score waits with its picture
+  // a hidden tab is silent, and the film's score waits with its picture; muted, the sound stops working altogether
+  // (nothing is built or mixed, which spares a phone's processor)
   let asleep = false;                                      // a phone held upright
-  const wake = () => { if (!ac) return; if (document.hidden || asleep) ac.suspend(); else ac.resume(); };
+  function wake() {
+    if (!ac) return;
+    const hold = document.hidden || asleep || muted;
+    if (hold) { if (ac.state === 'running') ac.suspend().catch(() => {}); }
+    else if (ac.state !== 'running') ac.resume().catch(() => {});
+  }
   document.addEventListener('visibilitychange', wake);
+  // iPhones stop the sound after a call or an alarm ("interrupted") and only a touch may start it again
+  for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, () => { if (ac && ac.state !== 'running') wake(); }, true);
   const sleep = on => { asleep = on; wake(); };
   window.Sound = { sleep, init, play, ambient, toggle, music, begin, cue, cut, setVolume, volume: k => vol[k], isMuted: () => muted };
 })();

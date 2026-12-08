@@ -16,12 +16,12 @@
   const STEPS = [
     // ---------------------------------------------------------------- the situation
     { id: 'welcome', ch: 'The situation', title: 'You hold the key', text: [
-      `A comet has struck. The doors of <b>Sotto</b>, a refuge in an old Sardinian mine, were shut three days ago with <b>${V.people} people</b> inside. It was built to house thirty.`,
+      `A comet has struck. The doors of <b>Sotto</b>, a refuge in an old Sardinian mine, were shut three days ago with <b>${V.people} people</b> inside. It was built to house ${V.built}.`,
       `Your job is to get everyone through <b>one year</b>. You do not turn valves yourself: you <b>decide who does what</b>, and you chair the council.`,
       `Time is stopped while you learn. Take as long as you like.`] },
     { id: 'losing', ch: 'The situation', title: 'How a run can end', text: [
       `The year ends early if any one of these happens:`,
-      `<ul><li><b>Water:</b> the cistern stays dry for ${V.dryDaysLimit} days.</li><li><b>Air:</b> carbon dioxide reaches the danger limit.</li><li><b>Heat:</b> heat cannot leave the refuge for about five days.</li><li><b>Flood:</b> the power stays off long enough for the pumps to be drowned, about eight days.</li><li><b>The key:</b> support for you stays under ${V.removalSupport} for ${V.removalDays} days.</li></ul>`,
+      `<ul><li><b>Water:</b> the cistern stays dry for ${V.dryDaysLimit} days.</li><li><b>Air:</b> carbon dioxide reaches the danger limit.</li><li><b>Heat:</b> heat cannot leave the refuge for about six days.</li><li><b>Flood:</b> the power stays off long enough for the pumps to be drowned, about eight days.</li><li><b>The key:</b> support for you stays under ${V.removalSupport} for ${V.removalDays} days.</li></ul>`,
       `Each of these warns you first, and the worst alarms <b>stop time by themselves</b>.`] },
     { id: 'goals', ch: 'The situation', title: 'What winning means', glow: ['#goals'], text: [
       `Surviving is not enough. At the top of the screen are <b>four goals</b> for the year. A tick appears when one is met.`,
@@ -58,7 +58,11 @@
     { id: 'power', ch: 'The six gauges', title: 'Power', glow: ['#g-power'], text: [
       `The reactors are shut down, so the refuge is running on its <b>battery</b>. The number is the days it has left.`,
       `They can restart between about <b>day 2 and day 9</b>. Electricians working there bring that day closer. Then the ring shows power in kilowatts.`,
-      `The damaged switchgear lets only part of the power through until someone repairs it.`] },
+      `The damaged switchgear lets only part of the power through until someone repairs it.`],
+      series: { text: [
+        `The reactors are shut down, so the refuge is running on its <b>battery</b>. The number is the days it has left.`,
+        `With the series timings they restart on <b>day ${V.seriesPicks.restartDay}</b>, whatever is done. Then the ring shows power in kilowatts.`,
+        `The damaged switchgear lets only part of the power through until someone repairs it.`] } },
     { id: 'food', ch: 'The six gauges', title: 'Food', glow: ['#g-food'], text: [
       `There are many years of food in the long store. The number is the <b>year in which it runs out</b> at today's rate.`,
       `It must reach past year ${Math.round(V.foodTargetDays / 365.25)}. Two things help: a <b>grow bay</b> that is lit and tended (only possible once the coolers are out), and smaller <b>rations</b>.`] },
@@ -83,7 +87,7 @@
     { id: 'wheel', ch: 'Your technicians', title: 'Repairing the water plant', text: [
       `This is the longest job of the year, and it goes in stages:`,
       `<ul><li><b>Find the fault</b> (a few days).</li><li><b>Make a new pump wheel</b> on the bench (the long part).</li><li><b>Test it.</b> A wheel can fail, and part of the work must be done again.</li><li><b>Fit it</b> and start the water.</li></ul>`,
-      `It is usually done after three or four months, never before day 20. Start early and keep people on it.`] },
+      `It is usually done after three or four months, never before day ${V.plantRange[0]}. Start early and keep people on it.`] },
     { id: 'fitters', ch: 'Your technicians', title: 'All three fitters', pulse: { room: 'pump', agent: 'w2' }, glow: ['.chip[data-id="w2"]', '.chip[data-id="w3"]'], text: [
       `The other water fitters are <b>Paolo</b> and <b>Mitts</b>.`,
       `Three people on one job is the most that helps. A fourth mostly gets in the way.`],
@@ -91,7 +95,11 @@
     { id: 'restart', ch: 'Your technicians', title: 'Restart the reactors', pulse: { room: 'reactor', agent: 'p1' }, glow: ['.chip[data-id="p1"]', '.chip[data-id="p2"]'], text: [
       `While on battery, nothing can grow and the bench works at a quarter speed.`,
       `The reactors are in <b>il Nocciolo</b>, on level 6, left of the ladder.`],
-      task: `Send two electricians, <b>Gaunt</b> and <b>Specs</b>, to <b>il Nocciolo</b>.`, done: c => c.s.restarted || on(c, 'inspect', ['p1', 'p2']) === 2 },
+      task: `Send two electricians, <b>Gaunt</b> and <b>Specs</b>, to <b>il Nocciolo</b>.`, done: c => c.s.restarted || on(c, 'inspect', ['p1', 'p2']) === 2,
+      // with the series timings the restart day is fixed, so there is nothing to send them for
+      series: { title: 'The reactors come back by themselves', pulse: { room: 'reactor' }, glow: [], task: null, done: null, text: [
+        `While on battery, nothing can grow and the bench works at a quarter speed.`,
+        `The reactors are in <b>il Nocciolo</b>, on level 6, left of the ladder. With the series timings they restart on <b>day ${V.seriesPicks.restartDay}</b> whatever is done, so the electricians are better kept for rounds and, later, the switchgear.`] } },
     { id: 'coolers', ch: 'Your technicians', title: 'Haul out the coolers', pulse: { room: 'winch', agent: 'a1' }, glow: ['.chip[data-id="a1"]', '.chip[data-id="a2"]'], text: [
       `The coolers are pulled out from the <b>Cooler winch</b>, on level 1 at the top.`,
       `The work counts for more once the reactors are running, but starting now still helps.`],
@@ -113,7 +121,12 @@
       `<b>When the coolers are out, move your winch people to the grow bay.</b> Your food goal depends on it.`] },
     { id: 'others', ch: 'Everyone else', title: 'The rest of the technicians', text: [
       `<b>Cap</b> and <b>Greybeard</b> have no orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
-      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(['p3', 'a3']), done: c => on(c, 'maintain', ['p3', 'a3']) === 2 },
+      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(['p3', 'a3']), done: c => on(c, 'maintain', ['p3', 'a3']) === 2,
+      // with the series timings the electricians have no restart to work on, so they go on rounds too
+      series: { text: [
+        `<b>Gaunt</b>, <b>Specs</b>, <b>Cap</b> and <b>Greybeard</b> have no useful orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
+        run: c => c.rounds(['p3', 'a3'].concat(['p1', 'p2'].filter(id => ['rest', 'inspect'].includes(c.s.techs.find(t => t.id === id).job)))),
+        done: c => on(c, 'maintain', ['p3', 'a3']) === 2 && !['p1', 'p2'].some(id => ['rest', 'inspect'].includes(c.s.techs.find(t => t.id === id).job)) } },
     { id: 'faults', ch: 'Everyone else', title: 'When something breaks', text: [
       `A broken machine puts a red <b>!</b> on its room. Click the <b>!</b> to send the best person, or select someone first to send them.`,
       `There are only a few <b>spare parts</b>. Without a spare, a repair takes twice as long.`,
@@ -126,7 +139,7 @@
       `The <b>To do</b> button at the top right lists everything that needs you now: a breakdown, a job nobody is on, people turning against you.`,
       `Each item has <b>buttons that deal with it</b>: send a named person, add hands, open the council, or show the room. An item disappears once it is dealt with.`,
       `It opens by itself on a serious alarm, and clicking any message opens it too.`],
-      task: `Open <b>To do</b> (or press <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo },
+      task: `Open <b>To do</b> (or <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo },
 
     // ---------------------------------------------------------------- time and decisions
     { id: 'cards', ch: 'Decisions', title: 'People will bring you decisions', text: [
@@ -138,18 +151,19 @@
       task: `Press <b>play</b> (or ${k('space')}).`, done: c => c.speed > 0 },
     { id: 'watch', ch: 'Decisions', title: 'The first days', glow: ['#custode'], text: [
       `Messages appear at the top right, and <b>CUSTODE</b>, the refuge's machine, reports at the bottom left.`,
-      `If a card appears, answer it, then press play again.`],
+      `If a card appears, answer it. If an alarm stops time, press play again.`],
       task: `Let time run to <b>day 4</b>.`, done: c => c.s.day >= 4 && !c.modal, after: c => c.pause() },
 
     // ---------------------------------------------------------------- the council
     { id: 'council', ch: 'The council', title: 'Rations and power need a vote', glow: ['#councilbtn'], text: [
       `Some things you cannot simply order: water and food rations, the lights in the living quarters, power for the bench and the grow lamps. The <b>council</b> votes on them.`],
-      task: `Open the <b>Council</b> (button at the bottom right, or ${k('C')}).`, done: c => !!c.flags.councilOpen },
+      task: `Open the <b>Council</b> (button at the bottom right, or ${k('C')}).`, done: c => !!c.flags.councilOpen,
+      after: c => { if (c.modal === 'council') delete c.flags.councilClosed; } },          // an earlier visit does not count for the next step
     { id: 'levers', ch: 'The council', title: 'The council table', text: [
       `At the top: the three groups, their mood, and how many would vote yes. The unrecorded have <b>no vote</b> unless they are put on the roll.`,
       `<b>By vote:</b> change a setting and you see the likely count before you call it. If a vote fails, the council will not sit again for three days.`,
       `<b>Standing orders</b>, below, are yours alone: long shifts (faster work, but injuries and anger), who does the heavy work, whether tired people rest, and letting CUSTODE find faults.`],
-      task: `Look it over, then press <b>Close</b>.`, done: c => !!c.flags.councilClosed },
+      task: `Look it over, then press <b>Close</b>.`, done: c => !!c.flags.councilClosed && c.modal !== 'council' },
     { id: 'roll', ch: 'The council', title: 'A question that is coming', text: [
       `Around <b>day 15</b> someone will ask whether the eight unrecorded people count. Think about it beforehand: the goal <b>One people</b> cannot be met unless they are put on the roll.`,
       `If the water count looks short, ration early. A small cut kept for a long time stretches further than a hard one at the end.`] },
@@ -198,7 +212,9 @@
 
   let host = null, shown = '', wasDone = false, timer = 0;
   const state = () => host.tut();
-  const current = () => { const t = host && state(); return t ? STEPS[AT(t.step)] || null : null; };
+  /* a step may read differently with the series timings (PRM-SCN-006): its `series` fields replace the usual ones */
+  const series = () => { const c = host && host.context(); return !!(c && c.s && c.s.scenario === 'series'); };
+  const current = () => { const t = host && state(), st = t ? STEPS[AT(t.step)] || null : null; return st && st.series && series() ? Object.assign({}, st, st.series) : st; };
 
   function context() { const t = state(); return Object.assign(host.context(), { flags: t.flags || (t.flags = {}) }); }
 
@@ -257,7 +273,7 @@
     host.layout(true);
     const button = (label, cls, fn) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = e => { e.stopPropagation(); fn(b); }; row.append(b); return b; };
     let sure = false;
-    button('Skip all', 'skip', b => { if (!sure) { sure = true; b.textContent = 'Click again to skip'; return; } host.skip(AT(s.id) < AT('others')); render(); });
+    button('Skip all', 'skip', b => { if (!sure) { sure = true; b.textContent = window.Mobile.touch ? 'Tap again to skip' : 'Click again to skip'; return; } host.skip(AT(s.id) <= AT('others')); render(); });
     if (i > 0) button('Back', '', () => { host.sound('click'); go(i - 1); });
     if (s.run && !wasDone) button(s.button, 'primary', () => { host.sound('click'); s.run(context()); check(); });
     else if (s.finish) button(s.finish, 'primary', () => { host.sound('good'); host.set(null); render(); host.save(); });

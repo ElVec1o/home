@@ -122,7 +122,9 @@ vec3 roomLight(vec3 wp){ return texture2D(uLM, vec2(wp.x/64.0+0.5, 1.0-(3.0-wp.y
   /* the rock is painted once into two textures (colour, height) by a shader, then costs one lookup per pixel */
   const ROCK = { x0: -52, x1: 52, y0: -38, y1: 5.3 };
   function rockMat() {
-    const mk = () => { const rt = new T.WebGLRenderTarget(4096, 2048, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }); rt.texture.wrapS = rt.texture.wrapT = T.MirroredRepeatWrapping; rt.texture.anisotropy = 8; return rt; };
+    // two of these, with their mipmaps, are about 90 MB of picture memory at full size: a phone gets a quarter of that
+    const RW = window.Mobile && window.Mobile.phone ? 2048 : 4096;
+    const mk = () => { const rt = new T.WebGLRenderTarget(RW, RW / 2, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }); rt.texture.wrapS = rt.texture.wrapT = T.MirroredRepeatWrapping; rt.texture.anisotropy = 8; return rt; };
     const colour = mk(), height = mk();
     const m = new T.ShaderMaterial({
       uniforms: { uMode: { value: 0 }, uR: { value: new T.Vector4(ROCK.x0, ROCK.y0, ROCK.x1 - ROCK.x0, ROCK.y1 - ROCK.y0) } },
@@ -137,12 +139,12 @@ void main(){ vec2 p=uR.xy+vUv*uR.zw;
  float st=fract(band); float layer=floor(band); float tone=h21(vec2(layer,3.7));
  float crack=ridge(p*vec2(0.5,0.9)+layer*3.1);
  float blocks=ridge(p*vec2(1.6,2.4)+11.0);
- float hgt=0.55*crack+0.3*blocks+0.15*fbm(p*5.0); hgt-=smoothstep(0.06,0.0,st)*0.5;           // bedding joints
+ float hgt=0.55*crack+0.3*blocks+0.15*fbm(p*5.0); hgt-=(1.0-smoothstep(0.0,0.06,st))*0.5;           // bedding joints
  if(uMode>0.5){ gl_FragColor=vec4(vec3(hgt),1.0); return; }
  vec3 a=vec3(0.30,0.20,0.14), b=vec3(0.20,0.15,0.13), c2=vec3(0.36,0.27,0.19), d=vec3(0.16,0.15,0.16);
  vec3 rc=mix(a,b,smoothstep(0.2,0.8,tone)); rc=mix(rc,c2,smoothstep(0.75,1.0,h21(vec2(layer,9.1)))); rc=mix(rc,d,smoothstep(0.6,0.85,fbm(p*0.35+40.0))*0.45);
  rc*=0.5+0.85*hgt; rc*=0.75+0.5*fbm(p*vec2(2.2,5.0)+5.0);
- rc*=1.0-smoothstep(0.07,0.0,st)*0.45;
+ rc*=1.0-(1.0-smoothstep(0.0,0.07,st))*0.45;
  float ore=smoothstep(0.80,0.86,ridge(p*0.33+60.0))*smoothstep(0.5,0.7,fbm(p*0.2+9.0)); rc=mix(rc,vec3(0.34,0.37,0.42),ore*0.5);
  float rust=smoothstep(0.62,0.8,fbm(p*vec2(0.5,0.12)+70.0)); rc=mix(rc,rc*vec3(1.35,0.85,0.6),rust*0.5);
  rc*=mix(1.0,0.62,clamp(-p.y/34.0,0.0,1.0));
@@ -189,7 +191,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
  c+=vec3(0.02,0.07,0.08)*smoothstep(0.9,1.9,w)*(1.0-depth);                       // light moving in the water
  float a=mix(0.72,0.9,depth)*uA;
  if(vN.y>0.5){ float r=sin(vP.x*6.0+uT*2.0)*sin(vP.z*7.0-uT*1.6)+sin(vP.x*13.0-uT*2.6)*0.5; c=mix(vec3(0.05,0.3,0.42),vec3(0.5,0.85,0.95),smoothstep(0.5,1.25,r)); a=0.9*uA; }
- else c+=vec3(0.35,0.7,0.8)*smoothstep(0.05,0.0,uTop-vP.y);                       // the line of the surface on the glass
+ else c+=vec3(0.35,0.7,0.8)*(1.0-smoothstep(0.0,0.05,uTop-vP.y));                       // the line of the surface on the glass
  gl_FragColor=vec4(c*(0.2+0.9*uL),a); }`
     });
   }
@@ -402,8 +404,10 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
       if (dragged) { wx = X(w.drag.x); wy = Y(w.drag.y) - 0.9; act = 'walk'; moving = true; }
       const nearShaft = Math.abs(a.x - A.SHAFT) < 14 && act !== 'sleep';
       const zt = dragged ? -0.4 : nearShaft ? -1.72 : agentZ(a, st);
-      const pull = dt * (act === 'climb' ? 12 : 2.6);                     // onto the ladder before leaving the floor
-      st.z = st.z === null ? zt : st.z + clamp(zt - st.z, -pull, pull);
+      // onto the ladder line while still walking up to the shaft; on the ladder itself, always on it (at a high game speed
+      // the walk in is too short for a slow glide, and people were seen rising beside the ladder)
+      const pull = dt * (nearShaft ? 8 : 2.6);
+      st.z = st.z === null || (act === 'climb' && !dragged) ? zt : st.z + clamp(zt - st.z, -pull, pull);
       const k = a.child ? 0.72 : 1, ph = t * 8 + a.n * 1.7;
       Q.look = a._look || (a._look = lookFor(a));
       Q.chest = 0; Q.head = 0; Q.legL = Q.legR = 0; Q.kneeL = Q.kneeR = 0.03; Q.armL = Q.armR = 0; Q.elbowL = Q.elbowR = -0.18; Q.armZ = 0.1;
@@ -466,7 +470,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
       const m = new T.ShaderMaterial({
         transparent: true, depthWrite: false, blending, uniforms: { uScale: { value: 500 } },
         vertexShader: 'attribute vec4 acol; attribute float asize; varying vec4 vc; uniform float uScale; void main(){ vc=acol; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=asize*uScale/-mv.z; gl_Position=projectionMatrix*mv; }',
-        fragmentShader: 'varying vec4 vc; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.1,d)*vc.a; if(a<0.004) discard; gl_FragColor=vec4(vc.rgb,a); }'
+        fragmentShader: 'varying vec4 vc; void main(){ float d=length(gl_PointCoord-0.5); float a=(1.0-smoothstep(0.1,0.5,d))*vc.a; if(a<0.004) discard; gl_FragColor=vec4(vc.rgb,a); }'
       });
       o.points = new T.Points(g, m); o.points.frustumCulled = false; scene.add(o.points); o.geo = g; return o;
     };
@@ -548,14 +552,16 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   /* ---------- camera ---------- */
   const VFOV = 36;
   function fit() {
-    const W = window.innerWidth, H = window.innerHeight, r = host.getBoundingClientRect();
+    const W = window.innerWidth, H = window.innerHeight;
+    if (!W || !H) return;                          // a hidden or collapsed window: keep the last framing rather than divide by nothing
+    const r = host.getBoundingClientRect();
     if (r.height) hostRect = { left: r.left, top: r.top };
     // a strip is kept free above the refuge for the lesson and the card of whoever is selected
     const lane = mode === 'game' ? (window.Mobile && window.Mobile.phone ? 14 : 52) * Math.max(1, Math.min(3, Math.min(W * 0.00078, H * 0.0014))) : 0;
     const th = Math.tan(VFOV * Math.PI / 360), hh = Math.max(200, (r.height || H * 0.8) - lane - (mode === 'game' ? api.insetB : 0));
     const pocket = !!(window.Mobile && window.Mobile.phone), wide = mode === 'game' && pocket && r.width ? r.width : W;
     const side = mode === 'game' ? api.inset + api.insetR : 0, skew = mode === 'game' ? api.inset - api.insetR + (pocket && r.width ? 2 * (r.left + r.width / 2 - W / 2) : 0) : 0;
-    const distV = (pocket ? 15.6 : 16.8) / (th * hh / H), distH = (pocket ? 32.3 : 33.0) / (th * (wide - side) / H);
+    const distV = (pocket ? 15.6 : 16.8) / (th * hh / H), distH = (pocket ? 32.3 : 33.0) / (th * Math.max(160, wide - side) / H);
     homeV.dist = Math.max(distV, distH); homeV.tx = -skew * th * homeV.dist / H; homeV.yaw = 0; homeV.pitch = 0.15;
     // centre the refuge in the part of the window the bars leave free
     const centre = (r.top + lane + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
@@ -597,7 +603,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
   }
   function updateCamera(dt, t) {
     if (mode === 'title') {
-      fit();
+      if (frameNo % 15 === 0) fit();               // it measures the page, which forces a layout: not every frame
       cam.dist = homeV.dist * 0.8; cam.yaw = 0.36 + Math.sin(t * 0.11) * 0.2; cam.pitch = 0.16 + Math.sin(t * 0.07) * 0.03;
       cam.tx = 4 + Math.sin(t * 0.05) * 3; cam.ty = -10.5;
     } else if (fly) {
@@ -608,6 +614,8 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
       const k = 1 - Math.exp(-dt * 7);
       for (const key in goal) cam[key] += (goal[key] - cam[key]) * k;
     }
+    // one bad value would otherwise stay in the easing for good
+    for (const key in cam) if (!Number.isFinite(cam[key])) { Object.assign(cam, homeV); Object.assign(goal, homeV); fly = null; break; }
     par.x += (mouse.x - par.x) * Math.min(1, dt * 3); par.y += (mouse.y - par.y) * Math.min(1, dt * 3);
     const yaw = cam.yaw + (mode === 'title' ? par.x * 0.04 : par.x * 0.035), pitch = cam.pitch - par.y * 0.022;
     const cp = Math.cos(pitch);
@@ -779,7 +787,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uAlarm,uHeat,uCo2,uDim,uExp; varying vec2 vUv;
 vec3 aces(vec3 x){ x*=uExp; const mat3 mi=mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777); const mat3 mo=mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
  x=mi*x; vec3 a=x*(x+0.0245786)-0.000090537; vec3 b=x*(0.983729*x+0.4329510)+0.238081; return clamp(mo*(a/b),0.0,1.0); }
-void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smoothstep(0.95,0.3,length(p*vec2(1.0,1.2)));
+void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=(1.0-smoothstep(0.3,0.95,length(p*vec2(1.0,1.2))));
  c=aces(c); c=pow(c,vec3(1.0/2.2));
  float l=dot(c,vec3(0.299,0.587,0.114));
  c=mix(vec3(l),c,1.16);
@@ -893,7 +901,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
     const dt = clamp(w.t - lastT, 0.001, 0.1); lastT = w.t;
     const s = w.s;
     w.dead = s.kw <= 0 && s.day > 0;          // on day 0 nothing has been counted yet: the battery is carrying it
-    if (mode !== w.mode) { mode = w.mode; if (mode === 'title') fly = null; }
+    if (mode !== w.mode) { mode = w.mode; if (mode === 'title') { fly = null; fit(); } }
     tags.hidden = mode !== 'game';
     updateCamera(dt, w.t);
     drawLight(w);
