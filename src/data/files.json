@@ -292,5 +292,14 @@
     "doi": "10.5281/zenodo.22540620",
     "size": "~100 KB",
     "date": "2026-09-05"
+  },
+  {
+    "id": "hammingbird",
+    "name": "hammingbird",
+    "type": "library",
+    "description": "The fastest exact Hamming-distance pair-search library on PyPI.",
+    "url": "https://github.com/ElVec1o/hammingbird",
+    "urlLabel": "GitHub Repo",
+    "date": "2026-05-29"
   }
 ]

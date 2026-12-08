@@ -1,193 +1,247 @@
-[
-  {
-    "id": "e634-primes-and-200",
-    "type": "Paper",
-    "title": "Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets",
-    "date": "2026-12-08",
-    "summary": "Work on Erdős Problem 634, which is not solved: prime tile counts (where D. Paliy’s proof was public first), a Lean statement deciding every N ≤ 400 (many values published first by others), new no-tiling theorems and constructions, and a census. Statements carry different labels (Lean, written proof, computation); not refereed, not audited outside the project, produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/e634-primes-and-200-viewer.html",
-    "repo": "https://github.com/ElVec1o/erdos634_primes_and_N200",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.23400433"
-  },
-  {
-    "id": "lonely-runner-covering-at-infinity",
-    "type": "Paper",
-    "title": "Covering at infinity and bounded lonely times for seven runners",
-    "date": "2026-12-08",
-    "summary": "In Rifford’s covering form: an effective covering-at-infinity theorem and some lower bounds (Lean), and N₅ = 2 (computer-assisted, not in Lean). The bound on N₆ is conditional on an unverified classification. Other written proofs have no independent human referee; produced with AI.",
-    "status": "Published (Zenodo)",
-    "href": "files/covering-at-infinity-viewer.html",
-    "repo": "https://github.com/ElVec1o/covering-at-infinity",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.24953579"
-  },
-  {
-    "id": "lonely-runner-seven-speeds-lean",
-    "type": "Formalization",
-    "title": "Seven speeds with loneliness at most 1/8: a Lean 4 proof of the classification",
-    "date": "2026-12-08",
-    "summary": "A Lean 4 proof that seven positive integer speeds have loneliness at most 1/8 exactly for multiples of three known sets. The statement was announced earlier by others and no priority is claimed. A full clean rebuild is pending; not peer reviewed; produced with AI.",
-    "status": "Published (Zenodo)",
-    "href": "files/seven-speeds-viewer.html",
-    "repo": "https://github.com/ElVec1o/seven-speeds-lean",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.24980247"
-  },
-  {
-    "id": "pythagorean-reflection-sequence",
-    "type": "Paper",
-    "title": "The Universal Right-Triangle Reflection Sequence",
-    "date": "2026-12-08",
-    "summary": "Reflection groups of right triangles (OEIS A396406): one common sequence through depth 32, sharp at 33, and a growth series that is not D-finite, resting on a transfer model whose assembly step is a hand proof outside Lean. Only partly formalised; some Lean files use native_decide. Transcendence of the growth constant is open. The newest papers are not refereed; AI-led under human direction.",
-    "status": "Published (Zenodo)",
-    "href": "files/pythagorean-reflection-viewer.html",
-    "repo": "https://github.com/ElVec1o/pythagorean-reflection-sequence",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.20370090"
-  },
-  {
-    "id": "lonely-runner-time-windows",
-    "type": "Paper",
-    "title": "Eight added speeds, but not nine: a time window for lonely runners",
-    "date": "2026-12-01",
-    "summary": "On a fixed time window, up to eight extra runners can always be handled for large m (for seven and eight with no explicit bound), while nine cannot for infinitely many m. This does not prove or disprove the Lonely Runner Conjecture. Formalised in Lean 4; not refereed, no human has checked the proofs, and the work was produced by AI systems under the author’s direction.",
-    "status": "Published (Zenodo)",
-    "href": "files/time-windows-viewer.html",
-    "repo": "https://github.com/ElVec1o/lonely-runner-time-windows",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.24721141"
-  },
-  {
-    "id": "erdos307-density",
-    "type": "Paper",
-    "title": "The Pythagorean layers of Erdős Problem #307: a density theorem and the square sieve at the mass–two wall",
-    "date": "2026-12-01",
-    "summary": "Density zero, with a rate, for both square conditions among squarefree integers. Analytic inputs are not formalised, and density zero does not rule out solutions. Erdős #307 remains open. The record reports no peer review; produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/erdos307-density-viewer.html",
-    "repo": "https://github.com/ElVec1o/erdos307",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.20684626"
-  },
-  {
-    "id": "erdos307-obstructions",
-    "type": "Paper",
-    "title": "Obstructions for Erdős Problem #307: places, potentials, and two closures on the existence route",
-    "date": "2026-12-01",
-    "summary": "Limits on methods: no two-cycles over polynomials, twisted two-cycles over some number rings, and a Lyapunov criterion that fails above mass 2. One printed number-field claim is withdrawn and one of the claimed closures is only partly proved. Erdős #307 remains open. The record reports no peer review; produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/erdos307-obstructions-viewer.html",
-    "repo": "https://github.com/ElVec1o/erdos307",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.20684626"
-  },
-  {
-    "id": "erdos307-level60",
-    "type": "Paper",
-    "title": "The level-60 computation for Erdős Problem #307: a certificate, a split sieve, and the pair sector",
-    "date": "2026-12-01",
-    "summary": "A computer-assisted proof that no solution uses exactly 60 primes. Only partly formalised: one search is a named hypothesis outside Lean. It also rules out two families of cores at 61 primes (computer-assisted, not formalised; level 61 is not closed). Erdős #307 remains open. The record reports no peer review; produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/erdos307-level60-viewer.html",
-    "repo": "https://github.com/ElVec1o/erdos307",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.20684626"
-  },
-  {
-    "id": "erdos307-barrier",
-    "type": "Paper",
-    "title": "On the equation n″ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums",
-    "date": "2026-12-01",
-    "summary": "Erdős #307 is open. Lower bounds on any solution: at least 61 primes with two products above 5.89 × 10⁵⁸, by a computer-assisted argument that is only partly formalised (the main Lean library reaches 60). The paper reports that the statement of 60 was already on the problem page. The record reports no peer review; produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/erdos307-barrier-viewer.html",
-    "repo": "https://github.com/ElVec1o/erdos307",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.20684626"
-  },
-  {
-    "id": "lonely-runner-kravitz-lemma-effective",
-    "type": "Paper",
-    "title": "An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed",
-    "date": "2026-11-25",
-    "summary": "Explicit sizes for Kravitz’s lemma on adding one very fast runner, and a form valid in every residue class, applied to {1,…,N} with one speed deleted. Statements are partly Lean-verified, partly by hand; not refereed, produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/kravitz-effective-viewer.html",
-    "repo": "https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.24531021"
-  },
-  {
-    "id": "lonely-runner-one-entry-values",
-    "type": "Paper",
-    "title": "Exact loneliness values of dilated one-entry replacements of {1,…,N}, and the failure of Kravitz’s original spectrum conjecture",
-    "date": "2026-11-25",
-    "summary": "The exact value when one speed above N/2 is multiplied; the tightness criterion is Goddyn and Wong’s. Kravitz’s original spectrum conjecture, already refuted at N = 4 and amended by Fan and Sun, also fails at N = 13 and further N. Not refereed, produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/one-entry-values-viewer.html",
-    "repo": "https://github.com/ElVec1o/lonely-runner-one-entry-values",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.24531019"
-  },
-  {
-    "id": "lonely-runner-added-speeds",
-    "type": "Paper",
-    "title": "Deleting speeds from {1,…,N} and adding large ones: the bound 1/N, and two deleted speeds larger than N/2",
-    "date": "2026-11-25",
-    "summary": "Conditions under which deleting a speed and adding large ones keeps loneliness at least 1/N, and a result that replacing two coprime speeds above N/2 by two different speeds larger than N never gives a tight set: the coprime case of Zhang’s Question 8.1. Statements are partly Lean-verified, partly by hand; not refereed, produced with substantial AI assistance.",
-    "status": "Published (Zenodo)",
-    "href": "files/added-speeds-viewer.html",
-    "repo": "https://github.com/ElVec1o/lonely-runner-added-speeds",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.24531024"
-  },
-  {
-    "id": "e634-lean-formalization",
-    "type": "Formalization",
-    "title": "Formalizing triangle tiling in Lean",
-    "date": "2026-10-26",
-    "summary": "Lean 4 formalization of triangle-tiling results mostly due to others (Laczkovich, Beeson, Beeson–Roșu, Beeson–Laczkovich–Zhang, Beeson–Zhang, Zhang and others). Kernel-checked, but no one outside the project has compared the statements with the print; it does not claim Erdős Problem 634 solved; AI-assisted.",
-    "status": "Published (Zenodo)",
-    "href": "files/e634-lean-formalization-viewer.html",
-    "repo": "https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.23624586"
-  },
-  {
-    "id": "e634-signed-direction",
-    "type": "Paper",
-    "title": "Two signed-direction invariants for tilings by a triangle with an angle 2π/3",
-    "date": "2026-10-22",
-    "summary": "A written-out proof that no prime number of such tiles (α/π irrational) tiles a non-equilateral isosceles triangle, with an exactly checkable 2673-tiling showing primality is needed. The note claims no new theorem over the author’s earlier repository, builds on Laczkovich’s sign weight, and does not solve Erdős Problem 634; AI-assisted.",
-    "status": "Published (Zenodo)",
-    "href": "files/e634-signed-direction-viewer.html",
-    "repo": "https://github.com/ElVec1o/signed-direction-invariants-2pi3",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.23556246"
-  },
-  {
-    "id": "moving-sofa-postmortem",
-    "type": "Post-mortem",
-    "title": "Chasing the ambidextrous moving sofa: how we attacked it, and how we were beaten",
-    "date": "2026-10-18",
-    "summary": "Project post-mortem on Romik's ambidextrous sofa (area 1.6449552…). What we proved by hand, where the global bound stayed open, and how a Lean 4 formalisation posted on 2026-10-11 reached the same claim first.",
-    "status": "Not finished",
-    "href": "maths/moving-sofa-postmortem/",
-    "repo": "https://github.com/ElVec1o/moving-sofa-local-max",
-    "repoLabel": "GitHub Repo"
-  },
-  {
-    "id": "nested-leap-complexity",
-    "type": "Paper",
-    "title": "The GF(p)-Linear Complexity of Nested Leap-Year Sequences",
-    "date": "2026-09-05",
-    "summary": "Linear complexity of F_p-linear combinations of staircase sequences, applied to the Gregorian leap-year count. Exact value 401 for most primes; exceptions at p=3 and p=97.",
-    "status": "Published (Zenodo)",
-    "href": "files/leap-viewer.html",
-    "repo": "https://github.com/ElVec1o/nested-leap-complexity",
-    "repoLabel": "GitHub Repo",
-    "doi": "10.5281/zenodo.22540620"
-  }
-]
+{
+  "intro": "All papers are preprints archived on Zenodo. None has been refereed.",
+  "projects": [
+    {
+      "id": "lonely-runner",
+      "name": "Lonely runner conjecture",
+      "blurb": "Spectrum, covering and formal-verification results for the lonely runner problem.",
+      "papers": [
+        {
+          "id": "lonely-runner-covering",
+          "type": "Paper",
+          "title": "Lonely runner conjecture: dense windows and the covering framework, an obstruction catalogue, a perturbation bound, a reduction, and eight runners",
+          "href": "https://doi.org/10.5281/zenodo.23435304",
+          "repo": "https://github.com/ElVec1o/lonely-runner-covering",
+          "doi": "10.5281/zenodo.23435304"
+        },
+        {
+          "id": "lonely-runner-covering-at-infinity",
+          "type": "Paper",
+          "title": "Covering at infinity and bounded lonely times for seven runners",
+          "href": "files/covering-at-infinity-viewer.html",
+          "repo": "https://github.com/ElVec1o/covering-at-infinity",
+          "doi": "10.5281/zenodo.24953579"
+        },
+        {
+          "id": "lonely-runner-time-windows",
+          "type": "Paper",
+          "title": "Eight added speeds, but not nine: a time window for lonely runners",
+          "href": "files/time-windows-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-time-windows",
+          "doi": "10.5281/zenodo.24721141"
+        },
+        {
+          "id": "lonely-runner-kravitz-lemma-effective",
+          "type": "Paper",
+          "title": "An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed",
+          "href": "files/kravitz-effective-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective",
+          "doi": "10.5281/zenodo.24531021"
+        },
+        {
+          "id": "lonely-runner-one-entry-values",
+          "type": "Paper",
+          "title": "Exact loneliness values of dilated one-entry replacements of {1,…,N}, and the failure of Kravitz’s original spectrum conjecture",
+          "href": "files/one-entry-values-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-one-entry-values",
+          "doi": "10.5281/zenodo.24531019"
+        },
+        {
+          "id": "lonely-runner-added-speeds",
+          "type": "Paper",
+          "title": "Deleting speeds from {1,…,N} and adding large ones: the bound 1/N, and two deleted speeds larger than N/2",
+          "href": "files/added-speeds-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-added-speeds",
+          "doi": "10.5281/zenodo.24531024"
+        },
+        {
+          "id": "lonely-runner-n4-spectrum",
+          "type": "Paper",
+          "title": "The n=4 Lonely Runner spectrum near 1/4: δ₂(4)=3/14 and a candidate exceptional element D=2/7",
+          "href": "https://doi.org/10.5281/zenodo.20534834",
+          "repo": "https://github.com/ElVec1o/lonely-runner-n4-spectrum",
+          "doi": "10.5281/zenodo.20534834"
+        },
+        {
+          "id": "lonely-runner-seven-speeds-lean",
+          "type": "Formalisation",
+          "title": "Seven speeds with loneliness at most 1/8: a Lean 4 proof of the classification",
+          "href": "files/seven-speeds-viewer.html",
+          "repo": "https://github.com/ElVec1o/seven-speeds-lean",
+          "doi": "10.5281/zenodo.24980247"
+        },
+        {
+          "id": "lonely-runner-five-speed",
+          "type": "Formalisation",
+          "title": "The five-speed lonely runner spectrum below 1/5: a kernel-checked proof",
+          "href": "https://doi.org/10.5281/zenodo.24358071",
+          "repo": "https://github.com/ElVec1o/lonely-runner-five-speed",
+          "doi": "10.5281/zenodo.24358071"
+        },
+        {
+          "id": "lonely-runner-four-speed",
+          "type": "Formalisation",
+          "title": "The four-speed lonely runner spectrum below 1/4: a kernel-checked formalization",
+          "href": "https://doi.org/10.5281/zenodo.24357909",
+          "repo": "https://github.com/ElVec1o/lonely-runner-four-speed",
+          "doi": "10.5281/zenodo.24357909"
+        },
+        {
+          "id": "lonely-runner-eight-and-nine",
+          "type": "Formalisation",
+          "title": "The lonely runner conjecture for eight and nine runners: a kernel-checked proof",
+          "href": "https://doi.org/10.5281/zenodo.24359603",
+          "repo": "https://github.com/ElVec1o/lonely-runner-eight-and-nine-runners",
+          "doi": "10.5281/zenodo.24359603"
+        }
+      ]
+    },
+    {
+      "id": "erdos",
+      "name": "Erdős problems",
+      "blurb": "Work on Erdős problems #307, #634 and #835. Problem #307 is still open.",
+      "papers": [
+        {
+          "id": "erdos307-barrier",
+          "type": "Paper",
+          "title": "On the equation n″ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums (Erdős #307)",
+          "href": "files/erdos307-barrier-viewer.html",
+          "repo": "https://github.com/ElVec1o/erdos307",
+          "doi": "10.5281/zenodo.20684626",
+          "companions": [
+            {
+              "label": "Pythagorean layers (density)",
+              "href": "files/erdos307-density-viewer.html"
+            },
+            {
+              "label": "Obstructions",
+              "href": "files/erdos307-obstructions-viewer.html"
+            },
+            {
+              "label": "Level-60 computation",
+              "href": "files/erdos307-level60-viewer.html"
+            }
+          ]
+        },
+        {
+          "id": "e634-primes-and-200",
+          "type": "Paper",
+          "title": "Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets (Erdős #634)",
+          "href": "files/e634-primes-and-200-viewer.html",
+          "repo": "https://github.com/ElVec1o/erdos634_primes_and_N200",
+          "doi": "10.5281/zenodo.23400433"
+        },
+        {
+          "id": "e634-signed-direction",
+          "type": "Paper",
+          "title": "Two signed-direction invariants for tilings by a triangle with an angle 2π/3",
+          "href": "files/e634-signed-direction-viewer.html",
+          "repo": "https://github.com/ElVec1o/signed-direction-invariants-2pi3",
+          "doi": "10.5281/zenodo.23556246"
+        },
+        {
+          "id": "erdos634-proof",
+          "type": "Paper",
+          "title": "A signed-direction invariant for triangle tilings, and the exclusion of primes congruent to 3 modulo 4 (Erdős #634)",
+          "href": "https://doi.org/10.5281/zenodo.20961918",
+          "repo": "https://github.com/ElVec1o/erdos_634_proof",
+          "doi": "10.5281/zenodo.20961918"
+        },
+        {
+          "id": "e634-lean-formalization",
+          "type": "Formalisation",
+          "title": "Formalizing triangle tiling in Lean",
+          "href": "files/e634-lean-formalization-viewer.html",
+          "repo": "https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean",
+          "doi": "10.5281/zenodo.23624586"
+        },
+        {
+          "id": "erdos835",
+          "type": "Paper",
+          "title": "Erdős Problem #835: two new cases, and the structure of the obstruction to three pairwise disjoint Steiner systems S(m−1,m,2m)",
+          "href": "https://doi.org/10.5281/zenodo.21431724",
+          "repo": "https://github.com/ElVec1o/erdos835-paper",
+          "doi": "10.5281/zenodo.21431724"
+        }
+      ]
+    },
+    {
+      "id": "friezes",
+      "name": "Frieze patterns",
+      "blurb": "Counting and rigidity results for frieze patterns over rings and fields.",
+      "papers": [
+        {
+          "id": "friezes-counting",
+          "type": "Paper",
+          "title": "Counting positive rational friezes over (1/N)Z",
+          "href": "https://doi.org/10.5281/zenodo.21958792",
+          "repo": "https://github.com/ElVec1o/vico_counting_friezes",
+          "doi": "10.5281/zenodo.21958792"
+        },
+        {
+          "id": "friezes-tame-rigidity",
+          "type": "Paper",
+          "title": "Friezes over finite commutative rings: tame rigidity, the regular dichotomy, and the singular locus of the monodromy variety",
+          "href": "https://doi.org/10.5281/zenodo.21730516",
+          "repo": "https://github.com/ElVec1o/tame-frieze-rigidity",
+          "doi": "10.5281/zenodo.21730516"
+        },
+        {
+          "id": "friezes-sl3",
+          "type": "Paper",
+          "title": "SL(3) 2-friezes over Z/nZ: a generating function, the tower without an exceptional prime, and the width-6 local zeta",
+          "href": "https://doi.org/10.5281/zenodo.21730518",
+          "repo": "https://github.com/ElVec1o/sl3-two-friezes",
+          "doi": "10.5281/zenodo.21730518"
+        }
+      ]
+    },
+    {
+      "id": "geometry",
+      "name": "Geometry, sequences and calendars",
+      "blurb": "Moving sofa, reflection sequences, distances, and the leap-year count.",
+      "papers": [
+        {
+          "id": "moving-sofa-niche",
+          "type": "Paper",
+          "title": "The niche of Romik’s ambidextrous sofa in convex-linear data, and a stability bound under a curvature condition",
+          "href": "https://doi.org/10.5281/zenodo.20434287",
+          "repo": "https://github.com/ElVec1o/moving-sofa-local-max",
+          "doi": "10.5281/zenodo.20434287"
+        },
+        {
+          "id": "moving-sofa-postmortem",
+          "type": "Post-mortem",
+          "status": "Not finished",
+          "title": "Chasing the ambidextrous moving sofa: how we attacked it, and how we were beaten",
+          "href": "maths/moving-sofa-postmortem/",
+          "repo": "https://github.com/ElVec1o/moving-sofa-local-max"
+        },
+        {
+          "id": "pythagorean-reflection-sequence",
+          "type": "Paper",
+          "title": "The Universal Right-Triangle Reflection Sequence",
+          "href": "files/pythagorean-reflection-viewer.html",
+          "repo": "https://github.com/ElVec1o/pythagorean-reflection-sequence",
+          "doi": "10.5281/zenodo.20370090"
+        },
+        {
+          "id": "five-distance-sharp",
+          "type": "Formalisation",
+          "title": "Sharp five-distance and sup-norm gap theorems for Kronecker sequences (Lean 4 / Mathlib)",
+          "href": "https://doi.org/10.5281/zenodo.20532458",
+          "repo": "https://github.com/ElVec1o/five-distance-sharp",
+          "doi": "10.5281/zenodo.20532458"
+        },
+        {
+          "id": "nested-leap-complexity",
+          "type": "Paper",
+          "title": "The GF(p)-Linear Complexity of Nested Leap-Year Sequences",
+          "href": "files/leap-viewer.html",
+          "repo": "https://github.com/ElVec1o/nested-leap-complexity",
+          "doi": "10.5281/zenodo.22540620"
+        }
+      ]
+    }
+  ]
+}

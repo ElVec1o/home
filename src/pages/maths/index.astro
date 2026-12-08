@@ -3,42 +3,62 @@ import Base from '../../layouts/Base.astro';
 import mathsData from '../../data/maths.json';
 
 const base = import.meta.env.BASE_URL;
+// External links (DOI, GitHub) are used as-is; internal ones get the site base path.
+const link = (href: string) => (href.startsWith('http') ? href : `${base}/${href}`);
+const ext = (href: string) => href.startsWith('http');
 ---
 <Base title="Maths — elvec1o">
   <h1>Maths</h1>
-  <p class="subtitle">Where we record our mathematical work: papers, proof attempts, and post-mortems. Work in progress is marked as such.</p>
+  <p class="subtitle">{mathsData.intro}</p>
 
-  <div class="entries">
-    {mathsData.map(m => (
-      <div class="entry">
-        <div class="entry-head">
-          <span class="type-tag">{m.type}</span>
-          <span class="status">{m.status}</span>
-          <span class="date">{m.date}</span>
-        </div>
-        <h2><a href={`${base}/${m.href}`}>{m.title}</a></h2>
-        <p class="desc">{m.summary}</p>
-        <p class="links">
-          <a href={`${base}/${m.href}`}>→ Read</a>
-          <a href={m.repo} target="_blank">{m.repoLabel}</a>
-          {m.doi && <a href={`https://doi.org/${m.doi}`} target="_blank">DOI {m.doi}</a>}
-        </p>
-      </div>
-    ))}
-  </div>
+  {mathsData.projects.map(project => (
+    <section class="project">
+      <h2>{project.name}</h2>
+      <p class="blurb">{project.blurb}</p>
+      <ul class="papers">
+        {project.papers.map(paper => (
+          <li class="paper">
+            <div class="paper-head">
+              <span class="type-tag">{paper.type}</span>
+              <span class="status">{paper.status ?? 'Preprint (Zenodo)'}</span>
+            </div>
+            <a class="paper-title" href={link(paper.href)} target={ext(paper.href) ? '_blank' : undefined}>{paper.title}</a>
+            <div class="paper-links">
+              {paper.repo && <a href={paper.repo} target="_blank">GitHub</a>}
+              {paper.doi && <a href={`https://doi.org/${paper.doi}`} target="_blank">DOI {paper.doi}</a>}
+            </div>
+            {paper.companions && (
+              <div class="companions">
+                Companion pages:
+                {paper.companions.map((c, i) => (
+                  <>
+                    {i > 0 && ' · '}
+                    <a href={link(c.href)}>{c.label}</a>
+                  </>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
 
   <p style="margin-top: 2rem;"><a href={`${base}/`}>← Back home</a></p>
 </Base>
 
 <style>
-  .subtitle { color: #666; margin-bottom: 2rem; }
-  .entries { display: flex; flex-direction: column; gap: 1.5rem; }
-  .entry { border: 2px solid #eee; padding: 1.25rem 1.5rem; background: #fff; }
-  .entry:hover { border-color: #111; }
-  .entry-head { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.8rem; color: #666; margin-bottom: 0.5rem; }
-  .type-tag { border: 1px solid #111; padding: 0.1rem 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.7rem; }
-  .status { color: #b26a00; }
-  .entry h2 { font-size: 1.1rem; margin: 0 0 0.5rem; border: none; padding: 0; }
-  .desc { margin: 0 0 0.75rem; line-height: 1.5; }
-  .links { margin: 0; font-size: 0.9rem; display: flex; gap: 1.25rem; flex-wrap: wrap; }
+  .subtitle { color: #666; margin-bottom: 1.5rem; }
+  .project { margin: 2.5rem 0 0; }
+  .project h2 { margin-top: 0; }
+  .blurb { color: #555; margin: -0.5rem 0 1rem; font-size: 0.95rem; }
+  .papers { list-style: none; margin: 0; padding: 0; }
+  .paper { border-top: 1px solid #eee; padding: 0.9rem 0; }
+  .paper:last-child { border-bottom: 1px solid #eee; }
+  .paper-head { display: flex; gap: 0.6rem; align-items: center; font-size: 0.75rem; color: #666; margin-bottom: 0.25rem; }
+  .type-tag { border: 1px solid #111; padding: 0.05rem 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.65rem; }
+  .status { color: #888; }
+  .paper-title { font-weight: 600; }
+  .paper-links { margin-top: 0.3rem; font-size: 0.8rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+  .companions { margin-top: 0.3rem; font-size: 0.8rem; color: #666; }
 </style>
