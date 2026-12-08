@@ -164,7 +164,7 @@
 
   C.person = (look, o) => {
     o = o || {};
-    if (!window.Assets || !window.Assets.clone || !Object.keys(window.Assets.people).length || look.silhouette) return drawn(look, o);
+    if (!window.Assets || !window.Assets.clone || !Object.keys(window.Assets.people).length || look.silhouette || window.Assets.waiting(look.avatar)) return drawn(look, o);
     return real(look, o);
   };
   C.alive = (root, t, n) => {

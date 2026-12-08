@@ -80,6 +80,7 @@
   }
   /* one figure per agent; looks come from the same list the portraits use */
   function assign(i, look, shirt, legs) {
+    if (window.Assets.waiting(look.avatar)) return drop(i);        // keep the drawn figure until their own model is here
     const id = C.dress.avatarFor(look), sig = [id, shirt, legs, look.shade].join('|');
     if (figures[i] && figures[i].sig === sig) return;
     drop(i);

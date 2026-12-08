@@ -92,11 +92,12 @@
     flags = flags || {};
     const key = keyOf(who, mood, flags);
     if (cache[key]) return cache[key];
+    if (window.Assets.waiting(lookOf(who).avatar)) return null;            // this person has not arrived yet
     ask(who, mood, flags);
     return cache[keyOf(who, 0, {})] || null;
   }
   const warm = list => {
-    list.forEach(who => ask(who, 0, {}));
+    list.forEach(who => { if (!window.Assets.waiting(lookOf(who).avatar)) ask(who, 0, {}); });
     if (!window.Assets.tex.rock) for (const run of [() => stoneTex(true), () => stoneTex(false), stoneBump, () => floorTex(true), () => floorTex(false), () => { grunge(); grain(); }, () => { woodTex(); rustTex(); wetTex(); }]) queue.push({ run });
   };
   function render(who, mood, flags) {

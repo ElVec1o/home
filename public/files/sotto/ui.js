@@ -36,9 +36,9 @@
     const wait = n => setTimeout(() => {
       if (canvas._face !== want) return;
       const img = P3.portrait(who, mood, flags);
-      if (img) put(img); else if (n > 0) wait(n - 1);
+      if (img) put(img); else if (n > 0) wait(n - 1); else canvas._waiting = null;
     }, 250);
-    if (use3d && P3 && P3.ready) wait(40);
+    if (use3d && P3 && P3.ready && canvas._waiting !== want) { canvas._waiting = want; wait(40); }
   };
   const faceCanvas = (size, cls) => { const c = el('canvas', cls); c.width = c.height = size; return c; };
   const moodOf = x => x >= 55 ? 1 : x < 36 ? -1 : 0;
@@ -74,12 +74,18 @@
       // pictures and characters first, so that nothing is drawn with the stand-ins and then replaced
       Shell.progress(0.3, 'Bringing in the people');
       setTimeout(() => Shell.offerEarly(() => { $('new').disabled = $('resume').disabled = $('watch').disabled = false; Shell.loaded(true); }), 15000);
-      window.Assets.load(S3.lib, f => Shell.progress(0.3 + f * 0.65, f < 0.14 ? 'Loading rock, steel and sky' : 'Bringing in the people')).catch(e => console.warn('assets unavailable', e)).then(() => {
+      const everyone = window.Assets.load(S3.lib, f => Shell.progress(0.3 + f * 0.68, 'Loading rock, steel and sky')).catch(e => console.warn('assets unavailable', e));
+      // the menu opens once the scenery is in; the characters go on arriving behind it
+      const note = f => { $('loading').hidden = false; $('loading').textContent = `The people are on their way down: ${Math.round(f * 100)}%`; };
+      window.addEventListener('sotto-people', e => note(e.detail));
+      Promise.resolve(window.Assets.core).then(() => {
         try { window.Cards3D.setup(S3.lib); window.Cards3D.warm(Data.TECHS.map(t => t[0])); } catch (e) { console.warn('3D portraits unavailable', e); }
-        $('loading').hidden = true; $('new').disabled = $('resume').disabled = $('watch').disabled = false;
+        if (window.Assets.pending) note(window.Assets.arrived / window.Assets.PEOPLE.length); else $('loading').hidden = true;
+        $('new').disabled = $('resume').disabled = $('watch').disabled = false;
         Shell.loaded(true);
         if (screen === 'game') roster();
       });
+      everyone.then(() => { $('loading').hidden = true; if (screen === 'game') roster(); });
       gfxLook(); if (screen === 'game') { resize(); S3.home(true); roster(); }
     }, flatView);
   }
@@ -384,7 +390,7 @@
     const card = openModal('event');
     card.className = 'event';
     const mood = s.support < 36 ? -1 : 0;
-    const live = !!(use3d && window.Cards3D && window.Cards3D.ready);
+    const live = !!(use3d && window.Cards3D && window.Cards3D.ready && window.Assets.castHere());
     const art = el('div', live ? 'art live' : 'art'), back = el('canvas', 'back'), portrait = live ? null : faceCanvas(372, 'portrait');
     back.width = 640; back.height = 180;
     art.append(back, el('span', 'clock', 'DAY ' + s.day), el('div', 'plate', `<h2>${esc(title)}</h2><div class="speaker">${esc(T.who[who])}</div>`));
@@ -631,7 +637,7 @@
     add('vetted', 'The vetted', said(s.trust.vetted) + (s.flags.chose_door === 2 ? ' The door was never spoken of.' : ''), moodOf(s.trust.vetted));
     add('bruno', 'The staff', said(s.trust.staff) + (s.flags.chose_door === 0 ? ' One of them gave up a post and keys.' : ''), moodOf(s.trust.staff));
     dropEnd();
-    const art = $('endart'), live = !!(use3d && window.Cards3D && window.Cards3D.ready);
+    const art = $('endart'), live = !!(use3d && window.Cards3D && window.Cards3D.ready && window.Assets.castHere());
     art.width = 900; art.height = 200;
     if (live) try {
       const [picture, who] = { held: ['candle', 'cook'], thin: ['candle', 'cook'], divided: ['door', 'nino'], water: ['drain', 'teresa'], air: ['cough', 'volunteer'], heat: ['fire', 'teresa'], flood: ['drain', 'bruno'], removed: ['gavel', 'vetted'] }[endKind];

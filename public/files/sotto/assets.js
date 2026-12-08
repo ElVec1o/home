@@ -19,9 +19,10 @@
     const T = lib.T;
     // one step for every picture and every model, so the start screen can show how far along we are
     const extras = id => (DETAILED.includes(id) ? ['head_n', 'body_n'] : []).concat(NO_OPACITY.includes(id) ? [] : ['opacity']);
-    const total = 2 + Object.keys(SURF).length * 3 + PEOPLE.reduce((n, id) => n + 3 + extras(id).length, 0);
+    // the start screen waits for the scenery only; the characters arrive behind the menu and the film
+    const total = 2 + Object.keys(SURF).length * 3;
     let done = 0;
-    const step = v => { done++; if (onProgress) onProgress(Math.min(1, done / total)); return v; };
+    const step = v => { done++; if (onProgress && done <= total) onProgress(done / total); return v; };
     // a small local server sometimes drops a request when many arrive at once: ask again, a few at a time
     const retry = (start, tries) => new Promise(done => {
       let over = false;
@@ -39,34 +40,55 @@
       }
       t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; tex[name] = t; ok(true);
     }, undefined, no)).then(step);
-    const figure = (FBXLoader, id) => retry((ok, no) => {
+    // fetching a character costs the picture nothing; unpacking one freezes it for a moment, so that is done
+    // one at a time, and never while the film is running
+    let turn = Promise.resolve();
+    const quiet = () => new Promise(go => { const look = () => (window.Intro && window.Intro.active) ? setTimeout(look, 400) : setTimeout(go, 30); look(); });
+    const unpack = (FBXLoader, bytes) => (turn = turn.catch(() => {}).then(quiet).then(() => {
       // the model files name large .tga pictures that were converted; hand them a blank so nothing is fetched
       const manager = new T.LoadingManager();
       manager.setURLModifier(u => /\.(tga|png|jpe?g|bmp|tif)$/i.test(u) && !u.startsWith('data:') ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : u);
-      new FBXLoader(manager).load(`assets/people/${id}.fbx`, ok, undefined, no);
-    }).then(step).then(async model => {
-      if (!model) return;
-      const lights = []; model.traverse(o => { if (o.isLight || o.isCamera) lights.push(o); });      // the files bring their own lamps
-      for (const o of lights) o.removeFromParent();
-      model.traverse(o => { o.name = o.name.replace(/^Bip02/, 'Bip01'); });      // the children's bones are numbered differently
+      try { return new FBXLoader(manager).parse(bytes, 'assets/people/'); } catch (e) { console.warn('character unreadable', e); return null; }
+    }));
+    const figure = async (FBXLoader, id) => {
       const names = ['head', 'body'].concat(extras(id));
-      await Promise.all(names.map(n => one(`${id}_${n}`, `assets/people/${id}_${n}.${n === 'opacity' ? 'png' : 'jpg'}`, !n.endsWith('_n'))));
-      const maps = {}; for (const n of names) maps[n] = tex[`${id}_${n}`];
-      if (maps.head && maps.body) people[id] = { model, maps };
-    });
+      const pictures = Promise.all(names.map(n => one(`${id}_${n}`, `assets/people/${id}_${n}.${n === 'opacity' ? 'png' : 'jpg'}`, !n.endsWith('_n'))));
+      const bytes = await retry((ok, no) => fetch(`assets/people/${id}.fbx`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(ok, no));
+      await pictures;
+      const model = bytes && await unpack(FBXLoader, bytes);
+      if (model) {
+        const lights = []; model.traverse(o => { if (o.isLight || o.isCamera) lights.push(o); });      // the files bring their own lamps
+        for (const o of lights) o.removeFromParent();
+        model.traverse(o => { o.name = o.name.replace(/^Bip02/, 'Bip01'); });      // the children's bones are numbered differently
+        const maps = {}; for (const n of names) maps[n] = tex[`${id}_${n}`];
+        if (maps.head && maps.body) people[id] = { model, maps };
+      }
+      api.arrived++;
+      window.dispatchEvent(new CustomEvent('sotto-people', { detail: api.arrived / PEOPLE.length }));
+    };
+    // the nine technicians first, then those who speak on the cards, then everyone else
+    const faces = window.Art ? Object.entries(window.Art.FACES) : [];
+    const order = [...new Set([...faces.filter(([k]) => /^[wpa]\d$/.test(k)), ...faces].map(([, f]) => f.avatar).concat(PEOPLE))].filter(id => PEOPLE.includes(id));
     const scenery = (async () => {
       await Promise.all([one('earthDay', 'assets/earth/day.jpg', true), one('earthNight', 'assets/earth/night.jpg', true)]);
       for (const [k, file] of Object.entries(SURF)) await Promise.all([one(k, `assets/surf/${file}_diff.jpg`, true), one(k + 'N', `assets/surf/${file}_nor_gl.jpg`), one(k + 'R', `assets/surf/${file}_rough.jpg`)]);
     })();
-    const figures = scenery.then(() => Promise.all([import('three/addons/loaders/FBXLoader.js'), import('three/addons/utils/SkeletonUtils.js')])).then(async ([f, s]) => {
-      api.clone = s.clone;
+    const opened = scenery.then(() => Promise.all([import('three/addons/loaders/FBXLoader.js'), import('three/addons/utils/SkeletonUtils.js')]));
+    api.core = opened.then(([, s]) => { api.clone = s.clone; return true; }, e => { api.pending = false; console.warn('characters unavailable', e); return false; });
+    const figures = opened.then(async ([f]) => {
+      await api.core;
       // a web server takes many requests at once; the little local one drops some, so ask it for fewer
       let next = 0;
-      const lanes = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? 3 : 10;
-      await Promise.all(Array.from({ length: lanes }, async () => { while (next < PEOPLE.length) await figure(f.FBXLoader, PEOPLE[next++]); }));
-    }).catch(e => { console.warn('characters unavailable', e); });
+      const lanes = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? 3 : 8;
+      await Promise.all(Array.from({ length: lanes }, async () => { while (next < order.length) await figure(f.FBXLoader, order[next++]); }));
+    }).catch(e => { console.warn('characters unavailable', e); }).then(() => { api.pending = false; });
+    api.pending = true;
     return (started = figures.then(() => true));
   }
 
-  const api = window.Assets = { load, tex, people, PEOPLE, clone: null };
+  /* `core` resolves when the scenery is in; `waiting(id)` says that this character is still on its way, so that
+     nobody is shown with someone else's face meanwhile */
+  const api = window.Assets = { load, tex, people, PEOPLE, clone: null, core: Promise.resolve(false), pending: false, arrived: 0, waiting: id => !!(api.pending && id && !people[id]),
+    /* everyone who appears on a card or the ending is here */
+    castHere: () => !api.pending || !window.Art || Object.values(window.Art.FACES).every(f => !f.avatar || !!people[f.avatar]) };
 })();
