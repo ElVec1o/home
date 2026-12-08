@@ -114,7 +114,26 @@
     }
   }
 
-  function show(index, scroll) {
+  /* the place as a line of the script and how far into it: it holds when the text size or the screen changes */
+  const headerH = () => document.querySelector('header').getBoundingClientRect().bottom;
+  function where() {
+    const kids = $('page').children, y = Math.max(0, headerH()) + 4;
+    let lo = 0, hi = kids.length - 1;
+    if (hi < 0) return null;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (kids[mid].getBoundingClientRect().bottom > y) hi = mid; else lo = mid + 1; }
+    const r = kids[lo].getBoundingClientRect();
+    return { b: lo, f: r.height ? +Math.max(0, Math.min(1, (y - r.top) / r.height)).toFixed(3) : 0 };
+  }
+  function goWhere(p) {
+    const e = p && $('page').children[p.b];
+    if (!e) return false;
+    const r = e.getBoundingClientRect();
+    scrollTo(0, scrollY + r.top + p.f * r.height - Math.max(0, headerH()) - 4);
+    return true;
+  }
+  const remember = () => { if (data) { const p = where(); store.set('place-' + id, Object.assign({ at, y: Math.round(scrollY) }, p || {})); } };
+
+  function show(index, scroll, place) {
     at = Math.max(0, Math.min(data.episodes.length - 1, index));
     const ep = data.episodes[at], page = $('page');
     const head = el('div', 'titlepage');
@@ -131,7 +150,8 @@
     $('prev').hidden = at === 0; $('next').hidden = at === data.episodes.length - 1;
     document.title = ep.title + ' — ' + data.title;
     window.scrollTo(0, scroll || 0);
-    store.set('place-' + id, { at, y: scroll || 0 });
+    if (place && place.b !== undefined) goWhere(place);
+    remember();
     progress();
   }
 
@@ -140,18 +160,25 @@
     $('bar').style.width = (max > 0 ? 100 * scrollY / max : 0) + '%';
   }
 
+  let loading = 0;
   async function load(season) {
+    if (data) remember();
     id = season; data = null;
+    const mine = ++loading;           // a season chosen quickly after another: only the last one shows
     $('page').hidden = true; document.querySelector('nav.turn').hidden = true;
     $('message').hidden = false; $('message').textContent = 'Loading the script…';
+    let got;
     try {
       const res = await fetch('../books/scripts/' + id + '.json');
       if (!res.ok) throw new Error(res.status);
-      data = await res.json();
+      got = await res.json();
     } catch (e) {
+      if (mine !== loading) return;
       $('message').innerHTML = 'The script could not be loaded. <a href="">Try again</a>.';
       return;
     }
+    if (mine !== loading) return;
+    data = got;
     $('name').textContent = data.title + ': ' + data.question;
     $('season').value = id;
     $('download').href = '../books/' + encodeURIComponent(data.docx);
@@ -159,7 +186,7 @@
     $('message').hidden = true; $('page').hidden = false; document.querySelector('nav.turn').hidden = false;
     history.replaceState(null, '', '?script=' + id);
     const place = store.get('place-' + id, { at: 0, y: 0 });
-    show(place.at, place.y);
+    show(place.at, place.y, place);
   }
 
   const dress_page = () => {
@@ -167,7 +194,8 @@
     $('theme').textContent = theme === 'dark' ? 'Light' : 'Dark';
     if (size) document.documentElement.style.setProperty('--size', size + 'px');
   };
-  const resize = by => { size = Math.max(11, Math.min(24, (size || parseFloat(getComputedStyle($('page')).fontSize)) + by)); store.set('size', size); dress_page(); };
+  // a bigger or smaller text keeps the same line at the top
+  const resize = by => { const p = data && where(); size = Math.max(11, Math.min(24, (size || parseFloat(getComputedStyle($('page')).fontSize)) + by)); store.set('size', size); dress_page(); if (p) goWhere(p); progress(); };
 
   $('back').href = location.pathname.replace(/files\/[^/]*$/, 'books/');
   options($('season'), SEASONS, id);
@@ -181,7 +209,16 @@
   $('theme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); dress_page(); };
   addEventListener('keydown', e => { if (!data || e.metaKey || e.ctrlKey || e.altKey || /SELECT|INPUT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
   // remember the place, so that coming back goes on where the reading stopped
-  addEventListener('scroll', () => { progress(); clearTimeout(saving); saving = setTimeout(() => { if (data) store.set('place-' + id, { at, y: Math.round(scrollY) }); }, 300); }, { passive: true });
+  addEventListener('scroll', () => { progress(); clearTimeout(saving); saving = setTimeout(remember, 300); }, { passive: true });
+  addEventListener('pagehide', remember);
+  // a turned phone or a narrower window: the same line stays at the top
+  let width = innerWidth, kept = null, settle = 0;
+  addEventListener('resize', () => {
+    if (!data || innerWidth === width) return;
+    width = innerWidth;
+    if (!kept) kept = store.get('place-' + id, null);
+    clearTimeout(settle); settle = setTimeout(() => { if (kept && kept.at === at) goWhere(kept); kept = null; progress(); }, 180);
+  });
 
   dress_page();
   load(id);

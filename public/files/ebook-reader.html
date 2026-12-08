@@ -1,1063 +1,959 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Library - E-Reader</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    :root {
-      --bg-color: #faf8f5; --text-color: #2c2c2c; --accent-color: #8b5a2b;
-      --secondary-bg: #f0ebe3; --border-color: #d4c4b0; --shadow-color: rgba(139, 90, 43, 0.15);
-      --checkpoint-inactive: #e0d6c8; --checkpoint-active: #8b5a2b; --checkpoint-glow: rgba(139, 90, 43, 0.6);
-    }
-    .theme-sepia { --bg-color: #f4ecd8; --text-color: #5c4a32; --accent-color: #8b6914; --secondary-bg: #e8dcc4; --border-color: #c9b896; }
-    .theme-dark { --bg-color: #1e1e1e; --text-color: #d4d4d4; --accent-color: #d4a574; --secondary-bg: #2d2d2d; --border-color: #404040; --checkpoint-inactive: #404040; --checkpoint-glow: rgba(212, 165, 116, 0.6); }
-    .theme-night { --bg-color: #0a0a0a; --text-color: #b8b8b8; --accent-color: #a08060; --secondary-bg: #1a1a1a; --border-color: #333; --checkpoint-inactive: #333; }
-    body { font-family: 'Crimson Pro', Georgia, serif; background: var(--bg-color); color: var(--text-color); min-height: 100vh; transition: all 0.3s ease; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library - E-Reader</title>
+<meta name="theme-color" content="#faf8f5">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  :root { --bg: #faf8f5; --ink: #2c2c2c; --accent: #8b5a2b; --panel: #f0ebe3; --line: #d4c4b0; --find: #ffe58a; --say: rgba(139, 90, 43, .14);
+    --top: 56px; --foot: 58px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    --font: 'Crimson Pro', Georgia, serif; --size: 19px; --lead: 1.75; --measure: 40rem; }
+  body.theme-sepia { --bg: #f4ecd8; --ink: #4a3b27; --accent: #7d5d10; --panel: #e8dcc4; --line: #c9b896; --find: #f5d36a; }
+  body.theme-dark { --bg: #1e1e1e; --ink: #d6d6d6; --accent: #d4a574; --panel: #2b2b2b; --line: #444; --find: #6b5a12; --say: rgba(212, 165, 116, .18); }
+  body.theme-night { --bg: #000; --ink: #a9a9a9; --accent: #a08060; --panel: #121212; --line: #2c2c2c; --find: #55470e; --say: rgba(160, 128, 96, .2); }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { font-family: 'Crimson Pro', Georgia, serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-    /* SPLASH */
-    .splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #2c1810 0%, #4a2c17 50%, #1a0f0a 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10000; transition: opacity 0.8s ease, visibility 0.8s ease; }
-    .splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .splash-logo { width: 140px; height: 140px; margin-bottom: 25px; animation: float 3s ease-in-out infinite; }
-    .splash-logo svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 30px rgba(212, 165, 116, 0.4)); }
-    @keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
-    .splash-title { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; color: #d4a574; letter-spacing: 4px; margin-bottom: 8px; }
-    .splash-subtitle { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: #a08060; font-style: italic; }
-    .splash-loader { margin-top: 40px; width: 180px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
-    .splash-loader-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #d4a574, #e8c9a0); animation: load 2s ease-out forwards; }
-    @keyframes load { to { width: 100%; } }
+  /* ---------- library ---------- */
+  #library { max-width: 56rem; margin: 0 auto; padding: calc(20px + var(--safe-t)) 18px 60px; }
+  .home { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); text-decoration: none; font-weight: 600; padding: 8px 0; }
+  .home img { height: 22px; background: #1a1a2e; border-radius: 4px; padding: 2px 4px; }
+  .lib-head { text-align: center; margin: 12px 0 26px; }
+  .lib-head h1 { font-family: 'Playfair Display', serif; font-size: 2.1rem; color: var(--accent); }
+  .lib-head p { opacity: .75; font-style: italic; }
+  .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 22px; }
+  .tabs button { padding: 10px 20px; border-radius: 8px; border: 2px solid var(--line); background: var(--panel); font-weight: 600; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .card { display: flex; gap: 18px; padding: 18px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .card:hover { border-color: var(--accent); }
+  .cover { width: 76px; height: 112px; flex: none; border-radius: 3px 7px 7px 3px; box-shadow: inset 6px 0 8px -6px rgba(0, 0, 0, .5), 2px 2px 8px rgba(0, 0, 0, .15); display: flex; align-items: flex-end; padding: 8px 6px; color: #fff; font: 600 .72rem/1.15 'Playfair Display', serif; overflow: hidden; }
+  .card .info { flex: 1; min-width: 0; }
+  .card h2 { font-family: 'Playfair Display', serif; font-size: 1.28rem; }
+  .card .sub { color: var(--accent); font-style: italic; font-size: .95rem; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); border-radius: 3px; padding: 1px 7px; margin: 4px 6px 0 0; }
+  .meta { font-size: .9rem; opacity: .75; margin-top: 4px; }
+  .desc { font-size: .98rem; line-height: 1.5; margin-top: 6px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .desc.open { -webkit-line-clamp: unset; }
+  .more { color: var(--accent); font-size: .88rem; padding: 4px 0; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .resume { border: 2px solid var(--accent); }
+  .resume .go { display: inline-block; margin-top: 8px; background: var(--accent); color: var(--bg); border-radius: 6px; padding: 7px 16px; font-weight: 600; }
+  .empty { text-align: center; opacity: .7; padding: 30px; }
 
-    /* LIBRARY */
-    .library-view { padding: 30px 20px; max-width: 900px; margin: 0 auto; }
-    .library-header { text-align: center; margin-bottom: 40px; padding-top: 20px; }
-    .library-header h1 { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--accent-color); margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 12px; }
-    .library-header h1 svg { width: 36px; height: 36px; }
-    .library-header p { font-size: 1rem; opacity: 0.7; font-style: italic; }
-    .books-list { display: flex; flex-direction: column; gap: 20px; }
-    .book-card { background: var(--secondary-bg); border-radius: 12px; overflow: hidden; cursor: pointer; transition: all 0.3s ease; border: 1px solid var(--border-color); }
-    .book-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px var(--shadow-color); }
-    .book-card-inner { display: flex; gap: 20px; padding: 20px; }
-    .book-cover-small { width: 80px; height: 120px; flex-shrink: 0; border-radius: 4px 8px 8px 4px; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 2px 2px 8px rgba(0,0,0,0.15); }
-    .book-cover-small::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: linear-gradient(90deg, rgba(0,0,0,0.2), transparent); }
-    .book-cover-small .book-icon { font-size: 2rem; color: rgba(255,255,255,0.9); }
-    .book-info { flex: 1; display: flex; flex-direction: column; }
-    .book-info h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--text-color); margin-bottom: 4px; }
-    .book-info .author { font-size: 0.9rem; color: var(--accent-color); font-style: italic; margin-bottom: 8px; }
-    .book-stats { display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-color); opacity: 0.7; margin-bottom: 10px; }
-    .book-stats span { display: flex; align-items: center; gap: 4px; }
-    .book-summary { font-size: 0.9rem; line-height: 1.5; color: var(--text-color); opacity: 0.8; max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
-    .book-summary.expanded { max-height: 200px; }
-    .book-summary p { margin-top: 8px; }
-    .expand-btn { background: none; border: none; color: var(--accent-color); font-size: 0.85rem; cursor: pointer; padding: 4px 0; margin-top: 5px; }
-    .expand-btn:hover { text-decoration: underline; }
-    .book-progress-bar { height: 4px; background: var(--border-color); border-radius: 2px; margin-top: auto; }
-    .book-progress-fill { height: 100%; background: var(--accent-color); border-radius: 2px; transition: width 0.3s ease; }
-    .book-progress-text { font-size: 0.75rem; color: var(--accent-color); margin-top: 5px; font-weight: 600; }
-    .lang-badge { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.9); color: #333; font-size: 0.6rem; padding: 2px 5px; border-radius: 3px; font-weight: 600; text-transform: uppercase; }
-    .series-badge { display: inline-block; background: var(--accent-color); color: var(--bg-color); font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; margin-bottom: 4px; font-weight: 600; }
-    .book-subtitle { font-size: 0.8rem; color: var(--accent-color); font-style: italic; margin-bottom: 6px; opacity: 0.9; }
+  /* ---------- reader chrome ---------- */
+  .top, .foot { position: fixed; left: 0; right: 0; z-index: 20; background: var(--panel); transition: transform .22s ease; }
+  .top { top: 0; height: calc(var(--top) + var(--safe-t)); padding: var(--safe-t) 8px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 2px; }
+  .foot { bottom: 0; height: calc(var(--foot) + var(--safe-b)); padding: 0 14px var(--safe-b); border-top: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+  body.immersed .top { transform: translateY(-100%); }
+  body.immersed .foot { transform: translateY(100%); }
+  .icon { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; flex: none; }
+  .icon:hover { background: var(--bg); color: var(--accent); }
+  .icon:disabled { opacity: .35; cursor: default; }
+  .icon:disabled:hover { background: none; color: inherit; }
+  .icon[aria-pressed="true"] { color: var(--accent); }
+  .icon[aria-pressed="true"] svg.fills { fill: currentColor; }
+  .top .where { flex: 1; min-width: 0; text-align: center; font-family: 'Playfair Display', serif; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+  .aa { font-family: 'Playfair Display', serif; font-size: 1.15rem; }
+  .foot { -webkit-user-select: none; user-select: none; }
+  .track { position: relative; height: 18px; cursor: pointer; touch-action: none; }
+  .track::after { content: ""; position: absolute; left: -8px; right: -8px; top: -10px; bottom: -8px; }   /* a finger needs more than the thin line */
+  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px; background: var(--line); }
+  .track .fill { position: absolute; left: 0; top: 7px; height: 4px; border-radius: 2px; background: var(--accent); }
+  .track .knob { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); }
+  .track b { position: absolute; top: 6px; width: 1px; height: 6px; background: var(--ink); opacity: .35; }
+  .status { display: flex; justify-content: space-between; gap: 12px; font-size: .82rem; opacity: .8; white-space: nowrap; }
+  .status span:first-child { overflow: hidden; text-overflow: ellipsis; }
 
-    /* LANGUAGE TABS */
-    .lang-tabs { display: flex; gap: 10px; margin-bottom: 25px; justify-content: center; }
-    .lang-tab { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 10px; cursor: pointer; background: var(--secondary-bg); border: 2px solid var(--border-color); transition: all 0.3s ease; font-size: 1rem; font-weight: 600; color: var(--text-color); }
-    .lang-tab:hover { border-color: var(--accent-color); transform: translateY(-2px); }
-    .lang-tab.active { background: var(--accent-color); color: var(--bg-color); border-color: var(--accent-color); }
-    .lang-tab .flag { font-size: 1.4rem; }
-    .lang-tab .count { font-size: 0.8rem; opacity: 0.7; background: rgba(0,0,0,0.1); padding: 2px 8px; border-radius: 10px; margin-left: 4px; }
-    .lang-tab.active .count { background: rgba(255,255,255,0.2); }
-    .lang-section { display: none; }
-    .lang-section.active { display: block; }
-    .lang-section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
-    .lang-section-header .flag { font-size: 1.5rem; }
-    .lang-section-header h2 { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--accent-color); margin: 0; }
+  /* ---------- the book ---------- */
+  .sheet { max-width: calc(var(--measure) + 40px); margin: 0 auto; padding: calc(var(--top) + var(--safe-t) + 28px) 20px calc(var(--foot) + 40vh); }
+  .title { text-align: center; padding-bottom: 28px; margin-bottom: 36px; border-bottom: 2px solid var(--line); }
+  .title h1 { font-family: 'Playfair Display', serif; font-size: 2.1rem; color: var(--accent); line-height: 1.2; }
+  .title p { font-style: italic; opacity: .8; margin-top: 8px; }
+  #text { font-family: var(--font); font-size: var(--size); line-height: var(--lead); overflow-wrap: break-word; }
+  #text.justify { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  #text > p { margin: 0; text-indent: 1.5em; }
+  #text > p.first, #text > h1 + p, #text > h2 + p, #text > h3 + p, #text > .subhead + p { text-indent: 0; }
+  #text > p.subhead { font-family: 'Playfair Display', serif; color: var(--accent); text-align: center; text-indent: 0; font-style: italic; margin: -.6em 0 1.4em; hyphens: manual; }
+  #text.spaced > p { margin-bottom: .75em; }
+  #text > p.gap { text-align: center; text-indent: 0; margin: 1.2em 0; }
+  #text h1, #text h2, #text h3 { font-family: 'Playfair Display', serif; color: var(--accent); text-align: center; line-height: 1.3; margin: 2.2em 0 1.1em; hyphens: manual; }
+  #text h1 { font-size: 1.55em; } #text h2 { font-size: 1.3em; } #text h3 { font-size: 1.12em; }
+  #text > :first-child { margin-top: 0; }
+  #text ul, #text ol { margin: .6em 0 .6em 1.6em; text-align: left; }
+  #text .scroll { overflow-x: auto; margin: .9em 0; }
+  #text table { border-collapse: collapse; font-size: .8em; line-height: 1.35; text-align: left; hyphens: manual; min-width: 100%; }
+  #text td, #text th { border: 1px solid var(--line); padding: 5px 8px; vertical-align: top; }
+  #text img { max-width: 100%; height: auto; }
+  #text a { color: var(--accent); }
+  #text .saying { background: var(--say); box-shadow: 0 0 0 4px var(--say); border-radius: 2px; }
+  #text .found { animation: flash 2.4s ease-out; }
+  @keyframes flash { 0%, 45% { background: var(--find); } 100% { background: transparent; } }
+  ::highlight(search) { background: var(--find); color: inherit; }
+  .waiting { text-align: center; padding: 60px 10px; color: var(--accent); }
+  .waiting button { margin-top: 14px; border: 1px solid var(--accent); border-radius: 6px; padding: 8px 18px; }
+  .spin { width: 38px; height: 38px; margin: 0 auto 14px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: turn 1s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
 
-    /* HOME OVERLAY */
-    .home-overlay { position: fixed; top: 15px; left: 15px; z-index: 9999; }
-    .home-overlay a { display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #1a1a2e 0%, #2d2d4a 100%); padding: 8px 14px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: all 0.3s ease; border: 1px solid #3d3d5c; }
-    .home-overlay a:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
-    .home-overlay img { height: 28px; width: auto; }
-    .home-overlay .home-text { font-family: 'Playfair Display', serif; font-size: 0.9rem; color: #d4a574; font-weight: 600; letter-spacing: 1px; }
-    @media (max-width: 768px) { .home-overlay { top: 10px; left: 10px; } .home-overlay a { padding: 6px 10px; } .home-overlay img { height: 22px; } .home-overlay .home-text { display: none; } }
+  /* ---------- panels ---------- */
+  .veil { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 40; }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 100%); z-index: 41; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; padding-top: var(--safe-t); }
+  .panel header { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+  .panel header h2 { flex: 1; font-family: 'Playfair Display', serif; font-size: 1.15rem; color: var(--accent); }
+  .panel .body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px calc(24px + var(--safe-b)); flex: 1; }
+  .row { display: block; width: 100%; text-align: left; padding: 11px 4px; border-bottom: 1px solid var(--line); line-height: 1.35; }
+  .row:hover { color: var(--accent); }
+  .row.part { font-weight: 600; color: var(--accent); }
+  .row.in { padding-left: 18px; }
+  .row.here { background: var(--panel); }
+  .row small { display: block; opacity: .7; font-size: .82rem; }
+  .row mark { background: var(--find); color: inherit; }
+  .pair { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .pair .row { border: 0; flex: 1; min-width: 0; }
+  .note { opacity: .7; padding: 14px 0; }
+  .find { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 1rem; margin-bottom: 6px; }
+  .set { margin-bottom: 20px; }
+  .set h3 { font-size: .9rem; color: var(--accent); margin-bottom: 8px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices button { flex: 1 1 auto; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 42px; }
+  .choices button[aria-pressed="true"] { border-color: var(--accent); background: var(--panel); box-shadow: inset 0 0 0 1px var(--accent); }
+  .step { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .step button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; font-size: 1.2rem; }
+  .step button:disabled { opacity: .35; cursor: default; }
+  select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 
-    /* READER */
-    .reader-view { display: none; min-height: 100vh; flex-direction: column; }
-    .reader-view.active { display: flex; }
-    .reader-header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: var(--secondary-bg); border-bottom: 1px solid var(--border-color); transition: transform 0.3s ease; }
-    .reader-header.hidden { transform: translateY(-100%); }
-    .back-btn { display: flex; align-items: center; gap: 6px; background: none; border: none; color: var(--accent-color); font-size: 0.95rem; cursor: pointer; padding: 8px 12px; border-radius: 6px; }
-    .back-btn:hover { background: var(--bg-color); }
-    .book-title-header { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--text-color); text-align: center; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 15px; }
-    .header-controls { display: flex; gap: 6px; }
-    .icon-btn { background: none; border: none; color: var(--text-color); width: 38px; height: 38px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-    .icon-btn:hover { background: var(--bg-color); color: var(--accent-color); }
-    .icon-btn svg { width: 20px; height: 20px; }
+  /* ---------- selected words, definitions, read aloud ---------- */
+  .tools { position: absolute; z-index: 30; display: flex; background: var(--ink); color: var(--bg); border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, .3); }
+  .tools button { padding: 10px 13px; font-size: .92rem; white-space: nowrap; }
+  .answer { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); bottom: calc(var(--foot) + var(--safe-b) + 10px); width: min(420px, calc(100% - 20px)); max-height: 40vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
+  .answer header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .answer h3 { font-family: 'Playfair Display', serif; color: var(--accent); }
+  .answer p { margin-top: 6px; line-height: 1.45; }
+  .answer small { display: block; opacity: .65; margin-top: 8px; }
+  .voice { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(var(--foot) + var(--safe-b) + 8px); display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 30px; padding: 3px 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, .2); }
+  .voice select { width: auto; border-radius: 20px; padding: 6px 8px; }
+  body.immersed .voice { bottom: calc(10px + var(--safe-b)); }
 
-    /* CHECKPOINTS */
-    .checkpoints-bar { position: fixed; right: 15px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 90; padding: 12px 8px; background: var(--secondary-bg); border-radius: 20px; border: 1px solid var(--border-color); box-shadow: 0 4px 15px var(--shadow-color); }
-    .checkpoint-stats { font-size: 0.7rem; font-weight: 600; color: var(--accent-color); text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 2px; min-width: 36px; }
-    .checkpoint-stats .pct { font-size: 0.85rem; }
-    .checkpoint-stats .time { opacity: 0.8; font-size: 0.65rem; }
-    .checkpoints-dots { display: flex; flex-direction: column; gap: 6px; }
-    .checkpoint { width: 10px; height: 10px; border-radius: 50%; background: var(--checkpoint-inactive); cursor: pointer; transition: all 0.3s ease; position: relative; }
-    .checkpoint:hover { transform: scale(1.4); }
-    .checkpoint.active { background: var(--checkpoint-active); box-shadow: 0 0 8px var(--checkpoint-glow); }
-    .checkpoint.current { background: var(--accent-color); animation: pulse 2s infinite; }
-    @keyframes pulse { 0%, 100% { box-shadow: 0 0 5px var(--checkpoint-glow); } 50% { box-shadow: 0 0 12px var(--checkpoint-glow); } }
-    .checkpoint-tooltip { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); background: var(--text-color); color: var(--bg-color); padding: 3px 7px; border-radius: 4px; font-size: 0.7rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
-    .checkpoint:hover .checkpoint-tooltip { opacity: 1; }
-
-    /* READING CONTENT */
-    .reading-container { width: 100%; min-width: 0; max-width: 700px; margin: 0 auto; padding: 80px 25px 150px; box-sizing: border-box; }
-    .book-content { overflow-wrap: break-word; }
-    .book-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 1.3em; text-align: left; font-size: 0.8em; line-height: 1.4; hyphens: manual; }
-    .book-content td, .book-content th { border: 1px solid var(--border-color); padding: 4px 8px; vertical-align: top; }
-    .book-content td p, .book-content th p { margin: 0; text-indent: 0; }
-    .book-content img { max-width: 100%; height: auto; }
-    .book-header-section { text-align: center; margin-bottom: 50px; padding-bottom: 30px; border-bottom: 2px solid var(--border-color); }
-    .book-header-section h1 { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--accent-color); margin-bottom: 10px; }
-    .book-header-section .author { font-size: 1.1rem; font-style: italic; opacity: 0.8; }
-    .book-content { line-height: 1.95; text-align: justify; hyphens: auto; }
-    .book-content p { margin-bottom: 1.3em; text-indent: 1.5em; }
-    .book-content > p:first-of-type { text-indent: 0; }
-    .book-content > p:first-of-type::first-letter { font-size: 3.5em; float: left; line-height: 0.8; padding-right: 10px; font-family: 'Playfair Display', serif; color: var(--accent-color); }
-    .book-content h1, .book-content h2, .book-content h3 { font-family: 'Playfair Display', serif; color: var(--accent-color); margin: 2em 0 1em; text-align: center; }
-    .book-content h1 { font-size: 1.8rem; }
-    .book-content h2 { font-size: 1.5rem; }
-    .loading-indicator { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; color: var(--accent-color); }
-    .spinner { width: 40px; height: 40px; border: 3px solid var(--border-color); border-top-color: var(--accent-color); border-radius: 50%; animation: spin 1s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* STATUS BAR */
-    .status-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--secondary-bg); border-top: 1px solid var(--border-color); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; z-index: 100; transition: transform 0.3s ease; }
-    .status-bar.hidden { transform: translateY(100%); }
-    .progress-section { flex: 1; max-width: 300px; }
-    .progress-track { height: 6px; background: var(--border-color); border-radius: 3px; cursor: pointer; }
-    .progress-thumb { height: 100%; background: var(--accent-color); border-radius: 3px; transition: width 0.1s ease; }
-    .progress-text { display: flex; justify-content: space-between; font-size: 0.75rem; margin-top: 5px; opacity: 0.8; }
-    .time-estimate { text-align: center; padding: 0 20px; }
-    .time-estimate .remaining { font-size: 1.1rem; font-weight: 600; color: var(--accent-color); }
-    .time-estimate .label { font-size: 0.7rem; opacity: 0.7; text-transform: uppercase; }
-    .reading-indicator { display: flex; align-items: center; gap: 8px; }
-    .reading-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border-color); transition: all 0.3s; }
-    .reading-dot.active { background: #4ade80; box-shadow: 0 0 10px rgba(74, 222, 128, 0.5); }
-    .reading-status { font-size: 0.75rem; opacity: 0.7; }
-
-    /* TTS PLAYER */
-    .tts-player { display: none; position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: var(--secondary-bg); border: 1px solid var(--border-color); border-radius: 30px; padding: 10px 20px; box-shadow: 0 4px 20px var(--shadow-color); z-index: 100; }
-    .tts-player.active { display: flex; align-items: center; gap: 12px; }
-    .tts-btn { background: var(--bg-color); border: 1px solid var(--border-color); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-color); transition: all 0.2s; }
-    .tts-btn:hover { background: var(--accent-color); color: white; }
-    .tts-btn.play-btn { width: 48px; height: 48px; background: var(--accent-color); color: white; border: none; }
-    .tts-btn svg { width: 20px; height: 20px; }
-    .tts-speed select { background: var(--bg-color); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 15px; font-size: 0.85rem; color: var(--accent-color); cursor: pointer; }
-    .tts-lang { font-size: 1.2rem; }
-
-    /* SETTINGS PANEL */
-    .panel-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); opacity: 0; visibility: hidden; transition: all 0.3s; z-index: 1000; }
-    .panel-overlay.active { opacity: 1; visibility: visible; }
-    .panel { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; background: var(--bg-color); transform: translateX(100%); transition: transform 0.3s ease; z-index: 1001; overflow-y: auto; border-left: 1px solid var(--border-color); }
-    .panel.active { transform: translateX(0); }
-    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 20px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; background: var(--bg-color); }
-    .panel-header h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--accent-color); }
-    .panel-content { padding: 20px; }
-    .setting-group { margin-bottom: 25px; }
-    .setting-group label { display: block; font-weight: 600; margin-bottom: 10px; font-size: 0.85rem; color: var(--accent-color); }
-    .theme-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .theme-btn { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: all 0.2s; }
-    .theme-btn:hover { transform: scale(1.1); }
-    .theme-btn.active { border-color: var(--accent-color); }
-    .theme-btn.light { background: #faf8f5; border-color: #d4c4b0; }
-    .theme-btn.sepia { background: #f4ecd8; }
-    .theme-btn.dark { background: #1e1e1e; }
-    .theme-btn.night { background: #0a0a0a; }
-    .font-options { display: flex; flex-direction: column; gap: 6px; }
-    .font-btn { padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); cursor: pointer; text-align: left; transition: all 0.2s; color: var(--text-color); }
-    .font-btn:hover { border-color: var(--accent-color); }
-    .font-btn.active { background: var(--secondary-bg); border-color: var(--accent-color); }
-    .size-control { display: flex; align-items: center; gap: 12px; }
-    .size-control button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-color); cursor: pointer; font-size: 1.1rem; color: var(--text-color); }
-    .size-control button:hover { background: var(--accent-color); color: white; }
-    .size-control span { min-width: 45px; text-align: center; font-weight: 600; font-size: 0.9rem; }
-    .lang-select { width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); font-size: 0.95rem; cursor: pointer; }
-    .lang-select:focus { outline: none; border-color: var(--accent-color); }
-    .credits { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: center; }
-    .credits p { font-size: 0.8rem; opacity: 0.7; margin-bottom: 8px; }
-    .credits a { color: var(--accent-color); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .credits a:hover { text-decoration: underline; }
-    .credits svg { width: 16px; height: 16px; }
-
-    /* CHAPTERS */
-    .chapter-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border-color); color: var(--text-color); font: inherit; font-size: 0.95rem; padding: 11px 4px; cursor: pointer; }
-    .chapter-list button:hover { color: var(--accent-color); }
-    .chapter-list button.part { font-weight: 700; color: var(--accent-color); }
-    .chapter-list button.sub { padding-left: 18px; }
-    .chapter-list button.here { background: var(--secondary-bg); }
-    .book-content p.jump { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-
-    /* DICTIONARY */
-    .dict-popup { position: fixed; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 10px 40px var(--shadow-color); padding: 18px; width: 300px; max-width: 90vw; z-index: 2000; display: none; }
-    .dict-popup.active { display: block; animation: popIn 0.2s ease; }
-    @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
-    .dict-popup-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-    .dict-word { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 600; color: var(--accent-color); }
-    .dict-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-color); opacity: 0.5; }
-    .dict-close:hover { opacity: 1; }
-    .dict-section { margin-bottom: 12px; }
-    .dict-section-title { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-color); margin-bottom: 4px; }
-    .dict-content { font-size: 0.9rem; line-height: 1.4; }
-
-    /* RESPONSIVE */
-    @media (max-width: 768px) {
-      .library-header h1 { font-size: 1.7rem; }
-      .book-card-inner { padding: 15px; gap: 15px; }
-      .book-cover-small { width: 60px; height: 90px; }
-      .book-info h3 { font-size: 1.1rem; }
-      .reading-container { padding: 70px 18px 130px; }
-      .book-header-section h1 { font-size: 1.7rem; }
-      .checkpoints-bar { right: 8px; padding: 8px 6px; }
-      .checkpoint { width: 8px; height: 8px; }
-      .checkpoint-stats { font-size: 0.6rem; min-width: 30px; }
-      .checkpoint-stats .pct { font-size: 0.75rem; }
-      .book-title-header { display: none; }
-      .time-estimate { display: none; }
-      .status-bar { padding: 10px 15px; }
-    }
-  </style>
+  @media (max-width: 640px) {
+    :root { --size: 18px; }
+    .lib-head h1 { font-size: 1.7rem; }
+    .card { gap: 12px; padding: 14px; }
+    .cover { width: 54px; height: 82px; font-size: .55rem; padding: 6px 4px; }
+    .card h2 { font-size: 1.1rem; }
+    .top .where { font-size: .9rem; }
+    .icon { width: 40px; }
+    .title h1 { font-size: 1.7rem; }
+  }
+  @media (max-width: 420px) { .top .where { visibility: hidden; } }
+  /* a phone on its side has little height: thinner bars leave more lines */
+  @media (max-height: 500px) {
+    :root { --top: 44px; --foot: 44px; }
+    .icon { height: 40px; }
+    .foot { gap: 2px; }
+    .sheet { padding-top: calc(var(--top) + var(--safe-t) + 16px); }
+    .panel header { padding-top: 4px; padding-bottom: 4px; }
+  }
+  /* the bars do not cover the notch or the rounded corners of a phone on its side */
+  .top, .foot { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  .foot { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  @media (prefers-reduced-motion: reduce) { .top, .foot { transition: none; } #text .found { animation: none; background: var(--find); } }
+  @media print { .top, .foot, .voice, .tools { display: none; } }
+</style>
 </head>
 <body>
-  <!-- HOME OVERLAY -->
-  <div class="home-overlay">
-    <a href="https://elvec1o.github.io/home/" title="Back to elvec1o">
-      <img src="../img/logo-elvec1o.png" alt="elvec1o" onerror="this.style.display='none'">
-      <span class="home-text">elvec1o</span>
-    </a>
+
+<div id="library">
+  <a class="home" href="https://elvec1o.github.io/home/books/"><img src="../img/logo-elvec1o.png" alt="" onerror="this.remove()"><span id="homeText">Books</span></a>
+  <div class="lib-head"><h1 id="libTitle">My Library</h1><p id="libSub"></p></div>
+  <div id="resume"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="shelf"><div class="waiting"><div class="spin"></div></div></div>
+</div>
+
+<div id="reader" hidden>
+  <header class="top">
+    <button class="icon" id="bBack"></button>
+    <div class="where" id="where"></div>
+    <button class="icon" id="bFind"></button>
+    <button class="icon" id="bMark" aria-pressed="false"></button>
+    <button class="icon" id="bList"></button>
+    <button class="icon" id="bSay" aria-pressed="false"></button>
+    <button class="icon aa" id="bSet">Aa</button>
+  </header>
+  <main class="sheet">
+    <div class="title"><h1 id="bookTitle"></h1><p id="bookBy"></p></div>
+    <article id="text"></article>
+  </main>
+  <footer class="foot">
+    <div class="track" id="track" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+    <div class="status"><span id="leftNote"></span><span id="rightNote"></span></div>
+  </footer>
+  <div class="voice" id="voice" hidden>
+    <button class="icon" id="vPrev"></button><button class="icon" id="vPlay"></button><button class="icon" id="vNext"></button>
+    <select id="vRate" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+    <button class="icon" id="vStop"></button>
   </div>
+  <div class="tools" id="tools" hidden></div>
+</div>
 
-  <!-- SPLASH -->
-  <div class="splash-screen" id="splash">
-    <div class="splash-logo">
-      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Book base with pages -->
-        <path d="M12 18C12 14 18 10 50 10C82 10 88 14 88 18V82C88 86 82 88 50 88C18 88 12 86 12 82V18Z" fill="#6B4423"/>
-        <!-- Left pages -->
-        <path d="M18 20V78C18 78 32 76 50 76V14C32 14 18 16 18 20Z" fill="#FDF8F0"/>
-        <!-- Right pages -->
-        <path d="M82 20V78C82 78 68 76 50 76V14C68 14 82 16 82 20Z" fill="#F5EEE6"/>
-        <!-- Spine -->
-        <path d="M48 14V76" stroke="#D4A574" stroke-width="2"/>
-        <path d="M52 14V76" stroke="#C49A6C" stroke-width="1"/>
-        <!-- Page lines left -->
-        <path d="M24 28L44 26M24 36L44 34M24 44L44 42M24 52L44 50M24 60L44 58" stroke="#E0D6C8" stroke-width="1" stroke-linecap="round"/>
-        <!-- Page lines right -->
-        <path d="M56 26L76 28M56 34L76 36M56 42L76 44M56 50L76 52M56 58L76 60" stroke="#D4C8B8" stroke-width="1" stroke-linecap="round"/>
-        <!-- Bookmark ribbon -->
-        <path d="M62 10V38L67 32L72 38V10" fill="#D4A574"/>
-        <!-- Reading glasses on book -->
-        <ellipse cx="32" cy="68" rx="8" ry="5" stroke="#8B7355" stroke-width="1.5" fill="none"/>
-        <ellipse cx="48" cy="68" rx="8" ry="5" stroke="#8B7355" stroke-width="1.5" fill="none"/>
-        <path d="M40 68H40" stroke="#8B7355" stroke-width="1.5"/>
-        <path d="M24 68L22 66" stroke="#8B7355" stroke-width="1.5" stroke-linecap="round"/>
-        <!-- Glow -->
-        <ellipse cx="50" cy="50" rx="30" ry="35" fill="url(#bookGlow)" opacity="0.2"/>
-        <defs>
-          <radialGradient id="bookGlow"><stop offset="0%" stop-color="#D4A574"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-        </defs>
-      </svg>
-    </div>
-    <h1 class="splash-title">LIBRARY</h1>
-    <p class="splash-subtitle" id="splashSubtitle">Your reading space</p>
-    <div class="splash-loader"><div class="splash-loader-bar"></div></div>
-  </div>
+<div class="veil" id="veil" hidden></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+  <header><h2 id="panelTitle"></h2><button class="icon" id="pClose"></button></header>
+  <div class="body" id="panelBody"></div>
+</aside>
+<div class="answer" id="answer" hidden></div>
 
-  <!-- LIBRARY -->
-  <div class="library-view" id="libraryView">
-    <header class="library-header">
-      <h1>
-        <svg viewBox="0 0 100 100" fill="none">
-          <path d="M12 18C12 14 18 10 50 10C82 10 88 14 88 18V82C88 86 82 88 50 88C18 88 12 86 12 82V18Z" fill="var(--accent-color)"/>
-          <path d="M18 20V78C18 78 32 76 50 76V14C32 14 18 16 18 20Z" fill="var(--bg-color)"/>
-          <path d="M82 20V78C82 78 68 76 50 76V14C68 14 82 16 82 20Z" fill="var(--secondary-bg)"/>
-          <path d="M48 14V76" stroke="var(--accent-color)" stroke-width="2"/>
-        </svg>
-        <span id="libraryTitle">My Library</span>
-      </h1>
-      <p id="librarySubtitle">Select a book to start reading</p>
-    </header>
-    <div class="lang-tabs" id="langTabs"></div>
-    <div id="langSections"></div>
-  </div>
+<script>
+(function () {
+  'use strict';
+  // the files sit beside this page: relative addresses work on the live site and on a copy
+  const BOOKS = '../books/';
+  const WPM = 200;
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private window */ } }
+  };
+  const ICON = {
+    back: '<path d="M19 12H5M12 19l-7-7 7-7"/>', find: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+    mark: '<path d="M6 3h12v18l-6-4-6 4z"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+    say: '<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>', pause: '<path d="M8 5v14M16 5v14"/>', prev: '<path d="M18 5L9 12l9 7zM6 5v14"/>', next: '<path d="M6 5l9 7-9 7zM18 5v14"/>'
+  };
+  const icon = (name, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[name]}</svg>`;
 
-  <!-- READER -->
-  <div class="reader-view" id="readerView">
-    <header class="reader-header" id="readerHeader">
-      <button class="back-btn" onclick="closeBook()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        <span id="backBtnText">Library</span>
-      </button>
-      <span class="book-title-header" id="bookTitleHeader"></span>
-      <div class="header-controls">
-        <button class="icon-btn" onclick="toggleTTS()" title="Read aloud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
-        </button>
-        <button class="icon-btn" id="chaptersBtn" onclick="toggleChapters()" title="Chapters" aria-label="Chapters" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
-        </button>
-        <button class="icon-btn" onclick="toggleSettings()" title="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        </button>
-      </div>
-    </header>
+  const WORDS = {
+    en: { library: 'My Library', pick: 'Choose something to read', home: 'Books', resume: 'Continue reading', go: 'Continue', more: 'More', less: 'Less', script: 'Script',
+      words: 'words', hours: 'h', minutes: 'min', done: 'read', start: 'Not started', finished: 'Finished', loading: 'Opening the book…', failed: 'The book could not be loaded.', retry: 'Try again', noList: 'The list of books could not be loaded.',
+      back: 'Library', chapters: 'Chapters', marks: 'Bookmarks', noChapters: 'This book has no chapters.', noMarks: 'No bookmarks yet. The ribbon button above marks the place you are reading.', remove: 'Remove',
+      search: 'Search in this book', type: 'Type at least two letters.', none: 'Nothing found.', many: 'Showing the first 200.', found: 'places', one: 'place',
+      settings: 'Appearance', theme: 'Colours', light: 'Light', sepia: 'Sepia', dark: 'Dark', night: 'Night', font: 'Typeface', size: 'Text size', lead: 'Line spacing', width: 'Line width', narrow: 'Narrow', medium: 'Medium', wide: 'Wide',
+      align: 'Alignment', left: 'Left', justify: 'Justified', language: 'Language of the reader',
+      mark: 'Bookmark this place', listen: 'Read aloud', noVoice: 'This browser cannot read aloud.', define: 'Define', translate: 'Translate', copy: 'Copy', copied: 'Copied', from: 'Read from here',
+      leftIn: 'left in this chapter', leftBook: 'left', asking: 'Looking…', nothing: 'No result.', sent: 'The selected words were sent to ', close: 'Close' },
+    it: { library: 'La mia libreria', pick: 'Scegli cosa leggere', home: 'Libri', resume: 'Continua a leggere', go: 'Continua', more: 'Altro', less: 'Meno', script: 'Sceneggiatura',
+      words: 'parole', hours: 'h', minutes: 'min', done: 'letto', start: 'Non iniziato', finished: 'Finito', loading: 'Apro il libro…', failed: 'Impossibile caricare il libro.', retry: 'Riprova', noList: 'Impossibile caricare l’elenco dei libri.',
+      back: 'Libreria', chapters: 'Capitoli', marks: 'Segnalibri', noChapters: 'Questo libro non ha capitoli.', noMarks: 'Nessun segnalibro. Il nastro in alto segna il punto che stai leggendo.', remove: 'Togli',
+      search: 'Cerca nel libro', type: 'Scrivi almeno due lettere.', none: 'Nessun risultato.', many: 'Primi 200 risultati.', found: 'punti', one: 'punto',
+      settings: 'Aspetto', theme: 'Colori', light: 'Chiaro', sepia: 'Seppia', dark: 'Scuro', night: 'Notte', font: 'Carattere', size: 'Dimensione', lead: 'Interlinea', width: 'Larghezza', narrow: 'Stretta', medium: 'Media', wide: 'Larga',
+      align: 'Allineamento', left: 'A sinistra', justify: 'Giustificato', language: 'Lingua del lettore',
+      mark: 'Metti un segnalibro', listen: 'Leggi ad alta voce', noVoice: 'Questo browser non può leggere ad alta voce.', define: 'Definizione', translate: 'Traduci', copy: 'Copia', copied: 'Copiato', from: 'Leggi da qui',
+      leftIn: 'alla fine del capitolo', leftBook: 'rimasti', asking: 'Cerco…', nothing: 'Nessun risultato.', sent: 'Le parole selezionate sono state inviate a ', close: 'Chiudi' }
+  };
+  const FONTS = [['Crimson Pro', "'Crimson Pro', Georgia, serif"], ['EB Garamond', "'EB Garamond', serif"], ['Cormorant Garamond', "'Cormorant Garamond', serif"], ['Libre Baskerville', "'Libre Baskerville', serif"], ['Sans', "system-ui, -apple-system, 'Segoe UI', sans-serif"]];
+  const COLORS = ['linear-gradient(135deg,#8b5cf6,#4f46e5)', 'linear-gradient(135deg,#6b4423,#a0522d)', 'linear-gradient(135deg,#1e3a5f,#2d5a87)', 'linear-gradient(135deg,#4a5568,#718096)', 'linear-gradient(135deg,#1a1a2e,#16213e)', 'linear-gradient(135deg,#8b4513,#c2641c)'];
 
-    <div class="panel-overlay" id="chaptersOverlay" onclick="closeChapters()"></div>
-    <aside class="panel" id="chaptersPanel" aria-label="Chapters">
-      <div class="panel-header"><h3>Chapters</h3><button class="dict-close" onclick="closeChapters()" aria-label="Close">×</button></div>
-      <div class="panel-content chapter-list" id="chapterList"></div>
-    </aside>
+  // settings keep the names the earlier reader used, so nobody's choices are lost
+  const settings = Object.assign({ theme: '', font: FONTS[0][1], fontSize: 0, lineHeight: 1.75, width: 40, justify: false, lang: 'en' }, store.get('ereader-settings', {}));
+  const t = key => (WORDS[settings.lang] || WORDS.en)[key];
+  const saveSettings = () => store.set('ereader-settings', settings);
 
-    <div class="checkpoints-bar" id="checkpointsBar">
-      <div class="checkpoint-stats">
-        <div class="pct" id="checkpointPct">0%</div>
-        <div class="time" id="checkpointTime">--</div>
-      </div>
-      <div class="checkpoints-dots" id="checkpointsDots"></div>
-    </div>
+  let books = [], tab = null;
+  let book = null;                 // the one open
+  let blocks = [], before = [], total = 0, heads = [];   // blocks of text, words before each, headings
+  let token = 0;                   // changes whenever a book is opened or closed: late answers are then ignored
+  let ready = false;
 
-    <div class="reading-container" id="readingContainer">
-      <div class="book-header-section">
-        <h1 id="bookTitle"></h1>
-        <p class="author" id="bookAuthor"></p>
-      </div>
-      <div class="book-content" id="bookContent">
-        <div class="loading-indicator">
-          <div class="spinner"></div>
-          <p style="margin-top: 15px;" id="loadingText">Loading book...</p>
-        </div>
-      </div>
-    </div>
+  /* ---------- helpers ---------- */
+  const duration = words => { const m = words / WPM; return m < 60 ? Math.max(1, Math.round(m)) + ' ' + t('minutes') : (Math.floor(m / 60) + ' ' + t('hours') + (Math.round(m % 60) ? ' ' + Math.round(m % 60) + ' ' + t('minutes') : '')); };
+  const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’‘ʼ′]/g, "'").replace(/[“”„″]/g, '"').replace(/\s/g, ' ');
+  /* the folded text and, for each of its letters, where that letter stands in the original */
+  const foldMap = s => { let out = ''; const map = []; for (let k = 0; k < s.length; k++) { const f = fold(s[k]); out += f; for (let m = 0; m < f.length; m++) map.push(k); } return { s: out, map }; };
+  const places = () => store.get('ereader-place', {});
+  const percentOf = id => { const p = places()[id]; return p ? p.pct : (store.get('ereader-progress', {})[id] || 0); };
 
-    <div class="tts-player" id="ttsPlayer">
-      <span class="tts-lang" id="ttsLang">🇮🇹</span>
-      <button class="tts-btn" onclick="ttsPrev()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
-      <button class="tts-btn play-btn" onclick="ttsToggle()">
-        <svg viewBox="0 0 24 24" fill="currentColor" id="ttsPlayIcon"><polygon points="5 3 19 12 5 21"/></svg>
-        <svg viewBox="0 0 24 24" fill="currentColor" id="ttsPauseIcon" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-      </button>
-      <button class="tts-btn" onclick="ttsNext()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
-      <div class="tts-speed">
-        <select id="ttsSpeed" onchange="ttsChangeSpeed()">
-          <option value="0.75">0.75x</option>
-          <option value="1" selected>1x</option>
-          <option value="1.25">1.25x</option>
-          <option value="1.5">1.5x</option>
-        </select>
-      </div>
-    </div>
+  /* ---------- look ---------- */
+  function applyLook() {
+    const root = document.documentElement.style;
+    document.body.classList.remove('theme-sepia', 'theme-dark', 'theme-night');
+    if (settings.theme) document.body.classList.add(settings.theme);
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--panel').trim();
+    root.setProperty('--font', settings.font);
+    if (settings.fontSize) root.setProperty('--size', settings.fontSize + 'px'); else root.removeProperty('--size');
+    root.setProperty('--lead', settings.lineHeight);
+    root.setProperty('--measure', settings.width + 'rem');
+    $('text').classList.toggle('justify', !!settings.justify);
+  }
+  function applyWords() {
+    $('libTitle').textContent = t('library'); $('libSub').textContent = t('pick'); $('homeText').textContent = t('home');
+    for (const [id, name, label] of [['bBack', 'back', 'back'], ['bFind', 'find', 'search'], ['bMark', 'mark', 'mark'], ['bList', 'list', 'chapters'], ['bSay', 'say', 'listen'], ['pClose', 'close', 'close'], ['vPrev', 'prev', ''], ['vPlay', 'play', 'listen'], ['vNext', 'next', ''], ['vStop', 'close', 'close']]) {
+      const b = $(id); b.innerHTML = icon(name, name === 'mark' ? 'fills' : ''); if (label) { b.title = t(label); b.setAttribute('aria-label', t(label)); }
+    }
+    $('bSet').title = t('settings'); $('bSet').setAttribute('aria-label', t('settings'));
+    if (!book) document.title = t('library') + ' - E-Reader';
+  }
 
-    <div class="status-bar" id="statusBar">
-      <div class="progress-section">
-        <div class="progress-track" onclick="seekProgress(event)">
-          <div class="progress-thumb" id="progressThumb"></div>
-        </div>
-        <div class="progress-text">
-          <span id="progressPercent">0%</span>
-          <span id="progressCheckpoint"></span>
-        </div>
-      </div>
-      <div class="time-estimate">
-        <div class="remaining" id="timeRemaining">--</div>
-        <div class="label" id="timeLabel">remaining</div>
-      </div>
-      <div class="reading-indicator">
-        <div class="reading-dot" id="readingDot"></div>
-        <span class="reading-status" id="readingStatus">Paused</span>
-      </div>
-    </div>
-  </div>
+  /* ---------- the library ---------- */
+  async function loadList() {
+    try {
+      const res = await fetch(BOOKS + 'books.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(res.status);
+      books = (await res.json()).map((b, i) => Object.assign({}, b, { language: b.language || (b.filename.includes('ITA') ? 'it' : 'en'), color: COLORS[i % COLORS.length] }));
+      return true;
+    } catch (e) {
+      const box = el('div', 'waiting', t('noList')), again = el('button', '', t('retry'));
+      again.onclick = () => location.reload(); box.append(el('br'), again); $('shelf').replaceChildren(box);
+      return false;
+    }
+  }
+  function card(b, resume) {
+    const c = el('div', 'card' + (resume ? ' resume' : ''));
+    c.tabIndex = 0; c.setAttribute('role', 'button');
+    const cover = el('div', 'cover', b.title); cover.style.background = b.color; cover.setAttribute('aria-hidden', 'true');
+    const info = el('div', 'info');
+    if (resume) info.append(el('div', 'sub', t('resume')));
+    info.append(el('h2', '', b.title));
+    if (b.subtitle && !resume) info.append(el('div', 'sub', b.subtitle));
+    if (b.type === 'script') info.append(el('span', 'badge', t('script')));
+    if (b.series && !resume) info.append(el('span', 'badge', b.series));
+    const pct = percentOf(b.id);
+    info.append(el('div', 'meta', [b.author, b.words ? b.words.toLocaleString(settings.lang === 'it' ? 'it-IT' : 'en-GB') + ' ' + t('words') + ', ' + duration(b.words) : ''].filter(Boolean).join(', ')));
+    if (!resume && b.description) {
+      const d = el('p', 'desc', b.description), more = el('button', 'more', t('more'));
+      more.onclick = e => { e.stopPropagation(); more.textContent = d.classList.toggle('open') ? t('less') : t('more'); };
+      more.onkeydown = e => e.stopPropagation();
+      info.append(d, more);
+      // a description short enough to show whole needs no button
+      requestAnimationFrame(fitMore);
+    }
+    if (b.type !== 'script') {
+      if (pct > 0.5) { const bar = el('div', 'bar'), i = el('i'); i.style.width = Math.min(100, pct) + '%'; bar.append(i); info.append(bar); }
+      info.append(el('div', 'meta', pct >= 99 ? t('finished') : pct > 0.5 ? Math.round(pct) + '% ' + t('done') + (b.words ? ', ' + duration(b.words * (1 - pct / 100)) + ' ' + t('leftBook') : '') : t('start')));
+    }
+    if (resume) info.append(el('span', 'go', t('go')));
+    c.append(cover, info);
+    c.onclick = () => choose(b);
+    c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(b); } };
+    return c;
+  }
+  function fitMore() {
+    for (const d of $('library').querySelectorAll('.desc:not(.open)')) { const more = d.nextElementSibling; if (more) more.hidden = d.scrollHeight <= d.clientHeight + 2; }
+  }
+  function drawLibrary() {
+    if (!books.length) return;
+    const langs = [['en', 'English'], ['it', 'Italiano']].filter(([l]) => books.some(b => b.language === l));
+    if (!langs.some(([l]) => l === tab)) tab = store.get('ereader-tab', settings.lang);
+    if (!langs.some(([l]) => l === tab)) tab = langs[0][0];
+    $('tabs').replaceChildren(...langs.map(([l, name]) => {
+      const b = el('button', '', name + ' (' + books.filter(x => x.language === l).length + ')');
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', l === tab);
+      b.onclick = () => { tab = l; store.set('ereader-tab', l); drawLibrary(); };
+      return b;
+    }));
+    $('shelf').replaceChildren(...books.filter(b => b.language === tab).map(b => card(b)));
+    const all = places(), last = books.filter(b => all[b.id] && all[b.id].pct > 0.5 && all[b.id].pct < 99).sort((a, b) => all[b.id].at - all[a.id].at)[0];
+    $('resume').replaceChildren(...(last ? [card(last, true)] : []));
+  }
+  /* a book opened from the library gets its own history entry, so the browser's Back returns here */
+  function choose(b) {
+    if (b.type === 'script') { location.href = 'script-reader.html?script=' + encodeURIComponent(b.id); return; }
+    history.pushState({ book: b.id }, '', '?book=../books/' + encodeURIComponent(b.filename));
+    open(b);
+  }
+  const linked = () => { const wanted = (new URLSearchParams(location.search).get('book') || '').split('/').pop(); return wanted ? books.find(b => b.filename === wanted) : null; };
 
-  <div class="panel-overlay" id="panelOverlay" onclick="closeSettings()"></div>
-  <div class="panel" id="settingsPanel">
-    <div class="panel-header">
-      <h3 id="settingsTitle">Settings</h3>
-      <button class="icon-btn" onclick="closeSettings()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <div class="panel-content">
-      <div class="setting-group">
-        <label id="langLabel">Language</label>
-        <select class="lang-select" id="langSelect" onchange="changeLanguage()">
-          <option value="en">English</option>
-          <option value="it">Italiano</option>
-        </select>
-      </div>
-      <div class="setting-group">
-        <label id="themeLabel">Theme</label>
-        <div class="theme-options">
-          <button class="theme-btn light active" data-theme="" title="Light"></button>
-          <button class="theme-btn sepia" data-theme="theme-sepia" title="Sepia"></button>
-          <button class="theme-btn dark" data-theme="theme-dark" title="Dark"></button>
-          <button class="theme-btn night" data-theme="theme-night" title="Night"></button>
-        </div>
-      </div>
-      <div class="setting-group">
-        <label id="fontLabel">Font</label>
-        <div class="font-options">
-          <button class="font-btn active" data-font="'Crimson Pro', Georgia, serif">Crimson Pro</button>
-          <button class="font-btn" data-font="'Cormorant Garamond', serif" style="font-family:'Cormorant Garamond',serif">Cormorant Garamond</button>
-          <button class="font-btn" data-font="'EB Garamond', serif" style="font-family:'EB Garamond',serif">EB Garamond</button>
-          <button class="font-btn" data-font="'Libre Baskerville', serif" style="font-family:'Libre Baskerville',serif">Libre Baskerville</button>
-        </div>
-      </div>
-      <div class="setting-group">
-        <label id="sizeLabel">Text Size</label>
-        <div class="size-control">
-          <button onclick="changeFontSize(-1)">−</button>
-          <span id="fontSizeDisplay">18px</span>
-          <button onclick="changeFontSize(1)">+</button>
-        </div>
-      </div>
-      <div class="setting-group">
-        <label id="lineLabel">Line Height</label>
-        <div class="size-control">
-          <button onclick="changeLineHeight(-0.1)">−</button>
-          <span id="lineHeightDisplay">1.9</span>
-          <button onclick="changeLineHeight(0.1)">+</button>
-        </div>
-      </div>
-      <div class="credits">
-        <p id="creditsText">Made with ❤️ by</p>
-        <a href="https://x.com/Elvec10" target="_blank">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          ElVec1o
-        </a>
-      </div>
-    </div>
-  </div>
+  /* ---------- opening a book ---------- */
+  async function open(b) {
+    if (b.type === 'script') { location.replace('script-reader.html?script=' + encodeURIComponent(b.id)); return; }
+    close(true);
+    book = b; ready = false;
+    const mine = ++token;
+    $('library').hidden = true; $('reader').hidden = false;
+    document.documentElement.lang = b.language;          // so that words are hyphenated by the right rules
+    document.title = b.title + ' - E-Reader';
+    $('bookTitle').textContent = b.title;
+    $('bookBy').textContent = [b.subtitle, b.author].filter(Boolean).join(', ');
+    $('where').textContent = b.title;
+    const wait = el('div', 'waiting'); wait.append(el('div', 'spin'), el('p', '', t('loading')));
+    $('text').replaceChildren(wait);
+    window.scrollTo(0, 0);
+    for (const id of ['bFind', 'bMark', 'bList', 'bSay']) $(id).disabled = true;
+    try {
+      const res = await fetch(BOOKS + encodeURIComponent(b.filename));
+      if (!res.ok) throw new Error(res.status);
+      const result = await mammoth.convertToHtml({ arrayBuffer: await res.arrayBuffer() });
+      if (mine !== token) return;
+      fill(result.value);
+      for (const id of ['bFind', 'bMark', 'bList', 'bSay']) $(id).disabled = false;
+      restore();
+      ready = true;
+      update();
+    } catch (e) {
+      if (mine !== token) return;
+      console.error(e);
+      const box = el('div', 'waiting', t('failed')), again = el('button', '', t('retry'));
+      again.onclick = () => open(b); box.append(el('br'), again); $('text').replaceChildren(box);
+    }
+  }
 
-  <div class="dict-popup" id="dictPopup">
-    <div class="dict-popup-header">
-      <span class="dict-word" id="dictWord"></span>
-      <button class="dict-close" onclick="closeDict()">×</button>
-    </div>
-    <div id="dictBody"></div>
-  </div>
+  function fill(html) {
+    // the converted file is parsed away from the page, so that nothing in it can run
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    for (const bad of doc.querySelectorAll('script, style, iframe, object, embed, form')) bad.remove();
+    for (const node of doc.body.querySelectorAll('*')) for (const a of [...node.attributes]) if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) node.removeAttribute(a.name);
+    const text = $('text');
+    text.replaceChildren(...doc.body.childNodes);
+    trimFront(text);
+    if (!text.querySelector('h1, h2, h3')) findHeads(text);
+    for (const table of [...text.querySelectorAll(':scope > table')]) { const box = el('div', 'scroll'); table.replaceWith(box); box.append(table); }
+    for (const a of text.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener'; }
+    blocks = [...text.children].filter(e => e.textContent.trim() || e.querySelector('img'));
+    for (const e of text.children) if (e.tagName === 'P' && !e.classList.contains('subhead') && (/^[\s*⁂·•~-]{1,12}$/.test(e.textContent) || /^\s*[IVXL]{1,6}\.?\s*$/.test(e.textContent)) && e.textContent.trim()) e.classList.add('gap');
+    const first = blocks.find(e => e.tagName === 'P'); if (first) first.classList.add('first');
+    // books whose paragraphs are long and unindented in the original read better with air between them
+    const paras = blocks.filter(e => e.tagName === 'P');
+    text.classList.toggle('spaced', paras.length > 0 && paras.reduce((n, p) => n + p.textContent.length, 0) / paras.length > 420);
+    before = []; total = 0;
+    for (const e of blocks) { before.push(total); total += e.textContent.split(/\s+/).filter(Boolean).length; }
+    total = Math.max(1, total);
+    heads = blocks.map((e, i) => ({ e, i, level: +(/^H([1-3])$/.exec(e.tagName) || [0, 0])[1] })).filter(h => h.level);
+    drawTicks();
+  }
 
-  <script>
-    const BASE_URL = 'https://elvec1o.github.io/home/books/';
-    const BOOKS_JSON_URL = 'https://elvec1o.github.io/home/books/books.json';
-    const WORDS_PER_MINUTE = 200;
-    const CHECKPOINT_INTERVAL = 5;
+  /* the converted file begins with its own title, subtitle and a list of contents: the page already shows the
+   * first two and the chapter menu replaces the third */
+  function trimFront(text) {
+    const kids = [...text.children], name = s => fold(s).replace(/[^a-z0-9]+/g, '');
+    // "THE BOOK OF VIEWS" is the book called "Book of Views"
+    const bare = s => name(s.replace(/^\s*(?:(?:the|a|an|il|lo|la|i|gli|le)\s+|l['’]\s*)/i, ''));
+    const titles = new Set([book.title, book.title.split(/[—:-]/)[0]].map(bare));
+    let i = 0;
+    while (i < kids.length && i < 3 && kids[i].tagName !== 'TABLE' && titles.has(bare(kids[i].textContent))) i++;
+    if (i && kids[i] && kids[i].textContent.length < 90 && /draft|novel|romanzo|script|bozza/i.test(kids[i].textContent)) i++;
+    // "by" and the author's name: the page already shows the author under the title
+    if (i && book.author) {
+      const author = name(book.author), at = n => kids[n] ? name(kids[n].textContent) : '';
+      if (at(i) === 'by' + author || at(i) === 'di' + author) i++;
+      else if ((at(i) === 'by' || at(i) === 'di') && at(i + 1) === author) i += 2;
+    }
+    const headNames = new Set(kids.filter(e => /^H[1-3]$/.test(e.tagName)).map(e => name(e.textContent)));
+    let j = i;
+    if (kids[j] && /^(contents|indice|sommario)$/.test(name(kids[j].textContent))) {
+      j++;
+      while (kids[j] && !/^H[1-3]$/.test(kids[j].tagName) && headNames.has(name(kids[j].textContent))) j++;
+      i = j;
+    }
+    for (const e of kids.slice(0, i)) e.remove();
+    // a subtitle the page does not show ("Storia di due silenzi") stays, set as one
+    const sub = kids[i];
+    if (i && sub && sub.tagName === 'P' && sub.textContent.trim().length < 70 && !/[.;:!?…]["”»’']?$/.test(sub.textContent.trim()) && !/^(["“«'‘—–-]|parte|part|capitolo|chapter|libro|book|prolog|\d)/i.test(sub.textContent.trim())) sub.className = 'subhead';
+  }
 
-    // Cover colors based on book characteristics
-    const COVER_COLORS = [
-      'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',  // purple - tech/AI
-      'linear-gradient(135deg, #6B4423 0%, #A0522D 100%)',  // brown - saga
-      'linear-gradient(135deg, #8B4513 0%, #D2691E 100%)',  // sienna - saga
-      'linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%)',  // blue - emotional
-      'linear-gradient(135deg, #4A5568 0%, #718096 100%)',  // gray - views
-      'linear-gradient(135deg, #8B4513 0%, #D2691E 100%)',  // orange - critica
-      'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)'   // dark - arte
-    ];
-
-    let BOOKS = [];
-
-    const TEXTS = {
-      en: { library: 'My Library', selectBook: 'Select a book to start reading', back: 'Library', loading: 'Loading book...', settings: 'Settings', language: 'Language', theme: 'Theme', font: 'Font', textSize: 'Text Size', lineHeight: 'Line Height', remaining: 'remaining', paused: 'Paused', reading: 'Reading...', start: 'Start', completed: 'completed', notStarted: 'Not started', showDesc: 'Show description ▼', hideDesc: 'Hide description ▲', words: 'words', chars: 'characters', min: 'min', statsNA: 'Stats not available', loadError: 'Loading error', checkConnection: 'Check that the file exists and connection is active.', credits: 'Made with ❤️ by', splashSub: 'Your reading space' },
-      it: { library: 'La Mia Libreria', selectBook: 'Seleziona un libro per iniziare a leggere', back: 'Libreria', loading: 'Caricamento libro...', settings: 'Impostazioni', language: 'Lingua', theme: 'Tema', font: 'Carattere', textSize: 'Dimensione testo', lineHeight: 'Interlinea', remaining: 'rimasto', paused: 'In pausa', reading: 'Lettura...', start: 'Inizio', completed: 'completato', notStarted: 'Non iniziato', showDesc: 'Mostra descrizione ▼', hideDesc: 'Nascondi descrizione ▲', words: 'parole', chars: 'caratteri', min: 'min', statsNA: 'Statistiche non disponibili', loadError: 'Errore nel caricamento', checkConnection: 'Verifica che il file sia presente e la connessione sia attiva.', credits: 'Creato con ❤️ da', splashSub: 'Il tuo spazio di lettura' }
+  /* some files write "Capitolo 1" or "PART ONE" as ordinary paragraphs: make those headings, so the book gets
+   * a chapter menu. One element stays one element, so saved places keep pointing at the same words. */
+  function findHeads(text) {
+    const PART = /^(parte|part|libro|book)\s+\S+/i, CHAP = /^(capitolo|chapter)\s+\S+|^(prologo|prologue|epilogo|epilogue|interludio|interlude)\b|^(prefazione|premessa|introduzione|prima di cominciare|preface|foreword|introduction|afterword|postfazione|ringraziamenti|acknowledge?ments)$/i;
+    const NUMBERED = /^\d{1,3}\.\s+[^\p{Ll}]+$/u;                     // "1. L'INVITO"
+    const clean = e => e.textContent.replace(/^[\s#]+/, '').replace(/\s+/g, ' ').trim();
+    const short = (s, n) => s.length > 0 && s.length <= n && !/[.,;:!?…]$/.test(s);
+    const kind = e => {
+      if (!e || e.tagName !== 'P') return 0;
+      const s = clean(e);
+      if (!short(s, 48) && !NUMBERED.test(s)) return 0;
+      if (PART.test(s) && s.split(' ').length <= 6) return 1;
+      if (CHAP.test(s) && s.split(' ').length <= 6) return 2;
+      if (NUMBERED.test(s) && s.length <= 60) return 3;
+      return 0;
     };
+    const kids = [...text.children], found = [];
+    for (let n = 0; n < kids.length; n++) { const k = kind(kids[n]); if (k) found.push([n, k]); }
+    if (found.filter(([, k]) => k > 1).length < 2) return;            // two "Part" lines are not a book of chapters
+    let lastPart = '';
+    for (const [n, k] of found) {
+      const e = kids[n], label = clean(e);
+      if (!e.isConnected || e.classList.contains('subhead')) continue;
+      if (k === 1 && fold(label) === lastPart) { e.className = 'subhead'; e.textContent = label; continue; }   // a part named again before each chapter
+      const h = el(k === 1 ? 'h1' : 'h2', '', label);
+      // a bare "Capitolo 3" is usually followed by its title, a part by a place and a year
+      const parts = [label];
+      if (k !== 3) for (let m = n + 1, left = k === 1 ? 2 : 1; left && kids[m] && kids[m].tagName === 'P' && !kind(kids[m]) && short(clean(kids[m]), 60) && !/^[\s*⁂·•~-]+$/.test(kids[m].textContent); m++, left--) {
+        kids[m].className = 'subhead'; if (/^\s*#/.test(kids[m].textContent)) kids[m].textContent = clean(kids[m]); parts.push(clean(kids[m]));
+      }
+      if (parts.length > 1) h.dataset.label = parts.join(': ');
+      if (k === 1) lastPart = fold(label);
+      e.replaceWith(h);
+    }
+  }
+  const headName = e => e.dataset.label || e.textContent.trim();
 
-    let currentBook = null;
-    let bookStats = { chars: 0, words: 0, readingTime: 0 };
-    let scrollProgress = 0;
-    let lastScrollTime = 0;
-    let isReading = false;
-    let lastScrollY = 0;
-    let velocityCheckInterval = null;
-    let settings = { theme: '', font: "'Crimson Pro', Georgia, serif", fontSize: 18, lineHeight: 1.95, lang: 'en' };
-    let savedProgress = {};
-    let ttsActive = false, ttsPlaying = false, ttsSentences = [], ttsIndex = 0, ttsVoices = [];
+  function close(quiet) {
+    if (book) save();
+    token++; ready = false; book = null;
+    stopVoice(); $('voice').hidden = true; $('bSay').setAttribute('aria-pressed', 'false');
+    closePanel(); hideTools(); $('answer').hidden = true;
+    document.body.classList.remove('immersed');
+    if (window.CSS && CSS.highlights) CSS.highlights.delete('search');
+    $('text').replaceChildren(); blocks = []; heads = [];
+    if (quiet) return;
+    $('reader').hidden = true; $('library').hidden = false;
+    document.documentElement.lang = settings.lang;
+    document.title = t('library') + ' - E-Reader';
+    drawLibrary();
+    window.scrollTo(0, 0);
+  }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      loadSettings();
-      loadAllProgress();
-      applyLanguage();
-      await loadBooksFromJSON();
-      renderLibrary();
-      setupEventListeners();
-      loadVoices();
-      openLinkedBook();
-      setTimeout(() => document.getElementById('splash').classList.add('hidden'), 2000);
+  /* ---------- where the reader is ---------- */
+  const line = () => $('reader').querySelector('.top').offsetHeight + 10;      // just under the top bar
+  /* the block at the top of the page and how far into it: it stays right when the text size or the screen changes */
+  function here() {
+    if (!blocks.length) return { i: 0, f: 0 };
+    const y = line() + 6;                       // a sliver of the block above does not count as being in it
+    let lo = 0, hi = blocks.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (blocks[mid].getBoundingClientRect().bottom > y) hi = mid; else lo = mid + 1; }
+    const r = blocks[lo].getBoundingClientRect();
+    return { i: lo, f: r.height ? Math.max(0, Math.min(1, (y - r.top) / r.height)) : 0 };
+  }
+  function percent(p) {
+    const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    const lastSeen = blocks.length && blocks[blocks.length - 1].getBoundingClientRect().bottom <= window.innerHeight;
+    if (end || lastSeen) return 100;
+    const words = (before[p.i] || 0) + p.f * ((p.i + 1 < blocks.length ? before[p.i + 1] : total) - (before[p.i] || 0));
+    return 100 * words / total;
+  }
+  function goTo(i, f, flash) {
+    const e = blocks[Math.max(0, Math.min(blocks.length - 1, i))];
+    if (!e) return;
+    const r = e.getBoundingClientRect();
+    // the same line here() reads from, or every save and restore would creep a few pixels further on
+    window.scrollTo(0, window.scrollY + r.top + (f || 0) * r.height - line() - (f ? 6 : 4));
+    lastY = window.scrollY;           // a jump is not the reader scrolling down: the bars stay as they are
+    if (flash) { e.classList.remove('found'); void e.offsetWidth; e.classList.add('found'); }
+  }
+  /* the opening words of a block: if the file has changed since, the place is found again by its words */
+  const key = i => blocks[i] ? blocks[i].textContent.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  function locate(i, text) {
+    if (!text) return i;
+    text = text.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (key(i) === text) return i;
+    for (let d = 1; d < 400; d++) { if (key(i - d) === text) return i - d; if (key(i + d) === text) return i + d; }
+    return i;
+  }
+  function save() {
+    if (!book || !ready || !blocks.length) return;
+    const p = here(), pct = percent(p), all = places(), simple = store.get('ereader-progress', {});
+    all[book.id] = { i: p.i, f: +p.f.toFixed(3), t: key(p.i), pct: +pct.toFixed(1), at: Date.now() };
+    simple[book.id] = pct;
+    store.set('ereader-place', all); store.set('ereader-progress', simple);
+  }
+  /* the reader's own hand on the page: after it, nothing moves the text back by itself */
+  let touched = 0;
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(ev, () => { touched++; }, { passive: true, capture: true });
+  /* once the typeface has arrived the lines move: put the place back, unless the reader has moved since */
+  function afterFonts(go) {
+    if (!(document.fonts && document.fonts.ready)) return;
+    const mine = token, hand = touched;
+    document.fonts.load('1em ' + settings.font).catch(() => {}).then(() => document.fonts.ready).then(() => { if (mine === token && ready && hand === touched) { go(); update(); } });
+  }
+  function restore() {
+    const p = places()[book.id], old = store.get('ereader-progress', {})[book.id];
+    if ((p ? p.pct : old) >= 99) { window.scrollTo(0, 0); return; }     // a finished book opens at its start
+    const go = () => {
+      if (p) goTo(locate(p.i, p.t), p.f);
+      else if (old > 0.5) { const words = old / 100 * total; let i = 0; while (i + 1 < blocks.length && before[i + 1] <= words) i++; goTo(i, 0); }
+    };
+    go();
+    afterFonts(go);
+  }
+  /* change something that moves the text, and stay at the same words */
+  function keeping(change) {
+    const p = ready ? here() : null;
+    change();
+    if (p) { goTo(p.i, p.f); afterFonts(() => goTo(p.i, p.f)); }
+    update();
+  }
+
+  const chapterAt = i => { let k = -1; for (let n = 0; n < heads.length && heads[n].i <= i; n++) k = n; return k; };
+  function update() {
+    if (!ready) return;
+    const p = here(), pct = percent(p), k = chapterAt(p.i);
+    $('fill').style.width = pct + '%'; $('knob').style.left = pct + '%';
+    $('track').setAttribute('aria-valuenow', Math.round(pct));
+    const next = k + 1 < heads.length ? before[heads[k + 1].i] : total, done = pct / 100 * total;
+    const where = k >= 0 ? headName(heads[k].e) : book.title;
+    if ($('where').textContent !== where) $('where').textContent = where;
+    $('leftNote').textContent = k >= 0 && heads.length > 1 ? duration(Math.max(0, next - done)) + ' ' + t('leftIn') : '';
+    $('rightNote').textContent = Math.round(pct) + '%' + (pct < 99.5 ? ', ' + duration(total - done) + ' ' + t('leftBook') : '');
+    $('bMark').setAttribute('aria-pressed', !!markHere(p));
+  }
+  function drawTicks() {
+    for (const b of $('track').querySelectorAll('b')) b.remove();
+    const major = heads.filter(h => h.level === Math.min(...heads.map(x => x.level)));
+    const list = major.length > 2 && major.length < 40 ? major : heads.length < 40 ? heads : [];
+    for (const h of list) { const b = el('b'); b.style.left = (100 * before[h.i] / total) + '%'; $('track').append(b); }
+  }
+
+  /* ---------- bookmarks ---------- */
+  const marks = () => store.get('ereader-marks', {});
+  const markHere = p => { const list = marks()[book.id] || []; const bottom = window.innerHeight - 60;
+    return list.find(m => m.i === p.i || (blocks[m.i] && m.i > p.i && blocks[m.i].getBoundingClientRect().top < bottom && m.i - p.i < 2)); };
+  function toggleMark() {
+    const p = here(), all = marks(), list = all[book.id] || [], old = markHere(p);
+    if (old) all[book.id] = list.filter(m => !(m.i === old.i && m.at === old.at));
+    else all[book.id] = list.concat({ i: p.i, f: +p.f.toFixed(3), at: Date.now(), text: blocks[p.i].textContent.trim().slice(0, 90) }).sort((a, b) => a.i - b.i);
+    store.set('ereader-marks', all);
+    update();
+  }
+
+  /* ---------- panels ---------- */
+  let panel = '', lastFocus = null;
+  function openPanel(kind, title, build) {
+    if (panel === kind) return closePanel();
+    if (!panel) lastFocus = document.activeElement;
+    panel = kind;
+    hideTools(); $('answer').hidden = true;
+    $('panelTitle').textContent = title;
+    $('panelBody').replaceChildren();
+    $('panel').hidden = false; $('veil').hidden = false;
+    build($('panelBody'));
+    if (!$('panelBody').contains(document.activeElement)) $('pClose').focus({ preventScroll: true });
+  }
+  function closePanel() {
+    if (!panel) return;
+    panel = ''; $('panel').hidden = true; $('veil').hidden = true;
+    if (lastFocus && lastFocus !== document.body && lastFocus.isConnected && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    else if ($('panel').contains(document.activeElement)) document.activeElement.blur();      // not left on a hidden button
+  }
+  const jump = (i, f, flash) => { closePanel(); goTo(i, f, flash); document.body.classList.remove('immersed'); update(); save(); };
+
+  function showList() {
+    openPanel('list', t('chapters'), body => {
+      const here_ = chapterAt(here().i), deep = heads.some(h => h.level > 1) && heads.some(h => h.level === 1);
+      if (!heads.length) body.append(el('p', 'note', t('noChapters')));
+      let current = null;
+      heads.forEach((h, n) => {
+        const b = el('button', 'row' + (deep ? (h.level === 1 ? ' part' : ' in') : '') + (n === here_ ? ' here' : ''), headName(h.e));
+        b.onclick = () => jump(h.i, 0);
+        if (n === here_) current = b;
+        body.append(b);
+      });
+      const list = marks()[book.id] || [];
+      const title = el('div', 'set'); title.append(el('h3', '', t('marks'))); title.style.margin = '22px 0 0'; body.append(title);
+      if (!list.length) body.append(el('p', 'note', t('noMarks')));
+      for (const m of list) {
+        const pair = el('div', 'pair'), b = el('button', 'row', m.text), x = el('button', 'icon');
+        b.append(el('small', '', Math.round(100 * (before[m.i] || 0) / total) + '%'));
+        b.onclick = () => jump(locate(m.i, m.text), m.f, true);
+        x.innerHTML = icon('close'); x.setAttribute('aria-label', t('remove')); x.title = t('remove');
+        x.onclick = () => {
+          const all = marks(); all[book.id] = (all[book.id] || []).filter(y => y.at !== m.at); store.set('ereader-marks', all);
+          // the keyboard stays in the list: on the next bookmark, or the one before, or the close button
+          const near = pair.nextElementSibling || pair.previousElementSibling;
+          pair.remove();
+          if (!body.querySelector('.pair')) body.append(el('p', 'note', t('noMarks')));
+          (near && near.classList.contains('pair') ? near.querySelector('.row') : $('pClose')).focus({ preventScroll: true });
+          update();
+        };
+        pair.append(b, x); body.append(pair);
+      }
+      if (current) requestAnimationFrame(() => current.scrollIntoView({ block: 'center' }));
     });
+  }
 
-    // a link from the Books page names its book (?book=../books/<file>): open that one, not just the library
-    function openLinkedBook() {
-      const wanted = (new URLSearchParams(location.search).get('book') || '').split('/').pop();
-      const book = wanted && BOOKS.find(b => b.file === wanted);
-      if (!book) return;
-      activeLang = book.language;
-      renderLibrary();
-      openBook(book.id);
-    }
-
-    async function loadBooksFromJSON() {
-      try {
-        const res = await fetch(BOOKS_JSON_URL);
-        if (!res.ok) throw new Error('Failed to fetch books.json');
-        const booksData = await res.json();
-        BOOKS = booksData.map((book, index) => ({
-          id: book.id,
-          title: book.title,
-          subtitle: book.subtitle || null,
-          author: book.author,
-          language: book.language || (book.filename.includes('ITA') ? 'it' : 'en'),
-          coverColor: COVER_COLORS[index % COVER_COLORS.length],
-          file: book.filename,
-          summary: book.description,
-          series: book.series || null,
-          type: book.type || null,
-          words: book.words || null
-        }));
-        console.log('Loaded ' + BOOKS.length + ' books from JSON');
-      } catch (e) {
-        console.error('Error loading books:', e);
-        // Fallback to empty array, will show error in library
-        BOOKS = [];
-      }
-    }
-
-    function applyLanguage() {
-      const t = TEXTS[settings.lang];
-      document.getElementById('libraryTitle').textContent = t.library;
-      document.getElementById('librarySubtitle').textContent = t.selectBook;
-      document.getElementById('backBtnText').textContent = t.back;
-      document.getElementById('settingsTitle').textContent = t.settings;
-      document.getElementById('langLabel').textContent = t.language;
-      document.getElementById('themeLabel').textContent = t.theme;
-      document.getElementById('fontLabel').textContent = t.font;
-      document.getElementById('sizeLabel').textContent = t.textSize;
-      document.getElementById('lineLabel').textContent = t.lineHeight;
-      document.getElementById('timeLabel').textContent = t.remaining;
-      document.getElementById('readingStatus').textContent = isReading ? t.reading : t.paused;
-      document.getElementById('creditsText').textContent = t.credits;
-      document.getElementById('splashSubtitle').textContent = t.splashSub;
-      document.getElementById('loadingText').textContent = t.loading;
-      document.getElementById('progressCheckpoint').textContent = t.start;
-      document.getElementById('langSelect').value = settings.lang;
-      document.title = settings.lang === 'en' ? 'Library - E-Reader' : 'Libreria - E-Reader';
-    }
-
-    function changeLanguage() {
-      settings.lang = document.getElementById('langSelect').value;
-      saveSettings();
-      applyLanguage();
-      renderLibrary();
-    }
-
-    let activeLang = 'en';
-
-    function renderLibrary() {
-      const t = TEXTS[settings.lang];
-      const tabsContainer = document.getElementById('langTabs');
-      const sectionsContainer = document.getElementById('langSections');
-
-      if (BOOKS.length === 0) {
-        sectionsContainer.innerHTML = '<div style="text-align:center;padding:40px;color:var(--accent-color);">No books found. Check books.json</div>';
-        return;
-      }
-
-      const enBooks = BOOKS.filter(b => b.language === 'en');
-      const itBooks = BOOKS.filter(b => b.language === 'it');
-
-      tabsContainer.innerHTML =
-        '<div class="lang-tab ' + (activeLang === 'en' ? 'active' : '') + '" onclick="switchLang(\'en\')">' +
-          '<span class="flag">🇬🇧</span> English <span class="count">' + enBooks.length + '</span>' +
-        '</div>' +
-        '<div class="lang-tab ' + (activeLang === 'it' ? 'active' : '') + '" onclick="switchLang(\'it\')">' +
-          '<span class="flag">🇮🇹</span> Italiano <span class="count">' + itBooks.length + '</span>' +
-        '</div>';
-
-      sectionsContainer.innerHTML =
-        '<div class="lang-section ' + (activeLang === 'en' ? 'active' : '') + '" id="section-en">' +
-          '<div class="books-list">' + renderBooksList(enBooks, t) + '</div>' +
-        '</div>' +
-        '<div class="lang-section ' + (activeLang === 'it' ? 'active' : '') + '" id="section-it">' +
-          '<div class="books-list">' + renderBooksList(itBooks, t) + '</div>' +
-        '</div>';
-
-      BOOKS.forEach(book => loadBookStats(book));
-    }
-
-    function renderBooksList(books, t) {
-      if (books.length === 0) {
-        return '<div style="text-align:center;padding:30px;opacity:0.6;">No books in this language</div>';
-      }
-      return books.map(book => {
-        const progress = savedProgress[book.id] || 0;
-        const progressText = progress > 0 ? Math.round(progress) + '% ' + t.completed : t.notStarted;
-        const seriesBadge = (book.type === 'script' ? '<span class="series-badge">SCRIPT</span> ' : '') + (book.series ? '<span class="series-badge">' + book.series + '</span>' : '');
-        const subtitleHtml = book.subtitle ? '<p class="book-subtitle">' + book.subtitle + '</p>' : '';
-        return '<div class="book-card" onclick="openBook(\'' + book.id + '\')">' +
-          '<div class="book-card-inner">' +
-            '<div class="book-cover-small" style="background: ' + book.coverColor + '">' +
-              '<span class="book-icon">📖</span>' +
-            '</div>' +
-            '<div class="book-info">' +
-              '<h3>' + book.title + '</h3>' +
-              subtitleHtml +
-              seriesBadge +
-              '<p class="author">' + book.author + '</p>' +
-              '<div class="book-stats" id="stats-' + book.id + '"><span>⏱️ ' + t.loading + '</span></div>' +
-              '<div class="book-summary" id="summary-' + book.id + '"><p>' + book.summary + '</p></div>' +
-              '<button class="expand-btn" onclick="event.stopPropagation(); toggleSummary(\'' + book.id + '\')">' + t.showDesc + '</button>' +
-              '<div class="book-progress-bar"><div class="book-progress-fill" style="width: ' + progress + '%"></div></div>' +
-              '<div class="book-progress-text">' + progressText + '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-    }
-
-    function switchLang(lang) {
-      activeLang = lang;
-      document.querySelectorAll('.lang-tab').forEach(tab => tab.classList.remove('active'));
-      document.querySelectorAll('.lang-section').forEach(sec => sec.classList.remove('active'));
-      document.querySelector('.lang-tab:nth-child(' + (lang === 'en' ? '1' : '2') + ')').classList.add('active');
-      document.getElementById('section-' + lang).classList.add('active');
-    }
-
-    async function loadBookStats(book) {
-      const t = TEXTS[settings.lang];
-      if (book.words) {
-        document.getElementById('stats-' + book.id).innerHTML = '<span>📝 ' + book.words.toLocaleString() + ' ' + t.words + '</span><span>⏱️ ' + Math.ceil(book.words / WORDS_PER_MINUTE) + ' ' + t.min + '</span>';
-        return;
-      }
-      try {
-        const url = BASE_URL + encodeURIComponent(book.file);
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Failed');
-        const arrayBuffer = await response.arrayBuffer();
-        const result = await mammoth.extractRawText({ arrayBuffer });
-        const text = result.value;
-        const chars = text.length;
-        const words = text.split(/\s+/).filter(w => w.length > 0).length;
-        const readingTime = Math.ceil(words / WORDS_PER_MINUTE);
-        document.getElementById('stats-' + book.id).innerHTML = 
-          '<span>📝 ' + words.toLocaleString() + ' ' + t.words + '</span>' +
-          '<span>📄 ' + chars.toLocaleString() + ' ' + t.chars + '</span>' +
-          '<span>⏱️ ' + readingTime + ' ' + t.min + '</span>';
-      } catch (e) {
-        document.getElementById('stats-' + book.id).innerHTML = '<span>📊 ' + t.statsNA + '</span>';
-      }
-    }
-
-    function toggleSummary(bookId) {
-      const t = TEXTS[settings.lang];
-      const summary = document.getElementById('summary-' + bookId);
-      const btn = summary.nextElementSibling;
-      summary.classList.toggle('expanded');
-      btn.textContent = summary.classList.contains('expanded') ? t.hideDesc : t.showDesc;
-    }
-
-    async function openBook(bookId) {
-      const t = TEXTS[settings.lang];
-      currentBook = BOOKS.find(b => b.id === bookId);
-      if (!currentBook) return;
-      // screenplays open in their own reader, which keeps the layout
-      if (currentBook.type === 'script') { currentBook = null; location.href = 'script-reader.html?script=' + bookId; return; }
-      document.getElementById('libraryView').style.display = 'none';
-      document.getElementById('readerView').classList.add('active');
-      document.getElementById('bookTitleHeader').textContent = currentBook.title;
-      document.getElementById('bookTitle').textContent = currentBook.title;
-      document.getElementById('bookAuthor').textContent = currentBook.author;
-      document.getElementById('ttsLang').textContent = currentBook.language === 'it' ? '🇮🇹' : '🇬🇧';
-      document.getElementById('bookContent').innerHTML = '<div class="loading-indicator"><div class="spinner"></div><p style="margin-top: 15px;">' + t.loading + '</p></div>';
-      renderCheckpoints();
-      document.getElementById('chaptersBtn').hidden = true;
-      try {
-        const url = BASE_URL + encodeURIComponent(currentBook.file);
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Failed to load');
-        const arrayBuffer = await response.arrayBuffer();
-        const result = await mammoth.convertToHtml({ arrayBuffer });
-        document.getElementById('bookContent').innerHTML = result.value;
-        buildChapters();
-        const text = document.getElementById('bookContent').textContent;
-        bookStats.chars = text.length;
-        bookStats.words = text.split(/\s+/).filter(w => w.length > 0).length;
-        bookStats.readingTime = Math.ceil(bookStats.words / WORDS_PER_MINUTE);
-        ttsSentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-        ttsSentences = ttsSentences.map(s => s.trim()).filter(s => s.length > 0);
-        ttsIndex = 0;
-        applyReaderSettings();
-        const saved = savedProgress[currentBook.id] || 0;
-        if (saved > 0) setTimeout(() => scrollToPercent(saved), 100);
-        startReadingDetection();
-        updateProgress();
-      } catch (e) {
-        console.error(e);
-        document.getElementById('bookContent').innerHTML = '<div style="text-align:center; padding:40px; color:var(--accent-color);"><p style="font-size:1.2rem;">⚠️ ' + t.loadError + '</p><p style="opacity:0.7; margin-top:10px;">' + t.checkConnection + '</p></div>';
-      }
-    }
-
-    function closeBook() {
-      closeChapters();
-      stopTTS();
-      stopReadingDetection();
-      saveCurrentProgress();
-      document.getElementById('readerView').classList.remove('active');
-      document.getElementById('libraryView').style.display = 'block';
-      currentBook = null;
-      if (location.search) history.replaceState(null, '', location.pathname);   // a reload now shows the library
-      renderLibrary();
-    }
-
-    function renderCheckpoints() {
-      const dots = document.getElementById('checkpointsDots');
-      let html = '';
-      for (let i = 0; i <= 100; i += CHECKPOINT_INTERVAL) {
-        html += '<div class="checkpoint" data-percent="' + i + '" onclick="jumpToCheckpoint(' + i + ')"><span class="checkpoint-tooltip">' + i + '%</span></div>';
-      }
-      dots.innerHTML = html;
-    }
-
-    function updateCheckpoints(percent) {
-      document.querySelectorAll('.checkpoint').forEach(cp => {
-        const cpPercent = parseInt(cp.dataset.percent);
-        cp.classList.toggle('active', cpPercent <= percent);
-        cp.classList.toggle('current', cpPercent === Math.floor(percent / CHECKPOINT_INTERVAL) * CHECKPOINT_INTERVAL);
-      });
-      document.getElementById('checkpointPct').textContent = Math.round(percent) + '%';
-      const wordsRead = Math.floor((percent / 100) * bookStats.words);
-      const wordsRemaining = bookStats.words - wordsRead;
-      const minutesRemaining = Math.ceil(wordsRemaining / WORDS_PER_MINUTE);
-      document.getElementById('checkpointTime').textContent = minutesRemaining > 0 ? minutesRemaining + 'm' : '✓';
-    }
-
-    function jumpToCheckpoint(percent) {
-      scrollToPercent(percent);
-      saveCurrentProgress();
-    }
-
-    function scrollToPercent(percent) {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      window.scrollTo({ top: (percent / 100) * maxScroll, behavior: 'smooth' });
-    }
-
-    function updateProgress() {
-      const t = TEXTS[settings.lang];
-      const scrollTop = window.scrollY;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      scrollProgress = maxScroll > 0 ? Math.min(100, (scrollTop / maxScroll) * 100) : 0;
-      document.getElementById('progressThumb').style.width = scrollProgress + '%';
-      document.getElementById('progressPercent').textContent = Math.round(scrollProgress) + '%';
-      const checkpoint = Math.floor(scrollProgress / CHECKPOINT_INTERVAL) * CHECKPOINT_INTERVAL;
-      document.getElementById('progressCheckpoint').textContent = checkpoint === 0 ? t.start : checkpoint + '%';
-      updateCheckpoints(scrollProgress);
-      const wordsRead = Math.floor((scrollProgress / 100) * bookStats.words);
-      const wordsRemaining = bookStats.words - wordsRead;
-      const minutesRemaining = Math.ceil(wordsRemaining / WORDS_PER_MINUTE);
-      document.getElementById('timeRemaining').textContent = minutesRemaining > 0 ? minutesRemaining + ' ' + t.min : '✓';
-    }
-
-    function seekProgress(e) {
-      const rect = e.target.getBoundingClientRect();
-      const percent = ((e.clientX - rect.left) / rect.width) * 100;
-      scrollToPercent(Math.max(0, Math.min(100, percent)));
-    }
-
-    function startReadingDetection() {
-      lastScrollY = window.scrollY;
-      lastScrollTime = Date.now();
-      velocityCheckInterval = setInterval(() => {
-        const t = TEXTS[settings.lang];
-        const now = Date.now();
-        const dt = (now - lastScrollTime) / 1000;
-        const dy = Math.abs(window.scrollY - lastScrollY);
-        const scrollVelocity = dt > 0 ? dy / dt : 0;
-        lastScrollY = window.scrollY;
-        lastScrollTime = now;
-        const wasReading = isReading;
-        isReading = scrollVelocity > 5 && scrollVelocity < 500;
-        if (isReading !== wasReading) {
-          document.getElementById('readingDot').classList.toggle('active', isReading);
-          document.getElementById('readingStatus').textContent = isReading ? t.reading : t.paused;
+  let query = '';
+  function showFind() {
+    openPanel('find', t('search'), body => {
+      const input = el('input', 'find'), out = el('div');
+      input.type = 'search'; input.value = query; input.setAttribute('aria-label', t('search')); input.enterKeyHint = 'search';
+      let timer = 0;
+      const run = () => {
+        query = input.value;
+        const q = fold(query.trim());
+        out.replaceChildren();
+        if (window.CSS && CSS.highlights) CSS.highlights.delete('search');
+        if (q.length < 2) { out.append(el('p', 'note', t('type'))); return; }
+        let n = 0;
+        for (let i = 0; i < blocks.length && n < 200; i++) {
+          const raw = blocks[i].textContent;
+          if (!fold(raw).includes(q)) continue;
+          n++;
+          // the folded text can be shorter than the original (letters written with separate accents): map back
+          const fm = foldMap(raw), at = fm.map[fm.s.indexOf(q)], end = fm.map[fm.s.indexOf(q) + q.length - 1] + 1;
+          const from = Math.max(0, at - 40), b = el('button', 'row');
+          b.append((from ? '…' : '') + raw.slice(from, at), el('mark', '', raw.slice(at, end)), raw.slice(end, end + 60) + (end + 60 < raw.length ? '…' : ''));
+          const k = chapterAt(i);
+          b.append(el('small', '', k >= 0 ? headName(heads[k].e) : Math.round(100 * before[i] / total) + '%'));
+          b.onclick = () => { paint(q); jump(i, 0, true); const m = rangesIn(blocks[i], q, 1)[0]; if (m) { const r = m.getBoundingClientRect(); if (r.bottom > window.innerHeight - 90) { window.scrollBy(0, r.top - window.innerHeight / 3); lastY = window.scrollY; } } };
+          out.append(b);
         }
-        if (isReading) saveCurrentProgress();
-      }, 500);
-      window.addEventListener('scroll', updateProgress);
-    }
-
-    function stopReadingDetection() {
-      if (velocityCheckInterval) clearInterval(velocityCheckInterval);
-      window.removeEventListener('scroll', updateProgress);
-    }
-
-    function saveCurrentProgress() {
-      if (!currentBook) return;
-      savedProgress[currentBook.id] = scrollProgress;
-      try { localStorage.setItem('ereader-progress', JSON.stringify(savedProgress)); } catch (e) {}
-    }
-
-    function loadAllProgress() {
-      try {
-        const saved = localStorage.getItem('ereader-progress');
-        if (saved) savedProgress = JSON.parse(saved);
-      } catch (e) {}
-    }
-
-    // the chapter menu is made from the book's own headings; books without them simply have no button
-    let chapterHeads = [];
-    function goToHeading(h) { closeChapters(); window.scrollTo({ top: h.getBoundingClientRect().top + window.scrollY - 70 }); }
-    function buildChapters() {
-      const content = document.getElementById('bookContent'), list = document.getElementById('chapterList');
-      chapterHeads = [...content.querySelectorAll('h1, h2')].filter(h => h.textContent.trim());
-      document.getElementById('chaptersBtn').hidden = chapterHeads.length < 3;
-      list.replaceChildren(...chapterHeads.map(h => {
-        const b = document.createElement('button');
-        b.textContent = h.textContent.trim();
-        b.className = h.tagName === 'H1' && content.querySelector('h2') ? 'part' : 'sub';
-        b.onclick = () => goToHeading(h);
-        return b;
-      }));
-      // the printed contents at the front: its lines become links too
-      const byName = new Map(chapterHeads.map(h => [h.textContent.trim(), h]));
-      for (const p of content.querySelectorAll('p')) {
-        if (chapterHeads.length && (p.compareDocumentPosition(chapterHeads[0]) & Node.DOCUMENT_POSITION_PRECEDING)) break;
-        const h = byName.get(p.textContent.trim());
-        if (h) { p.classList.add('jump'); p.onclick = () => goToHeading(h); }
-      }
-    }
-    function toggleChapters() {
-      const panel = document.getElementById('chaptersPanel'), open = !panel.classList.contains('active');
-      if (!open) return closeChapters();
-      closeSettings();
-      let here = -1;
-      chapterHeads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) here = i; });
-      [...document.getElementById('chapterList').children].forEach((b, i) => b.classList.toggle('here', i === here));
-      panel.classList.add('active'); document.getElementById('chaptersOverlay').classList.add('active');
-      if (here >= 0) document.getElementById('chapterList').children[here].scrollIntoView({ block: 'center' });
-    }
-    function closeChapters() { document.getElementById('chaptersPanel').classList.remove('active'); document.getElementById('chaptersOverlay').classList.remove('active'); }
-
-    function toggleSettings() {
-      document.getElementById('settingsPanel').classList.add('active');
-      document.getElementById('panelOverlay').classList.add('active');
-    }
-
-    function closeSettings() {
-      document.getElementById('settingsPanel').classList.remove('active');
-      document.getElementById('panelOverlay').classList.remove('active');
-    }
-
-    document.querySelectorAll('.theme-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.body.className = btn.dataset.theme;
-        settings.theme = btn.dataset.theme;
-        saveSettings();
-      });
+        out.prepend(el('p', 'note', !n ? t('none') : n >= 200 ? t('many') : n + ' ' + t(n === 1 ? 'one' : 'found')));
+      };
+      input.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 220); };
+      input.onkeydown = e => { if (e.key === 'Enter') { clearTimeout(timer); run(); input.blur(); } };
+      body.append(input, out);
+      run();
+      input.focus({ preventScroll: true });
     });
+  }
+  /* mark the words themselves, where the browser can do it without touching the page */
+  /* every place in a block, also when the words run across italics or bold (several pieces of text) */
+  function rangesIn(block, q, max) {
+    const nodes = [], starts = [];
+    let all = '';
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) { starts.push(all.length); nodes.push(node); all += node.data; }
+    const fm = foldMap(all), found = [];
+    const pos = k => { let a = 0, b = nodes.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (starts[m] <= k) a = m; else b = m - 1; } return [nodes[a], k - starts[a]]; };
+    for (let at = fm.s.indexOf(q); at >= 0 && found.length < max; at = fm.s.indexOf(q, at + q.length)) {
+      const [sn, so] = pos(fm.map[at]), [en, eo] = pos(fm.map[at + q.length - 1]), r = document.createRange();
+      r.setStart(sn, so); r.setEnd(en, eo + 1); found.push(r);
+    }
+    return found;
+  }
+  function paint(q) {
+    if (!(window.CSS && CSS.highlights && window.Highlight)) return;
+    const ranges = [];
+    for (const b of blocks) if (ranges.length < 3000 && fold(b.textContent).includes(q)) ranges.push(...rangesIn(b, q, 50));
+    CSS.highlights.set('search', new Highlight(...ranges));
+  }
 
-    document.querySelectorAll('.font-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        settings.font = btn.dataset.font;
-        applyReaderSettings();
-        saveSettings();
-      });
+  function showSettings() {
+    openPanel('settings', t('settings'), body => {
+      const group = title => { const g = el('div', 'set'); g.append(el('h3', '', title)); body.append(g); return g; };
+      const choose_ = (title, options, current, apply) => {
+        const g = group(title), row = el('div', 'choices');
+        for (const [value, label, style] of options) {
+          const b = el('button', '', label);
+          b.setAttribute('aria-pressed', value === current());
+          if (style) b.style.fontFamily = style;
+          b.onclick = () => { keeping(() => { apply(value); saveSettings(); applyLook(); }); for (const x of row.children) x.setAttribute('aria-pressed', x === b); };
+          row.append(b);
+        }
+        g.append(row);
+      };
+      const stepper = (title, get, set, min, max, by, show) => {
+        const g = group(title), row = el('div', 'step'), less = el('button', '', '−'), more = el('button', '', '+'), out = el('span');
+        const draw = () => { out.textContent = show(get()); less.disabled = get() <= min; more.disabled = get() >= max; };
+        const move = d => keeping(() => { set(Math.round(Math.max(min, Math.min(max, get() + d)) * 100) / 100); saveSettings(); applyLook(); draw(); });
+        less.onclick = () => move(-by); more.onclick = () => move(by);
+        less.setAttribute('aria-label', title + ' −'); more.setAttribute('aria-label', title + ' +');
+        row.append(less, out, more); g.append(row); draw();
+      };
+      choose_(t('theme'), [['', t('light')], ['theme-sepia', t('sepia')], ['theme-dark', t('dark')], ['theme-night', t('night')]], () => settings.theme, v => { settings.theme = v; });
+      stepper(t('size'), () => settings.fontSize || parseFloat(getComputedStyle($('text')).fontSize) || 19, v => { settings.fontSize = v; }, 14, 30, 1, v => v + ' px');
+      stepper(t('lead'), () => settings.lineHeight, v => { settings.lineHeight = v; }, 1.3, 2.4, 0.15, v => v.toFixed(2));
+      if (window.innerWidth > 640) choose_(t('width'), [[32, t('narrow')], [40, t('medium')], [52, t('wide')]], () => settings.width, v => { settings.width = v; });
+      choose_(t('align'), [[false, t('left')], [true, t('justify')]], () => !!settings.justify, v => { settings.justify = v; });
+      choose_(t('font'), FONTS.map(([name, css]) => [css, name, css]), () => settings.font, v => { settings.font = v; });
+      const g = group(t('language')), select = el('select');
+      select.setAttribute('aria-label', t('language'));
+      for (const [v, name] of [['en', 'English'], ['it', 'Italiano']]) { const o = el('option', '', name); o.value = v; select.append(o); }
+      select.value = settings.lang;
+      select.onchange = () => { settings.lang = select.value; saveSettings(); applyWords(); closePanel(); update(); showSettings(); };
+      g.append(select);
     });
+  }
 
-    function changeFontSize(delta) {
-      settings.fontSize = Math.max(14, Math.min(26, settings.fontSize + delta));
-      document.getElementById('fontSizeDisplay').textContent = settings.fontSize + 'px';
-      applyReaderSettings();
-      saveSettings();
-    }
+  /* ---------- read aloud ---------- */
+  const synth = window.speechSynthesis;
+  const say = { on: false, i: 0, k: 0, parts: [], run: 0 };
+  const sentences = s => (s.replace(/\s+/g, ' ').trim().match(/[^.!?…]+(?:[.!?…]+["”’»)\]]*|$)/g) || [])
+    .flatMap(x => x.length > 220 ? x.match(/.{1,220}(?:[,;:]\s|\s|$)/g) || [x] : [x]).map(x => x.trim()).filter(x => /[\p{L}\p{N}]/u.test(x));
+  function unmarkSpeech() { for (const e of $('text').querySelectorAll('.saying')) e.classList.remove('saying'); }
+  function speak() {
+    const run = ++say.run;                      // an utterance cut short must not carry on the old chain
+    synth.cancel();
+    while (say.i < blocks.length && say.k >= (say.parts = sentences(blocks[say.i].textContent)).length) { say.i++; say.k = 0; }
+    if (say.i >= blocks.length) { stopVoice(); return; }
+    const block = blocks[say.i];
+    unmarkSpeech(); block.classList.add('saying');
+    const r = block.getBoundingClientRect();
+    if (r.top < line() || r.top > window.innerHeight * .7) goTo(say.i, 0);
+    const u = new SpeechSynthesisUtterance(say.parts[say.k]);
+    u.lang = book.language === 'it' ? 'it-IT' : 'en-GB';
+    const voices = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith(book.language));
+    const voice = voices.find(v => v.localService && v.default) || voices.find(v => v.localService) || voices[0];
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = +$('vRate').value;
+    u.onend = () => { if (run === say.run && say.on) { say.k++; speak(); } };
+    u.onerror = e => { if (run === say.run && say.on && e.error !== 'interrupted' && e.error !== 'canceled') stopVoice(); };
+    synth.speak(u);
+  }
+  function startVoice(i) {
+    if (!synth) return;
+    say.on = true; say.i = i === undefined ? here().i : i; say.k = 0;
+    $('voice').hidden = false; $('bSay').setAttribute('aria-pressed', 'true'); $('vPlay').innerHTML = icon('pause');
+    speak();
+  }
+  function pauseVoice() { say.on = false; say.run++; if (synth) synth.cancel(); $('vPlay').innerHTML = icon('play'); }
+  function stopVoice() { pauseVoice(); unmarkSpeech(); $('voice').hidden = true; $('bSay').setAttribute('aria-pressed', 'false'); }
+  function moveVoice(by) {
+    if (by > 0) say.i = Math.min(blocks.length - 1, say.i + 1);
+    else if (say.k === 0) say.i = Math.max(0, say.i - 1);
+    say.k = 0;
+    if (say.on) speak(); else { unmarkSpeech(); blocks[say.i].classList.add('saying'); goTo(say.i, 0); }
+  }
 
-    function changeLineHeight(delta) {
-      settings.lineHeight = Math.max(1.4, Math.min(2.5, settings.lineHeight + delta));
-      document.getElementById('lineHeightDisplay').textContent = settings.lineHeight.toFixed(1);
-      applyReaderSettings();
-      saveSettings();
-    }
+  /* ---------- selected words ----------
+   * Nothing leaves the page until a button asks for it. */
+  const hideTools = () => { $('tools').hidden = true; };
+  function offerTools() {
+    const sel = window.getSelection(), words = sel.toString().trim();
+    if (!ready || panel || !words || !sel.rangeCount || !$('text').contains(sel.anchorNode)) return hideTools();
+    const box = $('tools'), range = sel.getRangeAt(0), few = words.split(/\s+/).length <= 12;
+    const button = (label, fn) => { const b = el('button', '', label); b.onpointerdown = e => e.preventDefault(); b.onclick = fn; return b; };
+    let node = range.startContainer; while (node && node.parentNode !== $('text')) node = node.parentNode;
+    const i = blocks.indexOf(node);
+    box.replaceChildren(...[
+      few && book.language === 'en' && words.split(/\s+/).length === 1 && button(t('define'), () => define(words)),
+      few && button(t('translate'), () => translate(words)),
+      button(t('copy'), () => { navigator.clipboard && navigator.clipboard.writeText(words).catch(() => {}); box.replaceChildren(button(t('copied'), hideTools)); setTimeout(hideTools, 900); }),
+      synth && i >= 0 && button(t('from'), () => { sel.removeAllRanges(); hideTools(); startVoice(i); })
+    ].filter(Boolean));
+    box.hidden = false;
+    const r = range.getBoundingClientRect(), w = box.offsetWidth;
+    // under the words: the phone's own menu sits above them
+    box.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    // near the foot of the screen there is no room below: then above the words
+    const low = window.innerHeight - $('reader').querySelector('.foot').getBoundingClientRect().height - 8;
+    box.style.top = (window.scrollY + (r.bottom + 12 + box.offsetHeight > low && r.top - 12 - box.offsetHeight > line() ? r.top - 12 - box.offsetHeight : Math.min(r.bottom + 12, low - box.offsetHeight))) + 'px';
+  }
+  function answer(title, from) {
+    const box = $('answer'), head = el('header'), x = el('button', 'icon'), body = el('div');
+    x.innerHTML = icon('close'); x.setAttribute('aria-label', t('close')); x.onclick = () => { box.hidden = true; };
+    head.append(el('h3', '', title.length > 60 ? title.slice(0, 60) + '…' : title), x);
+    body.append(el('p', '', t('asking')));
+    box.replaceChildren(head, body); box.hidden = false; hideTools();
+    return lines => { body.replaceChildren(...(lines.length ? lines : [t('nothing')]).map(x => el('p', '', x)), el('small', '', t('sent') + from + '.')); };
+  }
+  async function define(word) {
+    const clean = word.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+    const show = answer(clean, 'dictionaryapi.dev');
+    const lines = [];
+    try {
+      const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(clean.toLowerCase()));
+      if (res.ok) for (const m of (await res.json())[0].meanings.slice(0, 3)) lines.push(m.partOfSpeech + ': ' + m.definitions[0].definition);
+    } catch (e) { /* nothing found */ }
+    show(lines);
+  }
+  async function translate(words) {
+    const from = book.language === 'it' ? 'it' : 'en', to = from === 'it' ? 'en' : 'it';
+    const show = answer(words, 'mymemory.translated.net');
+    const lines = [];
+    try {
+      const res = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(words) + '&langpair=' + from + '|' + to);
+      const data = await res.json();
+      if (data.responseStatus === 200 && data.responseData.translatedText) lines.push(data.responseData.translatedText);
+    } catch (e) { /* nothing found */ }
+    show(lines);
+  }
 
-    function applyReaderSettings() {
-      const content = document.getElementById('bookContent');
-      if (content) {
-        content.style.fontFamily = settings.font;
-        content.style.fontSize = settings.fontSize + 'px';
-        content.style.lineHeight = settings.lineHeight;
+  /* ---------- the progress bar: press or drag to move through the book ---------- */
+  function seek(e) {
+    const r = $('track').getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const words = f * total;
+    let i = 0, hi = blocks.length - 1;
+    while (i < hi) { const mid = (i + hi + 1) >> 1; if (before[mid] <= words) i = mid; else hi = mid - 1; }
+    const next = i + 1 < blocks.length ? before[i + 1] : total;
+    if (f >= 0.999) window.scrollTo(0, document.documentElement.scrollHeight);
+    else goTo(i, next > before[i] ? (words - before[i]) / (next - before[i]) : 0);
+    update();
+  }
+
+  /* ---------- events ---------- */
+  let lastY = 0, ticking = false, saver = 0, seeking = false;
+  window.addEventListener('scroll', () => {
+    if (!ready || ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const y = window.scrollY, d = y - lastY;
+      if (!panel && !seeking) {
+        if (d > 8 && y > 120) document.body.classList.add('immersed');
+        else if (d < -8 || y < 60) document.body.classList.remove('immersed');
       }
-    }
+      if (Math.abs(d) > 8) lastY = y;
+      update();
+    });
+    clearTimeout(saver); saver = setTimeout(save, 250);
+  }, { passive: true });
+  // a tap on the page brings the bars back (or puts them away)
+  // (a tap that only puts away selected words leaves the bars alone)
+  let hadSelection = false;
+  $('text').addEventListener('pointerdown', () => { hadSelection = !!window.getSelection().toString() || !$('tools').hidden; });
+  $('text').addEventListener('click', e => { if (!hadSelection && !window.getSelection().toString() && !e.target.closest('a, table')) document.body.classList.toggle('immersed'); hadSelection = false; });
+  window.addEventListener('pagehide', () => { save(); if (synth) synth.cancel(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  let selTimer = 0;
+  document.addEventListener('selectionchange', () => { clearTimeout(selTimer); selTimer = setTimeout(() => { if (book) offerTools(); }, 300); });
+  let width = window.innerWidth, anchor = null, settle = 0;
+  // keep the place through a turned phone or a resized window (a phone's address bar only changes the height)
+  window.addEventListener('resize', () => {
+    if (!book) { width = window.innerWidth; requestAnimationFrame(fitMore); return; }
+    if (!ready || window.innerWidth === width) return;
+    const p = anchor || (places()[book.id] || null);
+    anchor = p; width = window.innerWidth;
+    clearTimeout(settle); settle = setTimeout(() => { if (ready && anchor) goTo(anchor.i, anchor.f); anchor = null; update(); }, 180);
+  });
 
-    function loadSettings() {
-      try {
-        const saved = localStorage.getItem('ereader-settings');
-        if (saved) settings = Object.assign({}, settings, JSON.parse(saved));
-      } catch (e) {}
-      if (settings.theme) {
-        document.body.className = settings.theme;
-        const activeTheme = document.querySelector('.theme-btn[data-theme="' + settings.theme + '"]');
-        if (activeTheme) {
-          document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
-          activeTheme.classList.add('active');
-        }
-      }
-      document.getElementById('fontSizeDisplay').textContent = settings.fontSize + 'px';
-      document.getElementById('lineHeightDisplay').textContent = settings.lineHeight.toFixed(1);
-    }
+  $('bBack').onclick = () => { if (history.state && history.state.book) history.back(); else { history.replaceState(null, '', location.pathname); close(); } };
+  $('bFind').onclick = showFind;
+  $('bList').onclick = showList;
+  $('bSet').onclick = showSettings;
+  $('bMark').onclick = toggleMark;
+  $('bSay').onclick = () => { if (!synth) { answer(t('listen'), '')([t('noVoice')]); $('answer').querySelector('small').remove(); return; } if ($('voice').hidden) startVoice(); else stopVoice(); };
+  $('vPlay').onclick = () => { if (say.on) pauseVoice(); else { say.on = true; $('vPlay').innerHTML = icon('pause'); speak(); } };
+  $('vPrev').onclick = () => moveVoice(-1);
+  $('vNext').onclick = () => moveVoice(1);
+  $('vStop').onclick = stopVoice;
+  $('vRate').onchange = () => { if (say.on) speak(); };
+  $('veil').onclick = closePanel;
+  $('pClose').onclick = closePanel;
+  const track = $('track');
+  track.addEventListener('pointerdown', e => { if (!ready) return; seeking = true; try { track.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } seek(e); });
+  track.addEventListener('pointermove', e => { if (seeking) seek(e); });
+  for (const end of ['pointerup', 'pointercancel']) track.addEventListener(end, () => { if (seeking) { seeking = false; lastY = window.scrollY; save(); } });
+  track.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); window.scrollBy(0, d * window.innerHeight * .85); } });
+  // with a panel open the page behind stays where it is: the wheel or a finger on the dimmed part moves nothing
+  for (const ev of ['wheel', 'touchmove']) {
+    $('veil').addEventListener(ev, e => e.preventDefault(), { passive: false });
+    $('panel').addEventListener(ev, e => {
+      const box = e.target.closest('.body');
+      if (!box || box.scrollHeight <= box.clientHeight) { e.preventDefault(); return; }
+      if (ev === 'wheel' && ((e.deltaY < 0 && box.scrollTop <= 0) || (e.deltaY > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 1))) e.preventDefault();
+    }, { passive: false });
+  }
 
-    function saveSettings() {
-      try { localStorage.setItem('ereader-settings', JSON.stringify(settings)); } catch (e) {}
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if (panel) closePanel(); else if (!$('answer').hidden) $('answer').hidden = true; else if (!$('tools').hidden) { window.getSelection().removeAllRanges(); hideTools(); } else if (!$('voice').hidden) stopVoice(); return; }
+    if (panel && e.key === 'Tab') {          // the keyboard stays in the open panel
+      const f = [...$('panel').querySelectorAll('button:not(:disabled), input, select')], first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      return;
     }
+    if (!book || !ready || panel || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    // one screen of text, less the bars when they show and one line kept in sight, so nothing is skipped
+    const bars = document.body.classList.contains('immersed') ? 0 : $('reader').querySelector('.top').offsetHeight + $('reader').querySelector('.foot').offsetHeight;
+    const screen = Math.max(120, window.innerHeight - bars - 1.3 * (parseFloat(getComputedStyle($('text')).lineHeight) || 32));
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); window.scrollBy(0, screen); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); window.scrollBy(0, -screen); }
+    else if (e.key === '/') { e.preventDefault(); showFind(); }
+    else if (e.key === 'c') showList();
+    else if (e.key === 'b') toggleMark();
+  });
 
-    function loadVoices() {
-      ttsVoices = speechSynthesis.getVoices();
-      speechSynthesis.onvoiceschanged = () => { ttsVoices = speechSynthesis.getVoices(); };
-    }
+  window.addEventListener('popstate', () => { const b = linked(); if (b) open(b); else close(); });
+  // another script reader or the browser's cache may bring this page back as it was left
+  window.addEventListener('pageshow', e => { if (e.persisted && !book) drawLibrary(); });
 
-    function getVoice(lang) {
-      const code = lang === 'it' ? 'it' : 'en';
-      return ttsVoices.find(v => v.lang.startsWith(code)) || ttsVoices[0];
-    }
-
-    function toggleTTS() {
-      ttsActive = !ttsActive;
-      document.getElementById('ttsPlayer').classList.toggle('active', ttsActive);
-      if (!ttsActive) stopTTS();
-    }
-
-    function ttsToggle() {
-      if (ttsPlaying) stopTTS();
-      else playTTS();
-    }
-
-    function playTTS() {
-      if (!currentBook || ttsSentences.length === 0) return;
-      ttsPlaying = true;
-      updateTTSButtons();
-      speakSentence(ttsIndex);
-    }
-
-    function stopTTS() {
-      ttsPlaying = false;
-      speechSynthesis.cancel();
-      updateTTSButtons();
-    }
-
-    function speakSentence(idx) {
-      if (!ttsPlaying || idx >= ttsSentences.length) { stopTTS(); return; }
-      ttsIndex = idx;
-      const utterance = new SpeechSynthesisUtterance(ttsSentences[idx]);
-      const voice = getVoice(currentBook.language);
-      if (voice) { 
-        utterance.voice = voice; 
-        utterance.lang = currentBook.language === 'it' ? 'it-IT' : 'en-US'; 
-      }
-      utterance.rate = parseFloat(document.getElementById('ttsSpeed').value);
-      utterance.onend = () => { if (ttsPlaying) speakSentence(idx + 1); };
-      utterance.onerror = () => { if (ttsPlaying) speakSentence(idx + 1); };
-      speechSynthesis.speak(utterance);
-    }
-
-    function ttsNext() { speechSynthesis.cancel(); if (ttsIndex < ttsSentences.length - 1) speakSentence(ttsIndex + 1); }
-    function ttsPrev() { speechSynthesis.cancel(); if (ttsIndex > 0) speakSentence(ttsIndex - 1); }
-    function ttsChangeSpeed() { if (ttsPlaying) { speechSynthesis.cancel(); speakSentence(ttsIndex); } }
-
-    function updateTTSButtons() {
-      document.getElementById('ttsPlayIcon').style.display = ttsPlaying ? 'none' : 'block';
-      document.getElementById('ttsPauseIcon').style.display = ttsPlaying ? 'block' : 'none';
-    }
-
-    function setupEventListeners() {
-      document.getElementById('bookContent').addEventListener('mouseup', handleSelection);
-      document.getElementById('bookContent').addEventListener('touchend', handleSelection);
-      document.addEventListener('click', e => {
-        const popup = document.getElementById('dictPopup');
-        if (!popup.contains(e.target) && popup.classList.contains('active')) closeDict();
-      });
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeDict(); closeSettings(); closeChapters(); }
-      });
-      let lastScroll = 0;
-      window.addEventListener('scroll', () => {
-        const current = window.scrollY;
-        const header = document.getElementById('readerHeader');
-        const status = document.getElementById('statusBar');
-        if (header && status) {
-          if (current > lastScroll && current > 100) {
-            header.classList.add('hidden');
-            status.classList.add('hidden');
-          } else {
-            header.classList.remove('hidden');
-            status.classList.remove('hidden');
-          }
-        }
-        lastScroll = current;
-      });
-    }
-
-    function handleSelection() {
-      const selection = window.getSelection();
-      const text = selection.toString().trim();
-      if (text && text.length > 0 && text.split(/\s+/).length <= 5) {
-        showDict(text, selection);
-      }
-    }
-
-    function showDict(text, selection) {
-      const popup = document.getElementById('dictPopup');
-      const range = selection.getRangeAt(0);
-      const rect = range.getBoundingClientRect();
-      let left = rect.left + (rect.width / 2) - 150;
-      let top = rect.bottom + 10 + window.scrollY;
-      left = Math.max(10, Math.min(left, window.innerWidth - 310));
-      popup.style.left = left + 'px';
-      popup.style.top = top + 'px';
-      document.getElementById('dictWord').textContent = text;
-      document.getElementById('dictBody').innerHTML = '<div style="text-align:center;opacity:0.7">Loading...</div>';
-      popup.classList.add('active');
-      fetchDict(text);
-    }
-
-    function closeDict() {
-      document.getElementById('dictPopup').classList.remove('active');
-    }
-
-    async function fetchDict(text) {
-      const body = document.getElementById('dictBody');
-      const isIt = currentBook ? currentBook.language === 'it' : true;
-      const word = text.toLowerCase().split(/\s+/)[0];
-      let html = '';
-      try {
-        const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/' + (isIt ? 'it' : 'en') + '/' + encodeURIComponent(word));
-        if (res.ok) {
-          const data = await res.json();
-          if (data[0] && data[0].meanings && data[0].meanings[0]) {
-            const m = data[0].meanings[0];
-            const def = m.definitions && m.definitions[0] ? m.definitions[0].definition : '';
-            html += '<div class="dict-section"><div class="dict-section-title">📖 Definition</div><div class="dict-content">' + def + '</div></div>';
-          }
-        }
-      } catch (e) {}
-      try {
-        const from = isIt ? 'it' : 'en';
-        const to = isIt ? 'en' : 'it';
-        const res = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.responseData && data.responseData.translatedText) {
-            html += '<div class="dict-section"><div class="dict-section-title">🌐 Translation (' + to.toUpperCase() + ')</div><div class="dict-content">' + data.responseData.translatedText + '</div></div>';
-          }
-        }
-      } catch (e) {}
-      body.innerHTML = html || '<div style="opacity:0.7">No results found.</div>';
-    }
-  </script>
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  applyWords(); applyLook();
+  loadList().then(ok => {
+    if (!ok) return;
+    const b = linked();
+    if (b) { tab = b.language; open(b); }
+    else { if (location.search) history.replaceState(null, '', location.pathname); drawLibrary(); }    // a link to a book that is not here: the library
+  });
+})();
+</script>
 </body>
 </html>
