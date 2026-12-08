@@ -494,7 +494,8 @@
           coverColor: COVER_COLORS[index % COVER_COLORS.length],
           file: book.filename,
           summary: book.description,
-          series: book.series || null
+          series: book.series || null,
+          type: book.type || null
         }));
         console.log('Loaded ' + BOOKS.length + ' books from JSON');
       } catch (e) {
@@ -573,7 +574,7 @@
       return books.map(book => {
         const progress = savedProgress[book.id] || 0;
         const progressText = progress > 0 ? Math.round(progress) + '% ' + t.completed : t.notStarted;
-        const seriesBadge = book.series ? '<span class="series-badge">' + book.series + '</span>' : '';
+        const seriesBadge = (book.type === 'script' ? '<span class="series-badge">SCRIPT</span> ' : '') + (book.series ? '<span class="series-badge">' + book.series + '</span>' : '');
         const subtitleHtml = book.subtitle ? '<p class="book-subtitle">' + book.subtitle + '</p>' : '';
         return '<div class="book-card" onclick="openBook(\'' + book.id + '\')">' +
           '<div class="book-card-inner">' +
@@ -637,6 +638,8 @@
       const t = TEXTS[settings.lang];
       currentBook = BOOKS.find(b => b.id === bookId);
       if (!currentBook) return;
+      // screenplays open in their own reader, which keeps the layout
+      if (currentBook.type === 'script') { currentBook = null; location.href = 'script-reader.html?script=' + bookId; return; }
       document.getElementById('libraryView').style.display = 'none';
       document.getElementById('readerView').classList.add('active');
       document.getElementById('bookTitleHeader').textContent = currentBook.title;

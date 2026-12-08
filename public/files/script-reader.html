@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Script reader</title>
+<style>
+  :root { --desk: #2b2e31; --bar: #17191b; --barink: #e9e9e6; --barmute: #9aa0a4; --page: #ffffff; --ink: #141414; --mute: #666a6d; --rule: #d8d8d4; --mark: #fff2a8; --size: 16px; }
+  :root[data-theme="dark"] { --desk: #0e0f10; --page: #1b1d1f; --ink: #e4e2dc; --mute: #93969a; --rule: #34373a; --mark: #5c4f12; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-padding-top: 64px; }
+  body { background: var(--desk); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bar); color: var(--barink); font-size: 14px; }
+  header a { color: var(--barink); text-decoration: none; padding: 6px 4px; }
+  header h1 { font-size: 15px; font-weight: 600; margin-right: auto; white-space: nowrap; }
+  header select, header button, header .dl { font: inherit; color: var(--barink); background: #2c3033; border: 1px solid #474c50; border-radius: 3px; padding: 6px 10px; cursor: pointer; max-width: 46vw; }
+  #episode { width: 13rem; } #who { width: 11rem; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: #e0a21f; }
+
+  main { max-width: 52rem; margin: 22px auto 40px; background: var(--page); padding: 56px 64px 72px 80px; box-shadow: 0 2px 16px rgba(0, 0, 0, .45);
+    font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: var(--size); line-height: 1.3; }
+  .titlepage { text-align: center; padding: 1em 0 3em; border-bottom: 1px solid var(--rule); margin-bottom: 2.4em; }
+  .titlepage h2 { font-size: 1.15em; text-transform: uppercase; text-decoration: underline; margin-bottom: 1em; }
+  .titlepage p { color: var(--mute); }
+  .act { text-align: center; font-weight: bold; text-decoration: underline; margin: 2.6em 0 1.2em; }
+  .scene { font-weight: bold; text-transform: uppercase; margin: 2em 0 0; }
+  .action { margin-top: 1em; }
+  /* a screenplay's columns, as shares of the text width */
+  .character { margin: 1.2em 0 0 38%; text-transform: uppercase; }
+  .paren { margin-left: 29%; margin-right: 22%; }
+  .dialogue { margin-left: 18%; margin-right: 16%; }
+  .transition { text-align: right; margin-top: 1.4em; }
+  .mine { background: var(--mark); }
+
+  nav.turn { max-width: 52rem; margin: 0 auto 60px; display: flex; justify-content: space-between; gap: 10px; padding: 0 12px; }
+  nav.turn button { font: inherit; font-size: 14px; color: var(--barink); background: var(--bar); border: 1px solid #474c50; border-radius: 3px; padding: 11px 16px; cursor: pointer; }
+  nav.turn button[hidden] { visibility: hidden; display: block; }
+  #message { color: #e9e9e6; text-align: center; padding: 60px 20px; font-size: 15px; }
+  #message a { color: #e0a21f; }
+
+  @media (max-width: 640px) {
+    :root { --size: 14px; }
+    main { margin: 0; padding: 24px 16px 48px; box-shadow: none; }
+    .character { margin-left: 30%; }
+    .paren { margin-left: 18%; margin-right: 8%; }
+    .dialogue { margin-left: 9%; margin-right: 4%; }
+    /* one row that slides sideways, so the script keeps the screen */
+    header { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 7px 8px; font-size: 13px; }
+    header > * { flex: none; }
+    header h1 { display: none; }
+    header select, header button, header .dl { padding: 7px 8px; }
+    #episode { width: 10.5rem; } #who { width: 9rem; }
+    #bar { position: fixed; top: 0; bottom: auto; }
+    nav.turn { margin-top: 14px; }
+  }
+  @media print { header, nav.turn { display: none; } body { background: #fff; } main { box-shadow: none; margin: 0 auto; } }
+</style>
+</head>
+<body>
+<header>
+  <a id="back" href="/home/books/">&larr; Books</a>
+  <h1 id="name">Script</h1>
+  <select id="season" aria-label="Season"></select>
+  <select id="episode" aria-label="Episode"></select>
+  <select id="who" aria-label="Highlight a character's lines"></select>
+  <button id="smaller" aria-label="Smaller text">A&minus;</button>
+  <button id="bigger" aria-label="Larger text">A+</button>
+  <button id="theme">Dark</button>
+  <a class="dl" id="download" download>Word file</a>
+  <div id="bar"></div>
+</header>
+<div id="message">Loading the script&hellip;</div>
+<main id="page" hidden></main>
+<nav class="turn" hidden>
+  <button id="prev">&larr; Previous episode</button>
+  <button id="next">Next episode &rarr;</button>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+  // the scripts this reader knows; the data is made from the screenplay files themselves
+  const SEASONS = [['sotto-season-1', 'Season 1'], ['sotto-season-2', 'Season 2'], ['sotto-season-3', 'Season 3']];
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('script-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('script-' + k, JSON.stringify(v)); } catch (e) { /* no storage */ } }
+  };
+  const params = new URLSearchParams(location.search);
+  let id = SEASONS.some(s => s[0] === params.get('script')) ? params.get('script') : SEASONS[0][0];
+  let data = null, at = 0, who = '', size = store.get('size', 0), theme = store.get('theme', 'light'), saving = 0;
+
+  /* **bold**, *italic* and _underline_ as the screenplay files write them */
+  function dress(node, text) {
+    for (const part of text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\b_[^_]+_\b)/)) {
+      if (!part) continue;
+      const m = /^\*\*(.*)\*\*$/.exec(part) || /^\*(.*)\*$/.exec(part) || /^_(.*)_$/.exec(part);
+      if (!m) { node.append(part); continue; }
+      const e = document.createElement(part.startsWith('**') ? 'b' : part.startsWith('*') ? 'i' : 'u');
+      e.textContent = m[1]; node.append(e);
+    }
+  }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const speaker = line => line.replace(/\s*\(.*\)$/, '');
+  const options = (select, list, value) => { select.replaceChildren(...list.map(([v, label]) => { const o = el('option', '', label); o.value = v; return o; })); select.value = value; };
+
+  function mark() {
+    let on = false;
+    for (const line of $('page').children) {
+      if (line.classList.contains('character')) on = !!who && speaker(line.textContent) === who;
+      else if (!line.classList.contains('dialogue') && !line.classList.contains('paren')) on = false;
+      line.classList.toggle('mine', on);
+    }
+  }
+
+  function show(index, scroll) {
+    at = Math.max(0, Math.min(data.episodes.length - 1, index));
+    const ep = data.episodes[at], page = $('page');
+    const head = el('div', 'titlepage');
+    head.append(el('h2', '', ep.title), el('p', '', data.title + ', episode ' + (at + 1) + ' of ' + data.episodes.length + '. First draft.'));
+    page.replaceChildren(head, ...ep.blocks.map(([kind, text]) => { const d = el('div', kind); dress(d, text); return d; }));
+    $('episode').value = String(at);
+    // the people who speak in this episode, most lines first
+    const count = {};
+    for (const [kind, text] of ep.blocks) if (kind === 'character') count[speaker(text)] = (count[speaker(text)] || 0) + 1;
+    const people = Object.keys(count).sort((a, b) => count[b] - count[a]);
+    if (who && !count[who]) who = '';
+    options($('who'), [['', 'Highlight a part']].concat(people.map(p => [p, p + ' (' + count[p] + ')'])), who);
+    mark();
+    $('prev').hidden = at === 0; $('next').hidden = at === data.episodes.length - 1;
+    document.title = ep.title + ' — ' + data.title;
+    window.scrollTo(0, scroll || 0);
+    store.set('place-' + id, { at, y: scroll || 0 });
+    progress();
+  }
+
+  function progress() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    $('bar').style.width = (max > 0 ? 100 * scrollY / max : 0) + '%';
+  }
+
+  async function load(season) {
+    id = season; data = null;
+    $('page').hidden = true; document.querySelector('nav.turn').hidden = true;
+    $('message').hidden = false; $('message').textContent = 'Loading the script…';
+    try {
+      const res = await fetch('../books/scripts/' + id + '.json');
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+    } catch (e) {
+      $('message').innerHTML = 'The script could not be loaded. <a href="">Try again</a>.';
+      return;
+    }
+    $('name').textContent = data.title + ': ' + data.question;
+    $('season').value = id;
+    $('download').href = '../books/' + encodeURIComponent(data.docx);
+    options($('episode'), data.episodes.map((e, i) => [String(i), (i + 1) + '. ' + e.title]), '0');
+    $('message').hidden = true; $('page').hidden = false; document.querySelector('nav.turn').hidden = false;
+    history.replaceState(null, '', '?script=' + id);
+    const place = store.get('place-' + id, { at: 0, y: 0 });
+    show(place.at, place.y);
+  }
+
+  const dress_page = () => {
+    document.documentElement.dataset.theme = theme;
+    $('theme').textContent = theme === 'dark' ? 'Light' : 'Dark';
+    if (size) document.documentElement.style.setProperty('--size', size + 'px');
+  };
+  const resize = by => { size = Math.max(11, Math.min(24, (size || parseFloat(getComputedStyle($('page')).fontSize)) + by)); store.set('size', size); dress_page(); };
+
+  $('back').href = location.pathname.replace(/files\/[^/]*$/, 'books/');
+  options($('season'), SEASONS, id);
+  $('season').onchange = e => load(e.target.value);
+  $('episode').onchange = e => show(+e.target.value);
+  $('who').onchange = e => { who = e.target.value; mark(); const first = document.querySelector('.mine'); if (first) first.scrollIntoView({ block: 'center' }); };
+  $('prev').onclick = () => show(at - 1);
+  $('next').onclick = () => show(at + 1);
+  $('smaller').onclick = () => resize(-1);
+  $('bigger').onclick = () => resize(1);
+  $('theme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); dress_page(); };
+  addEventListener('keydown', e => { if (!data || e.metaKey || e.ctrlKey || e.altKey || /SELECT|INPUT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+  // remember the place, so that coming back goes on where the reading stopped
+  addEventListener('scroll', () => { progress(); clearTimeout(saving); saving = setTimeout(() => { if (data) store.set('place-' + id, { at, y: Math.round(scrollY) }); }, 300); }, { passive: true });
+
+  dress_page();
+  load(id);
+})();
+</script>
+</body>
+</html>

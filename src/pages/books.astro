@@ -3,6 +3,10 @@ import Base from '../layouts/Base.astro';
 import booksData from '../data/books.json';
 
 const base = import.meta.env.BASE_URL;
+// screenplays have a reader of their own, which keeps the script layout
+const readHref = (b) => b.type === 'script'
+  ? `${base}/files/script-reader.html?script=${b.id}`
+  : `${base}/files/ebook-reader.html?book=${encodeURIComponent('../books/' + b.filename)}`;
 
 // Featured book (sticky at top)
 const featuredId = 'book-of-views';
@@ -71,12 +75,13 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
             <div class="book-info">
               <h3>{book.title}</h3>
               {book.subtitle && <p class="book-subtitle">{book.subtitle}</p>}
+              {book.type === 'script' && <span class="script-badge">Script</span>}
               {book.series && <span class="series-badge">{book.series}</span>}
               <p class="meta">by {book.author} · {book.size}</p>
               <p>{book.description}</p>
             </div>
             <div class="book-actions">
-              <a href={`${base}/files/ebook-reader.html?book=${encodeURIComponent('../books/' + book.filename)}`} class="read-btn" target="_blank">📖 Read</a>
+              <a href={readHref(book)} class="read-btn" target="_blank">📖 Read</a>
               <a href={`${base}/books/${book.filename}`} class="download-btn" download>↓ Download</a>
             </div>
           </div>
@@ -96,12 +101,13 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
             <div class="book-info">
               <h3>{book.title}</h3>
               {book.subtitle && <p class="book-subtitle">{book.subtitle}</p>}
+              {book.type === 'script' && <span class="script-badge">Script</span>}
               {book.series && <span class="series-badge">{book.series}</span>}
               <p class="meta">by {book.author} · {book.size}</p>
               <p>{book.description}</p>
             </div>
             <div class="book-actions">
-              <a href={`${base}/files/ebook-reader.html?book=${encodeURIComponent('../books/' + book.filename)}`} class="read-btn" target="_blank">📖 Read</a>
+              <a href={readHref(book)} class="read-btn" target="_blank">📖 Read</a>
               <a href={`${base}/books/${book.filename}`} class="download-btn" download>↓ Download</a>
             </div>
           </div>
@@ -242,6 +248,17 @@ const otherBooks = booksData.filter(b => !b.language && b.id !== featuredId);
   .book-info { flex: 1; }
   .book-entry h3 { margin: 0 0 0.3rem; }
   .book-subtitle { font-size: 0.85rem; color: #666; font-style: italic; margin: 0 0 0.3rem; }
+  .script-badge {
+    display: inline-block;
+    border: 1px solid #111;
+    color: #111;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.72rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    padding: 0.08rem 0.45rem;
+    margin: 0 0.35rem 0.3rem 0;
+  }
   .series-badge {
     display: inline-block;
     background: #8b5a2b;
