@@ -132,6 +132,6 @@
     .replace(/Keys: <kbd>space<\/kbd>[^.]*\./g, '')
     .replace(/ ?\(or <kbd>[^<]*<\/kbd>\)/g, '').replace(/, or <kbd>C<\/kbd>/g, '')
     .replace(/<b>scroll<\/b> to zoom/g, '<b>pinch</b> to zoom').replace(/and press <kbd>H<\/kbd> to see everything again/g, 'and pinch in to see everything again')
-    .replace(/<b>Rest the mouse on any ring<\/b>/g, '<b>Tap any ring</b>').replace(/<b>Rest the mouse on a face<\/b>/g, '<b>Tap a face</b>')
+    .replace(/<b>Rest the mouse on any ring<\/b>/g, '<b>Tap any ring</b>').replace(/<b>Rest the mouse on a face<\/b>/g, '<b>Tap a face</b>').replace(/<b>Rest the mouse on it<\/b>/g, '<b>Tap it</b>')
     .replace(/in the row at the bottom|in the row below/g, 'at the left').replace(/at the bottom right/g, 'at the right').replace(/bottom left/g, 'right').replace(/faces at the bottom/g, 'faces at the left').replace(/top right/g, 'right').replace(/Click\b/g, 'Tap').replace(/\bclick\b/g, 'tap').replace(/\bclicks\b/g, 'taps').replace(/double-tap/g, 'double-tap');
 })();

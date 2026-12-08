@@ -43,6 +43,7 @@
       // the model files name large .tga pictures that were converted; hand them a blank so nothing is fetched
       const manager = new T.LoadingManager();
       manager.setURLModifier(u => /\.(tga|png|jpe?g|bmp|tif)$/i.test(u) && !u.startsWith('data:') ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : u);
+      manager.addHandler(/\.tga$/i, new T.TextureLoader(manager));          // or the loader warns for every one of them
       try { return new FBXLoader(manager).parse(bytes, 'assets/people/'); } catch (e) { console.warn('character unreadable', e); return null; }
     }));
     const figure = async (FBXLoader, id) => {

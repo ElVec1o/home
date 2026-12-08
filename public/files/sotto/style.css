@@ -129,6 +129,14 @@ body.flat #title::before { background: linear-gradient(180deg, rgba(8, 9, 9, .75
 /* the New game box takes the pitch's place, so the menu never grows past the foot of the screen */
 .titlebox:has(#newbox:not([hidden])) .pitch { display: none; }
 @media (max-height: 640px) { .titlebox .pitch { display: none; } .mainmenu > button { font-size: calc(19 * var(--u)); padding-top: calc(3 * var(--u)); padding-bottom: calc(4 * var(--u)); } }
+@media (max-height: 560px) {
+  html:not(.phone) body:not(.flat) .titlebox:has(#newbox:not([hidden])) { top: calc(8 * var(--u)); }
+  html:not(.phone) body:not(.flat) .titlebox:has(#newbox:not([hidden])) h1 { font-size: 13vh; }
+  html:not(.phone) body:not(.flat) .titlebox:has(#newbox:not([hidden])) .kicker { font-size: calc(18 * var(--u)); }
+  html:not(.phone) body:not(.flat) .titlebox:has(#newbox:not([hidden])) .mainmenu { margin-top: calc(6 * var(--u)); gap: 0; }
+  html:not(.phone) body:not(.flat) .mainmenu #newbox { gap: calc(6 * var(--u)); padding-top: calc(8 * var(--u)); padding-bottom: calc(10 * var(--u)); margin-bottom: calc(4 * var(--u)); }
+  html:not(.phone) body:not(.flat) #newbox button { padding-top: calc(7 * var(--u)); padding-bottom: calc(10 * var(--u)); margin-top: 0; }
+}
 body.flat .titlebox { left: 50%; top: 4vh; transform: translateX(-50%); text-align: center; background: var(--steel-0); border: calc(2 * var(--u)) solid var(--coal); padding: calc(16 * var(--u)) calc(24 * var(--u)) calc(18 * var(--u)); }
 body.flat .titlebox h1 { font-size: min(calc(90 * var(--u)), 11vh); margin-bottom: calc(8 * var(--u)); }
 body.flat .pitch { display: none; } body.flat .titlebtns { justify-content: center; }
@@ -286,6 +294,25 @@ html:not(.phone) #inspect .head, html:not(.phone) #inspect .about { grid-row: 1 
 html:not(.phone) #inspect .about { min-width: calc(128 * var(--u)); }
 html:not(.phone) #inspect > p { grid-column: 3; grid-row: 1; align-self: end; }
 html:not(.phone) #inspect .row { grid-column: 3; grid-row: 2; }
+/* too narrow for that (ui.js fitCard): drop the fatigue column, then stack */
+#inspect .brief { display: none; }
+html.phone #inspect .brief, #inspect.tight .brief { display: block; }
+html:not(.phone) #inspect.tight { grid-template-columns: auto minmax(0, 1fr); }
+html:not(.phone) #inspect.tight .about { display: none; }
+html:not(.phone) #inspect.tight > p { grid-column: 2; white-space: normal; }
+html:not(.phone) #inspect.tight .row { grid-column: 2; flex-wrap: wrap; }
+html:not(.phone) #inspect.tighter { grid-template-columns: minmax(0, 1fr); }
+html:not(.phone) #inspect.tighter .head { grid-row: auto; }
+html:not(.phone) #inspect.tighter > p { display: none; }
+html:not(.phone) #inspect.tighter .row { grid-column: 1; grid-row: auto; }
+/* the room list, for those giving orders from the keyboard */
+#inspect .rooms { display: none; }
+body.keys #inspect .rooms { display: flex; flex-wrap: wrap; align-items: center; gap: calc(5 * var(--u)); grid-column: 1 / -1; flex-basis: 100%; }
+#inspect .rooms span { font: 700 calc(12 * var(--u))/1 var(--label); text-transform: uppercase; color: var(--galena); }
+#inspect .rooms button { font-size: calc(12 * var(--u)); padding: calc(4 * var(--u)) calc(7 * var(--u)) calc(7 * var(--u)); }
+body.keys html.phone #inspect, html.phone body.keys #inspect { flex-wrap: wrap; }
+html.touch .mouse-only { display: none; }
+.goal.sum { display: none; }
 /* the pause sign: an enamel plate on two screws */
 #pausebadge { top: calc(8 * var(--u)); display: flex; align-items: baseline; gap: calc(10 * var(--u)); padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(5 * var(--u)); background: radial-gradient(circle at calc(11 * var(--u)) 50%, var(--ochre-lo) 0 calc(2.5 * var(--u)), transparent calc(3 * var(--u))), radial-gradient(circle at calc(100% - calc(11 * var(--u))) 50%, var(--ochre-lo) 0 calc(2.5 * var(--u)), transparent calc(3 * var(--u))), var(--ochre); color: var(--ink); border-radius: calc(1 * var(--u)); box-shadow: 0 calc(2 * var(--u)) 0 var(--coal); pointer-events: none; white-space: nowrap; }
 #pausebadge b { font: 700 calc(19 * var(--u))/1 var(--sign); letter-spacing: .04em; text-transform: uppercase; }
@@ -436,6 +463,14 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
 .voters { display: flex; gap: calc(10 * var(--u)); padding: 0 calc(22 * var(--u)); }
 .group { flex: 1; display: flex; gap: calc(10 * var(--u)); background: var(--steel-0); border-radius: calc(1 * var(--u)); box-shadow: inset 0 calc(2 * var(--u)) 0 var(--coal); padding: calc(10 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)); align-items: center; }
 .group canvas.g { width: calc(54 * var(--u)); height: calc(54 * var(--u)); flex: none; background: var(--coal); border-radius: calc(1 * var(--u)); }
+/* beside the lesson in a small window the table is narrow: faces go above their group, or the third was cut off */
+html:not(.phone) #card.wide { container-type: inline-size; }
+@container (max-width: 580px) {
+  html:not(.phone) .voters { gap: calc(6 * var(--u)); padding: 0 calc(14 * var(--u)); }
+  html:not(.phone) .group { min-width: 0; flex: 1 1 0; flex-direction: column; text-align: center; gap: calc(5 * var(--u)); }
+  html:not(.phone) .group b { font-size: calc(13 * var(--u)); }
+  html:not(.phone) .group .hands { justify-content: center; }
+}
 .group b { font: 700 calc(16 * var(--u))/1.1 var(--label); letter-spacing: .02em; text-transform: uppercase; display: block; }
 .group small { font: 500 calc(12.5 * var(--u))/1.3 var(--label); color: var(--galena); display: block; }
 .hands { display: flex; flex-wrap: wrap; gap: calc(2 * var(--u)); margin-top: calc(6 * var(--u)); }
@@ -500,7 +535,7 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
   #top, #bottom { gap: calc(8 * var(--u)); padding-left: calc(8 * var(--u)); padding-right: calc(8 * var(--u)); }
   #date { width: calc(100 * var(--u)); } #date b { font-size: calc(24 * var(--u)); } #date span { font-size: calc(11 * var(--u)); }
   #gauges { gap: calc(2 * var(--u)); } .gauge { width: calc(60 * var(--u)); } .gauge svg { width: calc(38 * var(--u)); height: calc(38 * var(--u)); } .gauge small { font-size: calc(10 * var(--u)); padding-left: calc(2 * var(--u)); padding-right: calc(2 * var(--u)); }
-  #objective { column-gap: calc(8 * var(--u)); } #objective > b { font-size: calc(12 * var(--u)); } #goals { display: none; }
+  #objective { column-gap: calc(8 * var(--u)); } #objective > b { font-size: calc(12 * var(--u)); } #goals .goal:not(.sum) { display: none; } #goals .goal.sum { display: inline-flex; }
   #custode { max-width: calc(200 * var(--u)); overflow: hidden; } #custode .voice > span { font-size: calc(12 * var(--u)); } .voice em { display: none; }
   /* the nine share what is left, never narrower than a face */
   #roster { justify-content: center; gap: calc(4 * var(--u)); } #roster > * { flex: 1 1 0; min-width: 0; max-width: calc(78 * var(--u)); } .chip b { font-size: calc(12 * var(--u)); letter-spacing: 0; }
@@ -515,6 +550,11 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
   html:not(.phone) .chip b { font-size: calc(11 * var(--u)); }
   html:not(.phone) .chip span { font-size: calc(10.5 * var(--u)); }
 }
+@media (max-width: 880px) {
+  html:not(.phone) .chip b { text-transform: none; font-size: calc(11 * var(--u)); letter-spacing: -.01em; }
+  html:not(.phone) .chip span { font-size: calc(10 * var(--u)); letter-spacing: -.01em; }
+  html:not(.phone) #roster { gap: calc(2 * var(--u)); }
+}
 @media (max-width: 780px) {
   /* no room left in the desk: CUSTODE (lamps and name) stands in the top left corner of the refuge's window, across from
      To do, rather than disappear (the lesson sends people to it). Beside the lesson when that stands at the left. */
@@ -525,6 +565,7 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
   html:not(.phone) body.coaching:not(.dock):not(.aside):not(.todo) :is(#pausebadge, #inspect) { left: calc(442 * var(--u)); max-width: calc(100% - calc(552 * var(--u))); }
   html:not(.phone) body.coaching:not(.dock):not(.aside) #pausebadge span { display: none; }
   html:not(.phone) .chip b { font-size: calc(10 * var(--u)); }
+  html:not(.phone) .chip span { font-size: calc(9 * var(--u)); }
   .gauge { width: calc(46 * var(--u)); } .gauge small { display: none; }
 }
 
@@ -645,6 +686,18 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
 body.coaching #modal { padding-left: calc(316 * var(--u)); }
 body.coaching #inspect, body.coaching #pausebadge { left: calc(312 * var(--u)); max-width: calc(100% - calc(422 * var(--u))); }
 body.coaching #askbox { left: calc(310 * var(--u)); }
+/* a short window: the title and the task left no line for the explanation itself */
+@media (max-height: 560px) {
+  html:not(.phone) #coach { gap: calc(4 * var(--u)); }
+  html:not(.phone) #coach small { padding-top: calc(3 * var(--u)); padding-bottom: calc(4 * var(--u)); }
+  html:not(.phone) #coach .prog { margin-top: calc(-4 * var(--u)); margin-bottom: 0; }
+  html:not(.phone) #coach h3 { font-size: calc(18 * var(--u)); }
+  html:not(.phone) #coach .words { flex: 1 1 auto; min-height: calc(54 * var(--u)); font-size: calc(12.5 * var(--u)); line-height: 1.35; }
+  html:not(.phone) #coach .task { flex: 0 1 auto; min-height: calc(36 * var(--u)); overflow-y: auto; font-size: calc(12.5 * var(--u)); line-height: 1.3; padding: calc(5 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)); }
+  html:not(.phone) #coach .task > b:first-child { display: none; }
+  html:not(.phone) #coach .row { margin-top: 0; padding-top: calc(5 * var(--u)); padding-bottom: calc(4 * var(--u)); }
+  html:not(.phone) #coach button { padding-top: calc(4 * var(--u)); padding-bottom: calc(7 * var(--u)); }
+}
 /* where a column at the left would crush the refuge, the lesson lies along the bottom instead (ui.js deskPanels) */
 html:not(.phone) body.dock #coach { left: calc(6 * var(--u)); right: calc(6 * var(--u)); width: auto; top: auto !important; bottom: calc(108 * var(--u)); height: calc(var(--dock) - calc(6 * var(--u))); max-height: none !important; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38%); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: calc(12 * var(--u)); row-gap: calc(5 * var(--u)); }
 html:not(.phone) body.dock #coach > small { grid-column: 1 / -1; grid-row: 1; }
@@ -803,7 +856,8 @@ html.phone .gauge small { font-size: 9px; padding: 0 2px 1px; }
 html.phone #objective { height: 40px; column-gap: 6px; padding: 2px 8px 2px 0; }
 html.phone #objective small { font-size: 10px; padding: 0 5px; margin: -2px 0; }
 html.phone #objective > b { font-size: 12px; line-height: 1.2; }
-html.phone #goals { display: none; }
+html.phone #goals .goal:not(.sum) { display: none; }
+html.phone #goals .goal.sum { display: inline-flex; font-size: 10px; }
 
 html.phone #roster { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 4px 3px; padding: 5px 3px 4px; background: var(--steel-0); z-index: 6; min-height: 0; align-self: auto; }
 html.phone .chip { max-width: none; height: auto; min-height: 0; padding: 8px 1px 4px; justify-content: center; border-radius: 6px 6px 2px 2px; background: radial-gradient(circle at 50% 3.5px, var(--coal) 0 1.8px, transparent 2.2px), linear-gradient(var(--c) 0 7px, transparent 7px), var(--steel-2); }

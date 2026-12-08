@@ -73,6 +73,8 @@
       if (s.hands.farm < 4) add(1, 'The grow bay is short-handed', 'It can be lit now. The food date depends on it.', [move, more('farm', 2, '+2 in the grow bay'), show('grow')]);
       else add(1, 'The winch crew has nothing to do', `The coolers are out. ${s.hands.winch} still stand at the winch; the grow bay has room.`, [move, show('grow')]);
     }
+    // the repaired bay counts all year towards the food date, and the lesson's plan was followed without it
+    if (s.sinkBack && s.bay < 1 && !on('bay')) add(1, 'The grow bay needs repair', 'Repaired, it grows more all year, and the food date depends on it. An air technician is quickest.', [sendTo('air', 'bay', 'grow'), show('grow')]);
     // what is wearing support down today, by the rules of sim.js people(): the player could not see it anywhere
     const p = s.policy, drains = [p.water > 0 && 'water rations', p.food > 0 && 'food rations', p.quarters === 0 && 'dimmed quarters', p.shift === 'long' && 'long shifts',
       p.rota === 'idle' && s.hands.winch + s.hands.farm + s.hands.shop > 8 && 'heavy work left to the idle', !s.roll && s.day > 15 && 'eight left off the roll',

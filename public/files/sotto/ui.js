@@ -13,7 +13,7 @@
   const QUIET = ['falling', 'chemlow', 'icelow', 'cisternlow'];
 
   let s = null, agents = [], speed = 0, acc = 0, clock = 0, last = 0, logSeen = 0, selected = null, hover = null, hits = [],
-    drag = null, ordered = {}, modal = null, tut = null, view = { k: 1, dx: 0, dy: 0, w: 0, h: 0 }, screen = 'title', lastHud = 0, voice = { full: '', n: 0, until: 0 };
+    drag = null, watchClock = 0, tabbed = false, ordered = {}, modal = null, tut = null, view = { k: 1, dx: 0, dy: 0, w: 0, h: 0 }, screen = 'title', lastHud = 0, voice = { full: '', n: 0, until: 0 };
 
   const store = {
     get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } },
@@ -24,7 +24,7 @@
   const one = x => String(x).replace(/\b1 (more )?days\b/g, '1 $1day');          // "1 days" never reaches the screen
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-  const night = () => { const p = (clock % WATCH) / WATCH; return p < 0.62 ? 0 : p < 0.68 ? (p - 0.62) / 0.06 : p < 0.94 ? 1 : 1 - (p - 0.94) / 0.06; };
+  const night = () => { const p = (watchClock % WATCH) / WATCH; return p < 0.62 ? 0 : p < 0.68 ? (p - 0.62) / 0.06 : p < 0.94 ? 1 : 1 - (p - 0.94) / 0.06; };
   const tech = id => s.techs.find(t => t.id === id);
   const sentToRest = t => !!(ordered[t.id] && ordered[t.id].job === 'rest');          // told to rest, not merely without orders
   const faceOn = (canvas, who, mood, flags) => {
@@ -138,7 +138,7 @@
 
   function start(state, tutorial, posts) {
     s = state; agents = People.make(s); speed = 0; acc = 0; drag = null; down = null; clearTimeout(clickTimer); resumeSpeed = 1; logSeen = s.log.length;
-    ordered = {}; Notices.show(false);
+    ordered = {}; watchClock = 0; Notices.show(false);
     // a run taken up again: what CUSTODE said before comes back from the record, so its box is not empty
     heard = s.day > 0 ? s.log.filter(l => !l.code.startsWith('vote')).slice(-12).map(l => ({ day: l.day, line: one(logText(l)) })) : [];
     for (const [id, o] of Object.entries(posts || {})) ordered[id] = Object.assign({}, o, { at: clock, arrived: false });
@@ -275,6 +275,7 @@
   }
 
   function select(id) {
+    const was = selected, inCard = $('inspect').contains(document.activeElement);
     selected = id;
     for (const m of $('toasts').children) m.style.pointerEvents = id ? 'none' : '';          // with someone picked, a click on the refuge is an order, even under a message
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c.dataset.id === id));
@@ -282,10 +283,18 @@
     if (id) {
       Sound.play('select'); $('askbox').hidden = true;
     }
+    // picked or dismissed by keyboard: the focus follows, into the card and back to the face
+    if (tabbed && !modal) {
+      const to = id ? (id !== was && $('inspect').querySelector('[data-do="rest"]')) : inCard && document.querySelector(`.chip[data-id="${was}"]`);
+      if (to) to.focus({ preventScroll: true });
+    }
     Lesson.check();
   }
   function inspectCard() {
     const box = $('inspect');
+    // the card is rebuilt as days pass: the keyboard stays on the button it was on
+    const on = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+    const held = on && (on.do ? `[data-do="${on.do}"]` : on.room ? `[data-room="${on.room}"]` : null);
     box.hidden = !selected;
     if (box.hidden) return;
     const t = tech(selected), trait = T.traits[t.trait];
@@ -294,10 +303,26 @@
     box.innerHTML = `<div class="head"></div><div class="about"><p class="trait"><b>${trait[0]}.</b> ${trait[1]}</p>` +
       `<p>Fatigue: ${t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh enough'}</p><div class="bar"><i style="width:${t.fatigue}%;background:${col}"></i></div></div>` +
       `<p style="color:#ffdc82">${window.Mobile.touch ? 'Tap' : 'Click'} a room to send ${esc(t.name)}.</p>` +
-      `<div class="row"><button data-do="rest">Rest</button><button data-do="maintain">Rounds</button><button data-do="teach">Teach</button><button data-do="close">Done</button></div>`;
-    const head = box.firstChild, c = faceCanvas(248);
-    head.append(c, el('div', '', `<b>${esc(t.name)}</b><em>${T.skills[t.skill]}</em><em>Now: ${state}</em>`));
+      `<div class="row"><button data-do="rest">Rest</button><button data-do="maintain">Rounds</button><button data-do="teach">Teach</button><button data-do="close">Done</button></div>` +
+      `<div class="rooms" role="group" aria-label="Send to a room"><span>Send to</span>${[...new Set(['pump', 'reactor', 'winch', 'grid', 'grow'].concat(s.faults.map(f => A.FAULT_ROOM[f.kind])))]
+        .map(id => `<button data-room="${id}" aria-label="${esc(A.byId[id].name)}: ${esc(jobFor(id, t).label)}">${esc(A.byId[id].name)}</button>`).join('')}</div>`;
+    const head = box.querySelector('.head'), c = faceCanvas(248);
+    const tired = t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh';
+    head.append(c, el('div', '', `<b>${esc(t.name)}</b><em>${T.skills[t.skill]}</em><em>Now: ${state}</em><em class="brief">${trait[0]}, ${tired}</em>`));
+    head.dataset.tip = `${trait[0]}: ${trait[1]}\nFatigue: ${tired}`;
     faceOn(c, t.id, t.fatigue > 65 ? -1 : 0, { tired: t.fatigue > 50, hurt: t.out > 0 });
+    fitCard();
+    if (held) { const b = box.querySelector(held); if (b) b.focus({ preventScroll: true }); }
+  }
+  /* between the lesson, CUSTODE and the To do button there is not always room for the card in two short rows:
+     it gives up the fatigue column first, then stacks, so that no button is ever off the screen */
+  function fitCard() {
+    const box = $('inspect');
+    box.classList.remove('tight', 'tighter');
+    if (box.hidden || window.Mobile.phone) return;
+    const over = () => box.scrollWidth > box.clientWidth + 1;
+    if (over()) box.classList.add('tight');
+    if (over()) box.classList.add('tighter');
   }
   /* the card is redrawn as days pass: not while a button on it is held, or the press would be lost */
   let pressing = false;
@@ -306,6 +331,7 @@
   $('inspect').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !selected) return;
     const d = b.dataset.do;
+    if (b.dataset.room) return send(selected, b.dataset.room);
     if (d === 'close') { Sound.play('click'); return select(null); }
     send(selected, d === 'rest' ? 'care' : d === 'teach' ? 'school' : 'airlock', d !== 'teach');
   });
@@ -359,7 +385,7 @@
     ['food', 'Food', '#9ccf5a'], ['trust', 'Support', '#e58aa0']
   ];
   $('gauges').innerHTML = G.map(([id, name, col]) =>
-    `<div class="gauge" id="g-${id}" style="--c:${col}"><svg viewBox="0 0 50 50"><circle class="bg" cx="25" cy="25" r="21"/><circle class="fg" cx="25" cy="25" r="21"/><text x="25" y="26"></text></svg><small>${name}</small></div>`).join('');
+    `<div class="gauge" id="g-${id}" tabindex="0" role="img" style="--c:${col}"><svg viewBox="0 0 50 50"><circle class="bg" cx="25" cy="25" r="21"/><circle class="fg" cx="25" cy="25" r="21"/><text x="25" y="26"></text></svg><small>${name}</small></div>`).join('');
   function gauge(id, frac, label, level, tip, small) {
     const g = $('g-' + id), c = 2 * Math.PI * 21;
     g.querySelector('.fg').setAttribute('stroke-dasharray', `${c * Math.max(0.001, Math.min(1, frac))} ${c}`);
@@ -373,6 +399,7 @@
     g.classList.toggle('warn', level === 1); g.classList.toggle('bad', level === 2);
     g.dataset.tip = one(tip);
     if (small) g.querySelector('small').textContent = small;
+    g.setAttribute('aria-label', `${g.querySelector('small').textContent} ${label}. ${one(tip)}`);
   }
   function hud() {
     const f = Sim.forecast(s), done = s.plant.stage === 'done' && s.kw > 0, c = Sim.checks(s);
@@ -412,8 +439,11 @@
       `Support for your office.\nVetted ${Math.round(s.trust.vetted)}, staff ${Math.round(s.trust.staff)}, unrecorded ${Math.round(s.trust.unrecorded)}${s.roll ? '' : ' (no vote)'}.\nBelow ${V.removalSupport}, or the vetted below 12, for ${V.removalDays} days and the key is taken.`);
     $('objtext').textContent = one(objective());
     $('skipahead').hidden = !(s.plant.stage === 'done' && !tut && !s.over);          // only once the race for water is won
-    $('goals').innerHTML = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']]
-      .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${n_}</span>`).join('');
+    const aims = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']];
+    const met = aims.filter(a => c[a[0]]).length;
+    const marks = `<span class="goal sum ${met === aims.length ? 'on' : ''}" tabindex="0" data-tip="Year goals\n${aims.map(([k, , tip]) => `${tip}: ${c[k] ? 'met' : 'not yet'}`).join('\n')}">Goals ${met}/${aims.length}</span>` +
+      aims.map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${n_}</span>`).join('');
+    if ($('goals')._html !== marks) $('goals').innerHTML = $('goals')._html = marks;          // left alone while unchanged, so a tap on it holds
     roster();
     Lesson.check(); Lesson.light(); Notices.update();
     if (screen === 'game' && !s.over) setMood();
@@ -451,6 +481,7 @@
       s.policy.water < 2 && !(s.voteWait > 0 && s.powers <= 0) ? `Water for ${wd < 1 ? 'less than a day' : Math.floor(wd) + ' days'}: ration it in the council` : `Water for ${wd < 1 ? 'less than a day' : Math.floor(wd) + ' days'}: crew the bench and finish the wheel`;
     // the bay counts all year towards the food date: it must not wait behind the months the wheel takes
     if (s.sinkBack && s.hands.farm < 4) return s.hands.winch > 0 ? 'The coolers are out: move the winch crew to the grow bay' : 'Crew the grow bay: the food date depends on it';
+    if (s.sinkBack && s.bay < 1 && !s.techs.some(t => t.job === 'bay') && s.techs.some(t => t.skill === 'air' && !t.out && !t.resting)) return 'Send an air technician to repair the grow bay: more food all year';
     if (s.day >= 3 && s.plant.stage !== 'done' && Sim.forecast(s).waterRisk && (s.policy.water < 1 || s.policy.workshop < 2)) return 'The wheel may be late for the water: in the Council, ration it and give the bench priority';
     if (s.plant.stage === 'unknown') return 'Find out what broke the water plant';
     if (s.plant.stage === 'part') return 'Make the new pump wheel at the bench';
@@ -461,7 +492,6 @@
     if (s.hands.farm < 4) return 'Crew the grow bay: the food date depends on it';
     // the long quiet after the water: name the repairs still worth doing, then how long is left
     if (!s.gridDone && !s.techs.some(t => t.job === 'grid')) return 'Spare hands? An electrician at the switchgear restores full power';
-    if (s.bay < 1 && !s.techs.some(t => t.job === 'bay')) return 'Spare hands? Repair the grow bay: it grows more';
     return `All is in hand: ${V.days - s.day} days to the end of the year`;
   }
 
@@ -735,6 +765,7 @@
     document.body.classList.toggle('aside', aside);
     document.body.classList.toggle('tododock', todoDock);
     S3.inset = L; S3.insetR = R; S3.insetB = B;
+    fitCard();
   }
   function sides() {
     if (!use3d) { if (screen === 'game') resize(); return; }          // the flat drawing makes room the same way
@@ -773,6 +804,9 @@
   function hintFor(end) {
     const p = s.plant.stage, c = Sim.checks(s);
     // what this run actually left undone, read from its state; the general advice only when nothing stands out
+    // what actually held the food date back, in this run
+    const food = 'the food date (' + (!s.sinkBack ? 'get the coolers out so the grow bay can be lit' : s.bay < 1 ? 'repair the grow bay with an air technician, and keep it crewed' :
+      s.hands.farm < 4 ? 'crew the grow bay' : 'light and crew the grow bay sooner, or cut the food ration for a while') + ')';
     const short = [s.leak > 0 && 'the cistern was still leaking into the old workings (sending people to look stops it)',
       s.policy.water === 0 && 'water was never rationed', s.policy.workshop < 2 && 'the bench never had priority power',
       s.hands.shop < 4 && 'the bench was short of hands', s.techs.filter(t => t.skill === 'water' && t.job === 'plant').length < 3 && 'not all three fitters were on the wheel'].filter(Boolean);
@@ -787,13 +821,13 @@
         s.scenario === 'series' ? 'The battery ran out before the units came back. Keep the bench off the battery until the restart.' :
         'The battery ran out before the units came back. Get electricians to il Nocciolo early, and keep the bench off the battery.',
       removed: 'Trust drains every day under rations, long shifts and a list that leaves people off it. Ease them, and crew the care corner.',
-      thin: 'Short of: ' + [!c.plant && 'the water plant', !c.food && 'the food date (crew the grow bay)', !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.',
+      thin: 'Short of: ' + [!c.plant && 'the water plant', !c.food && food, !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.',
       // which test of "One people" failed (Sim.checks): the roll, overall support, or one group's trust
       divided: (!s.roll ? 'The eight were never put on the roll. ' : '') +
         (['vetted', 'staff', 'unrecorded'].filter(g => s.trust[g] < 35).map(g => `The ${g} ended at ${Math.round(s.trust[g])} trust, under 35. `).join('') +
         (s.support < 45 ? `Support ended at ${Math.round(s.support)}, under 45. ` : '') +
         (s.plant.stage === 'done' && s.policy.water > 0 ? 'Water was still rationed after the plant ran. ' : '') +
-        ([!c.food && 'the food date', !c.skill && 'an apprentice'].filter(Boolean).length ? 'Also short of: ' + [!c.food && 'the food date (crew the grow bay)', !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.' : '')).trim(),
+        ([!c.food && 'the food date', !c.skill && 'an apprentice'].filter(Boolean).length ? 'Also short of: ' + [!c.food && food, !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.' : '')).trim(),
       held: ''
     }[end] || '';
   }
@@ -837,9 +871,14 @@
       if (!won && s.over !== 'removed') bits.push(t.out > 0 ? 'Was hurt or ill at the end' : t.resting ? 'Was resting, worn out, at the end' : t.job === 'rest' ? 'Was in the bunks at the end' :
         `Was ${{ maintain: 'on rounds', inspect: 'at the reactors', coolers: 'on the coolers', plant: 'on the water plant', grid: 'on the switchgear', bay: 'repairing the grow bay', teach: 'teaching' }[t.job]} at the end`);
       if (t.taught > 20) bits.push(s.newHolders.includes(t.skill) ? 'Left an apprentice who knows the work' : 'Began teaching; not finished');
+      const did = t.did || {};
+      const deeds = [did.plant > 15 && (s.plant.stage === 'done' ? 'Made the water run again' : 'Worked on the pump wheel'), did.grid > 15 && s.gridDone && 'Mended the switchgear',
+        did.bay > 10 && s.bay >= 1 && 'Repaired the grow bay', did.coolers >= 5 && s.sinkBack && 'Hauled the coolers out', did.inspect >= 2 && s.restarted && 'Helped bring the reactors back'].filter(Boolean);
+      bits.push(...deeds.slice(0, t.taught > 20 ? 1 : 2));
       if (t.hurt) bits.push(`Lost ${t.hurt} days to injury or illness`);
       if (t.fixed) bits.push(`Cleared ${t.fixed} fault${t.fixed > 1 ? 's' : ''}`);
-      if (!t.hurt && t.worked > s.day * 0.8) bits.push('Hardly stopped');
+      if (!bits.length && did.maintain > s.day * 0.5) bits.push('Walked the rounds most of the time');
+      if (!bits.length && !t.hurt && t.worked > s.day * 0.8) bits.push('Hardly stopped');
       if (!bits.length) bits.push(t.worked < s.day * 0.3 ? 'Spent most of the time off the lists' : 'Did the work and came through it whole');
       add(t.id, t.name, bits.slice(0, 2).join('. ') + '.', won ? (t.fatigue > 60 ? 0 : 1) : -1, { tired: t.fatigue > 50, hurt: t.out > 0 });
     }
@@ -1032,6 +1071,14 @@
   });
 
   /* ---------- buttons and keys ---------- */
+  document.addEventListener('keydown', e => { if (e.key === 'Tab') { tabbed = true; document.body.classList.add('keys'); } }, true);
+  document.addEventListener('pointerdown', () => { tabbed = false; document.body.classList.remove('keys'); }, true);
+  // what a mouse reads by resting on a thing, the keyboard reads by landing on it
+  document.addEventListener('focusin', e => {
+    if (!tabbed || !e.target.dataset || !e.target.dataset.tip) return;
+    const r = e.target.getBoundingClientRect(); showTip(e.target.dataset.tip, { clientX: r.left, clientY: r.bottom });
+  });
+  document.addEventListener('focusout', () => { if (tabbed) $('tip').hidden = true; });
   document.querySelectorAll('[data-speed]').forEach(b => { b.onclick = () => { if (modal) return; const n = Number(b.dataset.speed); if (n) resumeSpeed = n; Sound.play('click'); setSpeed(n); }; });
   $('councilbtn').onclick = openCouncil;
   for (const b of $('gfx').querySelectorAll('button')) b.onclick = () => pickQuality(b.dataset.q);
@@ -1060,6 +1107,7 @@
   $('replay').onclick = () => { Sound.play('good'); start(Sim.newGame(s.seed, s.scenario), null); followTrades(); Sim.setHands(s, 'winch', 6); hud(); };
   window.addEventListener('keydown', e => {
     if (screen !== 'game' || e.metaKey || e.ctrlKey || Shell.open || window.Intro.active) return;
+    if (e.code === 'Space' && tabbed && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
     if (e.code === 'Space') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (!modal) setSpeed(speed ? (resumeSpeed = speed, 0) : resumeSpeed); }
     else if (['1', '2', '3'].includes(e.key) && !modal) { resumeSpeed = [1, 2, 4][Number(e.key) - 1]; setSpeed(resumeSpeed); }
     else if (e.key === 'c' || e.key === 'C') { if (modal === 'council') { closeModal(); $('pausebadge').hidden = false; Lesson.note('councilClosed'); } else if (!modal) openCouncil(); }
@@ -1084,6 +1132,7 @@
     if (window.Mobile.blocked) { last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(0.5, (now - last) / 1000 || 0.016);   // keeps real time when frames are slow
     last = now; clock += dt;
+    if (screen === 'game' && speed && !modal) watchClock += dt;           // paused, the watch stands still
     if (window.Intro.active) { /* the film draws itself */ }
     else if (screen === 'title' && use3d) {
       const d = demoScene();

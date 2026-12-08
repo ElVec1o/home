@@ -213,6 +213,7 @@
       if (tr.cheer) for (const g of G) bump(s, g, tr.cheer);
       if (job === 'rest' || t.resting) { t.fatigue = Math.max(0, t.fatigue - 9 * (tr.recover || 1)); continue; }
       t.worked++;
+      (t.did || (t.did = {}))[job] = (t.did[job] || 0) + 1;
       const tired = 1 - Math.max(0, t.fatigue - 40) / 110;
       const rate = (long ? V.longRate : 1) * tired * mood * (tr.rate || 1);
       const wear = x => { t.fatigue = Math.min(100, t.fatigue + x * (tr.wear || 1)); };
@@ -452,10 +453,14 @@
     if (!e) return Infinity;
     const helpers = Math.min(working(s, 'shop') * 0.2 * (s.policy.rota === 'named' ? 0.9 : 1) * mood * (long ? 1.2 : 1), e);
     const bench = s.tripped ? 0.25 : [0.25, 1, 1.35][s.policy.workshop];
+    // on battery the bench works at a quarter speed (as in work()), until the day the units are expected back
+    const back = s.restarted ? 0 : Math.max(0, (s.scenario === 'series' ? s.restartBy : V.restartRange[1]) - s.day);
     const diagnose = p.stage === 'unknown' ? Math.max(0, V.work.diagnose[1] - p.done) / e : 0;
     const part = p.stage === 'unknown' ? V.work.part[1] : p.stage === 'part' ? Math.max(0, s.need.part - p.done) : 0;
     const fit = p.stage === 'fit' ? Math.max(0, s.need.fit - p.done) : p.stage === 'part' ? s.need.fit : V.work.fit[1];
-    return Math.max(V.plantRange[0], s.day + diagnose + part / ((e + helpers) * bench) + fit / (e + helpers));
+    const crew = e + helpers, slow = Math.max(0, back - diagnose), slowDone = slow * crew * 0.25;
+    const make = part <= 0 ? 0 : part <= slowDone ? part / (crew * 0.25) : slow + (part - slowDone) / (crew * bench);
+    return Math.max(V.plantRange[0], s.day + diagnose + make + fit / crew);
   }
 
   /* what CUSTODE can compute from what it is wired to */

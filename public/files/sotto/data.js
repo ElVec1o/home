@@ -138,6 +138,16 @@
     { id: 'elder', drv: 'DRV-013', day: [150, 250], options: [
       { fx: { handsOut: [2, 25], t: 6 } },
       { fx: { t: -7 } }] },
+    // the second half of the year had two cards: three more, from the same drivers
+    { id: 'turns', drv: 'DRV-023', day: [120, 145], options: [
+      { fx: { v: -5, u: 6, s: 1 } },
+      { fx: { v: 3, u: -7 } }] },
+    { id: 'beds', drv: 'DRV-016', day: [185, 230], when: s => s.restarted && !s.tripped, options: [
+      { fx: { handsOut: [4, 10] } },
+      { fx: { roll: { p: 0.45, fx: { fault: 'air', t: -2 } } } }] },
+    { id: 'seals', drv: 'DRV-016', day: [300, 340], when: s => s.restarted && !s.tripped, options: [
+      { fx: { handsOut: [5, 6] } },
+      { fx: { roll: { p: 0.4, fx: { fault: 'pump', t: -2 } } } }] },
     { id: 'winter', drv: 'DRV-021', day: [270, 320], options: [
       { fx: { stores: -900, t: 7 } },
       { fx: { t: -4 } }] }
@@ -167,6 +177,9 @@
       fire: ['Smoke at the bench', 'teresa', '"Fire by the lathe! Smother it and we lose work, or vent it and burn air."', ['Smother it', 'Vent and scrub'], 'fire'],
       emergency: ['"Just decide for us"', 'vetted', '"Stop counting hands. Fourteen days, your word is the rule. Then it ends."', ['Accept the powers', 'Keep voting'], 'gavel'],
       elder: ['A chest that will not clear', 'mother', '"She needs someone day and night. There is no hospital to send her to."', ['Nurse her in turns', 'Make her comfortable'], 'bunk'],
+      turns: ['Sleeping in turns', 'neighbour', '"Forty-six of us and bunks for thirty. Some sleep every night and some never get the lower levels. Who goes round?"', ['One turn for everybody', 'Leave the bunks as they are'], 'bunk'],
+      beds: ['The air beds are tiring', 'contractor', '"These beds have not had a day off since the doors shut. I can repack them now, with help, or we run them till they say no."', ['Repack them now', 'Run them on'], 'cough'],
+      seals: ['A seal is weeping', 'teresa', '"The cooling pumps are sweating at the seals. A few days of hands and I make them good. Or we watch them."', ['Reseal them now', 'Watch them'], 'drain'],
       winter: ['Most of a year', 'cook', '"One full meal out of the long store. And the names read out loud."', ['Open the store', 'Not this year'], 'candle']
     },
     // log lines are CUSTODE's voice: only things it could measure or was told

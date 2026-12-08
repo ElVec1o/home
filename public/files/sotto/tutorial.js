@@ -32,7 +32,9 @@
       `<ul><li><b>Water:</b> the cistern stays dry for ${V.dryDaysLimit} days.</li><li><b>Air:</b> carbon dioxide reaches the danger limit.</li><li><b>Heat:</b> heat cannot leave the refuge for about six days.</li><li><b>Flood:</b> the power stays off long enough for the pumps to be drowned, about eight days.</li><li><b>The key:</b> support for you stays under ${V.removalSupport} for ${V.removalDays} days.</li></ul>`,
       `Each of these warns you first, and the worst alarms <b>stop time by themselves</b>.`] },
     { id: 'goals', ch: 'The situation', title: 'What winning means', glow: ['#goals'], text: [
-      `Surviving is not enough. At the top of the screen are <b>four goals</b> for the year. A tick appears when one is met.`,
+      `Surviving is not enough. The year has <b>four goals</b>, shown at the top of the screen. A tick appears when one is met.`,
+      () => $('goals').querySelector('.sum') && getComputedStyle($('goals').querySelector('.sum')).display !== 'none' ?
+        `Here they are folded into one mark, <b>Goals</b>. <b>Rest the mouse on it</b> to read them.` : '',
       `<ul><li><b>Water:</b> the broken recovery plant is repaired.</li><li><b>Food:</b> the stores will last past year ${Math.round(V.foodTargetDays / 365.25)}.</li><li><b>One people:</b> everyone is on the roll, and no group has turned against you.</li><li><b>Apprentice:</b> at least one new person has learned a technician's skill.</li></ul>`,
       `Meet all four and the refuge has <b>held</b>.`] },
 
@@ -45,7 +47,80 @@
       `The buttons at the bottom right <b>pause</b>, <b>play</b>, and run <b>faster</b>. A day takes about four seconds at normal speed.`,
       `Keys: ${k('space')} pauses and plays, ${k('1')} ${k('2')} ${k('3')} set the speed.`,
       `You can give every order while paused, and people will carry it out. Pause whenever you need to think.`] },
-    { id: 'gauges', ch: 'The screen', title: 'Six things to watch', glow: ['#gauges', '#objective'], text: [
+    // ---------------------------------------------------------------- technicians
+    { id: 'techs', ch: 'Your technicians', title: 'Nine people who can fix things', glow: ['#roster'], text: [
+      `The nine faces at the bottom are your <b>technicians</b>. The colour is the trade: <b class="swatch" style="background:#4aa3df">blue</b> water fitters, <b class="swatch" style="background:#e8b63c">yellow</b> electricians, <b class="swatch" style="background:#4fc4a0">green</b> air technicians.`,
+      `Outside their own trade they work at about a quarter of the speed. The line under each name says what they are doing.`,
+      `The small bar is <b>tiredness</b>. A spent technician stops to rest and returns by themselves. They can also be hurt or fall ill. <b>Rest the mouse on a face</b> to read that person's strength.`] },
+    { id: 'select', ch: 'Your technicians', title: 'Pick someone', pulse: { agent: 'w1' }, glow: ['.chip[data-id="w1"]'], text: [
+      `Orders take two clicks: <b>first the person, then the room</b>.`,
+      `Teresa is your fastest water fitter.`],
+      task: `Click <b>Teresa</b> in the row at the bottom.`, done: c => c.selected === 'w1' },
+    { id: 'plant', ch: 'Your technicians', title: 'Send her to work', pulse: { room: 'pump', agent: 'w1' }, text: [
+      `Teresa's card is now above the refuge: her strength, how tired she is, and buttons to rest her, put her on rounds or have her teach.`,
+      `The broken water plant is the <b>Recovery</b> room, on level 6 at the bottom right. It is marked in gold.`],
+      task: `With Teresa selected, click the <b>Recovery</b> room.<span class="mouse-only"> (Dragging her there works too.)</span>`, done: c => on(c, 'plant', ['w1']) === 1 },
+    { id: 'wheel', ch: 'Your technicians', title: 'Repairing the water plant', text: [
+      `This is the longest job of the year, and it goes in stages:`,
+      `<ul><li><b>Find the fault</b> (a few days).</li><li><b>Make a new pump wheel</b> on the bench (the long part).</li><li><b>Test it.</b> A wheel can fail, and part of the work must be done again.</li><li><b>Fit it</b> and start the water.</li></ul>`,
+      `It is usually done after about three months, never before day ${V.plantRange[0]}, and the water you have lasts about four. It is a race: start at once and keep people on it.`] },
+    { id: 'fitters', ch: 'Your technicians', title: 'All three fitters', pulse: { room: 'pump', agent: 'w2' }, glow: ['.chip[data-id="w2"]', '.chip[data-id="w3"]'], text: [
+      `The other water fitters are <b>Paolo</b> and <b>Mitts</b>.`,
+      `Three people on one job is the most that helps. A fourth mostly gets in the way.`],
+      task: `Send <b>Paolo</b> and <b>Mitts</b> to the Recovery room too.`, done: c => on(c, 'plant', ['w2', 'w3']) === 2 },
+    { id: 'restart', ch: 'Your technicians', title: 'Restart the reactors', pulse: { room: 'reactor', agent: 'p1' }, glow: ['.chip[data-id="p1"]', '.chip[data-id="p2"]'], text: [
+      `While on battery, nothing can grow and the bench works at a quarter speed.`,
+      `The reactors are in <b>il Nocciolo</b>, on level 6, left of the ladder.`],
+      task: `Send two electricians, <b>Gaunt</b> and <b>Specs</b>, to <b>il Nocciolo</b>.`, done: c => c.s.restarted || on(c, 'inspect', ['p1', 'p2']) === 2,
+      // with the series timings the restart day is fixed, so there is nothing to send them for
+      series: { title: 'The reactors come back by themselves', pulse: { room: 'reactor' }, glow: [], task: null, done: null, text: [
+        `While on battery, nothing can grow and the bench works at a quarter speed.`,
+        `The reactors are in <b>il Nocciolo</b>, on level 6, left of the ladder. With the series timings they restart on <b>day ${V.seriesPicks.restartDay}</b> whatever is done, so the electricians are better kept for rounds and, later, the switchgear.`] } },
+    { id: 'coolers', ch: 'Your technicians', title: 'Haul out the coolers', pulse: { room: 'winch', agent: 'a1' }, glow: ['.chip[data-id="a1"]', '.chip[data-id="a2"]'], text: [
+      `The coolers are pulled out from the <b>Cooler winch</b>, on level 1 at the top.`,
+      `The work counts for more once the reactors are running, but starting now still helps.`],
+      task: `Send two air technicians, <b>Shorty</b> and <b>Braids</b>, to the <b>Cooler winch</b>.`, done: c => c.s.sinkBack || on(c, 'coolers', ['a1', 'a2']) === 2 },
+
+    // ---------------------------------------------------------------- everyone else
+    { id: 'winch', ch: 'Everyone else', title: 'Twenty more pairs of hands', pulse: { room: 'winch' }, glow: ['.stepper[data-key="winch"]'], text: [
+      `Besides the technicians, <b>${V.hands} other adults</b> can work. You do not click them one by one: use the <b>−</b> and <b>+</b> shown in a work room. The number between is how many are there.`,
+      `The winch takes up to ${V.handCaps.winch}. Cranking is exactly what they are good for.`],
+      task: `Press <b>+</b> in the Cooler winch until <b>6</b> people are on it.`, done: c => c.s.sinkBack || c.s.hands.winch >= 6 },
+    { id: 'bench', ch: 'Everyone else', title: 'Help at the bench', pulse: { room: 'bench' }, glow: ['.stepper[data-key="shop"]'], text: [
+      `People at the <b>Bench</b> (level 6) help the fitters make and fit the pump wheel. They cannot find the fault for them.`],
+      task: `Put <b>6</b> people on the Bench.`, done: c => c.s.hands.shop >= 6 },
+    { id: 'care', ch: 'Everyone else', title: 'Look after people', pulse: { room: 'care' }, glow: ['.stepper[data-key="care"]'], text: [
+      `The <b>Care corner</b> is where people sit with the sick and the grieving. Every pair of hands there raises everyone's trust a little, every day. It is the cheapest way to keep support up.`],
+      task: `Put <b>4</b> people in the Care corner.`, done: c => c.s.hands.care >= 4 },
+    { id: 'grow', ch: 'Everyone else', title: 'The grow bay, later', pulse: { room: 'grow' }, text: [
+      `The fourth place for hands is the <b>Grow bay</b>. It stays dark until the coolers are out.`,
+      `<b>When the coolers are out, move your winch people to the grow bay</b>, and send an <b>air technician</b> there to repair it. Your food goal depends on both.`] },
+    { id: 'others', ch: 'Everyone else', title: 'The rest of the technicians', text: [
+      // it names only those still without orders: the player may already have sent Cap or Greybeard somewhere
+      c => `${unordered(c, idle(c, ['p3', 'a3'], ['rest']))} Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
+      // only those still without orders: an order the player has already given is not undone
+      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest'])), done: c => !idle(c, ['p3', 'a3'], ['rest']).length,
+      // with the series timings the electricians have no restart to work on, so they go on rounds too
+      series: { text: [
+        c => `${unordered(c, idle(c, ['p1', 'p2'], ['rest', 'inspect']).concat(idle(c, ['p3', 'a3'], ['rest'])), true)} Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
+        run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest']).concat(idle(c, ['p1', 'p2'], ['rest', 'inspect']))),
+        done: c => !idle(c, ['p3', 'a3'], ['rest']).length && !idle(c, ['p1', 'p2'], ['rest', 'inspect']).length } },
+    { id: 'faults', ch: 'Everyone else', title: 'When something breaks', text: [
+      `A broken machine puts a red <b>!</b> on its room. Click the <b>!</b> to send the best person, or select someone first to send them.`,
+      `There are only a few <b>spare parts</b>. Without a spare, a repair takes twice as long.`,
+      `A <b>cooling pump</b> fault is the most urgent of all: heat builds up within days.`] },
+    { id: 'jobs', ch: 'Everyone else', title: 'Other work worth doing', text: [
+      `Send a technician to these rooms when you can spare one:`,
+      `<ul><li><b>Switchgear:</b> repair the grid for more power (electricians).</li><li><b>Grow bay:</b> repair it for more food (air technicians).</li><li><b>Archive and teaching:</b> they train an apprentice in their own trade. It takes about two months of teaching, and it meets a goal.</li><li><b>Bunks or care corner:</b> rest.</li></ul>`] },
+
+    { id: 'todo', ch: 'Everyone else', title: 'Your list of things to do', glow: ['#todobtn'], text: [
+      `The <b>To do</b> button at the top right lists everything that needs you now: a breakdown, a job nobody is on, people turning against you.`,
+      `Each item has <b>buttons that deal with it</b>: send a named person, add hands, open the council, or show the room. An item disappears once it is dealt with.`,
+      `It opens by itself on a serious alarm, and clicking any message opens it too.`],
+      task: `Open <b>To do</b> (or <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo || !!(window.Notices && window.Notices.open) },          // it may be open already: a clicked message opens it too
+
+    // ---------------------------------------------------------------- what to watch
+    { id: 'gauges', ch: 'The six gauges', title: 'Six things to watch', glow: ['#gauges', '#objective'], text: [
       `The six rings at the top are the state of the refuge. <b>Amber</b> means act soon, <b>red</b> means act now. <b>Rest the mouse on any ring</b> for the details.`,
       `Beside them, the <b>NOW</b> line names the most pressing thing to do. If you are ever lost, read it.`,
       `The next six steps explain each ring.`] },
@@ -81,78 +156,6 @@
       `Rations, long shifts, dim lights, shortages and unfair answers wear it down. Care for people and visible progress build it up.`,
       `Under <b>${V.removalSupport}</b> for ${V.removalDays} days and the key is taken from you.`] },
 
-    // ---------------------------------------------------------------- technicians
-    { id: 'techs', ch: 'Your technicians', title: 'Nine people who can fix things', glow: ['#roster'], text: [
-      `The nine faces at the bottom are your <b>technicians</b>. The colour is the trade: <b class="swatch" style="background:#4aa3df">blue</b> water fitters, <b class="swatch" style="background:#e8b63c">yellow</b> electricians, <b class="swatch" style="background:#4fc4a0">green</b> air technicians.`,
-      `Outside their own trade they work at about a quarter of the speed. The line under each name says what they are doing.`,
-      `The small bar is <b>tiredness</b>. A spent technician stops to rest and returns by themselves. They can also be hurt or fall ill. <b>Rest the mouse on a face</b> to read that person's strength.`] },
-    { id: 'select', ch: 'Your technicians', title: 'Pick someone', pulse: { agent: 'w1' }, glow: ['.chip[data-id="w1"]'], text: [
-      `Orders take two clicks: <b>first the person, then the room</b>.`,
-      `Teresa is your fastest water fitter.`],
-      task: `Click <b>Teresa</b> in the row at the bottom.`, done: c => c.selected === 'w1' },
-    { id: 'plant', ch: 'Your technicians', title: 'Send her to work', pulse: { room: 'pump', agent: 'w1' }, text: [
-      `Teresa's card is now above the refuge: her strength, how tired she is, and buttons to rest her, put her on rounds or have her teach.`,
-      `The broken water plant is the <b>Recovery</b> room, on level 6 at the bottom right. It is marked in gold.`],
-      task: `With Teresa selected, click the <b>Recovery</b> room. (Dragging her there works too.)`, done: c => on(c, 'plant', ['w1']) === 1 },
-    { id: 'wheel', ch: 'Your technicians', title: 'Repairing the water plant', text: [
-      `This is the longest job of the year, and it goes in stages:`,
-      `<ul><li><b>Find the fault</b> (a few days).</li><li><b>Make a new pump wheel</b> on the bench (the long part).</li><li><b>Test it.</b> A wheel can fail, and part of the work must be done again.</li><li><b>Fit it</b> and start the water.</li></ul>`,
-      `It is usually done after about three months, never before day ${V.plantRange[0]}, and the water you have lasts about four. It is a race: start at once and keep people on it.`] },
-    { id: 'fitters', ch: 'Your technicians', title: 'All three fitters', pulse: { room: 'pump', agent: 'w2' }, glow: ['.chip[data-id="w2"]', '.chip[data-id="w3"]'], text: [
-      `The other water fitters are <b>Paolo</b> and <b>Mitts</b>.`,
-      `Three people on one job is the most that helps. A fourth mostly gets in the way.`],
-      task: `Send <b>Paolo</b> and <b>Mitts</b> to the Recovery room too.`, done: c => on(c, 'plant', ['w2', 'w3']) === 2 },
-    { id: 'restart', ch: 'Your technicians', title: 'Restart the reactors', pulse: { room: 'reactor', agent: 'p1' }, glow: ['.chip[data-id="p1"]', '.chip[data-id="p2"]'], text: [
-      `While on battery, nothing can grow and the bench works at a quarter speed.`,
-      `The reactors are in <b>il Nocciolo</b>, on level 6, left of the ladder.`],
-      task: `Send two electricians, <b>Gaunt</b> and <b>Specs</b>, to <b>il Nocciolo</b>.`, done: c => c.s.restarted || on(c, 'inspect', ['p1', 'p2']) === 2,
-      // with the series timings the restart day is fixed, so there is nothing to send them for
-      series: { title: 'The reactors come back by themselves', pulse: { room: 'reactor' }, glow: [], task: null, done: null, text: [
-        `While on battery, nothing can grow and the bench works at a quarter speed.`,
-        `The reactors are in <b>il Nocciolo</b>, on level 6, left of the ladder. With the series timings they restart on <b>day ${V.seriesPicks.restartDay}</b> whatever is done, so the electricians are better kept for rounds and, later, the switchgear.`] } },
-    { id: 'coolers', ch: 'Your technicians', title: 'Haul out the coolers', pulse: { room: 'winch', agent: 'a1' }, glow: ['.chip[data-id="a1"]', '.chip[data-id="a2"]'], text: [
-      `The coolers are pulled out from the <b>Cooler winch</b>, on level 1 at the top.`,
-      `The work counts for more once the reactors are running, but starting now still helps.`],
-      task: `Send two air technicians, <b>Shorty</b> and <b>Braids</b>, to the <b>Cooler winch</b>.`, done: c => c.s.sinkBack || on(c, 'coolers', ['a1', 'a2']) === 2 },
-
-    // ---------------------------------------------------------------- everyone else
-    { id: 'winch', ch: 'Everyone else', title: 'Twenty more pairs of hands', pulse: { room: 'winch' }, glow: ['.stepper[data-key="winch"]'], text: [
-      `Besides the technicians, <b>${V.hands} other adults</b> can work. You do not click them one by one: use the <b>−</b> and <b>+</b> shown in a work room. The number between is how many are there.`,
-      `The winch takes up to ${V.handCaps.winch}. Cranking is exactly what they are good for.`],
-      task: `Press <b>+</b> in the Cooler winch until <b>6</b> people are on it.`, done: c => c.s.sinkBack || c.s.hands.winch >= 6 },
-    { id: 'bench', ch: 'Everyone else', title: 'Help at the bench', pulse: { room: 'bench' }, glow: ['.stepper[data-key="shop"]'], text: [
-      `People at the <b>Bench</b> (level 6) help the fitters make and fit the pump wheel. They cannot find the fault for them.`],
-      task: `Put <b>6</b> people on the Bench.`, done: c => c.s.hands.shop >= 6 },
-    { id: 'care', ch: 'Everyone else', title: 'Look after people', pulse: { room: 'care' }, glow: ['.stepper[data-key="care"]'], text: [
-      `The <b>Care corner</b> is where people sit with the sick and the grieving. Every pair of hands there raises everyone's trust a little, every day. It is the cheapest way to keep support up.`],
-      task: `Put <b>4</b> people in the Care corner.`, done: c => c.s.hands.care >= 4 },
-    { id: 'grow', ch: 'Everyone else', title: 'The grow bay, later', pulse: { room: 'grow' }, text: [
-      `The fourth place for hands is the <b>Grow bay</b>. It stays dark until the coolers are out.`,
-      `<b>When the coolers are out, move your winch people to the grow bay.</b> Your food goal depends on it.`] },
-    { id: 'others', ch: 'Everyone else', title: 'The rest of the technicians', text: [
-      // it names only those still without orders: the player may already have sent Cap or Greybeard somewhere
-      c => `${unordered(c, idle(c, ['p3', 'a3'], ['rest']))} Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
-      // only those still without orders: an order the player has already given is not undone
-      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest'])), done: c => !idle(c, ['p3', 'a3'], ['rest']).length,
-      // with the series timings the electricians have no restart to work on, so they go on rounds too
-      series: { text: [
-        c => `${unordered(c, idle(c, ['p1', 'p2'], ['rest', 'inspect']).concat(idle(c, ['p3', 'a3'], ['rest'])), true)} Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
-        run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest']).concat(idle(c, ['p1', 'p2'], ['rest', 'inspect']))),
-        done: c => !idle(c, ['p3', 'a3'], ['rest']).length && !idle(c, ['p1', 'p2'], ['rest', 'inspect']).length } },
-    { id: 'faults', ch: 'Everyone else', title: 'When something breaks', text: [
-      `A broken machine puts a red <b>!</b> on its room. Click the <b>!</b> to send the best person, or select someone first to send them.`,
-      `There are only a few <b>spare parts</b>. Without a spare, a repair takes twice as long.`,
-      `A <b>cooling pump</b> fault is the most urgent of all: heat builds up within days.`] },
-    { id: 'jobs', ch: 'Everyone else', title: 'Other work worth doing', text: [
-      `Send a technician to these rooms when you can spare one:`,
-      `<ul><li><b>Switchgear:</b> repair the grid for more power (electricians).</li><li><b>Grow bay:</b> repair it for more food (air technicians).</li><li><b>Archive and teaching:</b> they train an apprentice in their own trade. It takes about two months of teaching, and it meets a goal.</li><li><b>Bunks or care corner:</b> rest.</li></ul>`] },
-
-    { id: 'todo', ch: 'Everyone else', title: 'Your list of things to do', glow: ['#todobtn'], text: [
-      `The <b>To do</b> button at the top right lists everything that needs you now: a breakdown, a job nobody is on, people turning against you.`,
-      `Each item has <b>buttons that deal with it</b>: send a named person, add hands, open the council, or show the room. An item disappears once it is dealt with.`,
-      `It opens by itself on a serious alarm, and clicking any message opens it too.`],
-      task: `Open <b>To do</b> (or <kbd>N</kbd>), read it, and close it when you like.`, done: c => !!c.flags.todo || !!(window.Notices && window.Notices.open) },          // it may be open already: a clicked message opens it too
-
     // ---------------------------------------------------------------- time and decisions
     { id: 'cards', ch: 'Decisions', title: 'People will bring you decisions', text: [
       `Now and then time stops and a card appears: someone needs an answer.`,
@@ -186,7 +189,7 @@
       // its corner moves with the window's shape (bottom left, top left in a narrow window, right on a phone)
       task: `Click <b>CUSTODE</b>, lit up in its corner, and ask it a question.`, done: c => !!c.flags.asked },
     { id: 'plan', ch: 'Ready', title: 'A plan for the year', text: [
-      `<ul><li>Keep all three fitters on the water plant until it runs, water on a washing cut and the bench on priority; then lift the cut.</li><li>Get the coolers out, then move the winch people to the grow bay.</li><li>Repair faults at once.</li><li>Keep four people in the care corner.</li><li>Put everyone on the roll.</li><li>Once water runs, set someone to teaching.</li></ul>`,
+      `<ul><li>Keep all three fitters on the water plant until it runs, water on a washing cut and the bench on priority; then lift the cut.</li><li>Get the coolers out, then move the winch people to the grow bay and send an air technician to repair it.</li><li>Repair faults at once.</li><li>Keep four people in the care corner.</li><li>Put everyone on the roll.</li><li>Once water runs, set someone to teaching.</li></ul>`,
       `Watch the <b>NOW</b> line. <b>How to play</b>, in the menu, has the controls again. The year is yours.`], finish: 'Take the key' }
   ];
   /* the rooms each step is talking about: they stay lit and the rest of the refuge falls into shadow */
@@ -277,7 +280,7 @@
     wasDone = !!(s.done && s.done(context()));          // already true on arrival: offer Next, do not jump
     const say = window.Mobile && window.Mobile.touch ? window.Mobile.words : x => x;
     box.innerHTML = `<small><span>${s.ch}</span><b>Step ${i + 1} of ${STEPS.length}</b></small><i class="prog"><i style="width:${100 * (i + 1) / STEPS.length}%"></i></i><h3>${s.title}</h3>` +
-      `<div class="words">${s.text.map(p => typeof p === 'function' ? p(context()) : p).map(p => p.startsWith('<ul') ? say(p) : `<p>${say(p)}</p>`).join('')}</div>` +
+      `<div class="words">${s.text.map(p => typeof p === 'function' ? p(context()) : p).filter(Boolean).map(p => p.startsWith('<ul') ? say(p) : `<p>${say(p)}</p>`).join('')}</div>` +
       (s.task ? `<div class="task${wasDone ? ' ok' : ''}">${wasDone ? 'Already done' :`<b>Your turn</b> ${say(s.task)}`}</div>` : '') +
       '<div class="row"></div>';
     const row = box.lastChild;
