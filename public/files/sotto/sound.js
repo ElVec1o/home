@@ -104,35 +104,29 @@
   const drum = (out, at, v) => { tone(118, 0.55, 'sine', v, at, 41, out); burst(0.16, 260, v * 0.7, at, out, 'lowpass'); };
   const tick = (out, at, v) => burst(0.035, 6200, v, at, out, 'highpass');
   const CUES = {
-    /* the trajectory: a clock, a low string figure that never lets up, brass over it, and silence at the end */
-    chase: o => {
-      const B = 0.6, bars = [[36.7, [146.8, 174.6, 220]], [29.1, [116.5, 146.8, 174.6]], [49, [116.5, 146.8, 196]], [55, [110, 138.6, 164.8]], [58.3, [146.8, 174.6, 233]], [55, [138.6, 164.8, 220]]];
-      bars.forEach(([root, chord], n) => {
-        const at = n * B * 4, push = n / 5;
-        for (let i = 0; i < 16; i++) {                                    // the string figure, in sixteenths
-          const up = [1, 1, 2, 1, 1.5, 1, 2, 1, 1, 1, 2, 1, 1.5, 2, 2.4, 2][i];
-          if (n > 0 || i % 2 === 0) note(o, root * 2 * up, at + i * B / 4, B * 0.24, 0.028 + push * 0.03 + (i % 4 === 0 ? 0.014 : 0), { from: 500 + push * 2600, to: 180 });
+    /* The underscore, from the first sighting to the doors closing: one key (D minor), one pulse (100 beats a
+       minute), the same four chords. It starts as a held note and gathers: strings at the comet, clock and drums
+       along its path, everything at the attempt, then it falls back to bare chords for the refuge. */
+    under: o => {
+      const B = 0.6, bar = B * 4, chords = [[73.4, [146.8, 174.6, 220]], [58.3, [116.5, 146.8, 174.6]], [49, [116.5, 146.8, 196]], [55, [110, 138.6, 164.8]]];
+      const ENDS = { comet: 12, orbit: 23, attempt: 38, refuge: 47, stop: 56.4 };
+      note(o, 36.7, 0, ENDS.stop, 0.11, { type: 'sine', single: true, attack: 3, hold: 0.9 });
+      for (let n = 0; n * bar < ENDS.stop - 0.5; n++) {
+        const at = n * bar, [root, chord] = chords[n % 4];
+        const lift = at < ENDS.comet ? 0.15 : at < ENDS.orbit ? 0.35 : at < ENDS.attempt ? 0.45 + 0.4 * (at - ENDS.orbit) / 15 : at < ENDS.refuge ? 0.9 : 0.3;
+        const len = Math.min(bar * 1.25, ENDS.stop - at);
+        for (const f of chord) note(o, f, at, len, 0.012 + lift * 0.018, { attack: len * 0.35, hold: 0.7, from: 280 + lift * 700, to: 500 + lift * 1300 });
+        note(o, root, at, Math.min(bar, len), 0.05, { type: 'triangle', attack: 0.15, hold: 0.7, from: 600, to: 300 });
+        if (at >= ENDS.comet && at < ENDS.refuge) for (let i = 0; i < 8; i++) note(o, root * 2 * [1, 1.5, 2, 1.5, 1, 1.5, 2, 2.4][i], at + i * B / 2, B * 0.45, 0.012 + lift * 0.028 + (i % 4 === 0 ? 0.008 : 0), { from: 400 + lift * 1800, to: 170 });
+        if (at >= ENDS.orbit && at < ENDS.refuge) {
+          for (let i = 0; i < 4; i++) tick(o, at + i * B, 0.025 + lift * 0.04);
+          drum(o, at, 0.18 + lift * 0.22);
+          if (lift > 0.62) { drum(o, at + B * 2, 0.14 + lift * 0.14); drum(o, at + B * 3.5, 0.08 + lift * 0.1); }
         }
-        for (const f of chord) note(o, f, at, B * 4.1, 0.016 + push * 0.016, { attack: B * 1.6, hold: 0.8, from: 300 + push * 900, to: 700 + push * 1500 });
-        note(o, root, at, B * 4, 0.09, { type: 'sine', single: true, attack: 0.05, hold: 0.7 });
-        for (let i = 0; i < 4; i++) tick(o, at + i * B, 0.05 + push * 0.04);
-        drum(o, at, 0.3 + push * 0.18);
-        if (n >= 2) { drum(o, at + B * 2, 0.22 + push * 0.14); drum(o, at + B * 3.5, 0.12 + push * 0.12); }
-        if (n >= 4) for (let i = 0; i < 8; i++) drum(o, at + i * B / 2, 0.08 + i * 0.012);
-      });
-      // a thin high line that climbs while the paths close in
-      [[587.3, 4.8], [698.5, 7.2], [784, 8.4], [880, 9.6], [932.3, 10.8], [1108.7, 12]].forEach(([f, at]) => note(o, f, at, 2.6, 0.022, { attack: 0.5, hold: 0.7, from: 1400, to: 3200, vibrato: true }));
-      burst(2.4, 400, 0.001, 12, o);
-      note(o, 55, 12, 2.5, 0.05, { attack: 2.2, hold: 0.9, from: 200, to: 3000 });
-      note(o, 110.4, 12, 2.5, 0.04, { attack: 2.3, hold: 0.9, from: 300, to: 4200 });
-    },
-    /* the attempt: a rising figure with hope in it, cut off by the hit */
-    mission: o => {
-      const S = 0.2, run = [146.8, 220, 293.7, 370, 220, 293.7, 370, 440];
-      for (let i = 0; i < 25; i++) note(o, run[i % 8] * (i >= 16 ? 2 : 1), i * S, S * 1.6, 0.022 + i * 0.0014, { type: 'triangle', from: 1200 + i * 120, to: 600 });
-      for (const [chord, at] of [[[146.8, 220, 370], 0], [[196, 246.9, 392], 1.7], [[220, 277.2, 440], 3.4]]) for (const f of chord) note(o, f, at, 1.75, 0.022, { attack: 0.6, hold: 0.8, from: 500, to: 2200 });
-      for (let i = 0; i < 9; i++) drum(o, i * 0.6, 0.12 + i * 0.025);
-      note(o, 36.7, 0, 5, 0.1, { type: 'sine', single: true, attack: 0.8, hold: 0.9 });
+      }
+      // the tune: four falling notes, heard far off at the sighting, plainly along the path, and once more underground
+      const tune = (at, octave, v) => [[440, 0], [392, 1], [349.2, 2], [329.6, 3]].forEach(([f, k]) => note(o, f * octave, at + k * B * 2, B * 2.6, v, { attack: 0.35, hold: 0.7, from: 1100, to: 1800, vibrato: true }));
+      tune(4.8, 1, 0.016); tune(14.4, 1, 0.02); tune(24, 1, 0.028); tune(28.8, 2, 0.022); tune(33.6, 2, 0.028); tune(48, 1, 0.032);
     },
     drone: (o, d) => { tone(36.7, d || 12, 'sine', 0.28, 0, 0, o); pad(o, [73.4, 110], d || 12, 0.035, 3, 0, 520); },
     ping: o => { tone(1760, 1.6, 'sine', 0.09, 0, 0, o); tone(2637, 1.2, 'sine', 0.035, 0.02, 0, o); },
@@ -140,11 +134,7 @@
     braam: o => { for (const f of [36.7, 55, 73.4, 110.4]) tone(f, 3.4, 'sawtooth', 0.11, 0, f * 0.96, o); burst(1.2, 500, 0.35, 0, o, 'lowpass', 90); },
     lament: o => { pad(o, [146.8, 174.6, 220], 5.2, 0.05); pad(o, [116.5, 146.8, 233], 5.2, 0.05, 1.6, 4.6); pad(o, [130.8, 164.8, 196], 5.4, 0.05, 1.6, 9.2); },
     launch: o => { burst(3, 120, 0.4, 0, o, 'lowpass', 900); tone(70, 3, 'sawtooth', 0.07, 0, 260, o); },
-    fail: o => {
-      drum(o, 0, 0.6); burst(1.8, 1400, 0.4, 0, o, 'lowpass', 60); tone(70, 2.6, 'sine', 0.5, 0, 28, o);
-      for (const f of [146.8, 155.6, 220]) note(o, f, 0.1, 3.6, 0.03, { attack: 0.05, hold: 0.4, from: 2600, to: 200 });
-      [[349.2, 1.2], [329.6, 2], [293.7, 2.8]].forEach(([f, at]) => note(o, f, at, 1.5, 0.03, { attack: 0.35, hold: 0.7, from: 1500, to: 600, vibrato: true }));
-    },
+    fail: o => { drum(o, 0, 0.55); burst(1.6, 1200, 0.3, 0, o, 'lowpass', 60); tone(73.4, 2.6, 'sine', 0.35, 0, 36.7, o); },
     fall: o => { burst(4.2, 150, 0.04, 0, o, 'bandpass', 2400); tone(880, 4.2, 'sine', 0.09, 0, 60, o); tone(40, 4.2, 'sawtooth', 0.1, 0, 90, o); },
     impact: o => { burst(7, 900, 0.9, 0, o, 'lowpass', 30); tone(90, 6, 'sine', 0.7, 0, 18, o); tone(45, 7, 'sawtooth', 0.18, 0.05, 22, o); burst(0.35, 3000, 0.6, 0, o); for (let i = 0; i < 9; i++) burst(0.5, 180 + i * 25, 0.25, 1 + i * 0.55, o, 'lowpass'); },
     wind: (o, d) => { for (let i = 0; i < (d || 10) / 2.4; i++) burst(3.6, 380 + (i % 3) * 140, 0.09, i * 2.4, o, 'bandpass', 220 + (i % 2) * 260); },

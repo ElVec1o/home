@@ -28,8 +28,17 @@
   const faceOn = (canvas, who, mood, flags) => {
     const size = canvas.width, c = canvas.getContext('2d'), P3 = window.Cards3D;
     const shot = use3d && P3 && P3.ready ? P3.portrait(who, mood, flags) : null;
-    c.clearRect(0, 0, size, size);
-    if (shot) { c.imageSmoothingQuality = 'high'; c.drawImage(shot, 0, 0, size, size); } else A.face(c, who, size, mood, clock, flags);
+    const put = img => { c.clearRect(0, 0, size, size); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, size, size); };
+    const want = canvas._face = [who, mood, JSON.stringify(flags || 0)].join();
+    if (shot) return put(shot);
+    c.clearRect(0, 0, size, size); A.face(c, who, size, mood, clock, flags);
+    // the real picture is still being taken: swap it in when it arrives
+    const wait = n => setTimeout(() => {
+      if (canvas._face !== want) return;
+      const img = P3.portrait(who, mood, flags);
+      if (img) put(img); else if (n > 0) wait(n - 1);
+    }, 250);
+    if (use3d && P3 && P3.ready) wait(40);
   };
   const faceCanvas = (size, cls) => { const c = el('canvas', cls); c.width = c.height = size; return c; };
   const moodOf = x => x >= 55 ? 1 : x < 36 ? -1 : 0;
@@ -173,11 +182,14 @@
   function send(id, roomId) {
     const t = tech(id), j = jobFor(roomId, t);
     Sim.assign(s, id, j.job, j.target);
-    ordered[id] = clock + 9;
+    ordered[id] = { room: roomId, job: j.job, target: j.target || null, at: clock, arrived: false };
     Sound.play('send');
     const off = j.job !== 'rest' && j.job !== 'teach' && j.job !== 'maintain' && V.jobSkill[j.job] !== t.skill;
+    // repairs come first for anyone on maintenance, so say so if that takes them somewhere else
+    const pulled = j.job === 'maintain' && !j.target ? People.faultFor(s, t) : null;
+    const where = A.byId[pulled ? A.FAULT_ROOM[pulled.kind] : roomId].name;
     const note = t.out > 0 ? `${t.name} is hurt and cannot go for ${t.out} days.` : t.resting ? `${t.name} will go when rested.` :
-      off ? `${t.name}: "Not my trade. I will be slow."` : `${t.name}: ${j.label.toLowerCase()}.`;
+      off ? `${t.name} → ${where}: "Not my trade. I will be slow."` : pulled ? `Nothing to repair in the ${A.byId[roomId].name}. ${t.name} goes to ${where} to repair ${T.faults[pulled.kind]}.` : `${t.name} → ${where}: ${j.label.toLowerCase()}.`;
     toast(note, off || t.out ? '' : 'good');
     tutOrder(t, j.job);
     select(null);
@@ -212,7 +224,7 @@
       `<p style="margin-bottom:3px">Fatigue: ${t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh enough'}</p><div class="bar"><i style="width:${t.fatigue}%;background:${col}"></i></div>` +
       `<p style="color:#ffdc82">Click a room to send ${esc(t.name)}.</p>` +
       `<div class="row"><button data-do="rest">Rest</button><button data-do="maintain">Rounds</button><button data-do="teach">Teach</button><button data-do="close">Done</button></div>`;
-    const head = box.firstChild, c = faceCanvas(124);
+    const head = box.firstChild, c = faceCanvas(248);
     head.append(c, el('div', '', `<b>${esc(t.name)}</b><em>${T.skills[t.skill]}</em><em>Now: ${state}</em>`));
     faceOn(c, t.id, t.fatigue > 65 ? -1 : 0, { tired: t.fatigue > 50, hurt: t.out > 0 });
   }
@@ -227,7 +239,7 @@
     const box = $('roster'); box.innerHTML = '';
     for (const t of s.techs) {
       const b = el('button', 'chip'); b.dataset.id = t.id; b.style.setProperty('--c', A.SKILL_COLOR[t.skill]);
-      const c = faceCanvas(80);
+      const c = faceCanvas(160);
       b.append(c, el('b', '', esc(t.name)), el('span'), el('i', '', '<i></i>'));
       b.onclick = () => select(selected === t.id ? null : t.id);
       box.append(b);
@@ -352,7 +364,7 @@
     card.className = 'event';
     const mood = s.support < 36 ? -1 : 0;
     const live = !!(use3d && window.Cards3D && window.Cards3D.ready);
-    const art = el('div', live ? 'art live' : 'art'), back = el('canvas', 'back'), portrait = live ? null : faceCanvas(248, 'portrait');
+    const art = el('div', live ? 'art live' : 'art'), back = el('canvas', 'back'), portrait = live ? null : faceCanvas(372, 'portrait');
     back.width = 640; back.height = 180;
     art.append(back, el('span', 'clock', 'DAY ' + s.day), el('div', 'plate', `<h2>${esc(title)}</h2><div class="speaker">${esc(T.who[who])}</div>`));
     if (portrait) art.append(portrait);
@@ -413,7 +425,7 @@
       const f = Sim.forecastVote(s, draft), changed = LEVERS.some(l => draft[l[0]] !== s.policy[l[0]]);
       const voters = el('div', 'voters');
       for (const [g, [name, who]] of Object.entries(GROUPS)) {
-        const box = el('div', 'group'), c = faceCanvas(108, 'g');
+        const box = el('div', 'group'), c = faceCanvas(216, 'g');
         const n = V.groups[g], can = g !== 'unrecorded' || s.roll, yes = can ? Math.round(f.by[g]) : 0;
         let hands = '';
         for (let i = 0; i < n; i++) hands += `<i class="${!can ? 'nv' : s.powers > 0 || i < yes ? 'y' : ''}"></i>`;
@@ -524,7 +536,7 @@
   }
   function followTrades() {
     const plan = { w2: 'plant', w3: 'plant', p1: 'inspect', p2: 'inspect', p3: 'maintain', a1: 'coolers', a2: 'coolers', a3: 'maintain' };
-    for (const t of s.techs) if (t.job === 'rest' && plan[t.id]) { Sim.assign(s, t.id, plan[t.id]); ordered[t.id] = clock + 9; }
+    for (const t of s.techs) if (t.job === 'rest' && plan[t.id]) { Sim.assign(s, t.id, plan[t.id]); ordered[t.id] = { at: clock, arrived: false }; }
     if (!s.hands.shop) Sim.setHands(s, 'shop', 4);
     if (!s.hands.care) Sim.setHands(s, 'care', 2);
     Sound.play('send'); hud();
@@ -566,7 +578,7 @@
 
     const people = $('endpeople'); people.innerHTML = '';
     const add = (who, name, line, mood, flags) => {
-      const d = el('div', 'who'), cv = faceCanvas(96);
+      const d = el('div', 'who'), cv = faceCanvas(192);
       d.append(cv, el('div', '', `<b>${esc(name)}</b><p>${esc(line)}</p>`));
       faceOn(cv, who, mood, flags); people.append(d);
     };
@@ -663,6 +675,7 @@
   });
   /* the "!" badge calls the best free technician */
   function callFault(kind) {
+    if (selected) return send(selected, A.FAULT_ROOM[kind]);              // the one you picked, if you picked one
     const best = s.techs.filter(t => !t.out && !t.resting).sort((a, b) => score(b, kind) - score(a, kind))[0];
     if (best) return send(best.id, A.FAULT_ROOM[kind]);
     Sound.play('no'); toast('Nobody is fit to go.', 'bad');
@@ -787,7 +800,7 @@
         while (acc >= 1 && speed && !modal && !s.over) { acc -= 1; dayStep(); }
       }
       if (screen === 'game') {
-        People.update(agents, s, dt, { t: clock, night: night(), ordered, paused: !speed || !!modal, pace: [1, 1, 1.5, 1.5, 2.2][speed] || 1 });
+        People.update(agents, s, dt, { t: clock, night: night(), ordered, paused: !speed || !!modal, pace: [1, 1, 1.5, 1.5, 2.2][speed] || 1, watch: WATCH });
         draw();
         if (clock - lastHud > 0.35) { lastHud = clock; hud(); if (selected && !drag && s.day !== frame.day) inspectCard(); frame.day = s.day; }
         if (modal === 'event' && $('card')._paint) $('card')._paint();
@@ -820,7 +833,7 @@
   }
 
   /* for looking at states while testing; not used by the game */
-  window.Sotto = { get state() { return s; }, finish, get stage() { return use3d ? S3 : null; }, get agents() { return agents; }, step: n => { for (let i = 0; i < n && !s.over && !s.pending.length; i++) dayStep(); hud(); } };
+  window.Sotto = { get state() { return s; }, get ordered() { return ordered; }, finish, get stage() { return use3d ? S3 : null; }, get agents() { return agents; }, step: n => { for (let i = 0; i < n && !s.over && !s.pending.length; i++) dayStep(); hud(); } };
 
   Shell.boot({
     lib: () => use3d ? S3.lib : null,

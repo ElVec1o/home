@@ -37,23 +37,32 @@
   const WORK = { inspect: ['reactor', 0.08, 0.92], coolers: ['winch', 0.28, 0.55], grid: ['grid', 0.15, 0.9], bay: ['grow', 0.62, 0.94], teach: ['school', 0.1, 0.42] };
   const ROUNDS = ['reactor', 'grid', 'air', 'ice', 'pump', 'airlock', 'bench'];
 
+  /* the fault someone on maintenance goes to: the one named, else one of their own trade, else any */
+  const faultFor = (s, t) => s.faults.find(f => f.kind === t.target) || s.faults.find(f => Data.V.faultSkill[f.kind] === t.skill) || s.faults[0];
+
   function techGoal(s, a, ctx) {
     const t = s.techs.find(q => q.id === a.id);
     a.hurt = t.out > 0; a.tired = t.fatigue > 55 && !a.hurt;
-    const ordered = ctx.ordered[a.id] > ctx.t;
+    // the room the keyholder pointed at, for as long as the simulation still has them on that job
+    const o = ctx.ordered[a.id], post = o && o.room && o.job === t.job && o.target === (t.target || null) ? o.room : null;
+    const fresh = o && (!o.arrived || ctx.t - o.at < ctx.watch);          // an order is not dropped for bedtime
+    const there = act => go(post, R[post].x + R[post].w * (0.2 + 0.6 * A.hash(a.n * 2.9 + 1)), act);
     if (a.hurt) return go('care', R.care.x + 42 + (a.n % 3) * 66, 'sleep', { lift: 4 });
-    if (t.job === 'rest' || t.resting) return ctx.night > 0.4 || t.resting ? sleep(a) : go(a.bed.room, a.bed.x + 20, 'sit');
-    if (ctx.night > 0.75 && s.policy.shift !== 'long' && !ordered) return sleep(a);
+    if (t.resting) return sleep(a);
+    if (t.job === 'rest') return post && fresh ? there('sit') : ctx.night > 0.4 ? sleep(a) : go(a.bed.room, a.bed.x + 20, 'sit');
+    if (ctx.night > 0.75 && s.policy.shift !== 'long' && !(post && fresh)) return sleep(a);
     if (t.job === 'maintain') {
-      const open = s.faults.find(f => f.kind === t.target) || s.faults.find(f => Data.V.faultSkill[f.kind] === t.skill) || s.faults[0];
+      const open = faultFor(s, t);
       if (open) { const r = A.FAULT_ROOM[open.kind]; return go(r, R[r].x + 24 + (a.n % 4) * 24, 'work'); }
+      if (post) return there('work');
       const r = ROUNDS[(a.n + Math.floor((ctx.t + a.n * 4) / 9)) % ROUNDS.length];
       return go(r, spot(r, a, 0.2, 0.8), 'walk');
     }
-    if (t.job === 'plant') {
+    if (t.job === 'plant' && !post) {
       const r = s.plant.stage === 'part' ? 'bench' : 'pump';
       return go(r, R[r].x + 18 + (a.n % 3) * (r === 'bench' ? 40 : 30), 'work');
     }
+    if (post) return there('work');
     const w = WORK[t.job];
     return go(w[0], R[w[0]].x + R[w[0]].w * (w[1] + (w[2] - w[1]) * ((a.n % 3) / 2)), 'work');
   }
@@ -98,11 +107,12 @@
       a.bubble = a.role === 'res' || a.role === 'hand' ? a.bubble : '';
       const g = a.role === 'tech' ? techGoal(s, a, ctx) : a.role === 'hand' ? handGoal(s, a, ctx) : idleGoal(s, a, ctx);
       if (a.role === 'hand' && g.act === 'work') a.bubble = '';
-      const move = !ctx.paused || ctx.ordered[a.id] > ctx.t;
+      // even paused, an order is carried out to the end, and nobody is left hanging on the ladder
+      const o = ctx.ordered[a.id], onLadder = a.act === 'climb' && Math.abs(a.x - A.SHAFT) < 0.5;
+      const move = !ctx.paused || !!(o && !o.arrived) || onLadder;
       const room = R[g.room], step = a.speed * mood * dt * (move ? ctx.pace : 0);
       a.moving = false;
       // floors are only ever changed on the ladder: get up, walk to the shaft, and only there go up or down
-      const onLadder = a.act === 'climb' && Math.abs(a.x - A.SHAFT) < 0.5;
       if (a.lv !== room.lv || (onLadder && a.y !== room.floor)) {
         if (!onLadder && Math.abs(a.x - A.SHAFT) > 1.5) {
           if (!move) continue;
@@ -110,7 +120,7 @@
           const d = A.SHAFT - a.x; a.x += Math.sign(d) * Math.min(Math.abs(d), step); a.face = Math.sign(d) || 1; a.act = 'walk'; a.moving = step > 0;
         } else if (move) {
           a.x = A.SHAFT; a.act = 'climb';
-          const d = room.floor - a.y; a.y += Math.sign(d) * Math.min(Math.abs(d), step * 0.75); a.moving = step > 0;
+          const d = room.floor - a.y; a.y += Math.sign(d) * Math.min(Math.abs(d), step); a.moving = step > 0;
           if (a.y === room.floor) { a.lv = room.lv; a.act = 'walk'; }
         }
         continue;
@@ -120,10 +130,11 @@
         a.y = room.floor; a.act = 'walk'; a.x += Math.sign(d) * Math.min(Math.abs(d), step); a.face = Math.sign(d); a.moving = step > 0;
       } else {
         a.act = g.act; a.y = room.floor - (g.lift || 0);
+        if (o) o.arrived = true;
         if (g.act === 'work' || g.queue) a.face = 1;
       }
     }
   }
 
-  window.People = { make, update };
+  window.People = { make, update, faultFor };
 })();

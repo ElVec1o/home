@@ -78,7 +78,13 @@ void main(){ vec3 d=normalize(vP); float bx=(d.y-d.x*0.35)*3.4, band=exp(-bx*bx)
     return mix(mix(mix(h3(ix, iy, iz), h3(ix + 1, iy, iz), fx), mix(h3(ix, iy + 1, iz), h3(ix + 1, iy + 1, iz), fx), fy),
       mix(mix(h3(ix, iy, iz + 1), h3(ix + 1, iy, iz + 1), fx), mix(h3(ix, iy + 1, iz + 1), h3(ix + 1, iy + 1, iz + 1), fx), fy), fz);
   }
+  let stone = null;
   function nucleus(radius) {
+    if (!stone) stone = carve();
+    const g = stone.g.clone().scale(radius, radius, radius);
+    return new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0.02, bumpMap: new T.CanvasTexture(stone.bc), bumpScale: 2.5 }));
+  }
+  function carve() {
     const g = new T.SphereGeometry(1, 256, 192), p = g.attributes.position, col = new Float32Array(p.count * 3), v = new T.Vector3();
     const craters = []; for (let i = 0; i < 70; i++) { const u = hash(i) * 2 - 1, a = hash(i + 1) * 6.283; craters.push([Math.sqrt(1 - u * u) * Math.cos(a), u, Math.sqrt(1 - u * u) * Math.sin(a), 0.05 + Math.pow(hash(i + 2), 3) * 0.34]); }
     for (let i = 0; i < p.count; i++) {
@@ -94,7 +100,7 @@ void main(){ vec3 d=normalize(vP); float bx=(d.y-d.x*0.35)*3.4, band=exp(-bx*bx)
       }
       const neck = Math.exp(-Math.pow((x - 0.1) * 3.4, 2)) * 0.2;           // two lobes
       r -= neck;
-      p.setXYZ(i, x * r * radius * 1.28, y * r * radius * 0.9, z * r * radius);
+      p.setXYZ(i, x * r * 1.28, y * r * 0.9, z * r);
       const ice = smooth(0.62, 0.8, vnoise(x * 6 + 9, y * 6, z * 6)), k = 0.035 + vnoise(x * 11, y * 11, z * 11) * 0.075 + rim * 0.06 + vnoise(x * 60, y * 60, z * 60) * 0.035;
       col.set([k * 1.08 + ice * 0.22, k + ice * 0.26, k * 0.92 + ice * 0.3], i * 3);
     }
@@ -103,7 +109,7 @@ void main(){ vec3 d=normalize(vP); float bx=(d.y-d.x*0.35)*3.4, band=exp(-bx*bx)
     const bc = document.createElement('canvas'); bc.width = 512; bc.height = 256; const bx = bc.getContext('2d');
     bx.fillStyle = '#777'; bx.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 2600; i++) { const r = 1 + Math.pow(hash(i), 4) * 14, px = hash(i + 1) * 512, py = hash(i + 2) * 256; bx.fillStyle = 'rgba(0,0,0,0.35)'; bx.beginPath(); bx.arc(px, py, r, 0, 7); bx.fill(); bx.strokeStyle = 'rgba(255,255,255,0.35)'; bx.lineWidth = r * 0.25; bx.beginPath(); bx.arc(px, py, r, 0.6, 3.6); bx.stroke(); }
-    return new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0.02, bumpMap: new T.CanvasTexture(bc), bumpScale: 2.5 }));
+    return { g, bc };
   }
   /* gas and dust blowing off, away from the Sun */
   function tail(n, spread, length, color, size) {
@@ -331,7 +337,7 @@ void main(){ vec3 c=pow(aces(texture2D(tDiffuse,vUv).rgb*1.5),vec3(1.0/2.2)); c=
     const faint = sprite(scene, 0xbfe6ff, 0.5, 0.5, target.x, target.y, target.z), coma = sprite(scene, 0x6fb8ff, 1.8, 0, target.x, target.y, target.z);
     return {
       id: 'survey', dur: 12, scene, cam, bloom: 0.9,
-      cues: [[0, 'drone', 36], [3.4, 'ping'], [6, 'ping'], [8.2, 'ping']],
+      cues: [[0, 'under'], [3.4, 'ping'], [6, 'ping'], [8.2, 'ping']],
       caps: [[0.8, 5.8, '2033. Night after night of sky images, added together, bring up something faint.'], [6.3, 11.6, 'It is farther out than Uranus, and it is already awake.']],
       hud: [[3.4, 12, () => readout([['SKY SURVEY', 'COMBINED SEARCH'], ['DISTANCE FROM THE SUN', '26 au'], ['ACTIVITY', 'DETECTED']])]],
       update(t) {
@@ -360,7 +366,7 @@ void main(){ vec3 c=pow(aces(texture2D(tDiffuse,vUv).rgb*1.5),vec3(1.0/2.2)); c=
     const v = new T.Vector3();
     return {
       id: 'comet', dur: 11, scene, cam, bloom: 0.75,
-      cues: [[0.1, 'braam'], [6, 'rise', 5]],
+      cues: [[0.1, 'braam']],
       caps: [[0.8, 5.4, 'A comet from the outer dark. Nineteen and a half kilometres across.'], [5.8, 10.6, 'It will arrive at more than fifty kilometres every second.']],
       hud: [[1.2, 11, () => readout([['CLASS', 'LONG-PERIOD COMET'], ['DIAMETER', '19.5 km'], ['SPEED AT IMPACT', '52.8 km/s']])]],
       update(t) {
@@ -375,229 +381,138 @@ void main(){ vec3 c=pow(aces(texture2D(tDiffuse,vUv).rgb*1.5),vec3(1.0/2.2)); c=
     };
   }
 
-  /* ---------- the solar system, as the orbit shots see it ---------- */
+  /* ---------- the solar system, as the orbit shot sees it ---------- */
   function banded(cols, seed) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
-    for (let y = 0; y < 128; y += 2) { x.fillStyle = cols[Math.floor(hash(Math.floor(y / 7) + seed) * cols.length)]; x.fillRect(0, y, 256, 2); x.fillStyle = `rgba(255,255,255,${hash(y + seed) * 0.12})`; x.fillRect(hash(y + 3) * 256, y, 40 + hash(y) * 90, 2); }
+    for (let y = 0; y < 128; y += 2) { x.fillStyle = cols[Math.floor(hash(Math.floor(y / 9) + seed) * cols.length)]; x.fillRect(0, y, 256, 2); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
-  }
-  function label(text, color) {
-    const c = document.createElement('canvas'); c.width = 320; c.height = 64; const x = c.getContext('2d');
-    x.font = '700 30px "DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '7px';
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; x.fillText(text, 160, 32);
-    const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, sizeAttenuation: false, opacity: 0.75 }));
-    s.scale.set(0.11, 0.022, 1); return s;
   }
   const ADD = () => ({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
   function orrery(scene) {
-    sky(scene, 29, 0.55);
-    // the Sun: a boiling surface inside a flickering corona
+    sky(scene, 29, 0.8);                                          // the same sky as the shots either side
     const sunU = { uT: { value: 0 } };
-    scene.add(new T.Mesh(new T.SphereGeometry(0.95, 64, 48), shader(`uniform float uT;${NOISE}
-void main(){ vec3 d=normalize(vP); float n=fbm(d*5.0+uT*0.08), g=fbm(d*19.0-uT*0.14);
+    scene.add(new T.Mesh(new T.SphereGeometry(0.8, 64, 48), shader(`uniform float uT;${NOISE}
+void main(){ vec3 d=normalize(vP); float n=fbm(d*5.0+uT*0.05);
  float mu=clamp(dot(normalize(vN),normalize(cameraPosition-vW)),0.0,1.0);
- vec3 c=mix(vec3(1.6,0.42,0.03),vec3(5.2,3.3,1.1),smoothstep(0.32,0.78,n*0.65+g*0.55));
- gl_FragColor=vec4(c*(0.4+0.6*pow(mu,0.6)),1.0); }`, sunU)));
-    const corona = new T.Mesh(new T.PlaneGeometry(15, 15), shader(`uniform float uT;${NOISE}
-void main(){ vec2 p=vUv*2.0-1.0; float r=length(p); vec2 u=p/max(r,0.001);
- float ray=n3(vec3(u*7.0,uT*0.3-r*4.0)), fine=n3(vec3(u*23.0,uT*0.5));
- float k=(exp(-r*9.0)*1.6+exp(-r*3.4)*(0.08+1.3*ray*ray*fine))*smoothstep(1.0,0.45,r);
- gl_FragColor=vec4(vec3(1.0,0.56,0.17)*k,1.0); }`, sunU, ADD()));
-    scene.add(corona);
-    const lamp = new T.PointLight(0xfff0d8, 3.2, 0, 0); scene.add(lamp, new T.AmbientLight(0x6a7ca8, 1.5));
-    // the plane of the planets
-    const gridU = { uT: { value: 0 } };
-    const grid = new T.Mesh(new T.CircleGeometry(38, 128), shader(`uniform float uT;
-void main(){ float r=length(vP.xy), a=atan(vP.y,vP.x)*3.8197186, q=r/3.0;
- float ring=1.0-smoothstep(0.0,1.4,abs(fract(q-0.5)-0.5)/max(fwidth(q),0.0001));
- float spoke=1.0-smoothstep(0.0,1.4,abs(fract(a-0.5)-0.5)/max(fwidth(a),0.0001));
- float sweep=pow(fract((a/3.8197186-uT*0.55)/6.2831853),9.0);
- float fade=smoothstep(37.0,9.0,r)*smoothstep(1.2,3.0,r);
- gl_FragColor=vec4(vec3(0.09,0.28,0.6)*(ring*0.3+spoke*0.12+sweep*0.16+0.012)*fade,1.0); }`, gridU, ADD()));
-    grid.rotation.x = -Math.PI / 2; scene.add(grid);
-    // planets, each trailing a bright arc of its own orbit
+ vec3 c=mix(vec3(2.4,0.9,0.15),vec3(4.6,3.2,1.5),smoothstep(0.3,0.8,n));
+ gl_FragColor=vec4(c*(0.45+0.55*pow(mu,0.6)),1.0); }`, sunU)));
+    sprite(scene, 0xffa040, 6.5, 0.55); sprite(scene, 0xffe0b0, 2.8, 0.7);
+    const lamp = new T.PointLight(0xfff0d8, 3.2, 0, 0); scene.add(lamp, new T.HemisphereLight(0x44608a, 0x100c10, 0.8));
+    const circle = r => { const p = []; for (let i = 0; i <= 360; i++) { const a = i / 360 * 6.2832; p.push(new T.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r)); } return p; };
     const mat = o => new T.MeshStandardMaterial(Object.assign({ roughness: 0.85, metalness: 0 }, o));
-    const planets = [
-      [5.2, '#e0a870', 0.62, 2.2, 11.86, 'JUPITER', mat({ map: banded(['#c99a6a', '#e8d2ac', '#a8704a', '#f0e2c4', '#b98860'], 3) })],
-      [9.55, '#e8d29a', 0.52, 4.4, 29.4, 'SATURN', mat({ map: banded(['#d8c090', '#eadcb4', '#bfa272', '#e2cc9c'], 9) })],
-      [19.2, '#8fdde2', 0.36, 1.1, 84, 'URANUS', mat({ color: '#9fd8dc' })],
-      [30.1, '#6f8fff', 0.36, 5.3, 165, 'NEPTUNE', mat({ color: '#5a78e0' })]
-    ];
-    const arc = (r, color, span) => {
-      const pts = [], col = [], c = new T.Color(color);
-      for (let i = 0; i <= 160; i++) { const a = -span * (1 - i / 160), k = Math.pow(i / 160, 2.4) * 1.6; pts.push(new T.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r)); col.push(c.r * k, c.g * k, c.b * k); }
-      const g = new T.BufferGeometry().setFromPoints(pts); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-      return new T.Line(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
-    };
-    const circle = r => { const p = []; for (let i = 0; i <= 256; i++) { const a = i / 256 * 6.2832; p.push(new T.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r)); } return p; };
-    const bodies = planets.map(([au, col, size, phase, period, name, m]) => {
-      const r = squeeze(au), body = new T.Mesh(new T.SphereGeometry(size, 48, 32), m), trail = arc(r, col, 2.4), tag = label(name, col);
-      scene.add(line(circle(r), 0x51617e, 0.28), body, trail, tag);
-      sprite(body, col, size * 4, 0.16);
-      if (name === 'SATURN') for (const [a, b, o] of [[1.35, 1.75, 0.75], [1.82, 2.25, 0.45]]) { const ring = new T.Mesh(new T.RingGeometry(size * a, size * b, 96), new T.MeshBasicMaterial({ color: '#cbb98c', transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false })); ring.rotation.set(-1.15, 0.25, 0); body.add(ring); }
-      return { body, trail, tag, r, phase, period, size };
-    });
-    const e = earth(new T.Vector3(-1, 0, 0)), home = new T.Group(); e.g.scale.setScalar(0.55); e.u.uSoot.value = 0; home.add(e.g); scene.add(home);
-    const homeArc = arc(squeeze(1), '#5fb4ff', 4.2); scene.add(line(circle(squeeze(1)), 0x4fa8ff, 0.55), homeArc);
-    const place = year => {
-      for (const b of bodies) {
-        const a = b.phase + 6.2832 * (year - 2043) / b.period;
-        b.body.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r); b.trail.rotation.y = a; b.tag.position.set(b.body.position.x, b.size + 0.7, b.body.position.z);
-      }
-      const a = 6.2832 * (year - 2043), r = squeeze(1);
-      home.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r); homeArc.rotation.y = a;
-      e.u.uSun.value.copy(home.position).multiplyScalar(-1).normalize();
-    };
-    const live = (t, cam) => { sunU.uT.value = gridU.uT.value = e.u.uT.value = t; corona.quaternion.copy(cam.quaternion); e.g.rotation.y = t * 0.35; };
-    return { place, earth: home, live };
+    // placed once: the film is about the comet, not about watching planets go round
+    for (const [au, size, angle, m] of [
+      [5.2, 0.5, 2.5, mat({ map: banded(['#c99a6a', '#e0c9a2', '#a8704a', '#ead9b8'], 3) })],
+      [9.55, 0.42, 4.3, mat({ map: banded(['#d8c090', '#e6d6ac', '#c0a474'], 9) })],
+      [19.2, 0.28, 1.2, mat({ color: '#8cc6cc' })], [30.1, 0.28, 5.4, mat({ color: '#5a74d0' })]]) {
+      const r = squeeze(au), body = new T.Mesh(new T.SphereGeometry(size, 48, 32), m);
+      body.position.set(Math.cos(angle) * r, 0, -Math.sin(angle) * r); scene.add(body, line(circle(r), 0x3c5078, 0.32));
+      if (au === 9.55) { const ring = new T.Mesh(new T.RingGeometry(size * 1.4, size * 2.2, 96), new T.MeshBasicMaterial({ color: '#b0a078', transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false })); ring.rotation.set(-1.15, 0.25, 0); body.add(ring); }
+    }
+    scene.add(line(circle(squeeze(1)), 0x5fa8ff, 0.55));
+    const home = new T.Group(); home.position.set(squeeze(1), 0, 0);        // where the Earth will be when they meet
+    const e = earth(new T.Vector3(-1, 0.15, 0.25)); e.g.scale.setScalar(0.55); home.add(e.g); scene.add(home);
+    return { earth: home, live: t => { sunU.uT.value = e.u.uT.value = t; e.g.rotation.y = 2.4 + t * 0.06; } };
   }
-  /* a stretch of path that lights up behind whatever travels along it */
+  /* a soft streak that lights up behind whatever travels along a path */
   function wake(curve, radius, cold, warm) {
-    const u = { uQ: { value: 0 }, uT: { value: 0 }, uCold: { value: new T.Color(cold) }, uWarm: { value: new T.Color(warm) } };
-    const m = new T.Mesh(new T.TubeGeometry(curve, 600, radius, 10, false), shader(`uniform float uQ, uT; uniform vec3 uCold, uWarm;
+    const u = { uQ: { value: 0 }, uCold: { value: new T.Color(cold) }, uWarm: { value: new T.Color(warm) } };
+    const m = new T.Mesh(new T.TubeGeometry(curve, 600, radius, 10, false), shader(`uniform float uQ; uniform vec3 uCold, uWarm;
 void main(){ float d=uQ-vUv.x; if(d<0.0) discard;
- float flow=0.6+0.4*sin(vUv.x*420.0-uT*10.0);
- vec3 c=mix(uCold,uWarm,exp(-d*7.0))*(0.35+0.8*flow*exp(-d*2.5))+vec3(1.2,1.1,1.0)*exp(-d*70.0);
- gl_FragColor=vec4(c,1.0); }`, u, ADD()));
+ vec3 c=mix(uCold,uWarm,exp(-d*6.0))*(0.45+0.9*exp(-d*3.0));
+ gl_FragColor=vec4(c*smoothstep(0.0,0.006,d),1.0); }`, u, ADD()));
     return { m, u };
   }
 
-  /* years shown against seconds of film: fast through the quiet years, slow for the last weeks */
-  const CLOCK = [[0, 2033], [1, 2033], [5, 2037.6], [9.5, 2041.5], [11, 2042.87], [14.6, 2042.972], [15, 2042.975]];
-  const yearAt = t => { for (let i = 1; i < CLOCK.length; i++) if (t <= CLOCK[i][0]) { const [a, y] = CLOCK[i - 1], [b, z] = CLOCK[i]; return mix(y, z, (t - a) / (b - a)); } return CLOCK[CLOCK.length - 1][1]; };
-
   function shotOrbit() {
-    const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 16 / 9, 0.05, 1200);
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 16 / 9, 0.05, 1200);
     const o = orrery(scene);
-    const N = 400, path = []; for (let i = 0; i <= N; i++) path.push(cometAt(2033 + 10 * (1 - Math.pow(1 - i / N, 2.2))));
-    const curve = new T.CatmullRomCurve3(path), lengths = curve.getLengths(1200), whole = lengths[1200];
-    const along = year => { const q = 1 - Math.pow(Math.max(0, 1 - (year - 2033) / 10), 1 / 2.2); const k = clamp(q, 0, 1) * N, i = Math.min(N - 1, Math.floor(k)); let d = 0; for (let j = 0; j < i; j++) d += path[j].distanceTo(path[j + 1]); return clamp((d + path[i].distanceTo(path[i + 1]) * (k - i)) / whole, 0, 1); };
-    const trail = wake(curve, 0.05, 0x7a1c10, 0xff7a30); scene.add(trail.m);
-    const ahead = line(path, 0xff6a40, 0.4, true); ahead.material.dashSize = 0.28; ahead.material.gapSize = 0.28; scene.add(ahead);
-    const after = []; for (let i = 0; i <= 120; i++) after.push(cometAt(2043 + i / 120 * 1.1));
-    scene.add(line(after, 0x6a3a30, 0.35, true));
-    // every path the sightings still allow: a wide sheaf that closes on one line as the years pass
-    const STR = 46, SEG = 40, fanPos = new Float32Array(STR * SEG * 6), fanGeo = new T.BufferGeometry(); fanGeo.setAttribute('position', new T.BufferAttribute(fanPos, 3));
-    const fan = new T.LineSegments(fanGeo, new T.LineBasicMaterial({ color: new T.Color(0.35, 0.75, 1.0), transparent: true, opacity: 0.2, blending: T.AdditiveBlending, depthWrite: false })); fan.frustumCulled = false; scene.add(fan);
-    const body = nucleus(0.17); scene.add(body);
-    const coma = sprite(scene, 0x7fc4ff, 1, 0.6), core = sprite(scene, 0xffffff, 1, 0.7);
-    const ion = tail(1700, 0.2, 6.5, [0.35, 0.65, 1.0], 0.16), dust = tail(1300, 0.55, 4.2, [1.0, 0.68, 0.42], 0.22); ion.soft = 0.16; dust.soft = 0.1; scene.add(ion.p, dust.p);
-    // how far the comet is below the plane of the planets
-    const drop = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), new T.LineBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.5, blending: T.AdditiveBlending })); drop.frustumCulled = false;
-    const foot = new T.Mesh(new T.RingGeometry(0.34, 0.42, 48), new T.MeshBasicMaterial(Object.assign({ color: new T.Color(0.4, 1.4, 2) }, ADD()))); foot.rotation.x = -Math.PI / 2; scene.add(drop, foot);
-    const cross = new T.Group(); cross.position.set(squeeze(1), 0, 0); scene.add(cross);
-    for (const [a, b] of [[0.9, 0.95], [1.16, 1.18]]) cross.add(new T.Mesh(new T.RingGeometry(a, b, 96), new T.MeshBasicMaterial(Object.assign({ color: new T.Color(3, 0.45, 0.2), opacity: 0.8 }, ADD()))));
-    for (let i = 0; i < 4; i++) { const tick = new T.Mesh(new T.PlaneGeometry(0.34, 0.05), cross.children[0].material); tick.position.set(Math.cos(i * 1.5708) * 1.36, Math.sin(i * 1.5708) * 1.36, 0); tick.rotation.z = i * 1.5708; cross.add(tick); }
-    const p = new T.Vector3(), away = new T.Vector3(), E = new T.Vector3(), dir = new T.Vector3(), tmp = new T.Vector3();
-    const wide = new T.Vector3(), wideAim = new T.Vector3(), chase = new T.Vector3(), chaseAim = new T.Vector3(), last = new T.Vector3(), lastAim = new T.Vector3(), aim = new T.Vector3();
+    const N = 500, path = []; for (let i = 0; i <= N; i++) path.push(cometAt(2033 + 10 * (1 - Math.pow(1 - i / N, 2.2))));
+    const curve = new T.CatmullRomCurve3(path), sums = [0]; for (let i = 1; i <= N; i++) sums.push(sums[i - 1] + path[i].distanceTo(path[i - 1]));
+    const along = year => { const k = clamp(1 - Math.pow(Math.max(0, 1 - (year - 2033) / 10), 1 / 2.2), 0, 1) * N, i = Math.min(N - 1, Math.floor(k)); return (sums[i] + (sums[i + 1] - sums[i]) * (k - i)) / sums[N]; };
+    const trail = wake(curve, 0.075, 0x8a3014, 0xffa050); scene.add(trail.m);
+    scene.add(new T.Mesh(new T.TubeGeometry(curve, 600, 0.028, 8, false), new T.MeshBasicMaterial(Object.assign({ color: new T.Color(0.55, 0.2, 0.12) }, ADD()))));      // the way still to go
+    const body = nucleus(0.3); scene.add(body);
+    const coma = sprite(scene, 0x7fc4ff, 1.6, 0.4);
+    const ion = tail(1600, 0.16, 6, [0.35, 0.65, 1.0], 0.2), dust = tail(1200, 0.45, 4, [1.0, 0.72, 0.5], 0.26); ion.soft = 0.1; dust.soft = 0.06; scene.add(ion.p, dust.p);
+    const p = new T.Vector3(), away = new T.Vector3(), E = o.earth.position;
+    const a = new T.Vector3(), aAim = new T.Vector3(), b = new T.Vector3(), bAim = new T.Vector3(), c = new T.Vector3(), cAim = new T.Vector3(), aim = new T.Vector3(), tmp = new T.Vector3();
+    const yearAt = t => 2033 + 9.972 * smooth(0.5, 14.8, t);
     return {
-      id: 'orbit', dur: 15, scene, cam, bloom: 0.8,
-      cues: [[0, 'chase']],
+      id: 'orbit', dur: 15, scene, cam, bloom: 0.75,
+      cues: [],
       caps: [[0.6, 4.8, 'Its path cuts steeply across the plane of the planets.'], [5.2, 9.4, 'For years the chance of a hit is small.'], [9.8, 14.5, 'By the time the world is sure, there is little time left.']],
-      hud: [[0.8, 15, t => { const y = yearAt(t); return `<div class="year">${Math.floor(y)}</div>` + readout([['DISTANCE FROM THE SUN', AU(y).toFixed(1) + ' au']]) + (t > 9.8 ? '<div class="alarm">COLLISION COURSE</div>' : ''); }]],
+      hud: [[1.2, 15, t => { const y = yearAt(t); return `<div class="year">${Math.floor(y)}</div>` + readout([['DISTANCE FROM THE SUN', AU(y).toFixed(1) + ' au']]); }]],
       update(t) {
-        const year = yearAt(t), q = along(year);
-        o.place(year); cometAt(year, p); away.copy(p).normalize(); E.copy(o.earth.position);
-        body.position.copy(p); body.rotation.set(t * 0.8, t * 1.3, 0); body.scale.setScalar(1 + 0.7 * smooth(10, 13, t));
-        trail.u.uQ.value = q; trail.u.uT.value = t;
-        const heat = clamp(7 / Math.hypot(p.x, p.y), 0.22, 1);
-        const calm = (1 - 0.55 * smooth(4.5, 6.5, t)) * (1 - 0.25 * smooth(9.5, 12, t));
-        ion.update(t * 4, p, away, (0.35 + heat) * calm); dust.update(t * 2.4, p, away, heat * calm);
-        // the three camera positions: the whole system, alongside the comet, and the last approach
-        const a = 0.16 + t * 0.035, d = clamp(17 + Math.hypot(p.x, p.y) * 1.65, 24, 70);
-        wideAim.set(2.2, p.y * 0.52, 0); wide.set(wideAim.x + Math.sin(a) * d, wideAim.y + d * 0.3, Math.cos(a) * d);
-        chase.copy(p).addScaledVector(away, 3.3).add(tmp.set(-1.1 + (t - 7) * 0.22, 0.35, 1.9)); chaseAim.copy(p).addScaledVector(away, -2.7);
-        // the last approach: from the Sun's side of the Earth, so that we see it lit, with the comet coming in beyond
-        const gap = clamp(p.distanceTo(E), 0.6, 7), reach = 2.6 + gap * 1.3;
-        dir.copy(E).multiplyScalar(-1).normalize();
-        lastAim.copy(E).lerp(p, 0.37);
-        last.copy(lastAim).addScaledVector(dir, reach * 0.55).add(tmp.set(0, reach * 0.26, reach * 0.8));
-        const b = smooth(3.6, 6.8, t), c = smooth(9.4, 11.4, t);
-        cam.position.copy(wide).lerp(chase, b).lerp(last, c); aim.copy(wideAim).lerp(chaseAim, b).lerp(lastAim, c); cam.lookAt(aim);
-        const near = cam.position.distanceTo(p);
-        coma.position.copy(p); core.position.copy(p); coma.scale.setScalar(Math.min(2.6, 0.25 + near * 0.07) * calm); core.scale.setScalar(Math.min(0.9, 0.08 + near * 0.022));
-        // the sheaf of possible paths
-        const spread = 4.6 * (1 - smooth(3.5, 11.5, t));
-        let k = 0;
-        for (let i = 0; i < STR; i++) {
-          const ox = hash(i * 3.1) - 0.5, oy = (hash(i * 3.1 + 1) - 0.5) * 0.45, oz = hash(i * 3.1 + 2) - 0.5;
-          for (let j = 0; j < SEG; j++) for (const h of [j, j + 1]) {
-            const f = h / SEG, v = curve.getPointAt(q + (1 - q) * f, tmp), w = spread * f * f;
-            fanPos[k++] = v.x + ox * w; fanPos[k++] = v.y + oy * w; fanPos[k++] = v.z + oz * w;
-          }
-        }
-        fanGeo.attributes.position.needsUpdate = true; fan.material.opacity = 0.16 * smooth(1.5, 3, t) * (1 - smooth(10.5, 11.8, t));
-        const pos = drop.geometry.attributes.position; pos.setXYZ(0, p.x, p.y, 0); pos.setXYZ(1, p.x, 0, 0); pos.needsUpdate = true; foot.position.set(p.x, 0, 0);
-        drop.visible = foot.visible = t < 10;
-        o.live(t, cam);
-        cross.visible = t > 5 && t < 11; cross.quaternion.copy(cam.quaternion); cross.rotateZ(t * 0.7); cross.scale.setScalar(1 + (1 - smooth(5, 7, t)) * 2.2);
-        return { mark: { at: p, label: 'THE COMET', a: smooth(0.5, 1.5, t) * (1 - smooth(10.5, 11.5, t)) }, mark2: t > 5.5 ? { at: E, label: 'EARTH', a: smooth(5.5, 6.5, t) * (1 - smooth(11.5, 12.5, t)) } : null, shake: smooth(11.5, 14.8, t) * 0.0028 };
+        const year = yearAt(t);
+        cometAt(year, p); away.copy(p).normalize();
+        body.position.copy(p); body.rotation.set(t * 0.12, t * 0.2, 0.3); coma.position.copy(p);
+        trail.u.uQ.value = along(year);
+        ion.update(t * 1.6, p, away, 0.75); dust.update(t, p, away, 0.7);
+        // one unbroken move: leave the comet's side, see the whole system, arrive beside the Earth
+        a.copy(p).add(tmp.set(-2.6, 1.0, 5.2)); aAim.copy(p).add(tmp.set(0.2, 1.1, 0));
+        const d = 25 + Math.hypot(p.x, p.y) * 1.45, turn = 0.18 + t * 0.018;            // always holds Sun and comet
+        bAim.set(p.x * 0.5 + 2, p.y * 0.5 - 0.5, 0); b.set(bAim.x + Math.sin(turn) * d * 0.92, bAim.y + d * 0.44, Math.cos(turn) * d * 0.92);
+        const gap = Math.min(14, p.distanceTo(E)), reach = 4.6 + gap * 0.75;                      // frame Earth and comet together
+        cAim.copy(E).lerp(p, 0.42); c.set(cAim.x - reach * 0.48, cAim.y + reach * 0.3, reach * 0.82);
+        const out = smooth(0.4, 6.5, t), home = smooth(7.5, 13.8, t);
+        cam.position.copy(a).lerp(b, out).lerp(c, home); aim.copy(aAim).lerp(bAim, out).lerp(cAim, home); cam.lookAt(aim);
+        const big = clamp(cam.position.distanceTo(p) / 15, 1, 3.4);              // never so small that it is lost
+        body.scale.setScalar(big); coma.scale.setScalar(1.6 * big);
+        o.live(t);
+        return { mark: { at: p, label: 'THE COMET', a: smooth(1.2, 2.2, t) * (1 - smooth(11.5, 12.5, t)) }, mark2: t > 6 ? { at: E, label: 'EARTH', a: smooth(6, 7, t) * (1 - smooth(10.5, 11.5, t)) } : null };
       }
     };
   }
 
   /* a small probe: body, two wings, dish and engine glow */
   function craftModel() {
-    const g = new T.Group(), metal = new T.MeshStandardMaterial({ color: '#c8a860', roughness: 0.35, metalness: 0.9 }), panel = new T.MeshStandardMaterial({ color: '#1b3a70', roughness: 0.25, metalness: 0.7, emissive: '#0a1c3c' });
+    const g = new T.Group(), metal = new T.MeshStandardMaterial({ color: '#c8a860', roughness: 0.4, metalness: 0.85 }), panel = new T.MeshStandardMaterial({ color: '#1b3a70', roughness: 0.3, metalness: 0.7, emissive: '#0a1c3c' });
     g.add(new T.Mesh(new T.BoxGeometry(0.2, 0.2, 0.34), metal));
-    for (const x of [-0.42, 0.42]) { const w = new T.Mesh(new T.BoxGeometry(0.56, 0.012, 0.2), panel); w.position.x = x; g.add(w); }
+    for (const x of [-0.42, 0.42]) { const w = new T.Mesh(new T.BoxGeometry(0.56, 0.014, 0.2), panel); w.position.x = x; g.add(w); }
     const dish = new T.Mesh(new T.ConeGeometry(0.11, 0.07, 32, 1, true), new T.MeshStandardMaterial({ color: '#e8e8e0', side: T.DoubleSide, roughness: 0.5 })); dish.rotation.x = -Math.PI / 2; dish.position.z = 0.21; g.add(dish);
-    sprite(g, 0x7fd8ff, 0.55, 0.9, 0, 0, -0.24);
+    sprite(g, 0x9fe0ff, 0.5, 0.85, 0, 0, -0.24);
     return g;
   }
+  /* the attempt, filmed like the comet's own shot: the same stone, light and tails */
   function shotAttempt() {
-    const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 16 / 9, 0.05, 1200);
-    const o = orrery(scene);
-    const path = []; for (let i = 0; i <= 300; i++) path.push(cometAt(2037 + i / 300 * 6));
-    const cometLine = new T.CatmullRomCurve3(path), trail = wake(cometLine, 0.04, 0x5a1a10, 0xff7a30); scene.add(trail.m, line(path, 0xff6a40, 0.3));
-    const meet = cometAt(2041.3);
-    o.place(2039.5); const launchFrom = o.earth.position.clone(); o.place(2039.6);
-    const curve = new T.QuadraticBezierCurve3(launchFrom, launchFrom.clone().lerp(meet, 0.45).add(new T.Vector3(-4, 1, 6)), meet);
-    const flight = wake(curve, 0.028, 0x0a3a5a, 0x40d0ff); scene.add(flight.m);
-    const craft = craftModel(); scene.add(craft);
-    const rock = nucleus(0.42); scene.add(rock);
-    const coma = sprite(scene, 0x7fc4ff, 2.2, 0.55);
-    const ion = tail(1500, 0.28, 7, [0.35, 0.65, 1.0], 0.18), dust = tail(1100, 0.7, 4.5, [1.0, 0.68, 0.42], 0.24); ion.soft = 0.15; dust.soft = 0.09; scene.add(ion.p, dust.p);
-    const pop = sprite(scene, 0xffffff, 1, 0), glow = sprite(scene, 0xffa050, 1, 0);
-    const ring = new T.Mesh(new T.RingGeometry(0.975, 1, 160), new T.MeshBasicMaterial(Object.assign({ color: new T.Color(2.4, 1.6, 1) }, ADD()))); scene.add(ring);
-    const sparks = cloud(700); scene.add(sparks.p);
-    const seeds = []; for (let i = 0; i < sparks.n; i++) { const u = hash(i) * 2 - 1, a = hash(i + 1) * 6.283, r = Math.sqrt(1 - u * u); seeds.push([r * Math.cos(a), u, r * Math.sin(a), 0.4 + hash(i + 2) * 2.2]); }
-    const p = new T.Vector3(), c = new T.Vector3(), ahead = new T.Vector3(), near = new T.Vector3(), far = new T.Vector3(), aim = new T.Vector3(), away = new T.Vector3(), HIT = 5;
-    const lengths = cometLine.getLengths(600), whole = lengths[600];
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 16 / 9, 0.1, 1000);
+    sky(scene, 3, 1);
+    const body = nucleus(3); scene.add(body);
+    const sun = new T.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-10, 3.5, 4); scene.add(sun, new T.HemisphereLight(0x334a6a, 0x100c10, 0.55));
+    const rim = new T.DirectionalLight(0x5fa8ff, 2.2); rim.position.set(7, -1, -6); scene.add(rim);
+    const away = new T.Vector3(1, -0.2, -0.25).normalize(), v = new T.Vector3();
+    const ion = tail(5200, 1.1, 46, [0.3, 0.6, 1.0], 1.2), dust = tail(3600, 2.6, 30, [0.9, 0.7, 0.5], 1.9); ion.soft = 0.06; dust.soft = 0.03; scene.add(ion.p, dust.p);
+    const craft = craftModel(); craft.scale.setScalar(1.25); scene.add(craft);
+    const strike = new T.Vector3(-3.1, 0.35, 1.6), from = new T.Vector3(-13, -3.2, 14), p = new T.Vector3();
+    const flightCurve = new T.QuadraticBezierCurve3(from, new T.Vector3(-11, 1.5, 5), strike);
+    const flight = wake(flightCurve, 0.022, 0x0a2c48, 0x48b8ff); scene.add(flight.m);
+    const pop = sprite(scene, 0xffffff, 1, 0, strike.x, strike.y, strike.z), glow = sprite(scene, 0xffa050, 1, 0, strike.x - 0.2, strike.y, strike.z);
+    const sparks = cloud(900); scene.add(sparks.p);
+    const seeds = []; for (let i = 0; i < sparks.n; i++) { const d = new T.Vector3(-0.8 - hash(i) * 0.8, (hash(i + 1) - 0.5) * 1.8, hash(i + 2) * 1.2 - 0.2).normalize(); seeds.push([d, 0.3 + Math.pow(hash(i + 3), 2) * 2.4]); }
+    const HIT = 4.6;
     return {
-      id: 'attempt', dur: 9, scene, cam, bloom: 0.85,
-      cues: [[0, 'mission'], [HIT, 'fail']],
-      caps: [[0.4, 4.6, 'One attempt is made to turn it.'], [5.6, 8.6, 'It is not enough.']],
+      id: 'attempt', dur: 9, scene, cam, bloom: 0.75,
+      cues: [[HIT, 'fail']],
+      caps: [[0.4, 4.4, 'One attempt is made to turn it.'], [5.6, 8.6, 'It is not enough.']],
       hud: [[5.4, 9, () => '<div class="alarm">PATH UNCHANGED</div>']],
       update(t) {
-        const q = Math.min(1, Math.pow(clamp(t / HIT, 0, 1), 1.25)), after = Math.max(0, t - HIT);
-        o.place(2039.6 + t * 0.02);
-        const year = t < HIT ? mix(2040.5, 2041.3, t / HIT) : mix(2041.3, 2041.75, after / 4);
-        cometAt(year, c); away.copy(c).normalize();
-        rock.position.copy(c); rock.rotation.set(t * 0.5, t * 0.8, 0.4); coma.position.copy(c);
-        const idx = clamp((year - 2037) / 6, 0, 1) * 600; trail.u.uQ.value = lengths[Math.round(idx)] / whole; trail.u.uT.value = t;
-        ion.update(t * 4, c, away, 0.8); dust.update(t * 2.4, c, away, 0.7);
-        curve.getPoint(q, p); curve.getTangent(Math.min(0.999, q), ahead);
-        craft.position.copy(p); craft.lookAt(ahead.add(p)); craft.visible = t < HIT;
-        flight.u.uQ.value = q; flight.u.uT.value = t;
-        // ride behind the probe, then fall back to see it do nothing
-        curve.getTangent(Math.min(0.999, q), ahead);
-        near.copy(p).addScaledVector(ahead, -1.9).add(aim.set(0.55, 0.55, 0.9));
-        far.set(c.x + 3.5, c.y + 2.6, c.z + 10.5);
-        const k = smooth(HIT - 1.1, HIT + 1.6, t);
-        cam.position.copy(near).lerp(far, k); aim.copy(p).lerp(c, 0.3 + 0.7 * smooth(2.5, HIT, t)); cam.lookAt(aim);
-        pop.position.copy(meet); glow.position.copy(meet); ring.position.copy(meet); ring.quaternion.copy(cam.quaternion);
-        pop.material.opacity = after > 0 ? Math.exp(-after * 3) : 0; pop.scale.setScalar(1 + after * 8);
-        glow.material.opacity = after > 0 ? Math.exp(-after * 1.1) * 0.8 : 0; glow.scale.setScalar(1.5 + after * 2);
-        ring.scale.setScalar(0.1 + after * 3.4); ring.material.opacity = after > 0 ? Math.exp(-after * 1.5) : 0;
+        const q = Math.pow(clamp(t / HIT, 0, 1), 1.15), after = Math.max(0, t - HIT);
+        body.rotation.set(0.3 + t * 0.03, 0.9 + t * 0.07, 0.2);
+        ion.update(t, v.set(1.5, 0, -0.5), away, 1); dust.update(t * 0.6, v.set(2, -0.4, -1), away, 0.8);
+        flightCurve.getPoint(q, p); craft.position.copy(p); craft.lookAt(flightCurve.getPoint(Math.min(1, q + 0.02), v)); craft.visible = t < HIT;
+        flight.u.uQ.value = t < HIT ? q : 1; flight.m.visible = t < HIT + 0.4;
+        pop.material.opacity = after > 0 ? Math.exp(-after * 3.5) : 0; pop.scale.setScalar(0.6 + after * 5);
+        glow.material.opacity = after > 0 ? Math.exp(-after * 0.8) * 0.65 : 0; glow.scale.setScalar(1.2 + after * 0.8);
         for (let i = 0; i < sparks.n; i++) {
-          const s = seeds[i], r = after * s[3] * (1 - after * 0.07);
-          sparks.pos.set([meet.x + s[0] * r, meet.y + s[1] * r, meet.z + s[2] * r], i * 3); sparks.col.set([2.2, 1.2, 0.55], i * 3);
-          sparks.alpha[i] = after > 0 ? Math.max(0, 1 - after / 3) : 0; sparks.size[i] = 0.05 + hash(i + 3) * 0.06;
+          const [d, speed] = seeds[i], r = speed * (1 - Math.exp(-after * 0.9));
+          sparks.pos.set([strike.x + d.x * r, strike.y + d.y * r, strike.z + d.z * r], i * 3); sparks.col.set([1.8, 1.05, 0.55], i * 3);
+          sparks.alpha[i] = after > 0 ? Math.max(0, 1 - after / 3.8) * 0.7 : 0; sparks.size[i] = 0.07 + hash(i + 3) * 0.07;
         }
         sparks.dirty();
-        o.live(t, cam);
-        return { flash: Math.exp(-Math.pow((t - HIT - 0.05) * 9, 2)) * 0.45, shake: after > 0 ? Math.exp(-after * 2) * 0.008 : 0, mark: t > 5.6 ? { at: c, label: 'STILL ON COURSE', a: smooth(5.6, 6.1, t) } : null };
+        const a = mix(-0.5, -0.12, smooth(0, 9, t)), d = mix(24, 20, smooth(0, 9, t));
+        cam.position.set(Math.sin(a) * d, mix(2.2, 0.8, t / 9), Math.cos(a) * d); cam.lookAt(mix(-1.6, 0.6, smooth(3, 9, t)), 0, 0);
+        return { flash: Math.exp(-Math.pow((t - HIT - 0.05) * 8, 2)) * 0.35, shake: after > 0 ? Math.exp(-after * 2.5) * 0.004 : 0 };
       }
     };
   }
@@ -613,7 +528,7 @@ void main(){ float d=uQ-vUv.x; if(d<0.0) discard;
     const people = Data.V.people, rated = Data.V.airRating;
     return {
       id: 'refuge', dur: 10, scene, cam, bloom: 0.7,
-      cues: [[0, 'drone', 11], [1, 'lament']],
+      cues: [],
       caps: [[0.5, 4.9, 'In an old mine in Sardinia, people build downward.'], [5.3, 9.6, `It is called Sotto. Its air plant is rated for ${rated}. ${people} go in.`]],
       hud: [[2.8, 10, () => readout([['REFUGE', 'SOTTO'], ['SITE', 'SOS ENATTOS, SARDINIA'], ['BUILT TO STAY SHUT', '20 years']])]],
       update(t) {
@@ -765,6 +680,14 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
  gl_FragColor=vec4(clamp(c,0.0,200.0),1.0); }`
   };
 
+  function refill(box, html, before) {
+    if (!before || before === 'x' || !html) return false;
+    const next = document.createElement('div'); next.innerHTML = html;
+    const a = box.querySelectorAll('*'), b = next.querySelectorAll('*');
+    if (a.length !== b.length || [...a].some((e, i) => e.tagName !== b[i].tagName || e.className !== b[i].className)) return false;
+    a.forEach((e, i) => { if (!e.children.length && e.textContent !== b[i].textContent) e.textContent = b[i].textContent; });
+    return true;
+  }
   let running = null;
   /* opts: {ident: bool, film: bool, done: fn} */
   function play(library, opts) {
@@ -847,7 +770,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
       const c = find(s.caps), words = c ? c[2] : '';
       if (words !== capNow) { capNow = words; cap.innerHTML = words ? words.split(' ').map((w, i) => `<span style="animation-delay:${i * 0.055}s">${w}</span>`).join(' ') : ''; }
       const h = find(s.hud), panel = h ? h[2](t) : '';
-      if (panel !== hudNow) { hud.classList.toggle('fresh', !hudNow); hudNow = panel; hud.innerHTML = panel; }
+      if (panel !== hudNow) { if (!refill(hud, panel, hudNow)) { hud.classList.toggle('fresh', !hudNow); hud.innerHTML = panel; } hudNow = panel; }
       const b = find(s.big), huge = b ? b[2] : '';
       if (huge !== bigNow) { bigNow = huge; big.innerHTML = huge; }
       proj(marks[0], r.mark, s.cam); proj(marks[1], r.mark2, s.cam);
