@@ -1,0 +1,141 @@
+/* The frame round the game: start screen, main menu panels, settings, credits and screen changes. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const pref = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no storage */ } }
+  };
+  const SKIP = /[?&](skipintro|flat)\b/.test(location.search);
+  let hooks = {}, ready = false, started = false;
+
+  /* ---------- screen changes ---------- */
+  function wipe(change) {
+    const w = $('wipe'); w.classList.add('on');
+    setTimeout(() => { change(); setTimeout(() => w.classList.remove('on'), 120); }, 380);
+  }
+
+  /* ---------- the start screen ---------- */
+  function boot(h) {
+    hooks = h;
+    if (SKIP) { $('boot').remove(); started = true; }
+    const go = e => {
+      if (started || !ready) return;
+      if (e && e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey)) return;
+      started = true;
+      window.removeEventListener('keydown', go); $('boot').removeEventListener('pointerdown', go);
+      Sound.init();
+      const seen = pref.get('sotto-intro') === 'seen';
+      film({ ident: true, film: !seen, done: () => { pref.set('sotto-intro', 'seen'); } });
+      $('boot').classList.add('out'); setTimeout(() => $('boot').remove(), 900);
+    };
+    if (!SKIP) { window.addEventListener('keydown', go); $('boot').addEventListener('pointerdown', go); }
+    menu();
+  }
+  let shown = 0;
+  function progress(f, what) {
+    const b = $('boot'); if (!b) return;
+    shown = Math.max(shown, Math.min(1, f));
+    b.querySelector('.bootbar i').style.width = (shown * 100).toFixed(1) + '%';
+    $('loadpct').textContent = Math.floor(shown * 100) + '%';
+    if (what) $('loadwhat').textContent = what;
+    b.querySelector('.loader').setAttribute('aria-valuenow', Math.floor(shown * 100));
+  }
+  function loaded(is3d) {
+    progress(1, 'Ready');
+    ready = true;
+    const b = $('boot');
+    if (b) { b.classList.add('ready'); if (!is3d) $('bootnote').textContent = 'The 3D picture could not start. The game will run flat.'; }
+  }
+  /* play the ident and, if asked, the opening film; then the menu */
+  function film(o) {
+    const after = () => { Sound.music('menu'); if (o.done) o.done(); };
+    const lib = hooks.lib && hooks.lib();
+    if (!lib || !window.Intro) return after();
+    Sound.music('off');
+    window.Intro.play(lib, { ident: o.ident, film: o.film, done: after });
+  }
+
+  /* ---------- panels ---------- */
+  function panel(title, body, wide) {
+    close();
+    const back = el('div', 'panelback'), box = el('div', 'panel' + (wide ? ' wide' : ''));
+    const head = el('header', '', `<h2>${title}</h2>`), x = el('button', '', 'Back');
+    x.onclick = () => { Sound.play('click'); close(); };
+    head.append(x); box.append(head, body); back.append(box); back.id = 'panel';
+    back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
+    document.body.append(back);
+    x.focus();
+  }
+  function close() { const p = $('panel'); if (p) p.remove(); }
+
+  function settings() {
+    const body = el('div', 'rows');
+    for (const [k, name] of [['master', 'Overall volume'], ['music', 'Music'], ['effects', 'Effects']]) {
+      const row = el('label', 'row', `<span>${name}</span><input type="range" min="0" max="100" value="${Math.round(Sound.volume(k) * 100)}"><b>${Math.round(Sound.volume(k) * 100)}</b>`);
+      const r = row.querySelector('input');
+      r.oninput = () => { Sound.init(); Sound.setVolume(k, r.value / 100); row.lastChild.textContent = r.value; };
+      r.onchange = () => Sound.play('select');
+      body.append(row);
+    }
+    const choice = (name, options, current, pick) => {
+      const row = el('div', 'row', `<span>${name}</span>`), seg = el('div', 'seg');
+      for (const [v, label] of options) {
+        const b = el('button', v === current ? 'on' : '', label);
+        b.onclick = () => { Sound.init(); Sound.play('click'); pick(v); seg.querySelectorAll('button').forEach(q => q.classList.toggle('on', q === b)); };
+        seg.append(b);
+      }
+      row.append(seg); body.append(row);
+    };
+    choice('Sound', [[false, 'On'], [true, 'Off']], Sound.isMuted(), off => { if (off !== Sound.isMuted()) { Sound.toggle(); hooks.muted(); } });
+    if (hooks.quality()) choice('Picture', [['low', 'SD'], ['high', 'HD'], ['ultra', '4K']], hooks.quality(), q => hooks.setQuality(q));
+    choice('Opening film at next start', [['skip', 'Skip'], ['play', 'Play']], pref.get('sotto-intro') === 'seen' ? 'skip' : 'play', v => pref.set('sotto-intro', v === 'skip' ? 'seen' : 'again'));
+    if (document.documentElement.requestFullscreen) choice('Screen', [[false, 'Window'], [true, 'Full screen']], !!document.fullscreenElement, full => {
+      if (full) document.documentElement.requestFullscreen().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+    panel('Settings', body);
+  }
+
+  function howto() {
+    const card = (n, title, text) => `<section><i>${n}</i><h3>${title}</h3><p>${text}</p></section>`;
+    panel('How to play', el('div', 'howto',
+      card(1, 'Send your technicians', 'Click one of the nine in the bar at the bottom, then a room. Or drag them there. Off their own trade they are slow.') +
+      card(2, 'Crew the work rooms', 'The + and &minus; in a room move the other adults: the winch, the grow bay, the bench, the care corner.') +
+      card(3, 'Watch the six gauges', 'Water, ice, air, power, food and support. Each one has a clock. Hover for the detail.') +
+      card(4, 'Take it to the council', 'Rations and power change only by vote. Lose their support for too long and the key is taken.') +
+      card(5, 'Ask CUSTODE', 'The machine never lies when asked. It may not volunteer, and it cannot see everywhere.') +
+      card(6, 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>M</kbd> sound<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.')), true);
+  }
+
+  function credits() {
+    const block = (role, who) => `<p><small>${role}</small>${who}</p>`;
+    panel('Credits', el('div', 'credits', `<div class="roll">
+      <div class="studiomark">${hooks.lib && hooks.lib() ? '<canvas class="emblem"></canvas>' : MARK}<b>ElVec1o's</b><span>GAME STUDIOS</span></div>
+      <h3>SOTTO: YEAR ONE</h3>
+      ${block('Created by', 'ElVec1o')}
+      ${block('The world', 'The Sotto dossier: theory, canon, series and book')}
+      ${block('Code, pictures, music and game writing', 'Made with Claude')}
+      ${block('Characters', 'Microsoft Rocketbox, MIT licence')}
+      ${block('Surfaces', 'Poly Haven, CC0')}
+      ${block('Earth imagery', 'NASA')}
+      ${block('3D library', 'Three.js, MIT licence')}
+      <p class="fiction">A work of fiction. No such comet is known.<br>Every run is a non-canon branch of the Sotto world.</p></div>`));
+    const turning = document.querySelector('#panel canvas.emblem');
+    if (turning) try { window.Intro.emblem(hooks.lib(), turning, 384); } catch (e) { turning.outerHTML = MARK; }
+  }
+
+  const MARK = '<img class="emblem" src="assets/mark.png" alt="">';   // the same stone and orbit as the opening, drawn once
+
+  function menu() {
+    for (const e of document.querySelectorAll('.studiomark.auto')) e.innerHTML = `${MARK}<b>ElVec1o's</b><span>GAME STUDIOS</span>`;
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = () => { Sound.init(); Sound.play('click'); fn(); }; };
+    on('newgame', () => { $('newbox').hidden = !$('newbox').hidden; });
+    on('watch', () => film({ ident: false, film: true }));
+    on('howbtn', howto); on('setbtn', settings); on('credbtn', credits);
+    document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('#title button, .panel button, .menu button, .choice'); if (b && b !== menu.over) Sound.play('hover'); menu.over = b; });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('panel')) { e.stopPropagation(); close(); } }, true);
+  }
+
+  window.Shell = { boot, progress, loaded, wipe, settings, howto, credits, close, get open() { return !!$('panel'); } };
+})();

@@ -1,0 +1,834 @@
+/* Interface: runs the clock, draws, takes orders. Reads state, calls Sim, never changes numbers itself. */
+(function () {
+  'use strict';
+  const V = Data.V, T = Data.TEXT, A = window.Art;
+  const $ = id => document.getElementById(id);
+  const KEY = 'sotto-year-one-v2';
+  const DAY_SECONDS = 4.2;                 // at normal speed: 365 days is about 26 minutes, plus pauses
+  const WATCH = 48;                        // seconds of one lighting cycle (a picture, not a sim day)
+  const GROUPS = { vetted: ['Vetted', 'vetted'], staff: ['Staff', 'bruno'], unrecorded: ['Unrecorded', 'nino'] };
+  const JOB = { rest: 'resting', maintain: 'rounds', inspect: 'restart', coolers: 'coolers', plant: 'water plant', grid: 'grid', bay: 'grow bay', teach: 'teaching' };
+  const STOP = ['water10', 'dry', 'cooling', 'heatcrit', 'airshort', 'aircrit', 'flooding', 'floodcrit', 'confidence', 'confidence2', 'trip', 'gap', 'water30'];
+  const GOOD = ['restart', 'sink', 'diagnosed', 'testpass', 'plant', 'grid', 'bay', 'newholder', 'fixed', 'rejoin', 'vote_ok'];
+  const QUIET = ['falling', 'chemlow', 'icelow', 'cisternlow'];
+
+  let s = null, agents = [], speed = 0, acc = 0, clock = 0, last = 0, logSeen = 0, selected = null, hover = null, hits = [],
+    drag = null, ordered = {}, modal = null, tut = null, view = { k: 1, dx: 0, dy: 0, w: 0, h: 0 }, screen = 'title', lastHud = 0, voice = { full: '', n: 0, until: 0 };
+
+  const store = {
+    get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } },
+    del() { try { localStorage.removeItem(KEY); } catch (e) { /* not available */ } }
+  };
+  const save = () => s && !s.over && store.set(JSON.stringify({ sim: Sim.save(s), tut }));
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const night = () => { const p = (clock % WATCH) / WATCH; return p < 0.62 ? 0 : p < 0.68 ? (p - 0.62) / 0.06 : p < 0.94 ? 1 : 1 - (p - 0.94) / 0.06; };
+  const tech = id => s.techs.find(t => t.id === id);
+  const faceOn = (canvas, who, mood, flags) => {
+    const size = canvas.width, c = canvas.getContext('2d'), P3 = window.Cards3D;
+    const shot = use3d && P3 && P3.ready ? P3.portrait(who, mood, flags) : null;
+    c.clearRect(0, 0, size, size);
+    if (shot) { c.imageSmoothingQuality = 'high'; c.drawImage(shot, 0, 0, size, size); } else A.face(c, who, size, mood, clock, flags);
+  };
+  const faceCanvas = (size, cls) => { const c = el('canvas', cls); c.width = c.height = size; return c; };
+  const moodOf = x => x >= 55 ? 1 : x < 36 ? -1 : 0;
+
+  /* ---------- the 3D stage, or the flat drawing if it cannot start ---------- */
+  const S3 = window.Stage3D;
+  let use3d = false, demo = null, clickTimer = 0;
+  function flatView() {
+    use3d = false;
+    document.body.classList.remove('loading', 'three'); document.body.classList.add('flat');
+    $('loading').hidden = true; $('gfxnote').hidden = false; $('gfx').hidden = true;
+    const tg = $('tags'); if (tg) tg.hidden = true;
+    $('new').disabled = $('resume').disabled = $('watch').disabled = false; $('watch').hidden = true;
+    if (screen === 'game') resize();
+    Shell.loaded(false);
+  }
+  const LEVELS = ['low', 'high', 'ultra'];
+  function gfxLook() { $('gfx').hidden = !use3d; for (const b of $('gfx').querySelectorAll('button')) { const on = use3d && b.dataset.q === S3.quality; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+  function pickQuality(q) { if (!use3d) return; S3.pinned = true; S3.setQuality(q); gfxLook(); Sound.play('click'); }
+  function boot3d() {
+    if (!S3 || /[?&]flat\b/.test(location.search)) return flatView();          // ?flat shows the flat drawing on purpose
+    $('new').disabled = $('resume').disabled = $('watch').disabled = true;
+    Shell.progress(0.04, 'Starting the 3D engine');
+    S3.init($('stage'), {
+      building: () => Shell.progress(0.14, 'Digging out the refuge'),
+      hand: (key, d) => { if (s && !modal) { Sound.init(); hand(key, d); } },
+      fault: kind => { if (s && !modal) { Sound.init(); callFault(kind); } },
+      quality: () => { gfxLook(); if (screen === 'game') toast('Picture quality lowered to keep the game smooth. Press Q to change it.', ''); },
+      lost: flatView
+    }).then(() => {
+      use3d = true;
+      document.body.classList.remove('loading'); document.body.classList.add('three');
+      // pictures and characters first, so that nothing is drawn with the stand-ins and then replaced
+      Shell.progress(0.3, 'Bringing in the people');
+      window.Assets.load(S3.lib, f => Shell.progress(0.3 + f * 0.65, f < 0.14 ? 'Loading rock, steel and sky' : 'Bringing in the people')).catch(e => console.warn('assets unavailable', e)).then(() => {
+        try { window.Cards3D.setup(S3.lib); window.Cards3D.warm(Data.TECHS.map(t => t[0])); } catch (e) { console.warn('3D portraits unavailable', e); }
+        $('loading').hidden = true; $('new').disabled = $('resume').disabled = $('watch').disabled = false;
+        Shell.loaded(true);
+        if (screen === 'game') roster();
+      });
+      gfxLook(); if (screen === 'game') { resize(); S3.home(true); roster(); }
+    }, flatView);
+  }
+  /* a lit, working refuge to show behind the title: not a game state anyone plays */
+  function demoScene() {
+    if (!demo) {
+      const d = Sim.newGame('title', 'ranges');
+      Object.assign(d, { restarted: true, sinkBack: true, kw: 300, day: 1, bay: 1, gridDone: true });
+      d.load = { core: 60, quarters: 40, workshop: 20, farm: 155.6 }; d.plant.stage = 'done';
+      Object.assign(d.hands, { farm: 6, shop: 3, care: 2 });
+      d.techs.forEach((t, i) => { t.job = ['maintain', 'plant', 'maintain', 'teach', 'maintain', 'rest', 'maintain', 'plant', 'maintain'][i % 9]; });
+      demo = { s: d, agents: People.make(d) };
+      for (let i = 0; i < 80; i++) People.update(demo.agents, d, 0.5, { t: i, night: 0, ordered: {}, paused: false, pace: 1 });
+    }
+    return demo;
+  }
+
+  /* ---------- screens ---------- */
+  function show(name) {
+    screen = name;
+    for (const id of ['title', 'game', 'end']) $(id).hidden = id !== name;
+    if (name === 'game') resize();
+    if (!window.Intro.active) Sound.music(name === 'game' ? 'game' : 'menu');
+  }
+  function toTitle() { closeModal(); $('resume').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title'); }
+
+  function start(state, tutorial) {
+    s = state; agents = People.make(s); speed = 0; acc = 0; selected = null; ordered = {}; drag = null; logSeen = s.log.length;
+    tut = tutorial; closeModal(); $('toasts').innerHTML = ''; $('askbox').hidden = true;
+    buildRoster(); show('game'); settle(); setSpeed(0); hud(); coach();
+    if (use3d) S3.enter();
+    say(s.day === 0 ? T.log.sealed : 'Day ' + s.day + '. I have kept the record where you left it.');
+    if (s.pending.length) openEvent();
+  }
+  /* put the figures where they belong before the first frame */
+  function settle() { for (let i = 0; i < 80; i++) People.update(agents, s, 0.5, { t: clock, night: night(), ordered: {}, paused: false, pace: 1 }); }
+
+  /* ---------- time ---------- */
+  function setSpeed(n) {
+    speed = n;
+    document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', Number(b.dataset.speed) === n));
+    $('pausebadge').hidden = n !== 0 || !!modal;
+    if (tut && tut.step === 'play' && n > 0) advanceTut();
+  }
+  let resumeSpeed = 1;
+  const pause = () => { if (speed) resumeSpeed = speed; setSpeed(0); };
+
+  function dayStep() {
+    if (!Sim.step(s)) return;
+    news();
+    if (s.day % 5 === 0) save();
+    if (s.over) return finish();
+    if (s.pending.length) { openEvent(); return; }
+    if (tut && tut.step === 'wait' && s.day >= 3) { tut.step = 'council'; pause(); coach(); }
+  }
+
+  function logText(l) {
+    const v = Object.assign({}, l.vals);
+    if (v.kind) v.kind = T.faults[v.kind];
+    if (l.code === 'fault') v.spare = v.spare ? 'A spare part is ready.' : 'No spare left: twice the work.';
+    return (T.log[l.code] || l.code).replace(/\{(\w+)\}/g, (m, k) => v[k]);
+  }
+  function news() {
+    const fresh = s.log.slice(logSeen);
+    logSeen = s.log.length;
+    for (const l of fresh) {
+      const bad = STOP.includes(l.code) || l.code === 'fault' || l.code === 'injury' || l.code === 'testfail' || l.code === 'co2' || l.code === 'vote_no';
+      const good = GOOD.includes(l.code);
+      toast(logText(l), bad ? 'bad' : good ? 'good' : '', l);
+      if (STOP.includes(l.code) || (l.code === 'fault' && l.vals.kind === 'pump')) { pause(); say(logText(l)); Sound.play('klaxon'); }
+      else if (l.code === 'fault') { say(logText(l)); Sound.play('alert'); Sound.play('spark'); }
+      else if (good) { say(logText(l)); Sound.play(l.code === 'fixed' ? 'select' : 'good'); }
+      else if (!l.code.startsWith('vote')) { say(logText(l)); if (!QUIET.includes(l.code)) Sound.play('alert'); }
+    }
+  }
+  function toast(message, kind, l) {
+    const t = el('div', 'toast ' + kind, `<b>Day ${s.day}</b> &middot; ${esc(message)}`);
+    t.onclick = () => t.remove();
+    $('toasts').prepend(t);
+    while ($('toasts').children.length > 3) $('toasts').lastChild.remove();
+    setTimeout(() => t.remove(), kind === 'bad' ? 12000 : 7000);
+  }
+  function say(line) { voice = { full: line, n: 0, until: clock + 3 }; }
+
+  /* ---------- orders ---------- */
+  function jobFor(roomId, t) {
+    const fault = s.faults.find(f => A.FAULT_ROOM[f.kind] === roomId);
+    if (fault) return { job: 'maintain', target: fault.kind, label: 'Repair ' + T.faults[fault.kind] };
+    const rounds = { job: 'maintain', label: 'Rounds and prevention' };
+    switch (roomId) {
+      case 'reactor': return s.restarted ? rounds : { job: 'inspect', label: 'Inspect for restart' };
+      case 'winch': return s.sinkBack ? rounds : { job: 'coolers', label: 'Haul out the coolers' };
+      case 'bench': case 'pump': case 'cistern': return s.plant.stage === 'done' ? rounds : { job: 'plant', label: 'Work on the water plant' };
+      case 'grid': return s.gridDone ? rounds : { job: 'grid', label: 'Repair the grid' };
+      case 'grow': return s.bay >= 1 ? rounds : { job: 'bay', label: 'Repair the grow bay' };
+      case 'school': return { job: 'teach', label: s.newHolders.includes(t.skill) ? 'Teach more ' + T.skills[t.skill] + 's' : 'Teach an apprentice' };
+      case 'resA': case 'resA2': case 'resB': case 'care': return { job: 'rest', label: 'Rest' };
+      default: return rounds;
+    }
+  }
+  function send(id, roomId) {
+    const t = tech(id), j = jobFor(roomId, t);
+    Sim.assign(s, id, j.job, j.target);
+    ordered[id] = clock + 9;
+    Sound.play('send');
+    const off = j.job !== 'rest' && j.job !== 'teach' && j.job !== 'maintain' && V.jobSkill[j.job] !== t.skill;
+    const note = t.out > 0 ? `${t.name} is hurt and cannot go for ${t.out} days.` : t.resting ? `${t.name} will go when rested.` :
+      off ? `${t.name}: "Not my trade. I will be slow."` : `${t.name}: ${j.label.toLowerCase()}.`;
+    toast(note, off || t.out ? '' : 'good');
+    tutOrder(t, j.job);
+    select(null);
+    hud();
+  }
+  function hand(key, d) {
+    const before = s.hands[key];
+    Sim.setHands(s, key, before + d);
+    if (s.hands[key] === before) { Sound.play('no'); if (d > 0) toast(Sim.handsUsed(s) >= Sim.availableHands(s) ? 'Nobody is free. Take someone off another crew.' : 'There is no room for more there.', ''); }
+    else Sound.play(d > 0 ? 'select' : 'click');
+    if (tut && tut.step === 'hands' && s.hands.winch >= 4) advanceTut();
+    else if (tut && tut.step === 'hands') coach();
+  }
+
+  function select(id) {
+    selected = id;
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c.dataset.id === id));
+    inspectCard();
+    if (id) {
+      Sound.play('select'); $('askbox').hidden = true;
+      if (tut && tut.step === 'select' && id === 'w1') advanceTut();
+    }
+  }
+  function inspectCard() {
+    const box = $('inspect');
+    box.hidden = !selected;
+    if (!selected) return;
+    const t = tech(selected), trait = T.traits[t.trait];
+    const col = t.fatigue > 65 ? '#ff5c4d' : t.fatigue > 45 ? '#e8b63c' : '#7fd06a';
+    const state = t.out > 0 ? `hurt or ill, ${t.out} days` : t.resting ? 'resting until recovered' : JOB[t.job];
+    box.innerHTML = `<div class="head"></div><p><b style="font-size:12px">${trait[0]}.</b> ${trait[1]}</p>` +
+      `<p style="margin-bottom:3px">Fatigue: ${t.fatigue > 65 ? 'spent' : t.fatigue > 45 ? 'tired' : 'fresh enough'}</p><div class="bar"><i style="width:${t.fatigue}%;background:${col}"></i></div>` +
+      `<p style="color:#ffdc82">Click a room to send ${esc(t.name)}.</p>` +
+      `<div class="row"><button data-do="rest">Rest</button><button data-do="maintain">Rounds</button><button data-do="teach">Teach</button><button data-do="close">Done</button></div>`;
+    const head = box.firstChild, c = faceCanvas(124);
+    head.append(c, el('div', '', `<b>${esc(t.name)}</b><em>${T.skills[t.skill]}</em><em>Now: ${state}</em>`));
+    faceOn(c, t.id, t.fatigue > 65 ? -1 : 0, { tired: t.fatigue > 50, hurt: t.out > 0 });
+  }
+  $('inspect').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !selected) return;
+    const d = b.dataset.do;
+    if (d === 'close') { Sound.play('click'); return select(null); }
+    send(selected, d === 'rest' ? tech(selected).skill && 'care' : d === 'teach' ? 'school' : 'airlock');
+  });
+
+  function buildRoster() {
+    const box = $('roster'); box.innerHTML = '';
+    for (const t of s.techs) {
+      const b = el('button', 'chip'); b.dataset.id = t.id; b.style.setProperty('--c', A.SKILL_COLOR[t.skill]);
+      const c = faceCanvas(80);
+      b.append(c, el('b', '', esc(t.name)), el('span'), el('i', '', '<i></i>'));
+      b.onclick = () => select(selected === t.id ? null : t.id);
+      box.append(b);
+    }
+  }
+  function roster() {
+    for (const b of $('roster').children) {
+      const t = tech(b.dataset.id);
+      b.classList.toggle('hurt', t.out > 0);
+      b.classList.toggle('idle', !t.out && t.job === 'rest' && !t.resting);
+      b.querySelector('span').textContent = t.out > 0 ? `hurt ${t.out}d` : t.resting ? 'resting' : t.job === 'rest' ? 'idle' : JOB[t.job];
+      const bar = b.querySelector('i i');
+      bar.style.width = t.fatigue + '%';
+      bar.style.background = t.fatigue > 65 ? '#ff5c4d' : t.fatigue > 45 ? '#e8b63c' : '#7fd06a';
+      b.dataset.tip = `${t.name}, ${T.skills[t.skill]}\n${T.traits[t.trait][0]}: ${T.traits[t.trait][1]}`;
+      faceOn(b.querySelector('canvas'), t.id, t.fatigue > 65 ? -1 : 0, { tired: t.fatigue > 50, hurt: t.out > 0 });
+    }
+  }
+
+  /* ---------- HUD ---------- */
+  const G = [
+    ['water', 'Water', '#4aa3df'], ['heat', 'Ice', '#a8e0f4'], ['air', 'Air', '#4fc4a0'], ['power', 'Power', '#f0c14c'],
+    ['food', 'Food', '#9ccf5a'], ['trust', 'Support', '#e58aa0']
+  ];
+  $('gauges').innerHTML = G.map(([id, name, col]) =>
+    `<div class="gauge" id="g-${id}" style="--c:${col}"><svg viewBox="0 0 50 50"><circle class="bg" cx="25" cy="25" r="21"/><circle class="fg" cx="25" cy="25" r="21"/><text x="25" y="26"></text></svg><small>${name}</small></div>`).join('');
+  function gauge(id, frac, label, level, tip, small) {
+    const g = $('g-' + id), c = 2 * Math.PI * 21;
+    g.querySelector('.fg').setAttribute('stroke-dasharray', `${c * Math.max(0.001, Math.min(1, frac))} ${c}`);
+    g.querySelector('text').textContent = label;
+    g.classList.toggle('warn', level === 1); g.classList.toggle('bad', level === 2);
+    g.dataset.tip = tip;
+    if (small) g.querySelector('small').textContent = small;
+  }
+  function hud() {
+    const f = Sim.forecast(s), done = s.plant.stage === 'done' && s.kw > 0;
+    $('day').textContent = 'Day ' + s.day;
+    const n = night();
+    $('shift').textContent = `of ${V.days} · ${n > 0.5 ? 'night watch' : 'day watch'}`;
+    $('yearfill').style.width = (100 * s.day / V.days) + '%';
+    const wd = Math.floor(f.waterDays);
+    gauge('water', s.cistern / V.cisternL, done ? '∞' : wd + 'd', done ? 0 : wd < 25 ? 2 : wd < 60 ? 1 : 0,
+      done ? 'The recovery plant runs. The cistern is filling.' : `Cistern ${Math.round(s.cistern / 1000)} m³.\nEmpty in about ${wd} days at today's draw.`, done ? 'Water' : 'Water left');
+    const id = Math.floor(f.iceDays);
+    // with the reactors down only body heat reaches the ice, so a count of days would mislead: show how much is left
+    const melting = s.restarted && !s.tripped && !s.sinkBack, pct = Math.round(100 * s.ice / V.iceKwDays) + '%';
+    gauge('heat', s.ice / V.iceKwDays, s.heat > 0 ? 'HOT' : melting ? id + 'd' : pct, s.heat > 0 ? 2 : !melting ? 0 : id < 8 ? 2 : id < 20 ? 1 : 0,
+      s.heat > 0 ? 'Heat is not leaving. Clear the fault now.' : s.sinkBack ? 'The surface coolers carry the heat away.' : melting ? `Until the coolers are out, the ice takes the heat.\nAbout ${id} days left, then the reactors trip.` : 'The reactors are down, so little heat reaches the ice.\nOnce they run, it melts fast until the coolers are out.');
+    gauge('air', s.chem / V.chemDays, s.co2 > 1.5 ? 'CO₂' : Math.floor(s.chem) + 'd', s.co2 > 1.5 || s.chem < 10 ? 2 : s.chem < 25 ? 1 : 0,
+      `The air plant is rated for ${V.airRating} people; ${V.people} are inside.\nChemical stock covers the gap and every fault: ${Math.floor(s.chem)} days. It is not refilled.`);
+    const onGrid = s.restarted && !s.tripped, bd = Math.floor(f.batteryDays);
+    gauge('power', onGrid ? s.kw / V.ratedKw : s.battery, onGrid ? String(Math.round(s.kw)) : bd + 'd', !onGrid && bd <= 3 ? 2 : !s.restarted || s.tripped ? 1 : 0,
+      s.restarted && !s.tripped ? `${Math.round(s.kw)} kW delivered of ${V.ratedKw} rated.\nCore ${Math.round(s.load.core)}, quarters ${Math.round(s.load.quarters)}, bench ${Math.round(s.load.workshop)}, farm ${Math.round(s.load.farm)}.` : `On battery: about ${Math.floor(f.batteryDays)} days.`,
+      s.restarted && !s.tripped ? 'Power kW' : 'Battery');
+    const yr = f.foodDay / 365.25;
+    gauge('food', (yr - 20) / 6, 'y' + Math.floor(yr), f.foodDay < V.designDays ? 2 : f.foodDay < V.foodTargetDays ? 1 : 0,
+      `At today's farm output the food runs out in year ${yr.toFixed(1)}.\nGoal: past year ${(V.foodTargetDays / 365.25).toFixed(0)}. Farm at ${Math.round(100 * s.farm)}%.`);
+    gauge('trust', s.support / 100, String(Math.round(s.support)), s.support < V.removalSupport + 4 ? 2 : s.support < 42 ? 1 : 0,
+      `Support for your office.\nVetted ${Math.round(s.trust.vetted)}, staff ${Math.round(s.trust.staff)}, unrecorded ${Math.round(s.trust.unrecorded)}${s.roll ? '' : ' (no vote)'}.\nBelow ${V.removalSupport} for ${V.removalDays} days and the key is taken.`);
+    $('objtext').textContent = objective();
+    const c = Sim.checks(s);
+    $('goals').innerHTML = [['plant', 'Water', 'Repair the water recovery plant'], ['food', 'Food', 'Food lasts past year 23'], ['people', 'One people', 'Everyone on one roll and every group still with you'], ['skill', 'Apprentice', 'Train at least one new skill holder']]
+      .map(([k, n_, tip]) => `<span class="goal ${c[k] ? 'on' : ''}" data-tip="Year goal: ${tip}">${c[k] ? '✓ ' : ''}${n_}</span>`).join('');
+    roster();
+  }
+  function objective() {
+    const idle = s.techs.filter(t => t.job === 'rest' && !t.out && !t.resting).length;
+    if (s.faults.some(f => f.kind === 'pump')) return 'Cooling pumps are down: send someone on rounds to the reactor hall';
+    if (s.co2 > 1.5) return 'The air is going bad: repair the air plant';
+    if (s.support < V.removalSupport + 6) return 'Win people back: ease rations, crew the care corner';
+    if (!s.restarted && !s.techs.some(t => t.job === 'inspect')) return 'Send electricians to il Nocciolo to restart it';
+    if (!s.sinkBack) return s.restarted && !s.tripped ? `Haul out the coolers before the ice is gone (${Math.floor(Sim.forecast(s).iceDays)} days)` : 'Haul out the coolers: the ice melts fast once the reactors run';
+    if (s.plant.stage === 'unknown') return 'Find out what broke the water plant';
+    if (s.plant.stage === 'part') return 'Make the new pump wheel at the bench';
+    if (s.plant.stage === 'fit') return 'Fit the wheel and start the water';
+    if (!s.newHolders.length) return 'Pass a skill on: send a technician to teach';
+    if (idle > 2) return 'Technicians are idle: there is a grid, a grow bay, rounds, teaching';
+    if (s.hands.farm < 4) return 'Crew the grow bay: the food date depends on it';
+    return `Hold to day ${V.days}`;
+  }
+
+  /* ---------- cards ---------- */
+  function openModal(kind, wide) {
+    dropShot(); $('card')._paint = null;
+    modal = kind; pause(); $('pausebadge').hidden = true;
+    $('modal').hidden = false; $('card').className = wide ? 'wide' : ''; $('card').innerHTML = ''; $('card').scrollTop = 0;
+    select(null); $('askbox').hidden = true; $('tip').hidden = true;
+    return $('card');
+  }
+  let shot = null;                                   // the live scene behind a decision
+  const dropShot = () => { if (shot) shot.dispose(); shot = null; };
+  function closeModal() { dropShot(); modal = null; $('modal').hidden = true; $('card')._paint = null; }
+
+  const NAMES = { v: 'vetted', s: 'staff', u: 'unrecorded' };
+  /* the stakes shown on a choice are read from the numbers the simulation will apply */
+  function stakes(fx) {
+    const out = [];
+    const add = (cls, t) => out.push(`<span class="stake ${cls}">${t}</span>`);
+    if (fx.handsOut) add('down', `${fx.handsOut[0]} people busy, ${fx.handsOut[1]} days`);
+    if (fx.techsOut) add('down', `${fx.techsOut[0]} technicians down`);
+    if (fx.fault) add('down', 'breaks ' + T.faults[fx.fault]);
+    if (fx.t) add(fx.t > 0 ? 'up' : 'down', (fx.t > 0 ? '▲' : '▼').repeat(Math.abs(fx.t) > 4 ? 2 : 1) + ' everyone');
+    for (const k of ['v', 's', 'u']) if (fx[k]) add(fx[k] > 0 ? 'up' : 'down', (fx[k] > 0 ? '▲' : '▼').repeat(Math.abs(fx[k]) > 7 ? 2 : 1) + ' ' + NAMES[k]);
+    if (fx.roll_) add('up', 'eight get a vote');
+    if (fx.farm !== undefined) add('down', fx.farm ? 'crop set back' : 'crop lost');
+    if (fx.stores) add('down', 'food from the store');
+    if (fx.chem) add('down', `−${-fx.chem} days of air`);
+    if (fx.partLoss) add('down', 'bench work lost');
+    if (fx.water) add('up', 'some water back');
+    if (fx.powers) add('up', `no votes for ${fx.powers} days`);
+    if (fx.leak === 0) add('up', 'finds the cause');
+    if (fx.policy && fx.policy.rule) add('', 'sets the rule for any cut');
+    if (fx.roll) add('risk', `${Math.round(fx.roll.p * 100)}% risk: ` + (stakes(fx.roll.fx).join('').replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(', ')));
+    return out;
+  }
+
+  function openEvent() {
+    const id = s.pending[0];
+    if (!id) return;
+    const ev = Data.EVENTS.find(e => e.id === id), [title, who, quote, options, picture] = T.events[id];
+    const card = openModal('event');
+    card.className = 'event';
+    const mood = s.support < 36 ? -1 : 0;
+    const live = !!(use3d && window.Cards3D && window.Cards3D.ready);
+    const art = el('div', live ? 'art live' : 'art'), back = el('canvas', 'back'), portrait = live ? null : faceCanvas(248, 'portrait');
+    back.width = 640; back.height = 180;
+    art.append(back, el('span', 'clock', 'DAY ' + s.day), el('div', 'plate', `<h2>${esc(title)}</h2><div class="speaker">${esc(T.who[who])}</div>`));
+    if (portrait) art.append(portrait);
+    const body = el('div', 'body', `<p class="quote">${esc(quote)}</p>`);
+    const row = el('div', 'choices');
+    options.forEach((label, i) => {
+      const chips = stakes(ev.options[i].fx);
+      const b = el('button', 'choice', `<b>${esc(label)}</b>${chips.join('') || '<span class="stake">no cost you can see</span>'}`);
+      b.onclick = () => {
+        const trust = Object.assign({}, s.trust);
+        Sim.choose(s, i); closeModal(); Sound.play('gavel'); news();
+        const d = s.support - Object.values(trust).reduce((a, x) => a + x, 0) / 3;
+        toast(`${label}.${Math.abs(d) > 2 ? (d > 0 ? ' People approve.' : ' People take it badly.') : ''}`, d < -4 ? 'bad' : 'good');
+        hud(); save();
+        if (s.pending.length) openEvent(); else setSpeed(tut && tut.step !== 'wait' ? 0 : resumeSpeed);
+      };
+      row.append(b);
+    });
+    body.append(row); card.append(art, body);
+    card._paint = () => {
+      if (!live) { A.vignette(back.getContext('2d'), picture, 640, 180, clock); faceOn(portrait, who, mood); return; }
+      if (!shot) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(back.clientWidth * dpr), h = Math.round(back.clientHeight * dpr);
+      if (!w || !h) return;
+      if (back.width !== w || back.height !== h) { back.width = w; back.height = h; }
+      shot.draw(back, clock);
+    };
+    card._paint();
+    if (live) setTimeout(() => {
+      if (modal !== 'event' || !back.isConnected) return;
+      try { shot = window.Cards3D.scene(picture, who, mood); back.classList.add('in'); card._paint(); } catch (e) { console.warn('card scene failed', e); }
+    }, 90);
+    Sound.play(who === 'custode' ? 'custode' : 'card');
+  }
+
+  const LEVERS = [
+    ['water', 'Water ration', [[0, 'Normal'], [1, 'Washing cut'], [2, 'Strict']], 'Cuts stretch the cistern and cost trust every day.'],
+    ['food', 'Food ration', [[0, 'Full'], [1, '90%'], [2, '80%']], 'Pushes the food date back; costs trust every day.'],
+    ['quarters', 'Light in quarters', [[1, 'Normal'], [0, 'Dimmed']], 'Frees power and slows the ice melting.'],
+    ['workshop', 'Bench power', [[0, 'Off'], [1, 'Normal'], [2, 'Priority']], 'Priority makes the new wheel faster; it also uses power and ice.'],
+    ['farmPriority', 'Grow lights', [[1, 'All spare'], [0, 'Half']], 'Light grows food.']
+  ];
+  const ORDERS = [
+    ['shift', 'Shifts', [['normal', 'Normal'], ['long', 'Long']], 'Long: work goes half as fast again; fatigue, injuries and grievance rise. Good for a squeeze, bad as a habit.'],
+    ['rota', 'Heavy work goes to', [['idle', 'Whoever is idle'], ['named', 'A rota of all']], 'Giving it to the idle falls on the unrecorded.'],
+    ['autoRest', 'Tired technicians', [[true, 'Rest by themselves'], [false, 'Keep working']], ''],
+    ['delegate', 'Fault isolation', [[false, 'By people'], [true, 'Delegated to CUSTODE']], 'Repairs go faster; some people resent it.']
+  ];
+  function openCouncil() {
+    if (modal === 'event' || s.over) return;
+    const draft = {};
+    for (const l of LEVERS) draft[l[0]] = s.policy[l[0]];
+    const paint = () => {
+      const card = openModal('council', true);
+      const head = el('div', 'chead', '<h2>The council table</h2>');
+      const x = el('button', '', 'Close'); x.onclick = () => { closeModal(); Sound.play('click'); $('pausebadge').hidden = false; if (tut && tut.step === 'council') advanceTut(); };
+      head.append(x);
+      const f = Sim.forecastVote(s, draft), changed = LEVERS.some(l => draft[l[0]] !== s.policy[l[0]]);
+      const voters = el('div', 'voters');
+      for (const [g, [name, who]] of Object.entries(GROUPS)) {
+        const box = el('div', 'group'), c = faceCanvas(108, 'g');
+        const n = V.groups[g], can = g !== 'unrecorded' || s.roll, yes = can ? Math.round(f.by[g]) : 0;
+        let hands = '';
+        for (let i = 0; i < n; i++) hands += `<i class="${!can ? 'nv' : s.powers > 0 || i < yes ? 'y' : ''}"></i>`;
+        const mood = s.trust[g] >= 55 ? 'with you' : s.trust[g] >= 40 ? 'watching' : s.trust[g] >= 25 ? 'resentful' : 'against you';
+        box.append(c, el('div', '', `<b>${name} (${n})</b><small>${mood}${can ? '' : ' · no vote'}</small><div class="hands">${hands}</div>`));
+        box.dataset.tip = `Trust ${Math.round(s.trust[g])} of 100. Voice: ${T.who[who]}.`;
+        faceOn(c, who, moodOf(s.trust[g]));
+        voters.append(box);
+      }
+      const lever = (def, value, current, onpick) => {
+        const [key, label, opts, tip] = def;
+        const d = el('div', 'lever', `<small>${label}</small>`);
+        if (tip) d.dataset.tip = tip;
+        const seg = el('div', 'seg');
+        for (const [v, name] of opts) {
+          const b = el('button', (value === v ? 'on ' : '') + (current === v ? 'now' : ''), name);
+          b.onclick = () => { Sound.play('click'); onpick(key, v); };
+          seg.append(b);
+        }
+        d.append(seg); return d;
+      };
+      const levers = el('div', 'levers');
+      for (const l of LEVERS) levers.append(lever(l, draft[l[0]], s.policy[l[0]], (k, v) => { draft[k] = v; paint(); }));
+      const own = el('div', 'levers');
+      for (const o of ORDERS) own.append(lever(o, s.policy[o[0]], null, (k, v) => { Sim.order(s, k, v); paint(); hud(); }));
+      const foot = el('div', 'cfoot');
+      const wait = s.voteWait > 0 && s.powers <= 0;
+      const status = s.powers > 0 ? `Emergency powers: your word is enough for ${s.powers} more days.` : wait ? `The council will not sit again for ${s.voteWait} days.` :
+        changed ? `If you put it now: <b style="color:${f.pass ? '#9fe08a' : '#ff8a7a'}">${f.yes} of ${f.n} for</b>` : `Change a lever to put it to a vote. Shares are ${s.policy.rule === 'need' ? 'by need' : 'equal'}.`;
+      const go = el('button', 'primary big', 'Call the vote');
+      go.disabled = !changed || wait;
+      go.onclick = () => {
+        const r = Sim.propose(s, draft);
+        if (!r) return;
+        Sound.play('gavel'); setTimeout(() => Sound.play(r.pass ? 'good' : 'no'), 380);
+        news(); hud(); save();
+        if (r.pass) toast('The order changes.', 'good');
+        else for (const l of LEVERS) draft[l[0]] = s.policy[l[0]];
+        paint();
+      };
+      foot.append(el('span', '', status), go);
+      card.style.animation = 'none';
+      card.append(head, voters, el('div', 'section', 'BY VOTE'), levers, el('div', 'section', 'YOUR STANDING ORDERS, NO VOTE'), own, foot);
+    };
+    $('card').style.animation = '';
+    paint(); Sound.play('card');
+  }
+
+  function openMenu() {
+    if (modal === 'event') return;
+    const card = openModal('menu');
+    const m = el('div', 'menu', '<h2>Paused</h2><p>Space: pause or play &middot; 1, 2, 3: speed &middot; C: council &middot; M: sound &middot; Esc: close. Click a technician, then a room; or drag them there. The +/&minus; in a room moves other adults.</p><p>View: wheel to zoom, drag the rock to move, double-click a room to look closer, H for the whole refuge, Q for picture quality.</p>');
+    const b = (label, cls, fn) => { const x = el('button', 'big ' + cls, label); x.onclick = fn; m.append(x); };
+    b('Back to the refuge', 'primary', () => { closeModal(); $('pausebadge').hidden = false; });
+    b('How to play', '', () => Shell.howto());
+    b('Settings', '', () => Shell.settings());
+    b('Save and leave', '', () => { save(); Shell.wipe(toTitle); });
+    b('Abandon this run', '', () => { store.del(); Shell.wipe(toTitle); });
+    card.append(m);
+  }
+
+  /* ---------- CUSTODE ---------- */
+  const QUESTIONS = [
+    ['How long is the water?', () => { const f = Sim.forecast(s); return f.waterDays === Infinity ? 'The plant returns water. The cistern is filling.' : `At today's draw the cistern is empty in about ${Math.floor(f.waterDays)} days, near day ${Math.floor(s.day + f.waterDays)}.`; }],
+    ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
+    ['How is the air?', () => `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${Math.floor(s.chem)} days of chemical stock. ${s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.'}`],
+    ['When does the food end?', () => `At today's farm output and full count, in year ${(Sim.forecast(s).foodDay / 365.25).toFixed(1)}. That assumes nothing spoils, which I cannot promise.`],
+    ['What can you not see?', () => s.fired.hoard ? T.custode.blindDrain : T.custode.blind],
+    ['What should I do?', () => T.custode.noAdvice]
+  ];
+  $('custode').onclick = () => {
+    const box = $('askbox');
+    box.hidden = !box.hidden;
+    Sound.play('custode');
+    if (!box.hidden) { select(null); $('coach').hidden = true; } else coach();
+  };
+  QUESTIONS.forEach(([q, fn]) => {
+    const b = el('button', '', q);
+    b.onclick = () => { say(fn()); Sound.play('custode'); $('askbox').hidden = true; coach(); };
+    $('askbox').append(b);
+  });
+
+  /* ---------- tutorial: the first days ---------- */
+  const STEPS = {
+    hello: { text: 'The shaking has stopped. The reactors are down, the coolers are stowed and the water plant is broken. You do not run the machines. You decide who does what.', next: 'Show me' },
+    select: { text: 'Teresa is your best water fitter. <b>Click Teresa</b> in the row below.', pulse: { agent: 'w1' } },
+    plant: { text: 'Now <b>click the Recovery plant</b> on level 6 to send her. You can also drag people.', pulse: { room: 'pump', agent: 'w1' } },
+    power: { text: 'Send an <b>electrician</b> (yellow) to <b>il Nocciolo</b>, the reactor hall, to bring the restart closer.', pulse: { room: 'reactor', agent: 'p1' } },
+    air: { text: 'Send an <b>air technician</b> (green) to the <b>cooler winch</b> on level 1. Heat has nowhere to go until the coolers are out.', pulse: { room: 'winch', agent: 'a1' } },
+    hands: { text: 'Twenty other adults can work too. <b>Press +</b> in the cooler winch until four are cranking.', pulse: { room: 'winch' } },
+    rest: { text: 'The other six know their trades. Let them follow the first three, with two spare for repairs. You can move anyone later.', next: 'Let them' },
+    play: { text: 'Time is stopped. <b>Press play</b> (or the space bar). It stops by itself when someone needs you.' },
+    wait: null,
+    council: { text: 'Rations and power change only by vote. <b>Open the Council</b>, look, and close it. Then watch the gauges at the top.' }
+  };
+  const ORDER = ['hello', 'select', 'plant', 'power', 'air', 'hands', 'rest', 'play', 'wait', 'council'];
+  function advanceTut() {
+    if (!tut) return;
+    const i = ORDER.indexOf(tut.step);
+    tut = i + 1 < ORDER.length ? { step: ORDER[i + 1] } : null;
+    coach();
+  }
+  function tutOrder(t, job) {
+    if (!tut) return;
+    if (tut.step === 'plant' && t.id === 'w1' && job === 'plant') advanceTut();
+    else if (tut.step === 'power' && t.skill === 'power' && job === 'inspect') advanceTut();
+    else if (tut.step === 'air' && t.skill === 'air' && job === 'coolers') advanceTut();
+  }
+  function followTrades() {
+    const plan = { w2: 'plant', w3: 'plant', p1: 'inspect', p2: 'inspect', p3: 'maintain', a1: 'coolers', a2: 'coolers', a3: 'maintain' };
+    for (const t of s.techs) if (t.job === 'rest' && plan[t.id]) { Sim.assign(s, t.id, plan[t.id]); ordered[t.id] = clock + 9; }
+    if (!s.hands.shop) Sim.setHands(s, 'shop', 4);
+    if (!s.hands.care) Sim.setHands(s, 'care', 2);
+    Sound.play('send'); hud();
+  }
+  function coach() {
+    const box = $('coach'), step = tut && STEPS[tut.step];
+    box.hidden = !step || screen !== 'game';
+    if (!step) return;
+    const i = ORDER.indexOf(tut.step);
+    box.innerHTML = `<small>${tut.step === 'council' ? 'ONE MORE THING' : 'THE FIRST DAYS ' + (i + 1) + '/8'}</small><p>${step.text}</p><div class="row"></div>`;
+    const row = box.lastChild;
+    const skip = el('button', '', 'Skip the lesson');
+    skip.onclick = () => { if (tut.step !== 'council' && tut.step !== 'play') followTrades(); tut = null; coach(); };
+    row.append(skip);
+    if (step.next) {
+      const b = el('button', 'primary', step.next);
+      b.onclick = () => { Sound.play('click'); if (tut.step === 'rest') followTrades(); advanceTut(); };
+      row.append(b);
+    }
+  }
+
+  /* ---------- ending ---------- */
+  let endKind = null;
+  function finish() {
+    pause(); closeModal(); store.del(); endKind = s.over; show('end');
+    const [title, textv] = T.endings[s.over], won = ['held', 'thin', 'divided'].includes(s.over);
+    $('endday').textContent = won ? 'ONE YEAR' : 'DAY ' + s.day;
+    $('endtitle').textContent = title;
+    $('endtext').textContent = textv;
+    const c = Sim.checks(s);
+    $('endgoals').innerHTML = [[c.plant, 'Water renews' + (s.flags.plantDay ? ` (day ${s.flags.plantDay})` : '')], [c.food, `Food past year ${(V.foodTargetDays / 365.25).toFixed(0)} (year ${(c.foodDays / 365.25).toFixed(1)})`], [c.people, 'One people'], [c.skill, 'A new skill holder']]
+      .map(([ok, t]) => `<span class="goal ${ok ? 'on' : ''}">${ok ? '✓' : '✗'} ${t}</span>`).join('');
+
+    const marks = s.log.filter(l => ['restart', 'sink', 'diagnosed', 'plant', 'trip', 'gap', 'confidence', 'dry', 'newholder', 'fault'].includes(l.code));
+    $('timeline').innerHTML = '<div class="axis"></div>' + marks.map(l => {
+      const kind = ['restart', 'sink', 'plant', 'newholder', 'diagnosed'].includes(l.code) ? 'good' : l.code === 'fault' ? '' : 'bad';
+      return `<i class="dot ${kind}" style="left:${100 * l.day / V.days}%" data-tip="Day ${l.day}: ${esc(logText(l))}"></i>`;
+    }).join('') + '<span style="left:0">T0</span><span style="right:0">day 365</span>';
+
+    const people = $('endpeople'); people.innerHTML = '';
+    const add = (who, name, line, mood, flags) => {
+      const d = el('div', 'who'), cv = faceCanvas(96);
+      d.append(cv, el('div', '', `<b>${esc(name)}</b><p>${esc(line)}</p>`));
+      faceOn(cv, who, mood, flags); people.append(d);
+    };
+    for (const t of s.techs) {
+      const bits = [];
+      if (!won && s.over !== 'removed') bits.push(t.job === 'rest' ? 'Was in the bunks at the end' : `Was on ${JOB[t.job]} at the end`);
+      if (t.taught > 20) bits.push(s.newHolders.includes(t.skill) ? 'Left an apprentice who knows the work' : 'Began teaching; not finished');
+      if (t.hurt) bits.push(`Lost ${t.hurt} days to injury or illness`);
+      if (t.fixed) bits.push(`Cleared ${t.fixed} fault${t.fixed > 1 ? 's' : ''}`);
+      if (!t.hurt && t.worked > s.day * 0.8) bits.push('Hardly stopped');
+      if (!bits.length) bits.push(t.worked < s.day * 0.3 ? 'Spent most of the time off the lists' : 'Did the work and came through it whole');
+      add(t.id, t.name, bits.slice(0, 2).join('. ') + '.', won ? (t.fatigue > 60 ? 0 : 1) : -1, { tired: t.fatigue > 50, hurt: t.out > 0 });
+    }
+    const said = x => x >= 55 ? 'Stands with the keyholder.' : x >= 40 ? 'Keeps a careful distance.' : x >= 25 ? 'Remembers every cut.' : 'Wants someone else at the table.';
+    add('nino', 'The unrecorded', (s.roll ? 'On the roll, with a vote. ' : 'Still not on any list. ') + said(s.trust.unrecorded), moodOf(s.trust.unrecorded));
+    add('vetted', 'The vetted', said(s.trust.vetted) + (s.flags.chose_door === 2 ? ' The door was never spoken of.' : ''), moodOf(s.trust.vetted));
+    add('bruno', 'The staff', said(s.trust.staff) + (s.flags.chose_door === 0 ? ' One of them gave up a post and keys.' : ''), moodOf(s.trust.staff));
+    A.ending($('endart').getContext('2d'), endKind, 900, 200, clock);
+    $('end').scrollTop = 0;
+    Sound.ambient(0); Sound.play('end');
+  }
+
+  /* ---------- pointer ---------- */
+  const cv = $('scene');
+  function resize() {
+    if (use3d) { if (cv.width !== 2) { cv.width = cv.height = 2; } return S3.resize(); }
+    const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    // fill the window; a little stretch is better than bars of empty rock
+    const kx = r.width / A.W, ky = r.height / A.H, k = Math.min(kx, ky);
+    const sx = Math.min(kx, k * 1.14), sy = Math.min(ky, k * 1.14);
+    view = { sx, sy, dx: (r.width - A.W * sx) / 2, dy: (r.height - A.H * sy) / 2, dpr, w: r.width, h: r.height };
+  }
+  window.addEventListener('resize', () => { if (screen === 'game' || use3d) resize(); });
+  const toWorld = e => { if (use3d) return S3.toWorld(e); const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - view.dx) / view.sx, y: (e.clientY - r.top - view.dy) / view.sy }; };
+  const inBox = (p, h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h;
+  const roomAt = p => A.ROOMS.find(r => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
+  function agentAt(p, e) {
+    if (use3d) return S3.agentAt(e, agents);
+    let best = null, d = 1e9;
+    for (const a of agents) {
+      const q = Math.hypot(p.x - a.x, p.y - (a.y - 14)) - (a.role === 'tech' ? 5 : 0);
+      if (Math.abs(p.x - a.x) < 13 && p.y < a.y + 4 && p.y > a.y - 38 && q < d) { best = a; d = q; }
+    }
+    return best;
+  }
+
+  let down = null;
+  cv.addEventListener('pointerdown', e => {
+    if (!s || modal) return;
+    Sound.init();
+    const p = toWorld(e), hit = hits.find(h => h.type === 'hand' && inBox(p, h));
+    $('askbox').hidden = true; if (tut) $('coach').hidden = !STEPS[tut.step];
+    if (hit) return hand(hit.key, hit.d);
+    const a = agentAt(p, e);
+    clearTimeout(clickTimer);
+    down = { p, agent: a && a.role === 'tech' ? a : null, cx: e.clientX, cy: e.clientY, lx: e.clientX, ly: e.clientY };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!s || screen !== 'game') return;
+    const p = toWorld(e), room = roomAt(p);
+    hover = room ? room.id : null;
+    if (use3d && down && !down.agent && (down.pan || Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > 6)) {      // drag the rock to move the view
+      down.pan = true; S3.pan(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY;
+      cv.style.cursor = 'grabbing'; $('tip').hidden = true; return;
+    }
+    if (down && down.agent && (use3d ? Math.hypot(e.clientX - down.cx, e.clientY - down.cy) : Math.hypot(p.x - down.p.x, p.y - down.p.y)) > 8) {
+      if (!drag) { if (selected !== down.agent.id) select(down.agent.id); $('inspect').hidden = true; }
+      drag = { agent: down.agent, x: p.x, y: p.y };
+    }
+    canvasTip(e, p, room);
+  });
+  cv.addEventListener('pointerup', e => {
+    if (!down) return;
+    const p = toWorld(e), room = roomAt(p), was = down; down = null;
+    if (was.pan) { cv.style.cursor = 'default'; return; }
+    if (drag) { const id = drag.agent.id; drag = null; if (room) send(id, room.id); else select(null); return; }
+    const fault = hits.find(h => h.type === 'fault' && inBox(p, h));
+    if (fault && !selected) return callFault(fault.kind);
+    const a = agentAt(p, e);
+    if (a && a.role === 'tech') return select(selected === a.id ? null : a.id);
+    if (selected && room) return send(selected, room.id);
+    if (was.agent) return;
+    if (!room) return select(null);
+    const act = () => {
+      if (modal) return;
+      if (['council', 'command', 'mess'].includes(room.id)) return openCouncil();
+      if (room.id === 'core') return $('custode').onclick();
+      if (a) { Sound.play('click'); return toast('One of the others. Use the +/− in a work room to move hands.', ''); }
+      Sound.play('click'); toast(roomInfo(room.id), '');
+    };
+    if (use3d) clickTimer = setTimeout(act, 240); else act();      // leaves time for a double-click to mean "look closer"
+  });
+  /* the "!" badge calls the best free technician */
+  function callFault(kind) {
+    const best = s.techs.filter(t => !t.out && !t.resting).sort((a, b) => score(b, kind) - score(a, kind))[0];
+    if (best) return send(best.id, A.FAULT_ROOM[kind]);
+    Sound.play('no'); toast('Nobody is fit to go.', 'bad');
+  }
+  cv.addEventListener('dblclick', e => {
+    if (!use3d || !s || modal || selected) return;
+    clearTimeout(clickTimer);
+    const room = roomAt(toWorld(e));
+    if (room) S3.focus(room.id); else S3.home();
+    Sound.play('click');
+  });
+  cv.addEventListener('wheel', e => {
+    if (!use3d || !s || modal) return;
+    e.preventDefault();
+    S3.zoom(e.deltaY * (e.deltaMode === 1 ? 30 : 1), e.clientX, e.clientY);
+  }, { passive: false });
+  const score = (t, kind) => (V.faultSkill[kind] === t.skill ? 10 : 0) + (t.job === 'maintain' ? 3 : t.job === 'rest' ? 2 : 0) - t.fatigue / 100;
+  cv.addEventListener('pointerleave', () => { hover = null; $('tip').hidden = true; });
+
+  function roomInfo(id) {
+    const info = {
+      door: 'The great door. It opens only with the keyholder and CUSTODE both, and not this year.',
+      airlock: 'Airlock and decontamination.',
+      winch: s.sinkBack ? 'The coolers are out. The winch is still.' : 'Haul the surface coolers out from here: technicians and hands.',
+      store: `Long store. At today's rate it lasts to year ${(Sim.forecast(s).foodDay / 365.25).toFixed(1)}.`,
+      core: 'CUSTODE. Three nodes vote; two must agree.',
+      school: 'Send a technician here to train an apprentice. A skill that lives in few people can be lost.',
+      care: 'Care corner. Crew it and people hold together.',
+      resA: 'Residential A. Technicians sent here rest.', resA2: 'Residential A. Technicians sent here rest.', resB: 'Residential B, converted bunks.',
+      grow: `Grow bay at ${Math.round(100 * s.farm)}%. It needs power, the heat sink and hands.`,
+      algae: 'Algae, fish and rabbits.',
+      ice: `Ice store, ${Math.round(100 * s.ice / V.iceKwDays)}% frozen.`,
+      reactor: s.restarted ? 'The reactor units. Rounds here keep the cooling pumps healthy.' : 'The units are shut down. Electricians can bring the restart closer.',
+      grid: s.gridDone ? 'Switchgear, repaired.' : 'The grid is damaged: not all the rated power gets through.',
+      bench: 'The bench. Parts are made here.', pump: s.plant.stage === 'done' ? 'The recovery plant is running.' : 'The recovery plant is broken.',
+      cistern: `The cistern: ${Math.round(s.cistern / 1000)} m³.`, air: `Air plant. ${Math.floor(s.chem)} days of chemical stock beside it.`
+    };
+    return info[id] || A.byId[id].name;
+  }
+  function canvasTip(e, p, room) {
+    const tipHit = hits.find(h => h.type === 'tip' && inBox(p, h)), fault = hits.find(h => h.type === 'fault' && inBox(p, h)), a = agentAt(p, e);
+    let t = '';
+    if (fault) { const f = s.faults.find(q => q.kind === fault.kind); t = f ? `Fault: ${T.faults[f.kind]}\nAbout ${Math.ceil(f.left)} technician-days (${T.skills[V.faultSkill[f.kind]]} is fastest).\nClick to send the best one.` : ''; }
+    else if (tipHit) t = tipHit.tip;
+    else if (a && a.role === 'tech') { const q = tech(a.id); t = `${q.name}, ${T.skills[q.skill]}: ${q.out ? 'hurt' : q.resting ? 'resting' : JOB[q.job]}`; }
+    else if (room && !selected) t = roomInfo(room.id);
+    cv.style.cursor = fault || (a && a.role === 'tech') || (selected && room) || hits.some(h => h.type === 'hand' && inBox(p, h)) ? 'pointer' : 'default';
+    showTip(t, e);
+  }
+  function showTip(t, e) {
+    const tip = $('tip');
+    tip.hidden = !t;
+    if (!t) return;
+    tip.textContent = t;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - w - 8, e.clientX + 16) + 'px';
+    tip.style.top = (e.clientY + h + 24 > window.innerHeight ? e.clientY - h - 12 : e.clientY + 18) + 'px';
+  }
+  document.addEventListener('pointermove', e => {
+    if (e.target === cv) return;
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    showTip(t ? t.dataset.tip : '', e);
+  });
+
+  /* ---------- buttons and keys ---------- */
+  document.querySelectorAll('[data-speed]').forEach(b => { b.onclick = () => { if (modal) return; const n = Number(b.dataset.speed); if (n) resumeSpeed = n; Sound.play('click'); setSpeed(n); }; });
+  $('councilbtn').onclick = openCouncil;
+  for (const b of $('gfx').querySelectorAll('button')) b.onclick = () => pickQuality(b.dataset.q);
+  $('menubtn').onclick = openMenu;
+  const muteLook = () => { $('mute').classList.toggle('off', Sound.isMuted()); };
+  $('mute').onclick = () => { Sound.init(); Sound.toggle(); muteLook(); Sound.play('click'); };
+  muteLook();
+  $('new').onclick = () => {
+    Sound.init(); Sound.play('good');
+    const seed = 'sotto-' + Math.floor(Math.random() * 9000 + 1000);
+    const lesson = $('tut').checked, scenario = $('series').checked ? 'series' : 'ranges';
+    Shell.wipe(() => {
+      start(Sim.newGame(seed, scenario), lesson ? { step: 'hello' } : null);
+      if (!lesson) { followTrades(); Sim.setHands(s, 'winch', 6); hud(); }
+    });
+  };
+  $('resume').onclick = () => {
+    Sound.init();
+    Shell.wipe(() => { try { const d = JSON.parse(store.get()); start(Sim.load(d.sim), d.tut); } catch (e) { store.del(); toTitle(); } });
+  };
+  $('again').onclick = () => { Sound.play('click'); Shell.wipe(toTitle); };
+  $('replay').onclick = () => { Sound.play('good'); start(Sim.newGame(s.seed, s.scenario), null); followTrades(); Sim.setHands(s, 'winch', 6); hud(); };
+  window.addEventListener('keydown', e => {
+    if (screen !== 'game' || e.metaKey || e.ctrlKey || Shell.open || window.Intro.active) return;
+    if (e.code === 'Space') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (!modal) setSpeed(speed ? (resumeSpeed = speed, 0) : resumeSpeed); }
+    else if (['1', '2', '3'].includes(e.key) && !modal) { resumeSpeed = [1, 2, 4][Number(e.key) - 1]; setSpeed(resumeSpeed); }
+    else if (e.key === 'c' || e.key === 'C') { if (modal === 'council') { closeModal(); $('pausebadge').hidden = false; if (tut && tut.step === 'council') advanceTut(); } else if (!modal) openCouncil(); }
+    else if (e.key === 'm' || e.key === 'M') $('mute').onclick();
+    else if ((e.key === 'q' || e.key === 'Q') && use3d) pickQuality(LEVELS[(LEVELS.indexOf(S3.quality) + 1) % 3]);
+    else if (use3d && (e.key === 'h' || e.key === 'H' || e.key === 'Home')) S3.home();
+    else if (use3d && (e.key === 'f' || e.key === 'F') && !modal) { if (hover) S3.focus(hover); else S3.home(); }
+    else if (e.key === 'Escape') {
+      if (modal === 'council' || modal === 'menu') { closeModal(); $('pausebadge').hidden = false; if (tut && tut.step === 'council') advanceTut(); }
+      else { select(null); $('askbox').hidden = true; }
+    }
+  });
+  window.addEventListener('beforeunload', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') { pause(); save(); } });
+
+  /* ---------- frame loop ---------- */
+  function frame(now) {
+    const dt = Math.min(0.5, (now - last) / 1000 || 0.016);   // keeps real time when frames are slow
+    last = now; clock += dt;
+    if (window.Intro.active) { /* the film draws itself */ }
+    else if (screen === 'title' && use3d) {
+      const d = demoScene();
+      People.update(d.agents, d.s, dt, { t: clock, night: 0, ordered: {}, paused: false, pace: 1 });
+      S3.render({ mode: 'title', s: d.s, t: clock, night: 0, agents: d.agents, moving: true, talking: Math.sin(clock * 0.4) > 0.9 });
+    } else if (screen === 'title' && document.body.classList.contains('flat')) {
+      const t = $('titleart'), dpr = Math.min(2, window.devicePixelRatio || 1), w = t.clientWidth, h = t.clientHeight;
+      if (t.width !== Math.round(w * dpr)) { t.width = Math.round(w * dpr); t.height = Math.round(h * dpr); }
+      if (t.height !== Math.round(h * dpr)) t.height = Math.round(h * dpr);
+      const c = t.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); A.title(c, w, h, clock);
+    } else if (screen === 'game') {
+      if (speed && !modal && !s.over) {
+        acc += dt * speed / DAY_SECONDS;
+        while (acc >= 1 && speed && !modal && !s.over) { acc -= 1; dayStep(); }
+      }
+      if (screen === 'game') {
+        People.update(agents, s, dt, { t: clock, night: night(), ordered, paused: !speed || !!modal, pace: [1, 1, 1.5, 1.5, 2.2][speed] || 1 });
+        draw();
+        if (clock - lastHud > 0.35) { lastHud = clock; hud(); if (selected && !drag && s.day !== frame.day) inspectCard(); frame.day = s.day; }
+        if (modal === 'event' && $('card')._paint) $('card')._paint();
+        if (voice.n < voice.full.length) voice.n = Math.min(voice.full.length, voice.n + dt * 70);
+        const shown = voice.full.slice(0, Math.ceil(voice.n));
+        if ($('voiceline').textContent !== shown) $('voiceline').textContent = shown;
+        $('custode').classList.toggle('talking', clock < voice.until);
+        Sound.ambient(s.restarted && !s.tripped ? 1 : s.kw > 0 ? 0.3 : 0);
+        if (speed && s.faults.length && Math.random() < dt * 0.5) Sound.play(s.faults[0].kind === 'pump' ? 'drip' : 'spark');
+      }
+    } else if (screen === 'end') A.ending($('endart').getContext('2d'), endKind, 900, 200, clock);
+    requestAnimationFrame(frame);
+  }
+  function draw() {
+    let targets = null, pulse = null;
+    if (selected) { targets = {}; const t = tech(selected); for (const r of A.ROOMS) targets[r.id] = jobFor(r.id, t).label; }
+    const step = tut && STEPS[tut.step];
+    if (step && step.pulse) pulse = step.pulse;
+    document.querySelectorAll('.chip').forEach(ch => { ch.style.boxShadow = pulse && pulse.agent === ch.dataset.id && !selected ? `0 0 0 ${2 + 2 * Math.sin(clock * 5)}px #ffd65a` : ''; });
+    $('councilbtn').style.boxShadow = tut && tut.step === 'council' ? `0 0 0 ${3 + 2 * Math.sin(clock * 5)}px #ffd65a` : '';
+    const play = document.querySelector('[data-speed="1"]');
+    play.style.boxShadow = tut && tut.step === 'play' ? `0 0 0 ${3 + 2 * Math.sin(clock * 5)}px #ffd65a` : '';
+    hits = [];
+    if (use3d) return S3.render({ mode: 'game', s, t: clock, night: night(), agents, selected, hover, targets, pulse, drag, talking: clock < voice.until, moving: !!speed && !modal, dim: !!modal });
+    const c = cv.getContext('2d'), k = view.dpr;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#1a1411'; c.fillRect(0, 0, cv.width, cv.height);
+    c.setTransform(k * view.sx, 0, 0, k * view.sy, k * view.dx, k * view.dy);
+    A.scene(c, { s, t: clock, night: night(), agents: drag ? agents.filter(a => a !== drag.agent) : agents, selected, hover, targets, pulse, drag, hits });
+  }
+
+  /* for looking at states while testing; not used by the game */
+  window.Sotto = { get state() { return s; }, finish, get stage() { return use3d ? S3 : null; }, get agents() { return agents; }, step: n => { for (let i = 0; i < n && !s.over && !s.pending.length; i++) dayStep(); hud(); } };
+
+  Shell.boot({
+    lib: () => use3d ? S3.lib : null,
+    quality: () => use3d ? S3.quality : null,
+    setQuality: q => pickQuality(q),
+    muted: () => muteLook()
+  });
+  toTitle();
+  boot3d();
+  requestAnimationFrame(frame);
+})();

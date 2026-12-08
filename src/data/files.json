@@ -1,5 +1,17 @@
 [
   {
+    "id": "sotto-year-one",
+    "name": "Sotto: Year One",
+    "type": "game",
+    "description": "3D survival strategy game - a comet has struck, and you hold the key to a sealed refuge of forty-six people. Plays in a desktop browser; the first load fetches about 55 MB.",
+    "filename": "sotto/index.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "~55 MB",
+    "date": "2026-12-08"
+  },
+  {
     "id": "sonnet-system-prompt",
     "name": "Claude Sonnet 4.6 System Prompt",
     "type": "document",
