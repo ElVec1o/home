@@ -147,6 +147,15 @@
           "doi": "10.5281/zenodo.23400433"
         },
         {
+          "id": "e634-atlas",
+          "type": "Atlas",
+          "status": "Not refereed",
+          "title": "An atlas of triangle tilings: Erdős #634, N = 1 to 400, and N = 966",
+          "note": "By Vico Bonfioli: pictures of the tile counts, in a page-turning viewer. Internal checks only (no outside reader); prepared with AI assistance.",
+          "href": "files/e634-atlas-viewer.html",
+          "pdf": "files/e634-atlas/erdos634_atlas_to_400.pdf"
+        },
+        {
           "id": "e634-signed-direction",
           "type": "Paper",
           "title": "Two signed-direction invariants for tilings by a triangle with an angle 2π/3",

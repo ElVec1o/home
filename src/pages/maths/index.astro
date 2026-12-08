@@ -26,7 +26,9 @@ const ext = (href: string) => href.startsWith('http');
               <span class="status">{paper.status ?? 'Preprint (Zenodo)'}</span>
             </div>
             <a class="paper-title" href={link(paper.href)} target={ext(paper.href) ? '_blank' : undefined}>{paper.title}</a>
+            {paper.note && <div class="paper-note">{paper.note}</div>}
             <div class="paper-links">
+              {paper.pdf && <a href={link(paper.pdf)} download>Download PDF</a>}
               {paper.repo && <a href={paper.repo} target="_blank">GitHub</a>}
               {paper.doi && <a href={`https://doi.org/${paper.doi}`} target="_blank">DOI {paper.doi}</a>}
             </div>
@@ -74,6 +76,7 @@ const ext = (href: string) => href.startsWith('http');
   .type-tag { border: 1px solid #111; padding: 0.05rem 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.65rem; }
   .status { color: #888; }
   .paper-title { font-weight: 600; }
+  .paper-note { margin-top: 0.25rem; font-size: 0.85rem; color: #555; }
   .paper-links { margin-top: 0.3rem; font-size: 0.8rem; display: flex; gap: 1rem; flex-wrap: wrap; }
   .companions { margin-top: 0.3rem; font-size: 0.8rem; color: #666; }
 </style>
