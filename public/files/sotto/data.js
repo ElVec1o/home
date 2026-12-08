@@ -194,7 +194,8 @@
       co2: 'Carbon dioxide is above the continuous limit.',
       water30: 'At this draw there is less than a month of water. Rations stretch it. So does the repair.',
       water10: 'Under ten days of water.',
-      cooling: 'Heat is not leaving the refuge. A fault must be cleared, or the coolers got out. I give it a few days.',
+      // said for a broken pump or chiller as well as for stowed coolers: it does not guess which (the Ice ring says)
+      cooling: 'Heat is not leaving the refuge. Whatever stops it must be put right. I give it a few days.',
       heatcrit: 'The rock is hot. Very little time is left.',
       airshort: 'I cannot take the carbon dioxide out as fast as you make it.',
       aircrit: 'The air is turning dangerous.',

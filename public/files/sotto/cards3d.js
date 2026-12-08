@@ -319,11 +319,32 @@ void main(){
     for (const y of [0.45, 1.5]) { K.box(2.1, 0.07, 0.8, '#4b5056', x, y, z, 0, { metalness: 0.6 }); K.box(2.0, 0.14, 0.74, '#b8ad98', x, y + 0.1, z); }
     K.box(0.4, 0.12, 0.55, '#e4dcc8', x + 0.72, 0.68, z);
     if (withSleeper) {
-      const s = C.person(look, { mood: -1, tired: true }); s.rotation.set(0, 0, -Math.PI / 2); s.position.set(x - 0.88, 0.74, z + 0.02);
-      s.userData.head.rotation.y = 1.0; K.scene.add(s);
-      // she lies on her side, so the blanket has to be as tall as her shoulders are wide: a flat one left an arm sticking up out of it
-      const cover = new T.CapsuleGeometry(0.2, 0.95, 8, 24); cover.rotateZ(Math.PI / 2); cover.scale(1, 1.02, 1.5);
-      K.put(cover, K.M('#5c4038', { roughness: 1 }), x - 0.1, 0.77, z + 0.03);              // up to her neck
+      // She lies on her side facing the room, head on the pillow, curled a little under a wool blanket.
+      // (Before: her head sank into the pillow behind a smooth red capsule, and the player saw a tube on a bed.)
+      const s = C.person(look, { mood: -1, tired: true, pose: 'lie' }); s.rotation.set(0, 0, -Math.PI / 2); s.position.set(x - 0.93, 0.84, z - 0.02);
+      s.userData.head.rotation.x = -0.12; K.scene.add(s);
+      // the blanket: a mound over hip and shoulder that falls to the mattress, with a hem hanging over the front edge
+      const L = 1.52, D = 0.8, g = new T.BoxGeometry(L, 1, D, 56, 1, 20), p = g.attributes.position;
+      const bump = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) / L + 0.5, zn = p.getZ(i) / (D / 2), top = p.getY(i) > 0;
+        const ends = Math.min(1, Math.sin(Math.min(1, u / 0.09) * Math.PI / 2) ** 0.6, 0.55 + 0.45 * Math.min(1, (1 - u) / 0.07));   // rolled off at the feet, tucked at the shoulder
+        const h = (0.41 + 0.08 * bump(u, 0.5, 0.2) + 0.1 * bump(u, 0.86, 0.14)) * ends;    // legs, hip, shoulder
+        const across = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(zn + 0.1), 2)), 0.75);
+        const crease = (0.022 * Math.sin(u * 27 + zn * 5) + 0.012 * Math.sin(u * 11 - zn * 7)) * Math.min(1, across * 2);
+        p.setY(i, top ? 0.03 + h * across + crease : 0.005);
+      }
+      g.computeVertexNormals();
+      // an army blanket: grey-green wool with two dark bars near each end
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const q = cv.getContext('2d');
+      q.fillStyle = '#5c6352'; q.fillRect(0, 0, 256, 64); q.fillStyle = '#2f3329';
+      for (const at of [14, 22, 226, 234]) q.fillRect(at, 0, 4, 64);
+      const bars = new T.CanvasTexture(cv); bars.colorSpace = T.SRGBColorSpace; bars.userData.own = true;
+      const A3 = window.Assets.tex, wool = new T.MeshStandardMaterial({ map: bars, roughness: 1, bumpMap: grain(), bumpScale: 0.8 });
+      if (A3.clothN) { wool.normalMap = repeat(A3.clothN, 5, 3); wool.normalScale = new T.Vector2(0.8, 0.8); }
+      K.put(g, wool, x - 0.27, 0.62, z);                                                           // up to her shoulder
+      K.box(L * 0.9, 0.2, 0.025, '#5c6352', x - 0.27, 0.55, z + D / 2 + 0.01, 0, { roughness: 1 });   // the hem over the edge
+      K.box(L * 0.9, 0.03, 0.04, '#3a3f33', x - 0.27, 0.455, z + D / 2 + 0.012, 0, { roughness: 1 });  // its stitched border
     }
     K.box(1.5, 0.09, 0.78, '#3f6470', x - 0.2, 1.7, z);
   };

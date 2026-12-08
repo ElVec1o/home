@@ -574,7 +574,11 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     homeV.dist = Math.max(distV, distH); homeV.yaw = 0; homeV.pitch = 0.15;
     // centre the refuge in the part of the window the bars leave free
     const centre = (r.top + lane + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
-    homeV.ty = -13.0 + centre * 2 * th * homeV.dist;
+    // When the window is too narrow for the refuge's shape (a 4:3 window with the lesson open), the height left over
+    // went half above and half below: a band of bare soil under the floor. It goes mostly above instead, where the
+    // surface, the headframe and the sky make a picture, and the refuge sits down on the bars.
+    const spare = mode === 'game' && distH > distV ? hh * (1 - distV / distH) : 0;
+    homeV.ty = -13.0 + (centre + 0.36 * spare / H) * 2 * th * homeV.dist;
     // the sideways shift is worked out at the top of the refuge's front wall (y 0, z 0), its widest outline as seen from
     // above, which is nearer the camera than the point it looks at (z -3): worked out there, the refuge sat off to one side
     const near = homeV.dist - 3 * Math.cos(homeV.pitch) + homeV.ty * Math.sin(homeV.pitch);
@@ -721,14 +725,38 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     for (const k of Object.keys(s.teach)) if (s.teach[k] > 0 && !s.newHolders.includes(k)) add('school', 'apprentice: ' + k, s.teach[k] / V.work.teach[1], A.SKILL_COLOR[k]);
     return out;
   }
+  /* A room's name may be longer than the room is wide at this size (RECOVERY ran into CISTERN, ICE STORE into
+     IL NOCCIOLO): it is narrowed to fit, like stencilled lettering squeezed onto a short door, never under 62%. */
+  const ruler = document.createElement('canvas').getContext('2d'), edge = {};
+  function fitName(t, id, left) {
+    const nm = t.firstChild, R = rooms[id];
+    const key = tags.className + '|' + t.classList.contains('alarm') + '|' + document.documentElement.className;
+    if (t.fitKey !== key) {
+      t.fitKey = key;
+      const cs = getComputedStyle(nm), text = nm.textContent.toUpperCase();
+      ruler.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      t.natural = ruler.measureText(text).width + (parseFloat(cs.letterSpacing) || 0) * text.length + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    }
+    project(R.x1 - 0.12, R.cy - 0.2, 0, edge);
+    const room = edge.x - left, k = room > 4 && t.natural > 0 ? Math.min(1, room / t.natural) : 1;
+    const squeeze = k > 0.985 ? '' : `scaleX(${Math.max(0.62, k).toFixed(3)})`;
+    if (t.squeeze !== squeeze) { t.squeeze = squeeze; nm.style.transform = squeeze; nm.style.transformOrigin = squeeze ? '0 50%' : ''; }
+  }
   function updateOverlay(w) {
     const s = w.s, hr = hostRect, o = {}, pl = plates(s), m = pxPerM();
+    // during the descent the camera comes down at a slant from the surface, and the flat signs, pinned to the open face,
+    // hung out in the sky and the rock beside it: they come up only as the refuge settles into place
+    const arrive = fly ? clamp((fly.t / fly.dur - 0.78) / 0.22, 0, 1) : 1;
+    if (tags.arrive !== arrive) { tags.arrive = arrive; tags.style.opacity = arrive < 1 ? arrive.toFixed(3) : ''; tags.style.visibility = arrive > 0 ? '' : 'hidden'; }
     tags.classList.toggle('far', m < 17);
-    tags.classList.toggle('tiny', m < 12 * Math.max(1, Math.min(3, Math.min(innerWidth * 0.00078, innerHeight * 0.0014))));                          // a narrow window: smaller signs, so they do not run into each other
+    const uu = Math.max(1, Math.min(3, Math.min(innerWidth * 0.00078, innerHeight * 0.0014)));
+    tags.classList.toggle('tiny', m < 12 * uu);                          // a narrow window: smaller signs, so they do not run into each other
+    tags.classList.toggle('cramp', m < 10.6 * uu);                       // smaller still (a 720 x 420 window with the lesson open): rooms barely two lines high
     for (const r of A.ROOMS) {
       const R = rooms[r.id], t = OV.tags[r.id];
       project(R.x0 + 0.25, R.cy - 0.2, 0, o);
       place(t, o.x - hr.left, o.y - hr.top);
+      fitName(t, r.id, o.x);
       const list = pl[r.id] || [], sig = list.map(q => q[0] + Math.round(q[1] * 40)).join('|');
       if (t.sig !== sig) { t.sig = sig; t.querySelector('.pl').innerHTML = list.map(q => `<i><em>${q[0]}</em><u><u style="width:${Math.round(q[1] * 100)}%;background:${q[2]}"></u></u></i>`).join(''); }
       if (t.step) {

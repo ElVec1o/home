@@ -11,6 +11,13 @@
   const on = (c, job, ids) => ids.filter(id => techs(c).find(t => t.id === id).job === job).length;
   const k = key => `<kbd>${key}</kbd>`;
   const idle = (c, ids, jobs) => ids.filter(id => jobs.includes(techs(c).find(t => t.id === id).job));
+  /* "Cap and Greybeard have no orders yet." for whoever of them is still without one */
+  const unordered = (c, ids, useful) => {
+    const names = ids.map(id => `<b>${techs(c).find(t => t.id === id).name}</b>`);
+    if (!names.length) return 'Everyone else already has orders.';
+    const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    return `${list} ${names.length > 1 ? 'have' : 'has'} no ${useful ? 'useful ' : ''}orders yet.`;
+  };
 
   /* ch: chapter. text: paragraphs. task + done: something to do. pulse: a room and technician marked in the refuge.
      glow: parts of the screen to light up. */
@@ -55,7 +62,8 @@
       `<b>Get the coolers out before the ice is gone.</b>`] },
     { id: 'air', ch: 'The six gauges', title: 'Air', glow: ['#g-air'], text: [
       `The air plant can clean the breath of <b>${V.airRating} people</b>. There are ${V.people}.`,
-      `A stock of chemicals, <b>${V.chemDays} days</b> of it, covers the difference, and covers every breakdown too. <b>It is never refilled.</b> The number is what is left.`,
+      `A stock of chemicals, <b>${V.chemDays} days</b> of it, covers the difference, and covers every breakdown too. <b>It is never refilled.</b>`,
+      `The number is how many <b>days it lasts at today's use</b>. On battery it must clean all the air; once the reactors run it only covers the gap, and lasts far longer, until an air plant fault makes it carry everything again.`,
       `Green plants clean air as well, so a lit grow bay makes the stock last longer.`] },
     { id: 'power', ch: 'The six gauges', title: 'Power', glow: ['#g-power'], text: [
       `The reactors are shut down, so the refuge is running on its <b>battery</b>. The number is the days it has left.`,
@@ -122,12 +130,13 @@
       `The fourth place for hands is the <b>Grow bay</b>. It stays dark until the coolers are out.`,
       `<b>When the coolers are out, move your winch people to the grow bay.</b> Your food goal depends on it.`] },
     { id: 'others', ch: 'Everyone else', title: 'The rest of the technicians', text: [
-      `<b>Cap</b> and <b>Greybeard</b> have no orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
+      // it names only those still without orders: the player may already have sent Cap or Greybeard somewhere
+      c => `${unordered(c, idle(c, ['p3', 'a3'], ['rest']))} Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
       // only those still without orders: an order the player has already given is not undone
       task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest'])), done: c => !idle(c, ['p3', 'a3'], ['rest']).length,
       // with the series timings the electricians have no restart to work on, so they go on rounds too
       series: { text: [
-        `<b>Gaunt</b>, <b>Specs</b>, <b>Cap</b> and <b>Greybeard</b> have no useful orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
+        c => `${unordered(c, idle(c, ['p1', 'p2'], ['rest', 'inspect']).concat(idle(c, ['p3', 'a3'], ['rest'])), true)} Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
         run: c => c.rounds(idle(c, ['p3', 'a3'], ['rest']).concat(idle(c, ['p1', 'p2'], ['rest', 'inspect']))),
         done: c => !idle(c, ['p3', 'a3'], ['rest']).length && !idle(c, ['p1', 'p2'], ['rest', 'inspect']).length } },
     { id: 'faults', ch: 'Everyone else', title: 'When something breaks', text: [
@@ -267,7 +276,7 @@
     wasDone = !!(s.done && s.done(context()));          // already true on arrival: offer Next, do not jump
     const say = window.Mobile && window.Mobile.touch ? window.Mobile.words : x => x;
     box.innerHTML = `<small><span>${s.ch}</span><b>Step ${i + 1} of ${STEPS.length}</b></small><i class="prog"><i style="width:${100 * (i + 1) / STEPS.length}%"></i></i><h3>${s.title}</h3>` +
-      `<div class="words">${s.text.map(p => p.startsWith('<ul') ? say(p) : `<p>${say(p)}</p>`).join('')}</div>` +
+      `<div class="words">${s.text.map(p => typeof p === 'function' ? p(context()) : p).map(p => p.startsWith('<ul') ? say(p) : `<p>${say(p)}</p>`).join('')}</div>` +
       (s.task ? `<div class="task${wasDone ? ' ok' : ''}">${wasDone ? 'Already done' :`<b>Your turn</b> ${say(s.task)}`}</div>` : '') +
       '<div class="row"></div>';
     const row = box.lastChild;

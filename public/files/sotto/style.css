@@ -111,7 +111,7 @@ body.flat #title::before { background: linear-gradient(180deg, rgba(8, 9, 9, .75
 .note { position: absolute; left: 6.5vw; bottom: calc(44 * var(--u)); color: var(--bone-2); font-size: calc(12.5 * var(--u)); max-width: calc(520 * var(--u)); }
 #loading { font: 700 calc(14 * var(--u))/1.2 var(--label); color: var(--bone); }
 /* a short window: the menu reaches down to the note's line, so the note moves clear of it, beside the menu */
-@media (max-height: 480px) { html:not(.phone) body:not(.flat) .note { left: 50vw; } }
+@media (max-height: 580px) { html:not(.phone) body:not(.flat) .note { left: 50vw; } }   /* the menu reaches down to where the loading line sits */
 .mainmenu { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2 * var(--u)); margin-top: calc(14 * var(--u)); }   /* clear of the title when the pitch is hidden */
 /* the menu is a list: the line under the hand is painted ochre */
 .mainmenu > button { --cap: transparent; --cap-hover: var(--ochre); box-shadow: none; translate: none; border-radius: calc(1 * var(--u)); font-size: calc(24 * var(--u)); letter-spacing: .04em; padding: calc(6 * var(--u)) calc(44 * var(--u)) calc(7 * var(--u)) calc(14 * var(--u)); color: var(--bone); text-align: left; min-width: calc(300 * var(--u)); text-shadow: 0 calc(1 * var(--u)) 0 #000; transition: none; }
@@ -119,6 +119,9 @@ body.flat #title::before { background: linear-gradient(180deg, rgba(8, 9, 9, .75
 .mainmenu > button:hover, .mainmenu > button:focus-visible { background: var(--ochre); color: var(--ink); text-shadow: none; outline: none; }
 .mainmenu > button:hover::after, .mainmenu > button:focus-visible::after { opacity: 1; }
 .mainmenu > button:active { translate: 0 calc(2 * var(--u)); background: #c98f1c; box-shadow: none; }
+/* while the people are on their way down, Continue and the film wait: dimmed lettering, not a dark slab on two of the lines */
+.mainmenu > button:disabled, .mainmenu > button:disabled:hover { background: transparent; box-shadow: none; color: rgba(235, 232, 220, .38); cursor: progress; }
+.mainmenu > button:disabled::after { opacity: 0; }
 #newbox { display: flex; flex-direction: column; gap: calc(9 * var(--u)); margin: calc(4 * var(--u)) 0 calc(8 * var(--u)) calc(14 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); width: calc(330 * var(--u)); font-size: calc(14 * var(--u)); color: var(--bone); background: var(--steel-0); border: calc(2 * var(--u)) solid var(--coal); box-shadow: inset 0 calc(1 * var(--u)) 0 #3a4145; }
 #newbox label { display: flex; gap: calc(9 * var(--u)); align-items: center; cursor: pointer; }
 #newbox button { align-self: flex-start; font-size: calc(19 * var(--u)); padding: calc(11 * var(--u)) calc(26 * var(--u)) calc(14 * var(--u)); margin-top: calc(4 * var(--u)); }
@@ -203,9 +206,18 @@ html:not(.phone) #tags .tag:not([data-room="bench"]):has(.step) .nm { flex-basis
 html:not(.phone) #tags .tag:not([data-room="bench"]):has(.step) .pl:empty { display: none; }
 html:not(.phone) #tags.tiny .tag .pl i { gap: calc(1 * var(--u)); padding: calc(1 * var(--u)) calc(4 * var(--u)) calc(2 * var(--u)); }
 html:not(.phone) #tags.tiny .tag .step { padding: calc(1 * var(--u)) calc(2 * var(--u)); }
-html:not(.phone) #tags.tiny .tag .step button { height: calc(15 * var(--u)); }
+html:not(.phone) #tags.tiny .tag .step button { height: calc(17 * var(--u)); }
+/* rooms about 26 px apart: the sign and the crew buttons under it ran down over the next room's name (GROW BAY's
+   buttons over ICE STORE, the winch's over COUNCIL TABLE). Lower caps, and the pair sits up on the ceiling beam. */
 html:not(.phone) #tags.far .tag .step button { width: calc(15 * var(--u)); }       /* the bench is barely wider than its crew buttons */
 html:not(.phone) #tags.far .tag .step b { min-width: calc(20 * var(--u)); }
+html:not(.phone) #tags.cramp .tag:has(.step):not([data-room="bench"]) { margin-top: calc(-6 * var(--u)); }
+/* and the work plate and the buttons beside it are kept inside the room's width (the winch's ran over LONG STORE) */
+html:not(.phone) #tags.cramp .tag .step { padding: calc(1 * var(--u)); gap: calc(1 * var(--u)); }
+html:not(.phone) #tags.cramp .tag .step button { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+html:not(.phone) #tags.cramp .tag .step b { min-width: calc(12 * var(--u)); gap: 0; font-size: calc(11 * var(--u)); }
+html:not(.phone) #tags.cramp .tag .step b::before { display: none; }
+html:not(.phone) #tags.cramp .tag .pl i { min-width: 0; padding: calc(1 * var(--u)) calc(3 * var(--u)) calc(2 * var(--u)); }
 .tag .nm { font: 700 calc(12.5 * var(--u))/1.05 var(--label); letter-spacing: .04em; text-transform: uppercase; color: var(--bone); text-shadow: 0 calc(1 * var(--u)) 0 #000, 0 0 calc(4 * var(--u)) #000, 0 0 calc(9 * var(--u)) #000; white-space: nowrap; }
 .tag.hot .nm { color: var(--lamp); }
 .tag.alarm .nm { color: #fff; background: var(--red-fill); padding: calc(1 * var(--u)) calc(5 * var(--u)) calc(2 * var(--u)); margin-left: calc(-5 * var(--u)); text-shadow: none; }
@@ -218,6 +230,11 @@ html:not(.phone) #tags.far .tag .step b { min-width: calc(20 * var(--u)); }
 .tag .step button { width: calc(24 * var(--u)); height: calc(21 * var(--u)); padding: 0; font-size: 0; }
 .tag .step button::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(11 * var(--u)); height: calc(11 * var(--u)); margin: calc(-7 * var(--u)) 0 0 calc(-5.5 * var(--u)); background: var(--bone); -webkit-mask: var(--i-minus) center / contain no-repeat; mask: var(--i-minus) center / contain no-repeat; }
 .tag .step button[data-d="1"]::before { -webkit-mask-image: var(--i-plus); mask-image: var(--i-plus); }
+/* the caps are drawn small to fit a room, but the hand finds them by a larger, unseen plate round each one
+   (at 15 px they were hard to hit with a mouse); the number between them takes no clicks */
+.tag .step button::after { content: ""; position: absolute; min-width: 26px; min-height: 26px; left: 50%; top: 50%; translate: -50% -50%; width: calc(100% + 8 * var(--u)); height: calc(100% + 14 * var(--u)); }
+.tag .step:hover { box-shadow: 0 0 0 calc(1 * var(--u)) var(--edge); }
+html:not(.touch) .tag .step button:hover::before { background: var(--ochre-hi); }
 .tag .step b { display: inline-flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); min-width: calc(32 * var(--u)); padding-bottom: calc(2 * var(--u)); font: 700 calc(15 * var(--u))/1 var(--label); color: var(--bone); font-variant-numeric: tabular-nums; }
 .tag .step b::before { content: ""; width: calc(9 * var(--u)); height: calc(9 * var(--u)); background: var(--galena); -webkit-mask: var(--i-person) center / contain no-repeat; mask: var(--i-person) center / contain no-repeat; }
 .faultbadge { pointer-events: auto; width: calc(28 * var(--u)); height: calc(28 * var(--u)); margin: calc(-14 * var(--u)) 0 0 calc(-14 * var(--u)); padding: 0 0 calc(3 * var(--u)); border-radius: 50%; --cap: var(--red-fill); --cap-hover: #d23a27; --cap-hi: #ff8b78; --cap-side: var(--red-lo); color: #fff; font: 700 calc(19 * var(--u))/1 var(--label); animation: blink .8s steps(1) infinite; }
@@ -333,8 +350,20 @@ html.touch .voice em .mouse, html:not(.touch) .voice em .finger { display: none;
 .runs td.marks { white-space: nowrap; width: calc(96 * var(--u)); }
 .runs td.marks i { display: inline-block; width: calc(13 * var(--u)); height: calc(13 * var(--u)); margin-right: calc(4 * var(--u)); border: calc(2 * var(--u)) solid var(--ink); border-radius: calc(1 * var(--u)); }
 .runs td.marks i.on { background: var(--green-fill); }
-.runs tr.newest td { background: var(--ochre); }
+.runs th.rank { text-align: center; } .runs td.rank { text-align: center; color: var(--ink-2); }
+.runs tr:nth-child(2) td.rank, .runs tr:nth-child(3) td.rank, .runs tr:nth-child(4) td.rank { color: var(--ink); }
+.runs tr:nth-child(2) td.rank { color: var(--ochre-lo); font-size: calc(22 * var(--u)); }
+.runs td.how b.lost { color: var(--red-lo); }
+.runs td.how b em.latest { display: inline-block; vertical-align: calc(2 * var(--u)); margin-left: calc(8 * var(--u)); padding: calc(2 * var(--u)) calc(6 * var(--u)) calc(3 * var(--u)); background: var(--ochre); color: var(--ink); font: 700 calc(11 * var(--u))/1 var(--label); letter-spacing: .06em; text-transform: uppercase; font-style: normal; border-radius: calc(1 * var(--u)); }
+.runs tr.newest td { background: #e6d8b4; }
+.runs tr.newest td:first-child { box-shadow: inset calc(5 * var(--u)) 0 0 var(--ochre); }
+.runs tbody tr:hover td, .runs tr:not(:first-child):hover td { background: #e2e2da; }
+.runs .goalkey { display: flex; flex-wrap: wrap; gap: calc(4 * var(--u)) calc(16 * var(--u)); margin: 0 0 calc(8 * var(--u)); font: 500 calc(13.5 * var(--u))/1.2 var(--label); color: var(--bone-2); }
+.runs .goalkey span { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); }
+.runs .goalkey i { width: calc(11 * var(--u)); height: calc(11 * var(--u)); background: var(--green-fill); border: calc(2 * var(--u)) solid var(--bone-2); border-radius: calc(1 * var(--u)); }
 .runs .how-scored, .runs .none { margin-top: calc(10 * var(--u)); font-size: calc(13.5 * var(--u)); color: var(--bone-2); }
+.runs .how-scored + .how-scored { margin-top: calc(2 * var(--u)); }
+.runs .none { padding: calc(28 * var(--u)) calc(16 * var(--u)); text-align: center; border: calc(2 * var(--u)) dashed var(--steel-3, #3a4145); font-size: calc(16 * var(--u)); }
 
 /* ---------- CUSTODE, readable in full ---------- */
 #askbox { position: absolute; left: calc(14 * var(--u)); bottom: calc(6 * var(--u)); width: calc(330 * var(--u)); max-height: calc(100% - calc(12 * var(--u))); overflow-y: auto; z-index: 8; display: flex; flex-direction: column; gap: calc(5 * var(--u)); padding: calc(9 * var(--u)) calc(10 * var(--u)) calc(11 * var(--u)); background: #121a1d; border: calc(2 * var(--u)) solid var(--coal); border-radius: calc(1 * var(--u)); box-shadow: inset 0 calc(1 * var(--u)) 0 #35474d, 0 calc(4 * var(--u)) 0 rgba(0, 0, 0, .45); }
@@ -488,6 +517,10 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
      To do, rather than disappear (the lesson sends people to it). Beside the lesson when that stands at the left. */
   html:not(.phone) #custode { position: fixed; left: calc(12 * var(--u)); top: calc(82 * var(--u)); width: auto; max-width: none; height: calc(40 * var(--u)); gap: calc(7 * var(--u)); padding: 0 calc(10 * var(--u)) calc(3 * var(--u)) calc(8 * var(--u)); }
   html:not(.phone) body.coaching:not(.dock):not(.aside) #custode { left: calc(320 * var(--u)); }
+  /* the Paused plate and the selected person's card start after CUSTODE, not under it (it hid PAUSED) */
+  html:not(.phone) body:not(.todo) :is(#pausebadge, #inspect) { left: calc(134 * var(--u)); max-width: calc(100% - calc(244 * var(--u))); }
+  html:not(.phone) body.coaching:not(.dock):not(.aside):not(.todo) :is(#pausebadge, #inspect) { left: calc(442 * var(--u)); max-width: calc(100% - calc(552 * var(--u))); }
+  html:not(.phone) body.coaching:not(.dock):not(.aside) #pausebadge span { display: none; }
   html:not(.phone) .chip b { font-size: calc(10 * var(--u)); }
   .gauge { width: calc(46 * var(--u)); } .gauge small { display: none; }
 }

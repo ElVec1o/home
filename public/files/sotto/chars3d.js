@@ -187,7 +187,9 @@
     // a hand put up to be counted: the elbow stays bent (an arm locked straight overhead reads as a shop dummy)
     raise: { armR: -1.85, elbowR: -1.1, armRz: 0.16, elbowL: -0.3 },
     cough: { armR: -1.15, elbowR: -2.0, armRz: -0.3, chest: 0.3, head: 0.25, elbowL: -0.5 },
-    stir: { armL: -0.55, armR: -0.85, elbowL: -1.0, elbowR: -0.75, chest: 0.14, head: 0.12 }
+    stir: { armL: -0.55, armR: -0.85, elbowL: -1.0, elbowR: -0.75, chest: 0.14, head: 0.12 },
+    // asleep on one side: knees drawn up a little, arms in along the body (laid down by the card that uses it)
+    lie: { legL: -0.45, legR: -0.6, kneeL: 0.7, kneeR: 0.85, armL: -0.12, armR: -0.18, elbowL: -0.5, elbowR: -0.6, chest: 0.18, head: 0.1 }
   };
   const setups = [];
   window.Chars3D = {

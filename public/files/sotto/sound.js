@@ -1,7 +1,7 @@
 /* Sound and music are synthesised with WebAudio. Nothing plays before the first click or key. */
 (function () {
   'use strict';
-  let ac = null, master = null, sfx = null, mus = null, hum = null, humGain = null, noise = null, verb = null, muted = false, last = {};
+  let ac = null, master = null, sfx = null, fx = null, mus = null, hum = null, humGain = null, noise = null, verb = null, muted = false, last = {};
   let score = null, mode = 'off';
   const vol = { master: 0.8, music: 0.7, effects: 0.8 };
   try { muted = localStorage.getItem('sotto-mute') === '1'; Object.assign(vol, JSON.parse(localStorage.getItem('sotto-volume') || '{}')); } catch (e) { /* no storage */ }
@@ -24,6 +24,9 @@
     floor.connect(squash); squash.connect(roof); roof.connect(guard); guard.connect(ac.destination);
     master = ac.createGain(); master.connect(floor);
     sfx = ac.createGain(); sfx.connect(master); mus = ac.createGain(); mus.connect(master);
+    // the effects' own stage: measured at the output, a klaxon was 8 dB under the music playing beside it and a click
+    // 13 dB under, so alarms went unheard. They are lifted together here (the machines' hum is not)
+    fx = ac.createGain(); fx.gain.value = FX_LIFT; fx.connect(sfx);
     master.gain.value = muted ? 0 : vol.master * 0.7; sfx.gain.value = vol.effects; mus.gain.value = vol.music;
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
@@ -48,6 +51,7 @@
   }
   function setVolume(kind, v) { vol[kind] = Math.max(0, Math.min(1, v)); levels(); try { localStorage.setItem('sotto-volume', JSON.stringify(vol)); } catch (e) { /* no storage */ } }
 
+  const FX_LIFT = 2.8;                                   // about +9 dB
   const small = () => !!(window.Mobile && window.Mobile.touch);
   /* build the sound's parts about a second before they are needed, not all at once at the start of a film */
   function soon(out, t0, make) {
@@ -68,7 +72,7 @@
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v || 0.2, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(out || sfx); o.start(t0); o.stop(t0 + dur + 0.05); bin(o, g);
+    o.connect(g); g.connect(out || fx); o.start(t0); o.stop(t0 + dur + 0.05); bin(o, g);
   }
   function burst(dur, freq, v, delay, out, type, to) {
     soon(out, ac.currentTime + (delay || 0), at => burstNow(at, dur, freq, v, out, type, to));
@@ -78,7 +82,7 @@
     s.buffer = noise; s.loop = true; f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t0); f.Q.value = 1.2;
     if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);      // no click at the start
-    s.connect(f); f.connect(g); g.connect(out || sfx); s.start(t0); s.stop(t0 + dur + 0.05); bin(s, g);
+    s.connect(f); f.connect(g); g.connect(out || fx); s.start(t0); s.stop(t0 + dur + 0.05); bin(s, g);
   }
 
   const FX = {
@@ -88,13 +92,13 @@
     send: () => { tone(330, 0.1, 'square', 0.07); tone(494, 0.14, 'square', 0.07, 0.08); burst(0.06, 900, 0.25, 0.16); burst(0.06, 800, 0.2, 0.3); },
     no: () => tone(180, 0.2, 'sawtooth', 0.12, 0, 110),
     alert: () => { tone(660, 0.18, 'square', 0.08); tone(495, 0.28, 'square', 0.08, 0.2); },
-    klaxon: () => { for (let i = 0; i < 3; i++) tone(310, 0.3, 'sawtooth', 0.13, i * 0.38, 440); },
+    klaxon: () => { for (let i = 0; i < 3; i++) tone(310, 0.3, 'sawtooth', 0.17, i * 0.38, 440); },      // the loudest of them: it stops the clock
     good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 'triangle', 0.13, i * 0.09)),
-    card: () => { burst(0.18, 1800, 0.16); tone(196, 0.5, 'sine', 0.2); tone(294, 0.5, 'sine', 0.12, 0.04); },
+    card: () => { burst(0.18, 1800, 0.09); tone(196, 0.5, 'sine', 0.11); tone(294, 0.5, 'sine', 0.07, 0.04); },      // already as loud as the music: lifted less than the rest
     gavel: () => { burst(0.09, 420, 0.6); burst(0.09, 380, 0.5, 0.17); },
     custode: () => { tone(880, 0.1, 'sine', 0.07); tone(1108, 0.1, 'sine', 0.06, 0.09); tone(1318, 0.18, 'sine', 0.06, 0.18); },
-    drip: () => tone(1200, 0.09, 'sine', 0.07, 0, 500),
-    spark: () => burst(0.07, 3500, 0.12),
+    drip: () => tone(1200, 0.09, 'sine', 0.042, 0, 500),           // these two repeat every few seconds while a fault stands:
+    spark: () => burst(0.07, 3500, 0.075),                          // lifted less than the rest
     end: () => [196, 247, 294, 370].forEach((f, i) => tone(f, 2.2, 'sine', 0.13, i * 0.25))
   };
 

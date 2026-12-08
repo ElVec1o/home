@@ -445,7 +445,12 @@
     const p = s.policy;
     const use = s.demand * V.waterCut[p.water] + s.leak;
     const thermal = (s.load.core + s.load.quarters + s.load.workshop) / V.efficiency + V.bodyKw;
+    // chemical air used a day, as systems() draws it: all of it on battery, only the gap over the plant's rating once the units run
+    const up = s.restarted && !s.tripped, airFault = s.faults.some(f => f.kind === 'air');
+    const chemUse = !up ? 1 : airFault ? 1 - s.grown : Math.max(0, 1 - V.airRating / V.people - s.grown);
     return {
+      airDays: chemUse > 0 ? s.chem / chemUse : Infinity,
+      chemUse,
       waterDays: s.plant.stage === 'done' && s.kw > 0 ? Infinity : s.cistern / use,
       iceDays: s.sinkBack ? Infinity : s.ice / (s.restarted && !s.tripped ? thermal : V.passiveKw + V.bodyKw),
       batteryDays: s.battery * s.batteryDays / (1 + (p.workshop && s.plant.stage === 'part' ? V.workshopKw[p.workshop] * 0.5 : 0) / V.passiveKw),

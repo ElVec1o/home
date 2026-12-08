@@ -129,7 +129,12 @@
     if (!window.Intro.active && name !== 'end') { Sound.music(name === 'game' ? 'day' : 'menu'); moodAt = -1e9; mood = ''; }
     Lesson.render(); Notices.update();
   }
-  function toTitle() { closeModal(); $('resume').hidden = !store.get(); $('overwrite').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title'); }
+  function toTitle() {
+    const back = screen !== 'title';
+    closeModal(); $('resume').hidden = !store.get(); $('overwrite').hidden = !store.get(); $('newbox').hidden = true; Sound.ambient(0); show('title');
+    // back from a run, the keyboard lands on the menu (it was left on nothing, so Enter or Tab did nothing useful)
+    if (back) { const b = !$('resume').hidden ? $('resume') : $('newgame'); if (b && !b.disabled) b.focus({ preventScroll: true }); }
+  }
 
   function start(state, tutorial, posts) {
     s = state; agents = People.make(s); speed = 0; acc = 0; drag = null; down = null; clearTimeout(clickTimer); resumeSpeed = 1; logSeen = s.log.length;
@@ -365,8 +370,14 @@
     const hot = heatState();
     gauge('heat', s.ice / V.iceKwDays, s.heat > 0 ? 'HOT' : melting ? id + 'd' : pct, s.heat > 0 ? (hot.back ? 1 : 2) : !melting ? 0 : id < 8 ? 2 : id < 20 ? 1 : 0,
       s.heat > 0 ? hot.tip : s.sinkBack ? 'The surface coolers carry the heat away.' : melting ? `Until the coolers are out, the ice takes the heat.\nAbout ${id} days left, then the reactors trip.` : 'The reactors are down, so little heat reaches the ice.\nOnce they run, it melts fast until the coolers are out.');
-    gauge('air', s.chem / V.chemDays, s.co2 > 1.5 ? 'CO₂' : Math.floor(s.chem) + 'd', s.co2 > 1.5 || s.chem < 10 ? 2 : s.chem < 25 ? 1 : 0,
-      `The air plant is rated for ${V.airRating} people; ${V.people} are inside.\nChemical stock covers the gap and every fault: ${Math.floor(s.chem)} days. It is not refilled.`);
+    // the ring is the stock; the number is how long it lasts at today's use (on battery it cleans all the air, once the
+    // units run only the gap over the plant's rating): "60d" of stock read as 60 days left when it was over a year
+    const ad = f.airDays, airLabel = s.co2 > 1.5 ? 'CO₂' : ad >= 1000 ? '∞' : Math.floor(ad) + 'd';
+    gauge('air', s.chem / V.chemDays, airLabel, s.co2 > 1.5 || ad < 10 ? 2 : ad < 25 ? 1 : 0,
+      `The air plant is rated for ${V.airRating} people; ${V.people} are inside. Chemical stock covers the gap and every fault. It is not refilled.\n` +
+      (s.kw <= 0 && s.day > 0 ? 'Nothing is treating the air: there is no power.' : ad === Infinity ? 'Today the plant and the grow bay clean all the air: the stock is not used.' :
+        `At today's use it lasts about ${Math.floor(ad)} days${!s.restarted || s.tripped ? ' (on battery it cleans all the air)' : s.faults.some(x => x.kind === 'air') ? ' (a treatment train is down)' : ''}.`) +
+      `\nStock left: ${Math.round(100 * s.chem / V.chemDays)}%.`, 'Air');
     const onGrid = s.restarted && !s.tripped, bd = Math.floor(f.batteryDays);
     const why = s.tripped ? (s.sinkBack ? '\nThe units tripped; with the coolers out they are starting again.' : '\nThe units tripped when the ice ran out. They run again once the coolers are out.') :
       !s.restarted && s.scenario === 'series' ? `\nIn the series timings the units return on day ${s.restartBy}.` : '';
@@ -418,9 +429,12 @@
     const wd = Sim.forecast(s).waterDays;
     if (s.plant.stage !== 'done' && wd < 25) return s.cistern <= 0 ? `The cistern is dry: ${Math.max(0, V.dryDaysLimit - s.dryDays)} days left to fit the wheel` :
       s.policy.water < 2 && !(s.voteWait > 0 && s.powers <= 0) ? `Water for ${wd < 1 ? 'less than a day' : Math.floor(wd) + ' days'}: ration it in the council` : `Water for ${wd < 1 ? 'less than a day' : Math.floor(wd) + ' days'}: crew the bench and finish the wheel`;
+    // the bay counts all year towards the food date: it must not wait behind the months the wheel takes
+    if (s.sinkBack && s.hands.farm < 4) return s.hands.winch > 0 ? 'The coolers are out: move the winch crew to the grow bay' : 'Crew the grow bay: the food date depends on it';
     if (s.plant.stage === 'unknown') return 'Find out what broke the water plant';
     if (s.plant.stage === 'part') return 'Make the new pump wheel at the bench';
     if (s.plant.stage === 'fit') return 'Fit the wheel and start the water';
+    if (s.policy.water > 0 && s.kw > 0 && !(s.voteWait > 0 && s.powers <= 0)) return 'The plant runs: lift the water ration in the council';
     if (!s.newHolders.length && !s.techs.some(t => t.job === 'teach' && !t.out)) return 'Pass a skill on: send a technician to teach';
     if (idle > 2) return 'Technicians are idle: there is a grid, a grow bay, rounds, teaching';
     if (s.hands.farm < 4) return 'Crew the grow bay: the food date depends on it';
@@ -472,7 +486,7 @@
     card.className = 'event';
     setMood();
     const mood = s.support < 36 ? -1 : 0;
-    const live = !!(use3d && window.Cards3D && window.Cards3D.ready && window.Assets.castHere());
+    let live = !!(use3d && window.Cards3D && window.Cards3D.ready && window.Assets.castHere());
     const art = el('div', live ? 'art live' : 'art'), back = el('canvas', 'back'), portrait = live ? null : faceCanvas(372, 'portrait');
     back.width = 640; back.height = 180;
     art.append(back, el('span', 'clock', 'DAY ' + s.day), el('div', 'plate', `<h2>${esc(title)}</h2><div class="speaker">${esc(T.who[who])}</div>`));
@@ -483,6 +497,8 @@
       const chips = stakes(ev.options[i].fx);
       // an event that starts a loss (the hoard's leak) keeps it going unless the answer stops it
       if (ev.start && ev.start.leak && ev.options[i].fx.leak === undefined) chips.push('<span class="stake down">the cistern keeps losing water</span>');
+      // the roll is asked once: leaving the eight off it closes the "One people" goal for the year (Sim.checks), say so
+      if (id === 'roll' && !ev.options[i].fx.roll_) chips.push('<span class="stake down">the One people goal is lost</span>');
       const b = el('button', 'choice', `<b>${esc(label)}</b>${(chips.join('') || '<span class="stake">no cost you can see</span>').replace(/▲/g, '<i class="ic ic-up"></i>').replace(/▼/g, '<i class="ic ic-down"></i>')}`);   // the trust marks are drawn signs
       b.onclick = () => {
         // a click already on its way (the second of a double-click on the card before, or one meant for the refuge) is not an answer
@@ -514,6 +530,16 @@
       if (modal !== 'event' || !back.isConnected) return;
       try { shot = window.Cards3D.scene(picture, who, mood); back.classList.add('in'); card._paint(); } catch (e) { console.warn('card scene failed', e); }
     }, 90);
+    // a card opened before the characters have arrived starts as a drawing; it comes to life when they do
+    if (!live && use3d && window.Cards3D && window.Assets.pending) {
+      const up = () => {
+        if (modal !== 'event' || !back.isConnected) return window.removeEventListener('sotto-people', up);
+        if (!(window.Cards3D.ready && window.Assets.castHere())) return;
+        window.removeEventListener('sotto-people', up);
+        try { shot = window.Cards3D.scene(picture, who, mood); live = true; art.classList.add('live'); if (portrait) portrait.remove(); back.classList.add('in'); card._paint(); } catch (e) { console.warn('card scene failed', e); }
+      };
+      window.addEventListener('sotto-people', up);
+    }
     Sound.play(who === 'custode' ? 'custode' : 'card');
   }
 
@@ -614,7 +640,7 @@
   const QUESTIONS = [
     ['How long is the water?', () => { const f = Sim.forecast(s); return f.waterDays === Infinity ? 'The plant returns water. The cistern is filling.' : `At today's draw the cistern is empty in about ${Math.floor(f.waterDays)} days, near day ${Math.floor(s.day + f.waterDays)}.`; }],
     ['How long is the ice?', () => s.sinkBack ? 'The outside heat sink is in service.' : s.tripped ? 'The ice is spent and the units have tripped. They cannot run again until the coolers are out.' : !s.restarted ? `The units are down, so little heat reaches the ice. It stands at ${Math.round(100 * s.ice / V.iceKwDays)}%. Once they run it melts fast.` : `About ${Math.floor(Sim.forecast(s).iceDays)} days at this load. Dimming the quarters or the bench lengthens it.`],
-    ['How is the air?', () => `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${Math.floor(s.chem)} days of chemical stock. ${s.kw <= 0 ? 'Nothing is treating the air: there is no power.' : !s.restarted || s.tripped ? 'On battery only the chemical stock cleans it.' : s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.'}`],
+    ['How is the air?', () => { const ad = Sim.forecast(s).airDays; return `Carbon dioxide ${s.co2.toFixed(1)} mmHg. ${s.kw <= 0 && s.day > 0 ? 'Nothing is treating the air: there is no power.' : (!s.restarted || s.tripped ? 'On battery only the chemical stock cleans it.' : s.faults.some(f => f.kind === 'air') ? 'A treatment train is down.' : 'The trains I can see are working.') + (ad === Infinity ? ' The chemical stock is not being drawn.' : ` At this draw the chemical stock lasts about ${Math.floor(ad)} days.`)}`; }],
     ['When does the food end?', () => `At today's farm output and full count, in year ${(Sim.forecast(s).foodDay / 365.25).toFixed(1)}. That assumes nothing spoils, which I cannot promise.`],
     ['What can you not see?', () => s.fired.hoard ? T.custode.blindDrain : T.custode.blind],
     ['What should I do?', () => T.custode.noAdvice]
@@ -722,8 +748,12 @@
   /* after the run, what would have helped: plain statements of the game's own rules */
   function hintFor(end) {
     const p = s.plant.stage, c = Sim.checks(s);
+    // what this run actually left undone, read from its state; the general advice only when nothing stands out
+    const short = [s.leak > 0 && 'the cistern was still leaking into the old workings (sending people to look stops it)',
+      s.policy.water === 0 && 'water was never rationed', s.policy.workshop < 2 && 'the bench never had priority power',
+      s.hands.shop < 4 && 'the bench was short of hands', s.techs.filter(t => t.skill === 'water' && t.job === 'plant').length < 3 && 'not all three fitters were on the wheel'].filter(Boolean);
     const water = p === 'unknown' ? 'Nobody found the fault. Send a water fitter to the Recovery plant in the first days.' :
-      'The new wheel was not fitted in time. Keep all three fitters on it, crew the bench, give the bench priority power, and ration water early.';
+      'The new wheel was not fitted in time. ' + (short.length ? 'This time ' + short.slice(0, 3).join(', ') + '.' : 'Keep all three fitters on it, crew the bench, give the bench priority power, and ration water early.');
     return {
       water,
       heat: s.sinkBack || s.faults.some(f => f.kind === 'pump' || f.kind === 'chiller') ? 'A cooling fault was left too long. Send someone to a broken pump or chiller at once, and keep people on rounds.' : 'The coolers never got out. Put air technicians and winch hands on them from the first day.',
@@ -734,7 +764,12 @@
         'The battery ran out before the units came back. Get electricians to il Nocciolo early, and keep the bench off the battery.',
       removed: 'Trust drains every day under rations, long shifts and a list that leaves people off it. Ease them, and crew the care corner.',
       thin: 'Short of: ' + [!c.plant && 'the water plant', !c.food && 'the food date (crew the grow bay)', !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.',
-      divided: 'One group was left behind. Put everyone on the roll and watch the council table for who is turning.',
+      // which test of "One people" failed (Sim.checks): the roll, overall support, or one group's trust
+      divided: (!s.roll ? 'The eight were never put on the roll. ' : '') +
+        (['vetted', 'staff', 'unrecorded'].filter(g => s.trust[g] < 35).map(g => `The ${g} ended at ${Math.round(s.trust[g])} trust, under 35. `).join('') +
+        (s.support < 45 ? `Support ended at ${Math.round(s.support)}, under 45. ` : '') +
+        (s.plant.stage === 'done' && s.policy.water > 0 ? 'Water was still rationed after the plant ran. ' : '') +
+        ([!c.food && 'the food date', !c.skill && 'an apprentice'].filter(Boolean).length ? 'Also short of: ' + [!c.food && 'the food date (crew the grow bay)', !c.skill && 'an apprentice (use Teach)'].filter(Boolean).join(', ') + '.' : '')).trim(),
       held: ''
     }[end] || '';
   }
@@ -775,7 +810,7 @@
     };
     for (const t of s.techs) {
       const bits = [];
-      if (!won && s.over !== 'removed') bits.push(t.out > 0 ? 'Was hurt or ill at the end' : t.job === 'rest' || t.resting ? 'Was in the bunks at the end' :
+      if (!won && s.over !== 'removed') bits.push(t.out > 0 ? 'Was hurt or ill at the end' : t.resting ? 'Was resting, worn out, at the end' : t.job === 'rest' ? 'Was in the bunks at the end' :
         `Was ${{ maintain: 'on rounds', inspect: 'at the reactors', coolers: 'on the coolers', plant: 'on the water plant', grid: 'on the switchgear', bay: 'repairing the grow bay', teach: 'teaching' }[t.job]} at the end`);
       if (t.taught > 20) bits.push(s.newHolders.includes(t.skill) ? 'Left an apprentice who knows the work' : 'Began teaching; not finished');
       if (t.hurt) bits.push(`Lost ${t.hurt} days to injury or illness`);

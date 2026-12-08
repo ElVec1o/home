@@ -611,7 +611,17 @@
     quake(c, w, h, t) { pipe(c, [[0, 40], [w * 0.5, 50], [w, 36]], '#7c6f5f', 9); c.beginPath(); c.moveTo(w * 0.3, 0); [[0.34, 40], [0.29, 66], [0.37, 90], [0.33, h - 34]].forEach(p => c.lineTo(w * p[0], p[1])); c.strokeStyle = '#05040a'; c.lineWidth = 5; c.stroke(); for (let i = 0; i < 26; i++) rect(c, w * 0.22 + hash(i) * w * 0.5, (t * (60 + hash(i + 1) * 80) + i * 31) % (h - 34), 3, 4, '#a89478'); },
     ladle(c, w, h, t) { round(c, w * 0.32, h - 90, 90, 56, 12, '#8f979d'); rect(c, w * 0.32 - 6, h - 92, 102, 7, '#b9c0c6'); line(c, w * 0.32 + 60, h - 90, w * 0.32 + 94, h - 138, '#c9ced4', 6); for (let i = 0; i < 5; i++) figure(c, w * 0.52 + i * 30, h - 34, 1.9, ['#6b4750', '#4a5d6c', '#6a6746'][i % 3], 'walk', t, i); },
     roll(c, w, h) { round(c, w * 0.34, 22, 150, h - 66, 4, '#e8ddc2'); for (let i = 0; i < 9; i++) rect(c, w * 0.34 + 16, 36 + i * 11, 60 + hash(i) * 55, 2.5, '#5b4a36'); for (let i = 0; i < 3; i++) { c.setLineDash([5, 4]); line(c, w * 0.34 + 16, 138 + i * 10, w * 0.34 + 134, 138 + i * 10, '#a8442f', 2); c.setLineDash([]); } },
-    bunk(c, w, h, t) { c.save(); c.translate(w * 0.34, h - 34); c.scale(2.6, 2.6); bunk(c, 0, 0, '#6c4a52'); person(c, { x: 18, y: 0, body: '#555a5e', skin: SKIN[1], hair: '#6a4526', act: 'sleep', n: 1, child: false }, 0.5); c.restore(); figure(c, w * 0.66, h - 34, 2.2, '#586b8a', 'sit', t, 3); glow(c, w * 0.6, 50, 90, '255,200,130', 0.3); },
+    // she lies with her head on a pillow and an army blanket over her (her head was at the bare foot of the bed, her body a
+    // grey slab); the one sitting with her has a stool under her rather than sitting on air
+    bunk(c, w, h, t) {
+      c.save(); c.translate(w * 0.34, h - 34); c.scale(2.6, 2.6); bunk(c, 0, 0, '#6c4a52');
+      rect(c, 24, -16, 9, 4, '#d8d2c4');
+      person(c, { x: 18, y: 0, body: '#555a5e', skin: SKIN[1], hair: '#6a4526', act: 'sleep', n: 1, child: false }, 0.5);
+      round(c, 5, -16.5, 21, 7.5, 2.5, '#5c6352'); rect(c, 8, -16.2, 1, 7, '#2f3329'); rect(c, 10, -16.2, 1, 7, '#2f3329'); rect(c, 5, -10, 21, 1, '#3a3f33');
+      c.restore();
+      round(c, w * 0.66 - 19, h - 47, 22, 13, 2, '#5a4632'); rect(c, w * 0.66 - 19, h - 47, 22, 3, '#6e573e');
+      figure(c, w * 0.66, h - 34, 2.2, '#586b8a', 'sit', t, 3); glow(c, w * 0.6, 50, 90, '255,200,130', 0.3);
+    },
     cough(c, w, h, t) { for (let i = 0; i < 4; i++) figure(c, w * 0.3 + i * 55, h - 34, 2.2, ['#4a5d6c', '#76615a', '#55584a'][i % 3], i === 1 ? 'slump' : 'walk', t, i + 2); for (let i = 0; i < 30; i++) { const q = (t * 0.4 + i / 30) % 1; disc(c, w * 0.4 + q * 140, h - 90 - q * 20 + (hash(i) - 0.5) * 50 * q, 2.2, `rgba(190,220,120,${1 - q})`); } },
     drain(c, w, h, t) { rect(c, w * 0.34, 44, 120, h - 78, '#05060a'); for (let i = 0; i < 7; i++) line(c, w * 0.34 + 8 + i * 17, 44, w * 0.34 + 8 + i * 17, h - 34, '#6b6a66', 4); line(c, w * 0.34, 84, w * 0.34 + 120, 84, '#6b6a66', 4); for (let i = 0; i < 4; i++) disc(c, w * 0.34 + 40 + i * 14, h - 34 - ((t * 20 + i * 9) % 24), 2, '#7fd0ff'); },
     cans(c, w, h) { glow(c, w * 0.48, h - 60, 120, '255,210,140', 0.35); for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) { const x = w * 0.34 + i * 30 + r * 15, y = h - 60 - r * 26; round(c, x, y, 26, 26, 5, ['#8f9aa3', '#a6894f'][(i + r) % 2]); rect(c, x, y + 9, 26, 8, '#5f6b45'); } },

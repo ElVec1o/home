@@ -16,7 +16,7 @@
 <link rel="preload" href="assets/fonts/BarlowSemiCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/BarlowSemiCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/Barlow-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=0.7">
+<link rel="stylesheet" href="style.css?v=0.8">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var sottoLost = false;
@@ -29,7 +29,7 @@ addEventListener('error', function (e) {
 }, true);
 addEventListener('load', function () { if (sottoLost) return; try { sessionStorage.removeItem('sotto-retry'); } catch (x) { /* no storage */ } });   // cleared only after a whole load, so it cannot go round in circles
 </script>
-<script src="mobile.js?v=0.7"></script>
+<script src="mobile.js?v=0.8"></script>
 <!-- The 3D stage loads Three.js at run time from a pinned CDN build; nothing is stored in the project. -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -150,26 +150,26 @@ addEventListener('load', function () { if (sottoLost) return; try { sessionStora
 
 <div id="tip" hidden></div>
 
-<script src="version.js?v=0.7"></script>
-<script src="data.js?v=0.7"></script>
-<script src="sim.js?v=0.7"></script>
-<script src="art.js?v=0.7"></script>
-<script src="people.js?v=0.7"></script>
-<script src="assets.js?v=0.7"></script>
-<script src="chars3d.js?v=0.7"></script>
-<script src="human3d.js?v=0.7"></script>
-<script src="people3d.js?v=0.7"></script>
-<script src="crowd3d.js?v=0.7"></script>
-<script src="cards3d.js?v=0.7"></script>
-<script src="sets3d.js?v=0.7"></script>
-<script src="stage3d.js?v=0.7"></script>
-<script src="music.js?v=0.7"></script>
-<script src="sound.js?v=0.7"></script>
-<script src="intro3d.js?v=0.7"></script>
-<script src="runs.js?v=0.7"></script>
-<script src="shell.js?v=0.7"></script>
-<script src="tutorial.js?v=0.7"></script>
-<script src="notices.js?v=0.7"></script>
-<script src="ui.js?v=0.7"></script>
+<script src="version.js?v=0.8"></script>
+<script src="data.js?v=0.8"></script>
+<script src="sim.js?v=0.8"></script>
+<script src="art.js?v=0.8"></script>
+<script src="people.js?v=0.8"></script>
+<script src="assets.js?v=0.8"></script>
+<script src="chars3d.js?v=0.8"></script>
+<script src="human3d.js?v=0.8"></script>
+<script src="people3d.js?v=0.8"></script>
+<script src="crowd3d.js?v=0.8"></script>
+<script src="cards3d.js?v=0.8"></script>
+<script src="sets3d.js?v=0.8"></script>
+<script src="stage3d.js?v=0.8"></script>
+<script src="music.js?v=0.8"></script>
+<script src="sound.js?v=0.8"></script>
+<script src="intro3d.js?v=0.8"></script>
+<script src="runs.js?v=0.8"></script>
+<script src="shell.js?v=0.8"></script>
+<script src="tutorial.js?v=0.8"></script>
+<script src="notices.js?v=0.8"></script>
+<script src="ui.js?v=0.8"></script>
 </body>
 </html>
