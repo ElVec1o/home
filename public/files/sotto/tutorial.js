@@ -97,7 +97,7 @@
     { id: 'wheel', ch: 'Your technicians', title: 'Repairing the water plant', text: [
       `This is the longest job of the year, and it goes in stages:`,
       `<ul><li><b>Find the fault</b> (a few days).</li><li><b>Make a new pump wheel</b> on the bench (the long part).</li><li><b>Test it.</b> A wheel can fail, and part of the work must be done again.</li><li><b>Fit it</b> and start the water.</li></ul>`,
-      `It is usually done after three or four months, never before day ${V.plantRange[0]}. Start early and keep people on it.`] },
+      `It is usually done after about three months, never before day ${V.plantRange[0]}, and the water you have lasts about four. It is a race: start at once and keep people on it.`] },
     { id: 'fitters', ch: 'Your technicians', title: 'All three fitters', pulse: { room: 'pump', agent: 'w2' }, glow: ['.chip[data-id="w2"]', '.chip[data-id="w3"]'], text: [
       `The other water fitters are <b>Paolo</b> and <b>Mitts</b>.`,
       `Three people on one job is the most that helps. A fourth mostly gets in the way.`],
@@ -122,10 +122,10 @@
       task: `Press <b>+</b> in the Cooler winch until <b>6</b> people are on it.`, done: c => c.s.sinkBack || c.s.hands.winch >= 6 },
     { id: 'bench', ch: 'Everyone else', title: 'Help at the bench', pulse: { room: 'bench' }, glow: ['.stepper[data-key="shop"]'], text: [
       `People at the <b>Bench</b> (level 6) help the fitters make and fit the pump wheel. They cannot find the fault for them.`],
-      task: `Put <b>4</b> people on the Bench.`, done: c => c.s.hands.shop >= 4 },
+      task: `Put <b>6</b> people on the Bench.`, done: c => c.s.hands.shop >= 6 },
     { id: 'care', ch: 'Everyone else', title: 'Look after people', pulse: { room: 'care' }, glow: ['.stepper[data-key="care"]'], text: [
       `The <b>Care corner</b> is where people sit with the sick and the grieving. Every pair of hands there raises everyone's trust a little, every day. It is the cheapest way to keep support up.`],
-      task: `Put <b>2</b> people in the Care corner.`, done: c => c.s.hands.care >= 2 },
+      task: `Put <b>4</b> people in the Care corner.`, done: c => c.s.hands.care >= 4 },
     { id: 'grow', ch: 'Everyone else', title: 'The grow bay, later', pulse: { room: 'grow' }, text: [
       `The fourth place for hands is the <b>Grow bay</b>. It stays dark until the coolers are out.`,
       `<b>When the coolers are out, move your winch people to the grow bay.</b> Your food goal depends on it.`] },
@@ -171,21 +171,22 @@
       `Some things you cannot simply order: water and food rations, the lights in the living quarters, power for the bench and the grow lamps. The <b>council</b> votes on them.`],
       task: `Open the <b>Council</b> (button at the bottom right, or ${k('C')}).`, done: c => !!c.flags.councilOpen,
       after: c => { if (c.modal === 'council') delete c.flags.councilClosed; } },          // an earlier visit does not count for the next step
-    { id: 'levers', ch: 'The council', title: 'The council table', text: [
+    { id: 'levers', ch: 'The council', title: 'Two votes that save the water', text: [
       `At the top: the three groups, their mood, and how many would vote yes. The unrecorded have <b>no vote</b> unless they are put on the roll.`,
       `<b>By vote:</b> change a setting and you see the likely count before you call it. If a vote fails, the council will not sit again for three days.`,
-      `<b>Standing orders</b>, below, are yours alone: long shifts (faster work, but injuries and anger), who does the heavy work, whether tired people rest, and letting CUSTODE find faults.`],
-      task: `Look it over, then press <b>Close</b>.`, done: c => !!c.flags.councilClosed && c.modal !== 'council' },
+      `<b>Standing orders</b>, below, are yours alone: long shifts (faster work, but injuries and anger), who does the heavy work, whether tired people rest, and letting CUSTODE find faults.`,
+      `<b>Now make two changes.</b> A small water cut, kept up early, stretches the cistern by weeks, and the bench given priority makes the wheel sooner. Without them the race is often lost.`],
+      task: `Set <b>Water ration</b> to <b>Washing cut</b> and <b>Bench power</b> to <b>Priority</b>, press <b>Call the vote</b>, then <b>Close</b>. If the vote fails, skip this step and try again in three days.`, done: c => (c.s.plant.stage === 'done' || (c.s.policy.water >= 1 && c.s.policy.workshop >= 2)) && c.modal !== 'council' },
     { id: 'roll', ch: 'The council', title: 'A question that is coming', text: [
       `Around <b>day 15</b> someone will ask whether the eight unrecorded people count. Think about it beforehand: the goal <b>One people</b> cannot be met unless they are put on the roll.`,
-      `If the water count looks short, ration early. A small cut kept for a long time stretches further than a hard one at the end.`] },
+      `When the water runs again, come back and <b>lift the cut</b>: every day on it costs trust.`] },
     { id: 'custode', ch: 'The council', title: 'Ask the machine', glow: ['#custode'], text: [
       `CUSTODE measures the water, the ice, the air and the food. It does not lie when asked. It will not tell you what to do, and it cannot see everywhere.`,
       `Its box is small: <b>click it to read everything it has said in full</b>, and to ask.`],
       // its corner moves with the window's shape (bottom left, top left in a narrow window, right on a phone)
       task: `Click <b>CUSTODE</b>, lit up in its corner, and ask it a question.`, done: c => !!c.flags.asked },
     { id: 'plan', ch: 'Ready', title: 'A plan for the year', text: [
-      `<ul><li>Keep all three fitters on the water plant until it runs.</li><li>Get the coolers out, then move the winch people to the grow bay.</li><li>Repair faults at once.</li><li>Keep a couple of people in the care corner.</li><li>Put everyone on the roll.</li><li>Once water runs, set someone to teaching.</li></ul>`,
+      `<ul><li>Keep all three fitters on the water plant until it runs, water on a washing cut and the bench on priority; then lift the cut.</li><li>Get the coolers out, then move the winch people to the grow bay.</li><li>Repair faults at once.</li><li>Keep four people in the care corner.</li><li>Put everyone on the roll.</li><li>Once water runs, set someone to teaching.</li></ul>`,
       `Watch the <b>NOW</b> line. <b>How to play</b>, in the menu, has the controls again. The year is yours.`], finish: 'Take the key' }
   ];
   /* the rooms each step is talking about: they stay lit and the rest of the refuge falls into shadow */

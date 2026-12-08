@@ -268,7 +268,7 @@
           p.tries++;
           const odds = V.testPass + [-0.15, 0, 0.1][s.policy.workshop] - (long ? 0.12 : 0) + (p.tries - 1) * 0.15;
           if (rand(s.seed, p.tries, 'test') < odds) { p.stage = 'fit'; p.done = 0; say(s, 'testpass', {}, 'alert'); }
-          else { p.done = s.need.part * 0.55; say(s, 'testfail', {}, 'alert'); }
+          else { p.done = s.need.part * V.rework; say(s, 'testfail', {}, 'alert'); }
         }
       } else if (p.stage === 'fit') {
         p.done += e + helpers;
@@ -440,6 +440,24 @@
     };
   }
 
+  /* About which day the new pump wheel will be fitted if work goes on as it is now, and if the first one passes its
+   * test. Before the fault is found the size of the job is the usual one; once found, the fitters know this one. */
+  function plantEta(s) {
+    const p = s.plant;
+    if (p.stage === 'done') return null;
+    const long = s.policy.shift === 'long', mood = clamp(0.7 + 0.3 * s.support / 55, 0.7, 1.08);
+    // 0.85: what tiredness and rest days take off, on average
+    const e = s.techs.filter(t => t.job === 'plant' && !(t.out > 0)).map(t => ((V.traits[t.trait] || {}).rate || 1) * (long ? V.longRate : 1) * mood * 0.85)
+      .sort((a, b) => b - a).reduce((a, x, i) => a + (i < 3 ? x : x * 0.4), 0);
+    if (!e) return Infinity;
+    const helpers = Math.min(working(s, 'shop') * 0.2 * (s.policy.rota === 'named' ? 0.9 : 1) * mood * (long ? 1.2 : 1), e);
+    const bench = s.tripped ? 0.25 : [0.25, 1, 1.35][s.policy.workshop];
+    const diagnose = p.stage === 'unknown' ? Math.max(0, V.work.diagnose[1] - p.done) / e : 0;
+    const part = p.stage === 'unknown' ? V.work.part[1] : p.stage === 'part' ? Math.max(0, s.need.part - p.done) : 0;
+    const fit = p.stage === 'fit' ? Math.max(0, s.need.fit - p.done) : p.stage === 'part' ? s.need.fit : V.work.fit[1];
+    return Math.max(V.plantRange[0], s.day + diagnose + part / ((e + helpers) * bench) + fit / (e + helpers));
+  }
+
   /* what CUSTODE can compute from what it is wired to */
   function forecast(s) {
     const p = s.policy;
@@ -448,8 +466,13 @@
     // chemical air used a day, as systems() draws it: all of it on battery, only the gap over the plant's rating once the units run
     const up = s.restarted && !s.tripped, airFault = s.faults.some(f => f.kind === 'air');
     const chemUse = !up ? 1 : airFault ? 1 - s.grown : Math.max(0, 1 - V.airRating / V.people - s.grown);
+    const eta = plantEta(s), dryDay = s.plant.stage === 'done' && s.kw > 0 ? Infinity : s.day + s.cistern / use;
     return {
+      // the wheel may be late for the water: allow ten days for the estimate being hopeful and a failed test
+      waterRisk: eta !== null && isFinite(eta) && eta + 10 > dryDay,
       airDays: chemUse > 0 ? s.chem / chemUse : Infinity,
+      plantEta: eta,
+      dryDay,
       chemUse,
       waterDays: s.plant.stage === 'done' && s.kw > 0 ? Infinity : s.cistern / use,
       iceDays: s.sinkBack ? Infinity : s.ice / (s.restarted && !s.tripped ? thermal : V.passiveKw + V.bodyKw),

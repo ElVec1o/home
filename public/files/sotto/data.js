@@ -62,7 +62,8 @@
     handCaps: { winch: 8, farm: 6, shop: 6, care: 4 },   // TUNING
     // work in technician-days, TUNING [low, mode, high]
     work: { inspect: [3, 8, 15], coolers: [15, 35, 90], diagnose: [4, 6, 9], part: [200, 360, 660], fit: [9, 12, 18], grid: [60, 60, 60], bay: [45, 45, 45], teach: [75, 75, 75] },
-    testPass: 0.5,                 // TUNING: chance a made part passes its test
+    testPass: 0.65,                // TUNING: was 0.5, a coin toss that cost a quarter of well-played runs
+    rework: 0.7,                   // TUNING: share of the work kept when a made part fails its test                 // TUNING: chance a made part passes its test
     dryDaysLimit: 5,               // TUNING
     removalSupport: 26,            // TUNING: weighted trust under this...
     removalDays: 14,               // ...for this many days ends the office

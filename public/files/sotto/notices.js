@@ -50,9 +50,11 @@
         add(days < 45 ? 2 : 1, `Only ${on('plant')} fitter${on('plant') > 1 ? 's' : ''} on the water plant`, `Three work it properly. ${spare.name} is free. The cistern has about ${left} left.`,
           [[`Send ${spare.name}`, () => host.send(spare.id, 'pump')], council]);
       // what is still left to try, in so many words: "ration it" alone sent a player to a table of ten levers
-      else if (days < 60) {
+      else if (days < 60 || (f.waterRisk && s.day >= 3)) {
         const todo = [s.policy.water < 2 && (s.policy.water ? 'cut water further' : 'ration water'), s.policy.workshop < 2 && 'give the bench priority power'].filter(Boolean);
-        add(days < 25 ? 2 : 1, `Water for ${left}`, (todo.length ? `In the council: ${todo.join(', and ')}. ` : '') + (s.hands.shop < V.handCaps.shop ? 'More hands at the bench hurry the wheel.' : 'The bench is fully crewed.'),
+        // say the two dates side by side: without them nobody could tell a slow repair from a safe one
+        const race = f.waterRisk ? `At this pace the wheel is fitted about day ${Math.round(f.plantEta)}, later if it fails its test; the cistern is dry about day ${Math.round(f.dryDay)}. ` : '';
+        add(days < 25 || (f.waterRisk && todo.length) ? 2 : 1, f.waterRisk ? 'The wheel may be too late' : `Water for ${left}`, race + (todo.length ? `In the council: ${todo.join(', and ')}. ` : '') + (s.hands.shop < V.handCaps.shop ? 'More hands at the bench hurry the wheel.' : 'The bench is fully crewed.'),
           [todo.length && council, sendTo('water', 'plant', 'pump'), more('shop', 2, '+2 at the bench')]);
       }
       else if (s.plant.stage !== 'unknown' && s.hands.shop < 4) add(1, 'The bench is short of help', 'More hands make the pump wheel sooner.', [more('shop', 2, '+2 at the bench'), show('bench')]);
@@ -84,7 +86,7 @@
     // a cut that has done its work still costs trust every day: nothing said so, and runs that held the water ended divided
     const eased = [s.plant.stage === 'done' && s.kw > 0 && s.policy.water > 0 && 'the plant refills the cistern: water can go back to normal',
       s.sinkBack && s.policy.quarters === 0 && 'the coolers are out: the quarters can have their light back'].filter(Boolean);
-    if (eased.length && !(s.voteWait > 0 && s.powers <= 0)) add(1, 'A cut is no longer needed', eased.join('; ') + '. Every day under a cut costs trust.', [council]);
+    if (eased.length && !(s.voteWait > 0 && s.powers <= 0)) add(1, 'A cut is no longer needed', eased.join('; ').replace(/^./, c => c.toUpperCase()) + '. Every day under a cut costs trust.', [council]);
     if (s.plant.stage === 'done' && !s.newHolders.length && !on('teach')) {
       const t = s.techs.filter(x => !x.out && !x.resting).sort((a, b) => (a.trait === 'teacher' ? -1 : 0) - (b.trait === 'teacher' ? -1 : 0) || (a.job === 'rest' ? -1 : 0))[0];
       add(1, 'Nobody is teaching', 'One apprentice meets a goal for the year.', [t && [`${t.name}: teach`, () => host.send(t.id, 'school')]]);
