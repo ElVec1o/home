@@ -466,8 +466,19 @@
       renderLibrary();
       setupEventListeners();
       loadVoices();
+      openLinkedBook();
       setTimeout(() => document.getElementById('splash').classList.add('hidden'), 2000);
     });
+
+    // a link from the Books page names its book (?book=../books/<file>): open that one, not just the library
+    function openLinkedBook() {
+      const wanted = (new URLSearchParams(location.search).get('book') || '').split('/').pop();
+      const book = wanted && BOOKS.find(b => b.file === wanted);
+      if (!book) return;
+      activeLang = book.language;
+      renderLibrary();
+      openBook(book.id);
+    }
 
     async function loadBooksFromJSON() {
       try {
@@ -666,6 +677,7 @@
       document.getElementById('readerView').classList.remove('active');
       document.getElementById('libraryView').style.display = 'block';
       currentBook = null;
+      if (location.search) history.replaceState(null, '', location.pathname);   // a reload now shows the library
       renderLibrary();
     }
 
