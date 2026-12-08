@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets | elvec1o</title>
+    <title>Congruent dissections of a triangle: prime counts, tile counts up to 400, and a family of isosceles targets | elvec1o</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -179,7 +179,7 @@
                 <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
             </a>
             <div class="title-info">
-                <h1>Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets</h1>
+                <h1>Congruent dissections of a triangle: prime counts, tile counts up to 400, and a family of isosceles targets</h1>
                 <div class="meta">
                     <span>Mathematical paper and Lean 4 library · version 7.0, December 2026</span>
                     <span><a href="https://github.com/ElVec1o/erdos634_primes_and_N200" target="_blank">GitHub Repo</a></span>
@@ -207,6 +207,7 @@
     <p>The repository states: a prime <code>p</code> is a tile count if and only if <code>p = 3</code> or <code>p ≢ 3 (mod 4)</code> (Lean; internal audits only). <strong>This result is covered by other work, and D. Paliy’s proof was public first</strong> (29 September 2026, repository <code>DenisUkranian/erdos-634-tilings</code>). The repository describes its own proof as obtained independently, by different arguments at scale one; its exclusion of the sub-family <code>e = 1</code> was public on 12 September 2026 and the rest was published later (first release 15 October 2026). M. Beeson and G. Roşu have a preprint (arXiv:2607.23453) stating a result on prime tile counts; the repository claims nothing about their proof. The earlier history, including what was later withdrawn, is in the <a href="https://github.com/ElVec1o/erdos_634_proof/releases">releases of the earlier repository</a>. See the repository’s <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/main/TIMELINE.md">TIMELINE</a>.</p>
 
     <h2>Interactive: Tile Counts up to 200</h2>
+    <p>This interactive covers the range of the version 2.2 paper (Theorem 1.3, N ≤ 200). Release v7.0 extends the Lean result to every N ≤ 400 (197 tile counts); the grid below does not yet show that extension.</p>
     <p>Source: Theorem 1.3 of the repository README and the list in Section 1.2 of the version 2.2 paper. The list has 105 numbers. The page rebuilds it from the theorem’s description (the forms <code>k², 3k², 6k², x²+y²</code> with <code>x, y ≥ 1</code>, <code>7m², 11m²</code> with <code>m ≥ 2</code>, and 77, 84, 88, 126, 143, 189) and checks the result against the printed list. It does not decide anything itself, and it stops at 200; release 7.0 goes to 400.</p>
     <div class="panel">
         <div class="controls"><label>N (1 to 200)<input id="n" type="number" min="1" max="200" value="135"></label></div>
@@ -302,7 +303,7 @@
 
     <h2>Citation</h2>
     <pre>@misc{bonfioli2026e634primes,
-  title={Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets},
+  title={Congruent dissections of a triangle: prime counts, tile counts up to 400, and a family of isosceles targets},
   author={Bonfioli, Vico},
   year={2026},
   doi={10.5281/zenodo.23400433},

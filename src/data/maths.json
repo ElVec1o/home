@@ -126,7 +126,7 @@
         {
           "id": "e634-primes-and-200",
           "type": "Paper",
-          "title": "Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets (Erdős #634)",
+          "title": "Congruent dissections of a triangle: prime counts, tile counts up to 400, and a family of isosceles targets (Erdős #634)",
           "href": "files/e634-primes-and-200-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos634_primes_and_N200",
           "doi": "10.5281/zenodo.23400433"
