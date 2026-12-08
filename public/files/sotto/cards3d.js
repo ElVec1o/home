@@ -98,7 +98,7 @@
   }
   const warm = list => {
     list.forEach(who => { if (!window.Assets.waiting(lookOf(who).avatar)) ask(who, 0, {}); });
-    if (!window.Assets.tex.rock) for (const run of [() => stoneTex(true), () => stoneTex(false), stoneBump, () => floorTex(true), () => floorTex(false), () => { grunge(); grain(); }, () => { woodTex(); rustTex(); wetTex(); }]) queue.push({ run });
+    if (!window.Assets.tex.rock && !window.Assets.pending) for (const run of [() => stoneTex(true), () => stoneTex(false), stoneBump, () => floorTex(true), () => floorTex(false), () => { grunge(); grain(); }, () => { woodTex(); rustTex(); wetTex(); }]) queue.push({ run });
   };
   function render(who, mood, flags) {
     const SZ = 320, scene = new T.Scene();

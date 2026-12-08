@@ -72,10 +72,10 @@
       use3d = true;
       document.body.classList.remove('loading'); document.body.classList.add('three');
       // pictures and characters first, so that nothing is drawn with the stand-ins and then replaced
-      Shell.progress(0.3, 'Bringing in the people');
       setTimeout(() => Shell.offerEarly(() => { $('new').disabled = $('resume').disabled = $('watch').disabled = false; Shell.loaded(true); }), 15000);
-      const everyone = window.Assets.load(S3.lib, f => Shell.progress(0.3 + f * 0.68, 'Loading rock, steel and sky')).catch(e => console.warn('assets unavailable', e));
-      // the menu opens once the scenery is in; the characters go on arriving behind it
+      Shell.progress(0.8, 'Opening the doors');
+      const everyone = window.Assets.load(S3.lib).catch(e => console.warn('assets unavailable', e));
+      // the menu opens as soon as the refuge is built; pictures and characters go on arriving behind it
       const note = f => { $('loading').hidden = false; $('loading').textContent = `The people are on their way down: ${Math.round(f * 100)}%`; };
       window.addEventListener('sotto-people', e => note(e.detail));
       Promise.resolve(window.Assets.core).then(() => {

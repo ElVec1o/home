@@ -13,16 +13,11 @@
   const SURF = { rock: 'rock_face_03', floor: 'concrete_floor_worn_001', wood: 'wood_table_001', metal: 'rusty_metal_04', cloth: 'denim_fabric_04' };
   let started = null;
 
-  function load(lib, onProgress) {
+  function load(lib) {
     if (started) return started;
     if (location.protocol === 'file:') return (started = Promise.resolve(false));
     const T = lib.T;
-    // one step for every picture and every model, so the start screen can show how far along we are
     const extras = id => (DETAILED.includes(id) ? ['head_n', 'body_n'] : []).concat(NO_OPACITY.includes(id) ? [] : ['opacity']);
-    // the start screen waits for the scenery only; the characters arrive behind the menu and the film
-    const total = 2 + Object.keys(SURF).length * 3;
-    let done = 0;
-    const step = v => { done++; if (onProgress && done <= total) onProgress(done / total); return v; };
     // a small local server sometimes drops a request when many arrive at once: ask again, a few at a time
     const retry = (start, tries) => new Promise(done => {
       let over = false;
@@ -39,7 +34,7 @@
         half.getContext('2d').drawImage(t.image, 0, 0, half.width, half.height); t.image = half; t.needsUpdate = true;
       }
       t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; tex[name] = t; ok(true);
-    }, undefined, no)).then(step);
+    }, undefined, no));
     // fetching a character costs the picture nothing; unpacking one freezes it for a moment, so that is done
     // one at a time, and never while the film is running
     let turn = Promise.resolve();
@@ -69,24 +64,35 @@
     // the nine technicians first, then those who speak on the cards, then everyone else
     const faces = window.Art ? Object.entries(window.Art.FACES) : [];
     const order = [...new Set([...faces.filter(([k]) => /^[wpa]\d$/.test(k)), ...faces].map(([, f]) => f.avatar).concat(PEOPLE))].filter(id => PEOPLE.includes(id));
-    const scenery = (async () => {
-      await Promise.all([one('earthDay', 'assets/earth/day.jpg', true), one('earthNight', 'assets/earth/night.jpg', true)]);
-      for (const [k, file] of Object.entries(SURF)) await Promise.all([one(k, `assets/surf/${file}_diff.jpg`, true), one(k + 'N', `assets/surf/${file}_nor_gl.jpg`), one(k + 'R', `assets/surf/${file}_rough.jpg`)]);
-    })();
-    const opened = scenery.then(() => Promise.all([import('three/addons/loaders/FBXLoader.js'), import('three/addons/utils/SkeletonUtils.js')]));
+    // nothing on the menu needs the pictures: the Earth is for the film, the surfaces for the cards. So the start
+    // screen waits for neither. The Earth is asked for first, well before the film reaches it.
+    const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+    const scenery = async () => {
+      const earth = Promise.all([one('earthDay', 'assets/earth/day.jpg', true), one('earthNight', 'assets/earth/night.jpg', true)]);
+      if (local) await earth;                            // the little local server drops requests that come all at once
+      const surfaces = [];
+      for (const [k, file] of Object.entries(SURF)) {
+        const three = Promise.all([one(k, `assets/surf/${file}_diff.jpg`, true), one(k + 'N', `assets/surf/${file}_nor_gl.jpg`), one(k + 'R', `assets/surf/${file}_rough.jpg`)]);
+        if (local) await three; else surfaces.push(three);
+      }
+      await Promise.all([earth, ...surfaces]);
+    };
+    const opened = Promise.all([import('three/addons/loaders/FBXLoader.js'), import('three/addons/utils/SkeletonUtils.js')]);
     api.core = opened.then(([, s]) => { api.clone = s.clone; return true; }, e => { api.pending = false; console.warn('characters unavailable', e); return false; });
+    const pictures = scenery();
     const figures = opened.then(async ([f]) => {
       await api.core;
+      await pictures;
       // a web server takes many requests at once; the little local one drops some, so ask it for fewer
       let next = 0;
-      const lanes = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? 3 : 8;
+      const lanes = local ? 3 : 8;
       await Promise.all(Array.from({ length: lanes }, async () => { while (next < order.length) await figure(f.FBXLoader, order[next++]); }));
     }).catch(e => { console.warn('characters unavailable', e); }).then(() => { api.pending = false; });
     api.pending = true;
     return (started = figures.then(() => true));
   }
 
-  /* `core` resolves when the scenery is in; `waiting(id)` says that this character is still on its way, so that
+  /* `core` resolves as soon as characters can be handled; `waiting(id)` says that this character is still on its way, so that
      nobody is shown with someone else's face meanwhile */
   const api = window.Assets = { load, tex, people, PEOPLE, clone: null, core: Promise.resolve(false), pending: false, arrived: 0, waiting: id => !!(api.pending && id && !people[id]),
     /* everyone who appears on a card or the ending is here */
