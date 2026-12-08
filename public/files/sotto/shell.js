@@ -107,7 +107,7 @@
     panel('Settings', body);
   }
 
-  const said = html => window.Mobile.touch ? window.Mobile.words(html).replace(/Wheel zooms/, 'Pinch zooms').replace(/<kbd>space<\/kbd>.*?<br>/, '') : html;
+  const said = html => window.Mobile.touch ? window.Mobile.words(html).replace(/Wheel zooms/, 'Pinch zooms').replace(/<kbd>space<\/kbd>.*?<br>/, '').replace(/Hover for the detail/, 'Tap one for the detail').replace(/, <kbd>H<\/kbd> shows all/, '').replace(/in the bar at the bottom/, 'at the left') : html;
   function howto() {
     const card = (n, title, text) => `<section><i>${n}</i><h3>${title}</h3><p>${said(text)}</p></section>`;
     panel('How to play', el('div', 'howto',
@@ -116,7 +116,7 @@
       card(3, 'Watch the six gauges', 'Water, ice, air, power, food and support. Each one has a clock. Hover for the detail.') +
       card(4, 'Take it to the council', 'Rations and power change only by vote. Lose their support for too long and the key is taken.') +
       card(5, 'Ask CUSTODE', 'The machine never lies when asked. It may not volunteer, and it cannot see everywhere.') +
-      card(6, 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>N</kbd> to do &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> picture<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
+      card(6, window.Mobile.touch ? 'Touch' : 'Keys', '<kbd>space</kbd> pause &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> speed &nbsp; <kbd>C</kbd> council &nbsp; <kbd>N</kbd> to do &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>Q</kbd> picture<br>Wheel zooms, drag moves, double-click a room, <kbd>H</kbd> shows all.<br>For the guided tutorial, start a <b>New game</b> with &ldquo;Teach me the game&rdquo; ticked.')), true);
   }
 
   function credits() {
@@ -145,7 +145,7 @@
     on('newgame', () => { $('newbox').hidden = !$('newbox').hidden; });
     on('watch', () => film({ ident: false, film: true }));
     on('howbtn', howto); on('setbtn', settings); on('credbtn', credits);
-    document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('#title button, .panel button, .menu button, .choice'); if (b && b !== menu.over) Sound.play('hover'); menu.over = b; });
+    document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const b = e.target.closest && e.target.closest('#title button, .panel button, .menu button, .choice'); if (b && b !== menu.over) Sound.play('hover'); menu.over = b; });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('panel')) { e.stopPropagation(); close(); } }, true);
   }
 

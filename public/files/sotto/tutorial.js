@@ -113,7 +113,7 @@
       `<b>When the coolers are out, move your winch people to the grow bay.</b> Your food goal depends on it.`] },
     { id: 'others', ch: 'Everyone else', title: 'The rest of the technicians', text: [
       `<b>Cap</b> and <b>Greybeard</b> have no orders yet. Put them on <b>rounds</b>: they walk the machines, repair what breaks, and make breakdowns in their own trade rarer. A water fitter protects the cooling pumps, an electrician the inverter, an air technician the air plant and chillers.`],
-      button: 'Put them on rounds', run: c => c.rounds(['p3', 'a3']), done: c => on(c, 'maintain', ['p3', 'a3']) === 2 },
+      task: `Press <b>Put them on rounds</b>.`, button: 'Put them on rounds', run: c => c.rounds(['p3', 'a3']), done: c => on(c, 'maintain', ['p3', 'a3']) === 2 },
     { id: 'faults', ch: 'Everyone else', title: 'When something breaks', text: [
       `A broken machine puts a red <b>!</b> on its room. Click the <b>!</b> to send the best person, or select someone first to send them.`,
       `There are only a few <b>spare parts</b>. Without a spare, a repair takes twice as long.`,
@@ -251,6 +251,10 @@
       (s.task ? `<div class="task${wasDone ? ' ok' : ''}">${wasDone ? '&#10003; Already done' : `<b>Your turn</b> ${say(s.task)}`}</div>` : '') +
       '<div class="row"></div>';
     const row = box.lastChild;
+    // a phone has no room for both: a step with something to do shrinks to a strip over the refuge
+    const phone = !!(window.Mobile && window.Mobile.phone);
+    box.classList.toggle('mini', phone && !!(s.task || s.run) && !wasDone);
+    host.layout(true);
     const button = (label, cls, fn) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = e => { e.stopPropagation(); fn(b); }; row.append(b); return b; };
     let sure = false;
     button('Skip all', 'skip', b => { if (!sure) { sure = true; b.textContent = 'Click again to skip'; return; } host.skip(AT(s.id) < AT('others')); render(); });
@@ -260,6 +264,10 @@
     else if (!s.task && !s.run) button('Next', 'primary', () => { host.sound('click'); next(); });
     else if (wasDone) button('Next', 'primary', () => { host.sound('click'); next(); });
     else button('Skip step', '', () => { host.sound('click'); next(); });
+    if (phone && (s.task || s.run)) {
+      const more = button(box.classList.contains('mini') ? 'Why?' : 'Shrink', 'more', b => { box.classList.toggle('mini'); b.textContent = box.classList.contains('mini') ? 'Why?' : 'Shrink'; host.layout(true); });
+      row.prepend(more);
+    }
     box.querySelector('.words').scrollTop = 0;
   }
 

@@ -10,9 +10,14 @@
     if (ac) { if (ac.state !== 'running') ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
-    ac = new C();
-    const squash = ac.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 5; squash.connect(ac.destination);
-    master = ac.createGain(); master.connect(squash);
+    // a phone needs a longer buffer to play without gaps
+    ac = small() ? new C({ latencyHint: 'balanced' }) : new C();
+    // the last stage: cut the rumble a small speaker can only rattle at, then hold the peaks well under full
+    const squash = ac.createDynamicsCompressor(); squash.threshold.value = -20; squash.knee.value = 12; squash.ratio.value = 12; squash.attack.value = 0.004; squash.release.value = 0.2;
+    const floor = ac.createBiquadFilter(); floor.type = 'highpass'; floor.frequency.value = small() ? 130 : 38; floor.Q.value = 0.7;
+    const roof = ac.createGain(); roof.gain.value = small() ? 0.8 : 0.92;
+    floor.connect(squash); squash.connect(roof); roof.connect(ac.destination);
+    master = ac.createGain(); master.connect(floor);
     sfx = ac.createGain(); sfx.connect(master); mus = ac.createGain(); mus.connect(master);
     levels();
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -22,8 +27,8 @@
     // a large stone room for the music
     const ir = ac.createBuffer(2, ac.sampleRate * 3.4, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = d[(i * (c + 3) + c * 977) % d.length] * Math.pow(1 - i / q.length, 3.2); }
-    verb = ac.createConvolver(); verb.buffer = ir;
-    const wet = ac.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(mus);
+    if (small()) verb = null;
+    else { verb = ac.createConvolver(); verb.buffer = ir; const wet = ac.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(mus); }
     humGain = ac.createGain(); humGain.gain.value = 0; humGain.connect(sfx);
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.connect(humGain);
     hum = [55, 55.6, 110.3].map((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = i === 2 ? 0.4 : 0.22; o.connect(g); g.connect(lp); o.start(); return o; });
@@ -35,19 +40,33 @@
   }
   function setVolume(kind, v) { vol[kind] = Math.max(0, Math.min(1, v)); levels(); try { localStorage.setItem('sotto-volume', JSON.stringify(vol)); } catch (e) { /* no storage */ } }
 
+  const small = () => !!(window.Mobile && window.Mobile.touch);
+  /* build the sound's parts about a second before they are needed, not all at once at the start of a film */
+  function soon(out, t0, make) {
+    const wait = t0 - ac.currentTime;
+    if (wait > 1.6) return setTimeout(() => { if (!out || !out.dead) soon(out, t0, make); }, (wait - 1.2) * 1000);
+    make(Math.max(ac.currentTime, t0));
+  }
+  const bin = (source, end) => { source.onended = () => end.disconnect(); };
   function tone(f, dur, type, v, delay, slide, out) {
-    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    soon(out, ac.currentTime + (delay || 0), at => toneNow(at, f, dur, type, v, slide, out));
+  }
+  function toneNow(t0, f, dur, type, v, slide, out) {
+    const o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v || 0.2, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(out || sfx); o.start(t0); o.stop(t0 + dur + 0.05);
+    o.connect(g); g.connect(out || sfx); o.start(t0); o.stop(t0 + dur + 0.05); bin(o, g);
   }
   function burst(dur, freq, v, delay, out, type, to) {
-    const t0 = ac.currentTime + (delay || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    soon(out, ac.currentTime + (delay || 0), at => burstNow(at, dur, freq, v, out, type, to));
+  }
+  function burstNow(t0, dur, freq, v, out, type, to) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = noise; s.loop = true; f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t0); f.Q.value = 1.2;
     if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-    g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    s.connect(f); f.connect(g); g.connect(out || sfx); s.start(t0); s.stop(t0 + dur + 0.05);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);      // no click at the start
+    s.connect(f); f.connect(g); g.connect(out || sfx); s.start(t0); s.stop(t0 + dur + 0.05); bin(s, g);
   }
 
   const FX = {
@@ -76,29 +95,34 @@
   }
 
   /* ---------- the score ---------- */
-  const bus = () => { const g = ac.createGain(); g.connect(mus); const send = ac.createGain(); send.gain.value = 0.6; g.connect(send); send.connect(verb); return g; };
+  const bus = () => { const g = ac.createGain(); g.connect(mus); if (verb) { const send = ac.createGain(); send.gain.value = 0.6; g.connect(send); send.connect(verb); } return g; };
   /* bowed, slightly out of tune with itself */
   function pad(out, notes, dur, v, attack, delay, open) {
-    const t0 = ac.currentTime + (delay || 0), f = ac.createBiquadFilter(), g = ac.createGain();
+    soon(out, ac.currentTime + (delay || 0), at => padNow(at, out, notes, dur, v, attack, open));
+  }
+  function padNow(t0, out, notes, dur, v, attack, open) {
+    const f = ac.createBiquadFilter(), g = ac.createGain();
     f.type = 'lowpass'; f.frequency.setValueAtTime(260, t0); f.frequency.linearRampToValueAtTime(open || 900, t0 + dur * 0.7); f.frequency.linearRampToValueAtTime(300, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + (attack || dur * 0.35)); g.gain.setValueAtTime(v, t0 + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
     f.connect(g); g.connect(out);
-    for (const n of notes) for (const det of [-6, 5]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = n; o.detune.value = det; o.connect(f); o.start(t0); o.stop(t0 + dur + 0.1); }
+    for (const n of notes) for (const det of small() ? [0] : [-6, 5]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = n; o.detune.value = det; o.connect(f); o.start(t0); o.stop(t0 + dur + 0.1); bin(o, g); }
   }
   /* one note with its own brightness envelope */
   function note(out, f, at, dur, v, o) {
-    o = o || {};
-    const t0 = ac.currentTime + at, lp = ac.createBiquadFilter(), g = ac.createGain(), a = o.attack || 0.012;
+    soon(out, ac.currentTime + at, t0 => noteNow(t0, out, f, dur, v, o || {}));
+  }
+  function noteNow(t0, out, f, dur, v, o) {
+    const lp = ac.createBiquadFilter(), g = ac.createGain(), a = o.attack || 0.012;
     lp.type = 'lowpass'; lp.Q.value = o.q || 0.8;
     lp.frequency.setValueAtTime(o.from || 2400, t0); lp.frequency.exponentialRampToValueAtTime(o.to || 500, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.setValueAtTime(v, t0 + Math.max(a, dur * (o.hold || 0.25))); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     lp.connect(g); g.connect(out);
     let lfo = null;
     if (o.vibrato) { lfo = ac.createOscillator(); lfo.frequency.value = 5.4; lfo.start(t0); lfo.stop(t0 + dur + 0.1); }
-    for (const det of o.single ? [0] : [-9, 8]) {
+    for (const det of o.single || small() ? [0] : [-9, 8]) {
       const s = ac.createOscillator(); s.type = o.type || 'sawtooth'; s.frequency.value = f; s.detune.value = det;
       if (lfo) { const depth = ac.createGain(); depth.gain.value = f * 0.006; lfo.connect(depth); depth.connect(s.frequency); }
-      s.connect(lp); s.start(t0); s.stop(t0 + dur + 0.1);
+      s.connect(lp); s.start(t0); s.stop(t0 + dur + 0.1); bin(s, g);
     }
   }
   const drum = (out, at, v) => { tone(118, 0.55, 'sine', v, at, 41, out); burst(0.16, 260, v * 0.7, at, out, 'lowpass'); };
@@ -146,7 +170,7 @@
   function begin() { cut(); if (ac) score = bus(); }
   function cut() {
     if (!score) return;
-    const old = score; score = null;
+    const old = score; score = null; old.dead = true;                   // nothing more is built for it
     old.gain.setTargetAtTime(0, ac.currentTime, 0.25);
     setTimeout(() => old.disconnect(), 1800);
   }

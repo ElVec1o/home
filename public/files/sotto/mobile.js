@@ -14,7 +14,7 @@
   if (phone) {
     // lay the game out as on a small computer screen, and let the phone shrink the whole of it to fit
     const view = document.querySelector('meta[name="viewport"]');
-    if (view) view.setAttribute('content', 'width=1100, user-scalable=no, viewport-fit=cover');
+    if (view) view.setAttribute('content', 'width=900, user-scalable=no, viewport-fit=cover');
     root.classList.add('phone');
   }
 
@@ -29,7 +29,17 @@
     } catch (e) { /* not allowed here */ }
   }
   // any tap puts it back to full screen, if the player has left it
-  document.addEventListener('click', fill, true);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#boot, #title, #rotate')) fill(); }, true);
+  // whatever has just popped up ignores the finger for a moment: the same tap must not press something on it
+  const guard = box => { box.classList.add('fresh'); setTimeout(() => box.classList.remove('fresh'), 380); };
+  document.addEventListener('DOMContentLoaded', () => {
+    const watch = new MutationObserver(list => { for (const m of list) {
+      if (m.type === 'attributes' && m.attributeName === 'hidden' && !m.target.hidden) guard(m.target);
+      for (const n of m.addedNodes || []) if (n.classList && n.classList.contains('panelback')) guard(n);
+    } });
+    watch.observe(document.body, { childList: true });
+    for (const id of ['modal', 'inbox', 'askbox']) { const box = document.getElementById(id); if (box) watch.observe(box, { attributes: true }); }
+  });
 
   function build() {
     const box = document.createElement('div');
@@ -59,5 +69,5 @@
     .replace(/ ?\(or <kbd>[^<]*<\/kbd>\)/g, '').replace(/, or <kbd>C<\/kbd>/g, '')
     .replace(/<b>scroll<\/b> to zoom/g, '<b>pinch</b> to zoom').replace(/and press <kbd>H<\/kbd> to see everything again/g, 'and pinch in to see everything again')
     .replace(/<b>Rest the mouse on any ring<\/b>/g, '<b>Tap any ring</b>').replace(/<b>Rest the mouse on a face<\/b>/g, '<b>Tap a face</b>')
-    .replace(/Click\b/g, 'Tap').replace(/\bclick\b/g, 'tap').replace(/\bclicks\b/g, 'taps').replace(/double-tap/g, 'double-tap');
+    .replace(/in the row at the bottom|in the row below/g, 'at the left').replace(/at the bottom right/g, 'at the right').replace(/bottom left/g, 'right').replace(/faces at the bottom/g, 'faces at the left').replace(/top right/g, 'right').replace(/Click\b/g, 'Tap').replace(/\bclick\b/g, 'tap').replace(/\bclicks\b/g, 'taps').replace(/double-tap/g, 'double-tap');
 })();

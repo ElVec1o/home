@@ -551,10 +551,11 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
     const W = window.innerWidth, H = window.innerHeight, r = host.getBoundingClientRect();
     if (r.height) hostRect = { left: r.left, top: r.top };
     // a strip is kept free above the refuge for the lesson and the card of whoever is selected
-    const lane = mode === 'game' ? (window.Mobile && window.Mobile.phone ? 30 : 52) * Math.max(1, Math.min(3, Math.min(W * 0.00078, H * 0.0014))) : 0;
-    const th = Math.tan(VFOV * Math.PI / 360), hh = Math.max(200, (r.height || H * 0.8) - lane);
-    const side = mode === 'game' ? api.inset + api.insetR : 0, skew = mode === 'game' ? api.inset - api.insetR : 0;
-    const distV = 16.8 / (th * hh / H), distH = 33.0 / (th * (W - side) / H);
+    const lane = mode === 'game' ? (window.Mobile && window.Mobile.phone ? 14 : 52) * Math.max(1, Math.min(3, Math.min(W * 0.00078, H * 0.0014))) : 0;
+    const th = Math.tan(VFOV * Math.PI / 360), hh = Math.max(200, (r.height || H * 0.8) - lane - (mode === 'game' ? api.insetB : 0));
+    const pocket = !!(window.Mobile && window.Mobile.phone), wide = mode === 'game' && pocket && r.width ? r.width : W;
+    const side = mode === 'game' ? api.inset + api.insetR : 0, skew = mode === 'game' ? api.inset - api.insetR + (pocket && r.width ? 2 * (r.left + r.width / 2 - W / 2) : 0) : 0;
+    const distV = (pocket ? 15.6 : 16.8) / (th * hh / H), distH = (pocket ? 32.3 : 33.0) / (th * (wide - side) / H);
     homeV.dist = Math.max(distV, distH); homeV.tx = -skew * th * homeV.dist / H; homeV.yaw = 0; homeV.pitch = 0.15;
     // centre the refuge in the part of the window the bars leave free
     const centre = (r.top + lane + hh / 2 - H / 2) / H;          // + means the free area sits lower than the window centre
@@ -797,7 +798,8 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
     const W = window.innerWidth, H = window.innerHeight, dpr = window.devicePixelRatio || 1;
     // a pixel budget rather than the full density of the screen: sharp enough with multisampling, and it holds 60 frames
     // SD and HD stay within the screen's own density; 4K draws 3840 x 2160 dots' worth whatever the screen, and shrinks it down
-    const pr = quality === 'ultra' ? Math.min(3, Math.sqrt(8.3e6 / (W * H))) : Math.min(dpr, Math.sqrt((quality === 'high' ? 2.8e6 : 1.3e6) / (W * H)), 2);
+    const pocket = !!(window.Mobile && window.Mobile.phone);
+    const pr = quality === 'ultra' ? Math.min(3, Math.sqrt(8.3e6 / (W * H))) : Math.min(dpr, Math.sqrt((quality === 'high' ? 2.8e6 : pocket ? 7.5e5 : 1.3e6) / (W * H)), 2);
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     if (composer) { for (const pass of composer.passes) if (pass.dispose) pass.dispose(); composer.dispose(); }
     const rt = new T.WebGLRenderTarget(W * pr, H * pr, { type: T.HalfFloatType, samples: quality === 'ultra' ? 4 : quality === 'high' ? 2 : 0 });
@@ -809,7 +811,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
     bloom.setSize(W * pr, H * pr);
     composer.addPass(bloom);
     grade = new ShaderPass(GRADE); composer.addPass(grade);
-    sun.shadow.mapSize.setScalar(quality === 'low' ? 2048 : 4096);
+    sun.shadow.mapSize.setScalar(window.Mobile && window.Mobile.phone ? 1024 : quality === 'low' ? 2048 : 4096);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     FX.add.points.material.uniforms.uScale.value = FX.norm.points.material.uniforms.uScale.value = H * pr / (2 * Math.tan(VFOV * Math.PI / 360));
   }
@@ -923,7 +925,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=vUv-0.5; float v=smooths
   }
 
   const api = window.Stage3D = {
-    ready: false, failed: false, lost: false, fps: 60, pinned: false, inset: 0, insetR: 0,
+    ready: false, failed: false, lost: false, fps: 60, pinned: false, inset: 0, insetR: 0, insetB: 0,
     /* the four corners of a room's open face, on screen */
     roomQuad(id) { const R = rooms[id]; return R ? [[R.x0, R.fy], [R.x1, R.fy], [R.x1, R.cy], [R.x0, R.cy]].map(([x, y]) => project(x, y, 0, {})) : null; },
     init(hostEl, h) {

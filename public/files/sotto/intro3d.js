@@ -11,7 +11,9 @@
   const mix = (a, b, t) => a + (b - a) * t;
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-  const NOISE = `
+  const light = () => !!(window.Mobile && window.Mobile.touch);          // phones and tablets draw a leaner film
+  const few = n => light() ? Math.round(n * 0.35) : n;
+  let NOISE = `
 float h31(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.2,0.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
@@ -47,7 +49,7 @@ float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*n3(p); p=p*2.0
     return { p, g, pos, col, size, alpha, m, n, dirty() { for (const k of ['position', 'acol', 'asize', 'aa']) g.attributes[k].needsUpdate = true; } };
   }
   function sky(scene, seed, nebula) {
-    const c = cloud(5200, { fixed: true });
+    const c = cloud(few(5200), { fixed: true });
     for (let i = 0; i < c.n; i++) {
       const u = hash(i + seed) * 2 - 1, a = hash(i + 1.3 + seed) * 6.283, band = i % 3 === 0;
       let x = Math.sqrt(1 - u * u) * Math.cos(a), y = u, z = Math.sqrt(1 - u * u) * Math.sin(a);
@@ -85,7 +87,7 @@ void main(){ vec3 d=normalize(vP); float bx=(d.y-d.x*0.35)*3.4, band=exp(-bx*bx)
     return new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0.02, bumpMap: new T.CanvasTexture(stone.bc), bumpScale: 2.5 }));
   }
   function carve() {
-    const g = new T.SphereGeometry(1, 256, 192), p = g.attributes.position, col = new Float32Array(p.count * 3), v = new T.Vector3();
+    const g = new T.SphereGeometry(1, light() ? 128 : 256, light() ? 96 : 192), p = g.attributes.position, col = new Float32Array(p.count * 3), v = new T.Vector3();
     const craters = []; for (let i = 0; i < 70; i++) { const u = hash(i) * 2 - 1, a = hash(i + 1) * 6.283; craters.push([Math.sqrt(1 - u * u) * Math.cos(a), u, Math.sqrt(1 - u * u) * Math.sin(a), 0.05 + Math.pow(hash(i + 2), 3) * 0.34]); }
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).normalize();
@@ -113,6 +115,7 @@ void main(){ vec3 d=normalize(vP); float bx=(d.y-d.x*0.35)*3.4, band=exp(-bx*bx)
   }
   /* gas and dust blowing off, away from the Sun */
   function tail(n, spread, length, color, size) {
+    if (light()) { n = few(n); size *= 1.35; }
     const c = cloud(n), seeds = [];
     for (let i = 0; i < n; i++) seeds.push([hash(i), hash(i + 1) - 0.5, hash(i + 2) - 0.5, hash(i + 3) - 0.5, 0.5 + hash(i + 4)]);
     return {
@@ -219,7 +222,7 @@ void main(){
  lit+=mix(vec3(0.12,0.36,0.95),vec3(0.3,0.15,0.08),soot)*rim*smoothstep(-0.3,0.5,sun)*1.2;
  gl_FragColor=vec4(lit,1.0);
 }`, u);
-    g.add(new T.Mesh(new T.SphereGeometry(1, 192, 128), surf));
+    g.add(new T.Mesh(new T.SphereGeometry(1, light() ? 96 : 192, light() ? 64 : 128), surf));
     const halo = shader(`uniform vec3 uSun; uniform float uSoot;
 void main(){ vec3 V=normalize(cameraPosition-vW); float x=dot(-vN,V); float a=smoothstep(0.0,0.42,x)*smoothstep(0.75,0.35,x);
  float sun=smoothstep(-0.45,0.6,dot(-(-vN),uSun));
@@ -693,6 +696,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
   function play(library, opts) {
     if (running) return;
     lib = library; T = lib.T;
+    if (light()) NOISE = NOISE.replace('for(int i=0;i<5;i++)', 'for(int i=0;i<3;i++)');
     const root = document.createElement('div'); root.id = 'intro';
     root.innerHTML = '<canvas></canvas><div class="bars"></div><div class="mark" hidden><i></i><span></span></div><div class="mark second" hidden><i></i><span></span></div><div class="hud"></div><div class="cap" aria-live="polite"></div><div class="big"></div><button class="skip">Skip &nbsp;<kbd>space</kbd></button>';
     document.body.append(root);
@@ -713,7 +717,7 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
         root.remove();
       }, 700);
     };
-    let frameId = 0, shots = [], dots = 1;
+    let frameId = 0, shots = [], dots = 1, scale = 1, slow = 0, drawn = 0;
     const makers = (opts.ident ? [shotIdent] : []).concat(opts.film ? [shotSurvey, shotComet, shotOrbit, shotAttempt, shotRefuge, shotImpact, shotDark, shotTitle] : []);
     // a key or the button leaves the ident, or the whole film
     const skip = () => { if (opts.ident && opts.film && index === 0) { clock = get(0).dur; return; } done(); };
@@ -721,7 +725,8 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
     let index = 0, clock = 0, total = 0, last = performance.now(), fired = {}, capNow = '', hudNow = '', bigNow = '';
     const size = () => {
       const W = window.innerWidth, H = window.innerHeight, level = (window.Stage3D && window.Stage3D.quality) || 'high';
-      const pr = level === 'ultra' ? Math.min(3, Math.sqrt(8.3e6 / (W * H))) : Math.min(window.devicePixelRatio || 1, Math.sqrt((level === 'low' ? 1.3e6 : 2.6e6) / (W * H)), 2);
+      let pr = level === 'ultra' ? Math.min(3, Math.sqrt(8.3e6 / (W * H))) : Math.min(window.devicePixelRatio || 1, Math.sqrt((level === 'low' ? 1.3e6 : 2.6e6) / (W * H)), 2);
+      if (light()) pr = Math.min(window.devicePixelRatio || 1, Math.sqrt(4.2e5 / (W * H)) * scale);
       renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
       dots = H * pr / 720;
       for (const s of shots) if (s) { s.cam.aspect = W / H; s.cam.updateProjectionMatrix(); }
@@ -729,11 +734,12 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
     try {
       renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
       renderer.toneMapping = T.NoToneMapping;
-      const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 });
+      const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: light() ? 0 : 4 });
       composer = new lib.EffectComposer(renderer, rt);
       pass = new lib.RenderPass(new T.Scene(), new T.PerspectiveCamera()); composer.addPass(pass);
       composer.addPass(new lib.ShaderPass(CLEAN));
       bloom = new lib.UnrealBloomPass(new T.Vector2(256, 256), 0.8, 0.55, 0.78); composer.addPass(bloom);
+      if (light()) { const full = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => full(Math.round(w / 2), Math.round(h / 2)); }
       fin = new lib.ShaderPass(FINAL); fin.uniforms.uShake.value = new T.Vector2(); composer.addPass(fin);
     } catch (e) { console.warn('intro unavailable', e); root.remove(); if (opts.done) opts.done(); return; }
     running = root;
@@ -778,6 +784,13 @@ void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
       root.classList.toggle('cinema', s.id !== 'ident');
     }
     function frame(now) {
+      // a phone is asked for thirty pictures a second, evenly, and for fewer dots if it cannot manage even that
+      if (light() && now - drawn < 30) { frameId = requestAnimationFrame(frame); return; }
+      if (light() && drawn && !document.hidden) {
+        slow = now - drawn > 46 ? slow + 1 : Math.max(0, slow - 1);
+        if (slow > 20 && scale > 0.55) { slow = 0; scale -= 0.15; size(); }
+      }
+      drawn = now;
       const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now;
       if (!document.hidden && !api.hold) { clock += dt; total += dt; }
       if (clock >= get(index).dur) {

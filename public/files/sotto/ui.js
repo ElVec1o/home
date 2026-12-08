@@ -539,6 +539,7 @@
     $('askbox').append(b);
   });
 
+  if (window.Mobile.phone) $('controls').append($('todobtn'), $('custode'));
   if (window.Mobile.touch) {
     const label = document.querySelector('#custode small'); if (label) label.textContent = label.textContent.replace(/click/i, 'tap');
   }
@@ -554,8 +555,9 @@
   const uiUnit = () => Math.max(1, Math.min(3, Math.min(window.innerWidth * 0.00078, window.innerHeight * 0.0014)));
   function sides() {
     if (!(S3 && S3.ready)) return;
-    S3.inset = document.body.classList.contains('coaching') ? (window.Mobile.phone ? 266 : 308) * uiUnit() : 0;
-    S3.insetR = Notices.open ? (window.Mobile.phone ? 236 : 300) * uiUnit() : 0;
+    const coaching = document.body.classList.contains('coaching');
+    if (window.Mobile.phone) { S3.inset = 0; S3.insetR = Notices.open || (coaching && !$('coach').classList.contains('mini')) ? 244 : 0; S3.insetB = coaching && !Notices.open && $('coach').classList.contains('mini') ? 50 : 0; }          // both columns are on the right there
+    else { S3.inset = coaching ? 308 * uiUnit() : 0; S3.insetR = Notices.open ? 300 * uiUnit() : 0; }
     if (screen === 'game') S3.home();
   }
   window.Notices.init({
@@ -697,6 +699,7 @@
   });
   cv.addEventListener('pointermove', e => {
     if (!s || screen !== 'game') return;
+    if (e.pointerType === 'touch' && !down) return;
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (fingers.size === 2) { const two = apart(); if (use3d && spread) S3.zoom((spread - two.d) * 3, two.x, two.y); spread = two.d; return; }
     const p = toWorld(e), room = roomAt(p);
@@ -709,7 +712,7 @@
       if (!drag) { if (selected !== down.agent.id) select(down.agent.id); $('inspect').hidden = true; }
       drag = { agent: down.agent, x: p.x, y: p.y };
     }
-    canvasTip(e, p, room);
+    if (e.pointerType !== 'touch') canvasTip(e, p, room); else $('tip').hidden = true;
   });
   cv.addEventListener('pointerup', e => {
     lift(e);
@@ -725,12 +728,15 @@
     if (a && a.role === 'tech') return select(a.id);
     if (was.agent) return;
     if (!room) return select(null);
+    const where = { clientX: e.clientX, clientY: e.clientY };
     const act = () => {
       if (modal) return;
       if (['council', 'command', 'mess'].includes(room.id)) return openCouncil();
       if (room.id === 'core') return $('custode').onclick();
       if (a) { Sound.play('click'); return toast('One of the others. Use the +/− in a work room to move hands.', ''); }
-      Sound.play('click'); toast(roomInfo(room.id), '');
+      Sound.play('click');
+      if (window.Mobile.touch) return showTip(roomInfo(room.id), where);            // stays up until the next touch
+      toast(roomInfo(room.id), '');
     };
     if (use3d) clickTimer = setTimeout(act, 240); else act();      // leaves time for a double-click to mean "look closer"
   });
@@ -796,9 +802,14 @@
     tip.style.top = (e.clientY + h + 24 > window.innerHeight ? e.clientY - h - 12 : e.clientY + 18) + 'px';
   }
   document.addEventListener('pointermove', e => {
-    if (e.target === cv) return;
+    if (e.target === cv || e.pointerType === 'touch') return;
     const t = e.target.closest && e.target.closest('[data-tip]');
     showTip(t ? t.dataset.tip : '', e);
+  });
+  document.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'touch' || e.target === cv) return;
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    showTip(t && !t.closest('button') && !(window.Mobile.touch && t.matches('button')) ? t.dataset.tip : '', e);
   });
 
   /* ---------- buttons and keys ---------- */
