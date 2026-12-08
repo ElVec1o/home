@@ -5,7 +5,8 @@
   'use strict';
   const V = Data.V, T = Data.TEXT;
   const $ = id => document.getElementById(id);
-  let host = null, open = false, drawn = '', held = false;
+  let host = null, open = false, drawn = '', held = false, known = null;   // known: the kinds of item shown since the list was opened
+  const kind = i => i.title.replace(/\d+/g, '#');                           // "Water for 12 days" tomorrow is the same item
 
   const room = id => Art.byId[id].name;
   /* the technician of a trade best placed to take on a job */
@@ -89,7 +90,8 @@
     const key = JSON.stringify([list.map(i => [i.title, i.text, i.level, i.acts.map(a => a[0])]), said.length && said[0]]);
     if (key === drawn || held) return;            // unchanged, or a button is being pressed: leave the buttons where the pointer is
     drawn = key;
-    const body = box.querySelector('.items');
+    const body = box.querySelector('.items'), at = [body.scrollTop, body.scrollLeft];
+    let fresh = null;                                   // the first item that was not there before
     body.textContent = '';
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
     if (!list.length) body.append(el('p', 'none', 'Nothing needs you just now. Let time run.'));
@@ -98,16 +100,22 @@
       card.append(el('h4', '', i.title), el('p', '', i.text));
       for (const [name, run] of i.acts) { const b = el('button', '', name); b.onclick = () => { run(); drawn = ''; update(); }; row.append(b); }
       card.append(row); body.append(card);
+      if (known && !fresh && !known.has(kind(i))) fresh = card;
     }
     if (said.length) {
       body.append(el('h5', '', 'Latest messages'));
       for (const m of said) { const p = el('p', 'said'); p.append(el('b', '', 'Day ' + m.day), document.createTextNode(' ' + m.line)); body.append(p); }
     }
+    // just opened: start at the top. Something new since: bring it into view. Otherwise stay where the reader was
+    if (!known) body.scrollTop = body.scrollLeft = 0;
+    else if (fresh) { body.scrollTop = body.scrollLeft = 0; const a = fresh.getBoundingClientRect(), b = body.getBoundingClientRect(); body.scrollTop = a.top - b.top - 10; body.scrollLeft = a.left - b.left - 10; fresh.classList.add('new'); }
+    else { body.scrollTop = at[0]; body.scrollLeft = at[1]; }
+    known = new Set(list.map(kind));
   }
 
   function set(on) {
     if (open === on) return;
-    open = on; drawn = '';
+    open = on; drawn = ''; known = null;
     const box = $('inbox');
     box.hidden = !on;
     document.body.classList.toggle('todo', on);

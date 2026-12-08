@@ -320,6 +320,22 @@ html.touch .voice em .mouse, html:not(.touch) .voice em .finger { display: none;
 .gfx button { flex: 1; font-size: calc(12.5 * var(--u)); padding: calc(8 * var(--u)) 0 calc(5 * var(--u)); }
 .gfx button::before { top: calc(3 * var(--u)); height: calc(2 * var(--u)); }
 
+/* ---------- past runs: a printed ledger, and the score on the ending ---------- */
+#endscore { font: 500 calc(16 * var(--u))/1.3 var(--label); color: var(--bone-2); }
+#endscore b { font: 700 calc(24 * var(--u))/1 var(--label); color: var(--ochre); margin: 0 calc(2 * var(--u)); }
+.runs table { width: 100%; border-collapse: collapse; background: var(--paper); color: var(--ink); font: 500 calc(15 * var(--u))/1.25 var(--label); }
+.runs th { text-align: left; padding: calc(6 * var(--u)) calc(10 * var(--u)); background: var(--ink); color: var(--bone); font-weight: 700; }
+.runs td { padding: calc(6 * var(--u)) calc(10 * var(--u)); border-bottom: calc(1 * var(--u)) solid var(--paper-2); vertical-align: middle; }
+.runs td.rank { font: 700 calc(18 * var(--u))/1 var(--label); width: calc(40 * var(--u)); }
+.runs td.how b { display: block; font-weight: 700; } .runs td.how small { font-size: calc(12.5 * var(--u)); color: var(--ink-2); }
+.runs td.num { font-variant-numeric: tabular-nums; width: calc(60 * var(--u)); }
+.runs td.score { font: 700 calc(21 * var(--u))/1 var(--label); }
+.runs td.marks { white-space: nowrap; width: calc(96 * var(--u)); }
+.runs td.marks i { display: inline-block; width: calc(13 * var(--u)); height: calc(13 * var(--u)); margin-right: calc(4 * var(--u)); border: calc(2 * var(--u)) solid var(--ink); border-radius: calc(1 * var(--u)); }
+.runs td.marks i.on { background: var(--green-fill); }
+.runs tr.newest td { background: var(--ochre); }
+.runs .how-scored, .runs .none { margin-top: calc(10 * var(--u)); font-size: calc(13.5 * var(--u)); color: var(--bone-2); }
+
 /* ---------- CUSTODE, readable in full ---------- */
 #askbox { position: absolute; left: calc(14 * var(--u)); bottom: calc(6 * var(--u)); width: calc(330 * var(--u)); max-height: calc(100% - calc(12 * var(--u))); overflow-y: auto; z-index: 8; display: flex; flex-direction: column; gap: calc(5 * var(--u)); padding: calc(9 * var(--u)) calc(10 * var(--u)) calc(11 * var(--u)); background: #121a1d; border: calc(2 * var(--u)) solid var(--coal); border-radius: calc(1 * var(--u)); box-shadow: inset 0 calc(1 * var(--u)) 0 #35474d, 0 calc(4 * var(--u)) 0 rgba(0, 0, 0, .45); }
 #askbox header { display: flex; justify-content: space-between; align-items: center; }
@@ -480,7 +496,7 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
 .studiomark { display: flex; flex-direction: column; align-items: center; font-family: var(--label); line-height: 1; text-align: center; }
 .studiomark svg { width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin-bottom: calc(8 * var(--u)); }
 .studiomark .emblem { display: block; width: calc(190 * var(--u)); height: calc(190 * var(--u)); margin: calc(-18 * var(--u)) 0 calc(-20 * var(--u)); }
-.studiomark b { font: 700 calc(46 * var(--u))/1 var(--label); letter-spacing: .02em; color: var(--bone); }
+.studiomark b { font: 800 calc(54 * var(--u))/1 var(--sign); letter-spacing: .02em; color: var(--bone); }
 .studiomark span { font: 700 calc(15 * var(--u))/1 var(--label); letter-spacing: .16em; padding-left: .16em; color: var(--galena); margin-top: calc(7 * var(--u)); }
 .studiomark.corner { position: absolute; right: calc(26 * var(--u)); bottom: calc(18 * var(--u)); opacity: .9; text-shadow: 0 calc(1 * var(--u)) 0 #000; pointer-events: none; }
 .studiomark.corner svg { width: calc(40 * var(--u)); height: calc(40 * var(--u)); margin-bottom: calc(3 * var(--u)); }
@@ -550,13 +566,13 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
 #intro .hud.fresh > div { animation: slidein .3s ease-out both; } #intro .hud.fresh > div:nth-child(2) { animation-delay: .12s; } #intro .hud.fresh > div:nth-child(3) { animation-delay: .24s; }
 @keyframes slidein { from { opacity: 0; transform: translateX(calc(-16 * var(--u))); } }
 #intro .hud small { display: block; font: 700 calc(12.5 * var(--u))/1.2 var(--label); letter-spacing: .04em; color: var(--galena); }
-#intro .hud b { display: block; font: 700 calc(27 * var(--u))/1.1 var(--label); color: var(--bone); font-variant-numeric: tabular-nums; }
+#intro .hud b { display: block; font: 800 calc(32 * var(--u))/1.05 var(--sign); letter-spacing: .02em; color: var(--bone); font-variant-numeric: tabular-nums; }
 #intro .hud .year { font: 800 calc(80 * var(--u))/.9 var(--sign); color: var(--bone); font-variant-numeric: tabular-nums; min-width: 0; background: none; padding: 0 0 calc(4 * var(--u)); text-shadow: 0 calc(3 * var(--u)) 0 #000; }
 #intro .hud .alarm { font: 800 calc(26 * var(--u))/1 var(--sign); letter-spacing: .04em; color: #fff; background: var(--red-fill); min-width: 0; animation: blink .9s steps(1) infinite; }
 #intro .mark { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 #intro .mark i { position: absolute; width: calc(46 * var(--u)); height: calc(46 * var(--u)); left: calc(-23 * var(--u)); top: calc(-23 * var(--u)); border: calc(2 * var(--u)) solid var(--bone); border-radius: 50%; animation: lock .5s ease-out both; }
 #intro .mark i::before { content: ""; position: absolute; inset: calc(-9 * var(--u)); border: calc(2 * var(--u)) solid transparent; border-top-color: var(--bone); border-bottom-color: var(--bone); border-radius: 50%; animation: spin 4s linear infinite; }
-#intro .mark span { position: absolute; left: calc(38 * var(--u)); top: calc(-36 * var(--u)); white-space: nowrap; font: 700 calc(14 * var(--u))/1 var(--label); letter-spacing: .05em; color: var(--ink); background: var(--bone); padding: calc(3 * var(--u)) calc(7 * var(--u)) calc(4 * var(--u)); }
+#intro .mark span { position: absolute; left: calc(38 * var(--u)); top: calc(-36 * var(--u)); white-space: nowrap; font: 800 calc(17 * var(--u))/1 var(--sign); letter-spacing: .05em; color: var(--ink); background: var(--bone); padding: calc(3 * var(--u)) calc(7 * var(--u)) calc(4 * var(--u)); }
 #intro .mark.second i, #intro .mark.second i::before { border-color: var(--ochre); border-left-color: transparent; border-right-color: transparent; }
 #intro .mark.second span { background: var(--ochre); }
 @keyframes lock { from { transform: scale(3); opacity: 0; } }
@@ -564,7 +580,7 @@ html:not(.phone) #card .cfoot { position: sticky; bottom: 0; z-index: 2; backgro
 #intro .big { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 2; pointer-events: none; }
 #intro .big h1 { font: 800 min(calc(240 * var(--u)), 30vh)/.85 var(--sign); letter-spacing: .02em; color: var(--bone); text-shadow: 0 calc(5 * var(--u)) 0 rgba(0, 0, 0, .6); animation: slam .9s cubic-bezier(.1, .8, .2, 1) both; }
 #intro .big h2 { font: 600 calc(38 * var(--u))/1 var(--sign); letter-spacing: .12em; padding-left: .12em; color: var(--galena); margin-top: calc(16 * var(--u)); animation: word 1s .9s both; }
-#intro .big p { font: 600 calc(26 * var(--u))/1.2 var(--text); color: var(--bone); margin-top: calc(34 * var(--u)); animation: word 1s 2.2s both; }
+#intro .big p { font: 700 calc(32 * var(--u))/1.15 var(--sign); letter-spacing: .04em; color: var(--bone); margin-top: calc(34 * var(--u)); animation: word 1s 2.2s both; }
 #intro .big small { position: absolute; bottom: 12vh; font: 500 calc(13 * var(--u))/1 var(--label); color: var(--galena); animation: word 1s 3s both; }
 @keyframes slam { from { opacity: 0; transform: scale(1.5); } }
 #intro .skip { position: absolute; right: calc(22 * var(--u)); bottom: calc(4.2vh - calc(17 * var(--u))); z-index: 3; font-size: calc(13.5 * var(--u)); }
@@ -636,6 +652,8 @@ body.todo #todobtn { visibility: hidden; }
 #inbox section.bad p { padding-top: calc(6 * var(--u)); }
 #inbox .acts { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)); padding: calc(8 * var(--u)) calc(7 * var(--u)) calc(6 * var(--u)); background: var(--steel-2); box-shadow: inset 0 calc(2 * var(--u)) 0 var(--coal); }
 #inbox .acts:empty { display: none; }
+#inbox section.new { animation: arrived 1.6s ease-out; }
+@keyframes arrived { 0%, 35% { outline: calc(3 * var(--u)) solid var(--ochre); } 100% { outline: calc(3 * var(--u)) solid transparent; } }
 #inbox .acts button { font-size: calc(12.5 * var(--u)); padding: calc(6 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)); --cap: var(--steel-3); --cap-hover: #4f595e; --cap-hi: #69747a; }
 #inbox .items > p { font-size: calc(13 * var(--u)); line-height: 1.35; color: var(--bone-2); }
 #inbox h5 { font: 700 calc(13.5 * var(--u))/1 var(--label); color: var(--galena); margin-top: calc(6 * var(--u)); padding-top: calc(9 * var(--u)); border-top: calc(2 * var(--u)) solid var(--coal); }
@@ -654,12 +672,21 @@ html:not(.phone) body.tododock #askbox { bottom: calc(var(--tododock) + calc(4 *
 
 /* ---------- phones and tablets ---------- */
 #rotate { display: none; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 4vw; padding: 8vw; text-align: center; background: var(--coal); color: var(--bone); }
-html.portrait #rotate { display: flex; }
+html.portrait #rotate, html.cramped #rotate { display: flex; }
 #rotate h2 { font: 800 9vw/1.05 var(--sign); text-transform: uppercase; letter-spacing: .01em; color: var(--bone); }
 #rotate p { font-size: 4.4vw; line-height: 1.45; color: var(--bone-2); }
 #rotate p.small { font-size: 3.6vw; }
 #rotate .handset { width: 18vw; height: 32vw; border: 1vw solid var(--ochre); border-radius: 2vw; margin-bottom: 8vw; animation: turn 2.4s ease-in-out infinite; }
 @keyframes turn { 0%, 25% { transform: rotate(0deg); } 65%, 100% { transform: rotate(-90deg); } }
+/* the same notice on a computer, sized for a window rather than a handset */
+#rotate.desk { gap: 14px; padding: 24px; }
+#rotate.desk h2 { font-size: clamp(30px, 8vw, 54px); }
+#rotate.desk p { font-size: 17px; max-width: 30em; }
+#rotate.desk p.small { font-size: 14px; }
+#rotate.desk p b { color: var(--bone); white-space: nowrap; }
+#rotate.desk button { font-size: 16px; padding: 10px 22px 13px; }
+#rotate .pane { width: 76px; height: 54px; border: 4px solid var(--ochre); border-top-width: 12px; border-radius: 3px; margin-bottom: 14px; animation: widen 2.4s ease-in-out infinite; }
+@keyframes widen { 0%, 25% { width: 52px; } 65%, 100% { width: 108px; } }
 html.touch, html.touch body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 html.touch button, html.touch body { touch-action: manipulation; }   /* no double-tap zoom of the page (iPads ignore user-scalable=no) */
 html.touch #coach .words, html.touch #end, html.touch #card, html.touch .panel { touch-action: pan-y; }

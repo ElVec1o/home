@@ -777,7 +777,7 @@ window.Sets3D = function (C) {
     for (let i = 1; i < 10; i++) B.box('paint', '#e8e2d0', i % 2 ? 0.12 : 0.22, 0.02, 0.012, x + tw / 6 + 0.18, ty + i * 0.5, z + td / 2 + 0.08);
     dyn.water = C.waterMat(1);
     const wg = new T.BoxGeometry(tw - 0.1, 1, td - 0.2); wg.translate(0, 0.5, 0);
-    dyn.waterMesh = dynMesh(wg, dyn.water, x, ty + 0.08, z); dyn.waterMesh.renderOrder = 1; dyn.waterBase = B.wy(ty + 0.08); dyn.waterMax = th - 0.35;
+    dyn.waterMesh = dynMesh(wg, dyn.water, x, ty + 0.115, z); dyn.waterMesh.renderOrder = 1; dyn.waterBase = B.wy(ty + 0.115); dyn.waterMax = th - 0.385;   // clear of the tank floor, whose top is at ty + 0.1
     // inlet from the recovery plant, outlet with a valve, ladder and a walkway on top
     B.pipe('paint', '#4aa3df', 0.1, [[-0.1, 4.5, -5.7], [0.5, 4.5, -5.7], [0.5, 5.95, -5.7], [1.3, 5.95, -3.8], [1.3, 5.7, -3.8]]);
     B.pipe('paint', '#2f5f86', 0.1, [[x + tw / 2 + 0.05, 0.9, z + 0.4], [w - 0.35, 0.9, z + 0.4], [w - 0.35, 0.9, -5.7]]); valve(w - 0.35, 0.9, -3.0, 'y');
@@ -1004,6 +1004,8 @@ void main(){ float h=vUv.y; vec2 q=vec2(vUv.x*9.0,h*3.0);
     setGlow(dyn.seal, 1.2 + Math.sin(t * 1.3)); setGlow(dyn.dormant, 0.35 + 0.3 * Math.sin(t * 0.5));
     // water
     const lvl = clamp(s.cistern / Data.V.cisternL, 0, 1), wh = Math.max(0.02, lvl * dyn.waterMax);
+    // a dry tank has no water at all: a skin left lying on the floor fights with it for the same pixels and flickers in patches
+    dyn.waterMesh.visible = lvl > 0.003;
     dyn.waterMesh.scale.y = wh; dyn.water.uniforms.uTop.value = dyn.waterBase + wh; dyn.water.uniforms.uT.value = t; dyn.water.uniforms.uL.value = 0.25 + 0.75 * rooms.cistern.L;
     dyn.tankWater.uniforms.uT.value = t; dyn.tankWater.uniforms.uL.value = 0.25 + 0.75 * rooms.algae.L;
     dyn.floodMesh.visible = s.flood > 0;

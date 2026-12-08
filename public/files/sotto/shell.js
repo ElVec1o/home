@@ -174,6 +174,7 @@
     on('newgame', () => { $('newbox').hidden = !$('newbox').hidden; });
     on('watch', () => film({ ident: false, film: true }));
     on('howbtn', howto); on('setbtn', settings); on('credbtn', credits);
+    on('runsbtn', () => panel('Past runs', window.Runs.board(), true));
     document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const b = e.target.closest && e.target.closest('#title button, .panel button, .menu button, .choice'); if (b && b !== menu.over) Sound.play('hover'); menu.over = b; });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('panel')) { e.stopPropagation(); close(); } }, true);
     cardFocus();

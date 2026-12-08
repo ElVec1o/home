@@ -176,10 +176,10 @@ void main(){ vec3 d=normalize(vP); float bx=(d.y-d.x*0.35)*3.4, band=exp(-bx*bx)
     const g = new T.Group(), P = window.Assets.tex, real = !!(P.earthDay && P.earthNight);
     // with the photographs here, the drawn map is neither painted nor sent to the screen
     const map = real ? P.earthDay : land();
-    const u = { uLand: { value: map }, uSun: { value: sunDir.clone().normalize() }, uT: { value: 0 }, uHit: { value: new T.Vector3() }, uRing: { value: -1 }, uCrater: { value: 0 }, uSoot: { value: 0 }, uLights: { value: 1 }, uGrain: { value: light() ? 20 : 32 }, uClear: { value: new T.Vector3() }, uFire: { value: 1 },
+    const u = { uLand: { value: map }, uSun: { value: sunDir.clone().normalize() }, uT: { value: 0 }, uHit: { value: new T.Vector3() }, uRing: { value: -1 }, uCrater: { value: 0 }, uSoot: { value: 0 }, uLights: { value: 1 }, uGrain: { value: light() ? 20 : 32 }, uPow: { value: 1 }, uClear: { value: new T.Vector3() }, uFire: { value: 1 },
       uDay: { value: real ? P.earthDay : map }, uNight: { value: real ? P.earthNight : map }, uReal: { value: real ? 1 : 0 } };
     u.uHit.value.copy(at(GULF[0], GULF[1]));
-    const surf = shader(`uniform sampler2D uLand; uniform vec3 uSun, uHit; uniform vec3 uClear; uniform float uFire, uReal; uniform sampler2D uDay, uNight; uniform float uT, uRing, uCrater, uSoot, uLights, uGrain;${NOISE}
+    const surf = shader(`uniform sampler2D uLand; uniform vec3 uSun, uHit; uniform vec3 uClear; uniform float uFire, uReal; uniform sampler2D uDay, uNight; uniform float uT, uRing, uCrater, uSoot, uLights, uGrain, uPow;${NOISE}
 void main(){
  vec3 d=normalize(vP);
  float lat=abs(d.y), L; vec3 c;
@@ -202,16 +202,17 @@ void main(){
  float sun=dot(N,uSun), day=smoothstep(-0.18,0.35,sun);
  vec3 V=normalize(cameraPosition-vW), H=normalize(V+uSun);
  float spec=pow(clamp(dot(N,H),0.0,1.0),90.0)*(1.0-L);
- vec3 lit=c*(max(sun,0.0)*2.3+0.015)+vec3(1.0,0.85,0.6)*spec*0.7*day;
+ vec3 lit=c*(max(sun,0.0)*2.3*uPow+0.015)+vec3(1.0,0.85,0.6)*spec*0.7*day*uPow;
  float city;
  if(uReal>0.5) city=pow(max(texture2D(uNight,vUv).r-0.06,0.0),1.25)*2.4;
  else city=smoothstep(0.62,0.8,fbm(d*90.0))*step(0.5,h31(floor(d*520.0)))*L*(1.0-smoothstep(0.6,0.88,lat));
- lit+=vec3(1.0,0.66,0.28)*city*(1.0-day)*1.6*uLights;
+ // town lights, kept pale and modest: orange and glowing they read as fires before anything has struck
+ lit+=vec3(1.0,0.86,0.62)*city*(1.0-day)*0.75*uLights;
  // weather
  vec3 q=d*3.2+vec3(uT*0.006,0.0,uT*0.003);
  float cl=smoothstep(0.5,0.82,fbm(q+fbm(q*2.3)*1.4)+0.1*fbm(d*24.0));
  cl*=mix(1.0, smoothstep(0.12,0.5,distance(d,uClear)), step(0.5,length(uClear)));
- lit=mix(lit, vec3(0.8,0.84,0.9)*(max(sun,0.0)*1.5+0.01), cl*0.85);
+ lit=mix(lit, vec3(0.8,0.84,0.9)*(max(sun,0.0)*1.5*uPow+0.01), cl*0.85);
  // what the impact throws up, spreading from where it struck
  float ang=acos(clamp(dot(d,uHit),-1.0,1.0));
  float reach=uSoot*4.2;
@@ -320,9 +321,9 @@ void main(){ vec3 c=pow(aces(texture2D(tDiffuse,vUv).rgb*1.5),vec3(1.0/2.2)); c=
     scene.background = new T.Color(0x030204);
     const c = document.createElement('canvas'); c.width = 1400; c.height = 420; const x = c.getContext('2d');
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    const font = s => `700 ${s}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;   // the studio mark's face; Shell holds the start until the fonts are in
-    x.font = font(220); x.fillText("ElVec1o's", 700, 170);
-    x.font = font(86); if ('letterSpacing' in x) x.letterSpacing = '34px'; x.fillText('GAME STUDIOS', 716, 336);
+    const font = s => `800 ${s}px "Big Shoulders Stencil","Arial Narrow",sans-serif`;   // the game's sign face; Shell holds the start until the fonts are in
+    x.font = font(250); x.fillText("ElVec1o's", 700, 170);
+    x.font = font(100); if ('letterSpacing' in x) x.letterSpacing = '34px'; x.fillText('GAME STUDIOS', 716, 336);
     const px = x.getImageData(0, 0, 1400, 420).data, spots = [];
     for (let j = 0; j < 420; j += 4) for (let i = 0; i < 1400; i += 4) if (px[(j * 1400 + i) * 4 + 3] > 120) spots.push([(i - 700) / 75, -(j - 250) / 75, j > 280 ? 1 : 0]);
     const n = spots.length, cl = cloud(n);
@@ -550,7 +551,9 @@ void main(){ float d=uQ-vUv.x; if(d<0.0) discard;
   function shotRefuge() {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 16 / 9, 0.01, 1000);
     sky(scene, 7, 0.6);
-    const e = earth(new T.Vector3(0.2, 0.5, 0.75)); scene.add(e.g);
+    // sun from the east, so the Gulf and all around it are plainly whole and in daylight before anything strikes;
+    // gentler than in the other shots, or a face lit this squarely washes out
+    const e = earth(at(52, 34, 1)); e.u.uPow.value = 0.55; scene.add(e.g);
     const site = at(SARDINIA[0], SARDINIA[1], 1.003);
     e.u.uClear.value.copy(site).normalize();
     const pin = new T.Mesh(new T.TorusGeometry(0.014, 0.0016, 8, 48), new T.MeshBasicMaterial({ color: new T.Color(2.4, 1.15, 0.3) })); pin.position.copy(site); pin.lookAt(site.clone().multiplyScalar(2)); scene.add(pin);
@@ -600,7 +603,7 @@ void main(){ vec3 V=normalize(cameraPosition-vW); float f=pow(max(dot(vN,V),0.0)
       id: 'impact', dur: 14, scene, cam, bloom: 0.62,
       cues: [[0.5, 'fall'], [HIT, 'impact']],
       caps: [[0.3, 4.2, '2043.'], [6.4, 10.5, 'The Persian Gulf.'], [10.9, 13.7, 'Inside Sotto, nobody sees it. They feel it.']],
-      hud: [[0.5, HIT, t => '<div class="alarm">IMPACT</div>' + readout([['TIME TO CONTACT', Math.max(0, HIT - t).toFixed(1) + ' s'], ['SPEED', '52.8 km/s']])], [HIT + 1.2, 14, () => readout([['IMPACT POINT', '27° N, 51° E'], ['ENERGY', '3.2 × 10²⁴ J']])]],
+      hud: [[0.5, HIT, t => '<div class="alarm">IMPACT</div>' + readout([['TIME TO CONTACT', Math.max(0, HIT - t).toFixed(1) + ' s'], ['SPEED', '52.8 km/s']])], [HIT + 1.2, 14, () => readout([['IMPACT POINT', '27° N, 51° E'], ['ENERGY', '3.2 × 10<sup>24</sup> J']])]],
       update(t) {
         e.u.uT.value = t;
         const fall = clamp(t / HIT, 0, 1), q = Math.pow(fall, 1.5), after = Math.max(0, t - HIT);

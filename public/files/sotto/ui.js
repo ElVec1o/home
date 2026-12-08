@@ -756,6 +756,10 @@
     // a run that ended early met no food date: the figure is only where it was heading
     $('endgoals').innerHTML = [[c.plant, 'Water renews' + (s.flags.plantDay ? ` (day ${s.flags.plantDay})` : '')], [won && c.food, `Food past year ${(V.foodTargetDays / 365.25).toFixed(0)} (${won ? '' : 'heading for '}year ${(c.foodDays / 365.25).toFixed(1)})`], [c.people, 'One people'], [c.skill, 'A new skill holder']]
       .map(([ok, t]) => `<span class="goal ${ok ? 'on' : ''}">${t}</span>`).join('');
+    // once only: a run is written down the first time its ending is shown
+    if (!s.scored) s.scored = window.Runs.add({ day: s.day, over: s.over, goals: [!!c.plant, !!(won && c.food), !!c.people, !!c.skill], rock: String(s.seed).replace(/^sotto-/, ''), series: s.scenario === 'series' });
+    const n = s.scored;
+    $('endscore').innerHTML = `Score <b>${n.score}</b>` + (n.first ? ': your first run on record.' : n.record ? ': your best so far.' : `. Your best is ${n.best}.`);
 
     const marks = s.log.filter(l => ['restart', 'sink', 'diagnosed', 'plant', 'trip', 'gap', 'confidence', 'dry', 'newholder', 'fault'].includes(l.code));
     $('timeline').innerHTML = '<div class="axis"></div>' + marks.map(l => {

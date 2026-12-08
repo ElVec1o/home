@@ -1,15 +1,68 @@
-/* Phones and tablets: played sideways or not at all, and full screen where the device allows it.
+/* The device, and whether the screen or window can hold the game.
+ * A phone or tablet is told apart from a computer by what its browser says it is, never by the window's shape:
+ * a narrow window on a computer is asked to be made wider, and only a handheld is asked to turn.
+ * Phones and tablets: played sideways or not at all, and full screen where the device allows it.
  * Android lets a page go full screen and hold itself sideways after a tap. iPhones allow neither from a web page,
  * so there the game blocks the upright view, and full screen comes from adding it to the Home Screen. */
 (function () {
   'use strict';
   const mm = q => !!(window.matchMedia && window.matchMedia(q).matches);
-  const touch = mm('(pointer: coarse)') || /[?&]touch\b/.test(location.search);
+  // an iPad calls itself a Macintosh, and gives itself away by having fingers; the last test catches a tablet asked
+  // to show the "desktop site", which has touch and nothing finer. A computer with a touch screen has a mouse as well
+  const ua = navigator.userAgent || '';
+  const handheld = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+    !!(navigator.userAgentData && navigator.userAgentData.mobile) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ||
+    (mm('(pointer: coarse)') && !mm('(any-pointer: fine)'));
+  const touch = handheld || /[?&]touch\b/.test(location.search);
   const phone = touch && Math.min(screen.width || 9999, screen.height || 9999) < 600;
   const standalone = mm('(display-mode: fullscreen)') || mm('(display-mode: standalone)') || window.navigator.standalone === true;
   const root = document.documentElement;
   const api = window.Mobile = { touch, phone, blocked: false };
-  if (!touch) return;
+
+  /* nothing runs while the game cannot be shown: no clock, no film, no sound */
+  function block(on) {
+    if (on === api.blocked) return;
+    api.blocked = on;
+    if (window.Intro) window.Intro.hold = on;
+    if (window.Sound) window.Sound.sleep(on);
+    window.dispatchEvent(new CustomEvent('sotto-blocked', { detail: on }));
+  }
+  const ready = fn => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); };
+
+  if (!touch) {
+    // a computer: the window must be wider than it is tall, and big enough for the bars and the refuge between them
+    const MIN = { w: 720, h: 420, ratio: 1.05 };
+    const cramped = () => window.innerWidth < MIN.w || window.innerHeight < MIN.h || window.innerWidth / window.innerHeight < MIN.ratio;
+    // keys do nothing behind the notice (the browser's own shortcuts still work)
+    window.addEventListener('keydown', e => { if (api.blocked && e.key !== 'Tab' && !(e.target.closest && e.target.closest('#rotate'))) e.stopImmediatePropagation(); }, true);
+    ready(() => {
+      const box = document.createElement('div');
+      box.id = 'rotate'; box.className = 'desk';
+      box.innerHTML = '<div class="pane" aria-hidden="true"></div><h2>Make the window wider</h2>' +
+        '<p>Sotto needs a window that is wider than it is tall, at least ' + MIN.w + ' by ' + MIN.h + '.</p>' +
+        '<p class="small">Drag a corner of the window, or zoom the page out. It is now <b></b>.</p>';
+      const full = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (full) {
+        const b = document.createElement('button');
+        b.textContent = 'Full screen';
+        b.onclick = () => { try { const p = full.call(root); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed here */ } };
+        box.append(b);
+      }
+      document.body.append(box);
+      const check = () => {
+        const on = !!(window.innerWidth && window.innerHeight) && cramped();
+        root.classList.toggle('cramped', on);
+        box.querySelector('b').textContent = window.innerWidth + ' by ' + window.innerHeight;
+        // name the side that is actually short
+        const low = window.innerHeight < MIN.h, thin = window.innerWidth < MIN.w || window.innerWidth / window.innerHeight < MIN.ratio;
+        box.querySelector('h2').textContent = low && thin ? 'Make the window bigger' : low ? 'Make the window taller' : 'Make the window wider';
+        block(on);
+      };
+      window.addEventListener('resize', check);
+      check();
+    });
+    return;
+  }
   root.classList.add('touch');
   const view = document.querySelector('meta[name="viewport"]');
   // a double tap or a pinch that zooms the whole page leaves a fixed game half off the glass (the map has its own pinch)
@@ -68,16 +121,11 @@
   function check() {
     const upright = window.innerHeight > window.innerWidth;
     root.classList.toggle('portrait', upright);
-    if (upright === api.blocked) return;
-    api.blocked = upright;
-    // nothing runs while the screen is upright: no clock, no film, no sound
-    if (window.Intro) window.Intro.hold = upright;
-    if (window.Sound) window.Sound.sleep(upright);
-    window.dispatchEvent(new CustomEvent('sotto-blocked', { detail: upright }));
+    block(upright);
   }
   window.addEventListener('resize', check);
   window.addEventListener('orientationchange', () => setTimeout(check, 250));
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  ready(build);
 
   /* words written for a mouse and keys, said for a finger */
   api.words = html => html

@@ -190,7 +190,7 @@ void main(){ float depth=clamp((uTop-vP.y)/4.5,0.0,1.0);
  float w=sin(vP.x*2.3+uT*0.9+sin(vP.y*1.7+uT*0.5)*1.5)+sin(vP.x*4.1-uT*0.7+vP.y*2.6);
  c+=vec3(0.02,0.07,0.08)*smoothstep(0.9,1.9,w)*(1.0-depth);                       // light moving in the water
  float a=mix(0.72,0.9,depth)*uA;
- if(vN.y>0.5){ float r=sin(vP.x*6.0+uT*2.0)*sin(vP.z*7.0-uT*1.6)+sin(vP.x*13.0-uT*2.6)*0.5; c=mix(vec3(0.05,0.3,0.42),vec3(0.5,0.85,0.95),smoothstep(0.5,1.25,r)); a=0.9*uA; }
+ if(vN.y>0.5){ float r=sin(vP.x*3.1+sin(vP.z*4.3+uT*1.1)*1.9+uT*1.4)+sin(vP.x*1.7-vP.z*5.2-uT*0.9+sin(vP.x*2.9)*1.5)*0.7; c=mix(vec3(0.05,0.3,0.42),vec3(0.22,0.56,0.68),smoothstep(0.55,1.7,r)); a=0.9*uA; }
  else c+=vec3(0.35,0.7,0.8)*(1.0-smoothstep(0.0,0.05,uTop-vP.y));                       // the line of the surface on the glass
  gl_FragColor=vec4(c*(0.2+0.9*uL),a); }`
     });
