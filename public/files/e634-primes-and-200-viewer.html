@@ -181,7 +181,7 @@
             <div class="title-info">
                 <h1>Congruent dissections of a triangle: prime counts, the counts up to 200, and a family of isosceles targets</h1>
                 <div class="meta">
-                    <span>Mathematical paper and Lean 4 library · version 6.0, November 2026</span>
+                    <span>Mathematical paper and Lean 4 library · version 7.0, December 2026</span>
                     <span><a href="https://github.com/ElVec1o/erdos634_primes_and_N200" target="_blank">GitHub Repo</a></span>
                     <span><a href="https://doi.org/10.5281/zenodo.23400433" target="_blank">Zenodo DOI</a></span>
                 </div>
@@ -193,7 +193,7 @@
 
 <main>
     <h2>Abstract</h2>
-    <p>A positive integer <code>N</code> is a <em>tile count</em> if some triangle can be cut into <code>N</code> congruent triangles (mirror images allowed, not necessarily edge-to-edge). <strong>Erdős Problem 634</strong> asks which <code>N</code> are tile counts. <strong>The problem is not solved.</strong> The repository holds a Lean 4 library and papers on the prime case, the counts up to 200, a family of isosceles targets and a census. Release 6.0 adds a no-tiling theorem for a family of triangles <code>W_M(e,f)</code>, two families of constructions, 132 further tile counts by explicit tilings and an updated census.</p>
+    <p>A positive integer <code>N</code> is a <em>tile count</em> if some triangle can be cut into <code>N</code> congruent triangles (mirror images allowed, not necessarily edge-to-edge). <strong>Erdős Problem 634</strong> asks which <code>N</code> are tile counts. <strong>The problem is not solved.</strong> The repository holds a Lean 4 library and papers on the prime case, the counts up to 200, a family of isosceles targets and a census. <strong>Release 7.0</strong> (8 December 2026) states in one Lean theorem, <code>tileCount_iff_le_400</code>, whether each <code>N ≤ 400</code> is a tile count (197 are, 203 are not); it was checked inside the project only, has not been rebuilt on the public tree or from scratch, and has no new paper (see the <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/v7.0/RELEASE_NOTES_v7.0.md">release notes</a>; the Lean closure is attached to the <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/releases/tag/v7.0">release</a>). The PDFs below are those of release 6.0. Release 6.0 added a no-tiling theorem for a family of triangles <code>W_M(e,f)</code>, two families of constructions, 132 further tile counts by explicit tilings and an updated census.</p>
     <div class="callout"><strong>Not refereed; not audited outside the project.</strong> No reader outside the project has checked any statement, proof, tiling or count. A Lean theorem shows that the formal statement has a kernel-checked proof; the formal statements have not been compared with the mathematical ones by an independent reader. The work was carried out with substantial AI assistance.</div>
     <div class="buttons">
         <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/main/paper/erdos634_v6_main.pdf" class="button primary">PDF Paper (v6.0)</a>
@@ -207,7 +207,7 @@
     <p>The repository states: a prime <code>p</code> is a tile count if and only if <code>p = 3</code> or <code>p ≢ 3 (mod 4)</code> (Lean; internal audits only). <strong>This result is covered by other work, and D. Paliy’s proof was public first</strong> (29 September 2026, repository <code>DenisUkranian/erdos-634-tilings</code>). The repository describes its own proof as obtained independently, by different arguments at scale one; its exclusion of the sub-family <code>e = 1</code> was public on 12 September 2026 and the rest was published later (first release 15 October 2026). M. Beeson and G. Roşu have a preprint (arXiv:2607.23453) stating a result on prime tile counts; the repository claims nothing about their proof. The earlier history, including what was later withdrawn, is in the <a href="https://github.com/ElVec1o/erdos_634_proof/releases">releases of the earlier repository</a>. See the repository’s <a href="https://github.com/ElVec1o/erdos634_primes_and_N200/blob/main/TIMELINE.md">TIMELINE</a>.</p>
 
     <h2>Interactive: Tile Counts up to 200</h2>
-    <p>Source: Theorem 1.3 of the repository README and the list in Section 1.2 of the version 2.2 paper. The list has 105 numbers. The page rebuilds it from the theorem’s description (the forms <code>k², 3k², 6k², x²+y²</code> with <code>x, y ≥ 1</code>, <code>7m², 11m²</code> with <code>m ≥ 2</code>, and 77, 84, 88, 126, 143, 189) and checks the result against the printed list. It does not decide anything itself, and it stops at 200.</p>
+    <p>Source: Theorem 1.3 of the repository README and the list in Section 1.2 of the version 2.2 paper. The list has 105 numbers. The page rebuilds it from the theorem’s description (the forms <code>k², 3k², 6k², x²+y²</code> with <code>x, y ≥ 1</code>, <code>7m², 11m²</code> with <code>m ≥ 2</code>, and 77, 84, 88, 126, 143, 189) and checks the result against the printed list. It does not decide anything itself, and it stops at 200; release 7.0 goes to 400.</p>
     <div class="panel">
         <div class="controls"><label>N (1 to 200)<input id="n" type="number" min="1" max="200" value="135"></label></div>
         <p class="out" id="nout" aria-live="polite"></p>
@@ -217,6 +217,7 @@
     <p>The theorem is a conjunction of separate Lean theorems that are not assembled into one formal statement (memory limit). Several entries rest on the work of others, among them D. Paliy (earlier announcements of the exclusions of 105, 135 and 154, and the earlier exclusion of 60 listed in the repository’s credits), M. Beeson, J. P. Harries and the constructions credited below.</p>
 
     <div style="border-left:4px solid #e0a800;background:#fffbe6;padding:12px 16px;margin:12px 0"><strong>Credit for counts.</strong> Some, possibly many, of the tile counts that releases 5.0 and 6.0 list as further or new may already be covered by earlier constructions or statements of others (among them J. P. Harries, Y. X. Zhang, D. Paliy and classical constructions). The review of credit is not finished. No priority is claimed here for any individual value.</div>
+<p><strong>Earlier public work on the range up to 400.</strong> D. Paliy published a computer-assisted classification of every <code>N ≤ 283</code> on 19 November 2026. The repositories of nil-commits (236 and 332, 25 November) and maddog107 (284 and <code>N ≤ 300</code>, 297, 8 December) also published results before release 7.0. Many individual values were published first by others, including 322 (Paliy) and values that follow from M. Beeson, arXiv:1206.2229; the full list is in the release notes and their addendum of 9 December.</p>
 <h2>Main Statements of Release 6.0</h2>
     <p>Marks as in the paper: <strong>F</strong> Lean theorem (standard axioms, no <code>sorry</code>), statement compared by an auditor inside the project; <strong>F*</strong> one reader only; <strong>W</strong> written proof, not formalized; <strong>S</strong> program output with exact verification, no Lean certificate.</p>
     <div class="scroll"><table>
@@ -228,7 +229,7 @@
         <tr><td>Notch seed family, with an explicit threshold; exact threshold for <code>e = 1</code> (the release notes record that one direction rests on a module whose audit has an inherited gap); band theorem; 1,410 tile-count instances. These are constructions.</td><td>F</td></tr>
         <tr><td>The “foot property”, a conjectured route, is false.</td><td>S</td></tr>
         <tr><td>132 further tile counts by explicit tilings, checked by exact programs, not by Lean; 50 witness files are in the repository, the other 82 are not stored there.</td><td>S</td></tr>
-        <tr><td>Census of non-squarefree <code>N ≤ 10⁶</code>: undecided values went from 62,372 to 52,045 (27 of them below 1000, the smallest 236). 161 of the newly decided values rest on tilings, and 471 of the change are corrections, not new mathematics.</td><td>S</td></tr>
+        <tr><td>Census of non-squarefree <code>N ≤ 10⁶</code>: undecided values went from 62,372 to 52,045 (figures as of release 6.0; release 7.0 has since decided every <code>N ≤ 400</code> and the census has not been restated). 161 of the newly decided values rest on tilings, and 471 of the change are corrections, not new mathematics.</td><td>S</td></tr>
         </tbody>
     </table></div>
     <p>The census does not say that open values are not tile counts, and squarefree <code>N</code> are not counted in it. Open: the bottom rung of <code>W</code>, the thresholds for the targets <code>T_M</code> and <code>θ_t</code>, and the family <code>γ = 2α</code>. Three conjectures in the paper are unproved.</p>
@@ -266,6 +267,7 @@
     <h2>Version History</h2>
     <p>Concept DOI (all versions): <a href="https://doi.org/10.5281/zenodo.23400433">10.5281/zenodo.23400433</a>. Dates are Zenodo publication dates; the last column is the Zenodo record number (DOI prefix 10.5281/zenodo.).</p>
     <div class="scroll"><table><thead><tr><th>Version</th><th>Date</th><th>Content (short)</th><th>DOI</th></tr></thead><tbody>
+<tr><td>v7.0</td><td>2026-12-08</td><td>Tile counts up to 400, in one Lean theorem</td><td><a href="https://doi.org/10.5281/zenodo.24978122">24978122</a></td></tr>
 <tr><td>v6.0</td><td>2026-11-18</td><td>W-gap theorem with 5,593 per-value Lean statements, notch and band theorems, 132 further tile counts, census update</td><td><a href="https://doi.org/10.5281/zenodo.24345081">24345081</a></td></tr>
 <tr><td>v5.0</td><td>2026-11-01</td><td>Up-set theorem (hand proof), collar at (2,3), 117 further explicit tile counts, census update</td><td><a href="https://doi.org/10.5281/zenodo.23857682">23857682</a></td></tr>
 <tr><td>v4.0</td><td>2026-10-22</td><td>Band theorem (Lean, internal audit), registry extract, census update</td><td><a href="https://doi.org/10.5281/zenodo.23557194">23557194</a></td></tr>

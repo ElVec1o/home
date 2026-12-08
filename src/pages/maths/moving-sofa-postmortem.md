@@ -146,6 +146,6 @@ Even if their proof is fully correct, some questions remain:
 
 ## Reproducibility
 
-Our code is Rust only. The code, paper sources and formal material are in the public repository: [ElVec1o/moving-sofa-local-max](https://github.com/ElVec1o/moving-sofa-local-max). The research log, atom table, retired-route list and hazard list sit in the private folder of the project. Key figures: `A_R*` = 1.6449552184254408; thresholds 3.4789 (Theorem 2), 3.08 (Theorem 3), 5.7331 (Theorem 1). Reviews are noted in the table above.
+The public repository [ElVec1o/moving-sofa-local-max](https://github.com/ElVec1o/moving-sofa-local-max) holds the work up to 13 September 2026 (Lean, paper sources, Python scripts with a partial Rust port). The later work described here is not in it. The research log, atom table, retired-route list and hazard list sit in the private folder of the project. Key figures: `A_R*` = 1.6449552184254408; thresholds 3.4789 (Theorem 2), 3.08 (Theorem 3), 5.7331 (Theorem 1). Reviews are noted in the table above.
 
 Everything about the external repository comes from web-tool summaries read on 2026-10-18. Please check the repository yourself before relying on it.

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Covering at infinity and bounded lonely times for seven runners | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        canvas.tiling { width: 100%; height: auto; display: block; touch-action: manipulation; }
+        .controls select { font: inherit; padding: 0.3rem; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Covering at infinity and bounded lonely times for seven runners</h1>
+                <div class="meta">
+                    <span>Mathematical paper · version 1.0.1, December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/covering-at-infinity" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.24953579" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>In Rifford’s covering form of the Lonely Runner Conjecture, <code>d</code> is the number of speed ratios (<code>d + 2</code> runners) and <code>N_d</code> is the least number of rounds of the slowest moving runner that always suffices. The paper studies covering at infinity and bounds on the round in which a lonely time occurs.</p>
+    <div class="callout">Only Theorem C, its corollary and the lower-bound statements for <code>4 ≤ d ≤ 12</code> are checked by the Lean kernel. The other written proofs have not been read by an independent human referee, and no human has reviewed the verifier source code.</div>
+    <div class="buttons">
+        <a class="button primary" href="https://github.com/ElVec1o/covering-at-infinity/blob/main/paper/paper.pdf">PDF Paper</a>
+        <a class="button" href="https://github.com/ElVec1o/covering-at-infinity">Repository</a>
+        <a class="button" href="https://doi.org/10.5281/zenodo.24953579">DOI 10.5281/zenodo.24953579</a>
+        <a class="button" href="https://github.com/ElVec1o/covering-at-infinity/tree/main/lean">Lean code</a>
+    </div>
+    <h2>Main Statements and Their Basis</h2>
+    <div class="scroll"><table><thead><tr><th>Statement</th><th>Basis</th></tr></thead><tbody>
+        <tr><td>Effective covering at infinity from one dimension down: a speed ratio of at least <code>((d+1)(d+2)/2)^d</code> is covered in <code>N_{d−1}</code> rounds</td><td>Lean</td></tr>
+        <tr><td>Smaller explicit exceptional sets (sum of ratios at least 2699, 61090, 1587599 for d = 4, 5, 6)</td><td>Written proof; d = 5, 6 also computer-assisted</td></tr>
+        <tr><td><code>N_d ≥ 2</code> for 4 ≤ d ≤ 12; one round does not suffice at infinity for d = 7, 9, 12</td><td>Lean (d = 4, 5 of the first are Rifford’s)</td></tr>
+        <tr><td><code>N_5 = 2</code>, and one round outside an explicit set for d = 5</td><td>Computer-assisted (<code>N_5 ≥ 2</code> is Rifford’s)</td></tr>
+        <tr><td>Finiteness criterion for <code>N_d</code>, its explicit bound, a below-critical-level bound</td><td>Written proofs</td></tr>
+        <tr><td><code>N_6 ≤ 10^87</code></td><td><strong>Conditional</strong> on a classification of the tight sets of seven speeds, announced in unrefereed work and not verified in this paper</td></tr>
+    </tbody></table></div>
+    <p>A separate repository by the same author gives a Lean proof of such a classification (<a href="seven-speeds-viewer.html">seven speeds</a>, full clean rebuild pending). The covering paper itself states the bound as conditional.</p>
+    <h2>Prior Work and Credit</h2>
+    <p>The method is that of Tao, of Malikiosis, Santos and Schymura, of Allikvere and of Yi, Gill and Bu (arXiv:2610.40694); what is added is control of the round. Version 1.0.1 added the credit to Yi, Gill and Bu for the successive-minima method; no statement changed. Rifford proved <code>N_4 = 2</code>.</p>
+    <h2>Use of AI</h2>
+    <p>The README states: an AI system (Claude, Anthropic) produced the proofs, programs and computations; the questions and research directions came from the author. This web page was also prepared with an AI system.</p>
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+</body>
+</html>
