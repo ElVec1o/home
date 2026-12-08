@@ -97,9 +97,9 @@
       ]
     },
     {
-      "id": "erdos",
-      "name": "Erdős problems",
-      "blurb": "Work on Erdős problems #307, #634 and #835. Problem #307 is still open.",
+      "id": "erdos307",
+      "name": "Erdős #307: reciprocals of primes",
+      "blurb": "Two finite sets of primes whose reciprocal sums multiply to 1. The problem is open.",
       "papers": [
         {
           "id": "erdos307-short",
@@ -130,7 +130,14 @@
               "href": "files/erdos307-level60-viewer.html"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "erdos634",
+      "name": "Erdős #634: triangle tilings",
+      "blurb": "Into how many congruent triangles can a triangle be cut? Not fully solved.",
+      "papers": [
         {
           "id": "e634-primes-and-200",
           "type": "Paper",
@@ -162,7 +169,14 @@
           "href": "files/e634-lean-formalization-viewer.html",
           "repo": "https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean",
           "doi": "10.5281/zenodo.23624586"
-        },
+        }
+      ]
+    },
+    {
+      "id": "erdos835",
+      "name": "Erdős #835: disjoint Steiner systems",
+      "blurb": "Two new cases and the structure of the obstruction.",
+      "papers": [
         {
           "id": "erdos835",
           "type": "Paper",

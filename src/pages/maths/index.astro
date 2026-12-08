@@ -12,8 +12,11 @@ const ext = (href: string) => href.startsWith('http');
   <p class="subtitle">{mathsData.intro}</p>
 
   {mathsData.projects.map(project => (
-    <section class="project">
-      <h2>{project.name}</h2>
+    <details class="project" id={project.id}>
+      <summary>
+        <h2>{project.name}</h2>
+        <span class="count">{project.papers.length} {project.papers.length === 1 ? 'entry' : 'entries'}</span>
+      </summary>
       <p class="blurb">{project.blurb}</p>
       <ul class="papers">
         {project.papers.map(paper => (
@@ -41,17 +44,29 @@ const ext = (href: string) => href.startsWith('http');
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   ))}
+
+  <script is:inline>
+    // open the topic named in the address (e.g. maths/#erdos307)
+    const topic = location.hash && document.getElementById(location.hash.slice(1));
+    if (topic) topic.open = true;
+  </script>
 
   <p style="margin-top: 2rem;"><a href={`${base}/`}>← Back home</a></p>
 </Base>
 
 <style>
   .subtitle { color: #666; margin-bottom: 1.5rem; }
-  .project { margin: 2.5rem 0 0; }
-  .project h2 { margin-top: 0; }
-  .blurb { color: #555; margin: -0.5rem 0 1rem; font-size: 0.95rem; }
+  .project { border-top: 1px solid #111; }
+  .project summary { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; cursor: pointer; padding: 0.9rem 0; list-style: none; }
+  .project summary::-webkit-details-marker { display: none; }
+  .project summary::before { content: '+'; font-family: monospace; width: 1ch; }
+  .project[open] summary::before { content: '−'; }
+  .project h2 { margin: 0; font-size: 1.15rem; border: 0; padding: 0; }
+  .count { color: #888; font-size: 0.8rem; }
+  .blurb { color: #555; margin: 0 0 1rem; font-size: 0.95rem; }
+  .project[open] { padding-bottom: 1rem; }
   .papers { list-style: none; margin: 0; padding: 0; }
   .paper { border-top: 1px solid #eee; padding: 0.9rem 0; }
   .paper:last-child { border-bottom: 1px solid #eee; }
