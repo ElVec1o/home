@@ -95,7 +95,7 @@
           "href": "files/six-speed-viewer.html",
           "repo": "https://github.com/ElVec1o/lrc-six-speed-lean",
           "doi": "10.5281/zenodo.25104312",
-          "note": "Lean 4 proof of Theorem 1.10 of Yi, Gill, Kim and Bu (the primitive sets of six distinct speeds with ML < 1/6 are three infinite families and nine further sets) and of the corollary that their ML has odd reduced denominator (Cordella’s Conjecture 6.2 for six speeds); standard axioms only, rebuilt from scratch on GitHub Actions; no priority is claimed for the classification (version 1.1.2, 7-page paper)."
+          "note": "Lean 4 proof of Theorem 1.10 of Yi, Gill, Kim and Bu (the primitive sets of six distinct speeds with ML < 1/6 are three infinite families and nine further sets) and of the corollary that their ML has odd reduced denominator (Cordella’s Conjecture 6.2 for six speeds); standard axioms only, rebuilt from scratch on GitHub Actions; no priority is claimed for the classification (version 1.1.3, 7-page paper)."
         },
         {
           "id": "lonely-runner-five-speed",

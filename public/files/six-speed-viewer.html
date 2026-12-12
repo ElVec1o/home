@@ -181,7 +181,7 @@
             <div class="title-info">
                 <h1>A kernel-checked classification of six-speed lonely runner sets with maximum loneliness below 1/6</h1>
                 <div class="meta">
-                    <span>Lean 4 formalization · version 1.1.2, 12 December 2026</span>
+                    <span>Lean 4 formalization · version 1.1.3, 12 December 2026</span>
                     <span><a href="https://github.com/ElVec1o/lrc-six-speed-lean" target="_blank">GitHub Repo</a></span>
                     <span><a href="https://doi.org/10.5281/zenodo.25104312" target="_blank">Zenodo DOI</a></span>
                 </div>
@@ -196,15 +196,15 @@
     <p>For positive integers <code>v₁, …, vₙ</code> let <code>ML(v)</code> be the supremum over real <code>t</code> of the smallest distance from <code>t·vᵢ</code> to the nearest integer. A primitive set of six distinct positive integers has <code>ML(v) &lt; 1/6</code> if and only if it is a reordering of one of: (a) <code>{1,2,3,4,5,6s}</code>, <code>s ≥ 1</code>; (b) <code>{1,3,4,5,9,6s}</code>, <code>s ≥ 1</code>; (c) <code>{|A|,|B|,|A+B|,|2A+B|,|3A+B|,|3A+2B|}</code> for coprime integers <code>A, B</code> with all six entries nonzero and 6 dividing none of <code>A−B, 2A−B, A−2B, A−3B, 2A−3B, A−4B</code>; (d) one of nine further sets. This is Theorem 1.10 (classification part) of Yi, Gill, Kim and Bu (arXiv:2610.40694v3). The repository gives a Lean 4 proof of it, and of the corollary that for every such set <code>ML(v)</code> is a rational number with odd reduced denominator (the content of Cordella’s Conjecture 6.2 for six speeds).</p>
     <div class="callout"><strong>No priority is claimed for the classification.</strong> It is due to Yi, Gill, Kim and Bu, whose proof is computer-assisted; what the repository adds is a kernel-checked proof, the certificate pipeline and its cost. The from-scratch rebuild was run by the author and has not been reproduced by anyone else. Not peer reviewed.</div>
     <div class="buttons">
-        <a class="button primary" href="https://github.com/ElVec1o/lrc-six-speed-lean/blob/v1.1.2/paper/main.pdf">PDF Paper (7 pp)</a>
-        <a class="button" href="https://github.com/ElVec1o/lrc-six-speed-lean/tree/v1.1.2">Repository at v1.1.2</a>
-        <a class="button" href="https://doi.org/10.5281/zenodo.25129256">DOI 10.5281/zenodo.25129256</a>
-        <a class="button" href="https://github.com/ElVec1o/lrc-six-speed-lean/tree/v1.1.2/lean">Lean code</a>
+        <a class="button primary" href="https://github.com/ElVec1o/lrc-six-speed-lean/blob/v1.1.3/paper/main.pdf">PDF Paper (7 pp)</a>
+        <a class="button" href="https://github.com/ElVec1o/lrc-six-speed-lean/tree/v1.1.3">Repository at v1.1.3</a>
+        <a class="button" href="https://doi.org/10.5281/zenodo.25130258">DOI 10.5281/zenodo.25130258</a>
+        <a class="button" href="https://github.com/ElVec1o/lrc-six-speed-lean/tree/v1.1.3/lean">Lean code</a>
     </div>
     <h2>What Has and Has Not Been Checked</h2>
     <ul>
         <li>The theorems <code>thm_1_10_uncond</code> (the classification), <code>gen6_final_uncond</code> (the non-primitive form), <code>Gen6.checked6</code> and <code>cor_6_2_odd_den</code> (the odd-denominator corollary) depend only on <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>; no <code>sorry</code>, no <code>native_decide</code>.</li>
-        <li>From-scratch rebuild on GitHub Actions, 12 December 2026 (run 48959171631, 36 jobs, about 5.6 hours of wall time), of version 1.1.1: all 15,578 modules built once, all pinned hashes matched, both negative controls rejected. Version 1.1.2 changes the paper text, README and metadata only; no Lean file, lakefile, manifest or hash list differs.</li>
+        <li>From-scratch rebuild on GitHub Actions, 12 December 2026 (run 48959171631, 36 jobs, about 5.6 hours of wall time), of version 1.1.1: all 15,578 modules built once, all pinned hashes matched, both negative controls rejected. Versions 1.1.2 and 1.1.3 change the paper text, README and metadata only (1.1.3 reconciles the module and file counts); no Lean file, lakefile, manifest or hash list differs.</li>
         <li>The certificate is 15,438 generated modules, 63.3 CPU-hours of kernel time on the author’s machine. The Rust program that produced it is not verified; only the kernel’s verdict on the hashed modules counts.</li>
         <li>Not claimed: the statement that the values of <code>ML</code> below 1/6 are exactly <code>(P−1)/(6P)</code> with <code>P ≥ 7</code>, <code>gcd(P,6) = 1</code>, as one theorem.</li>
         <li>Correction in version 1.1.2: the PDF of version 1.1.1 said in its abstract and Section 6 that the final assembly of the odd-denominator corollary is not formalised, and its header read “not yet released”. Both were wrong: <code>cor_6_2_odd_den</code> is formalised and was checked in the run above. Version 1.1.2 corrects the paper text.</li>
