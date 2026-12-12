@@ -179,7 +179,7 @@
             <div class="title-info">
                 <h1>An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed</h1>
                 <div class="meta">
-                    <span>Mathematical paper · version 1.0.1, November 2026</span>
+                    <span>Mathematical paper · version 1.0.2, December 2026</span>
                     <span><a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective" target="_blank">GitHub Repo</a></span>
                     <span><a href="https://doi.org/10.5281/zenodo.24531021" target="_blank">Zenodo DOI</a></span>
                 </div>
@@ -195,7 +195,7 @@
     <p>The paper gives two effective forms. Theorem 1.1 is Kravitz's Lemma 9.4 with a size, <code>w ≥ 2(max B)³</code>. Theorem 1.2 covers every residue: a closed form <code>H_p(w)</code> at each local maximum <code>p</code>, an upper bound for every positive integer <code>w</code>, and equality for <code>w ≥ 2M(M−1)</code>. Both are evaluated for <code>{1,…,N}</code> with one speed <code>r ≤ N/2</code> deleted.</p>
     <div class="callout">This paper does not prove the Lonely Runner Conjecture. It is <strong>not refereed</strong>, and no human referee has read it. It was produced with substantial assistance from AI systems.</div>
     <div class="buttons">
-        <a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective/blob/v1.0.1/paper/paperA2.pdf" class="button primary">PDF Paper (23 pp)</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective/blob/v1.0.2/paper/paperA2.pdf" class="button primary">PDF Paper (23 pp)</a>
         <a href="https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective" class="button">Repository</a>
         <a href="https://doi.org/10.5281/zenodo.24531021" class="button">DOI 10.5281/zenodo.24531021</a>
         <a href="https://github.com/ElVec1o/lonely-runner-near-tight-lean" class="button">Lean code</a>
@@ -251,7 +251,7 @@
             <tr><td>Remark A.1</td><td>By hand with an exact rational check; not Lean</td></tr>
         </tbody>
     </table></div>
-    <p>"Lean" means: the saved build logs of the author's development tree report success, with no <code>sorryAx</code> and only the three standard axioms. <strong>Clean-build limit:</strong> the paper (dated 25 November 2026) states that no clean-checkout rebuild had been made. The repository README records that a clean-checkout build of the umbrella module <code>Gap.All</code> (362 modules) was run that day with 0 failures, and that the larger <code>Release</code> closure was not rebuilt from a clean checkout. The paper's status table decides. "Reviewed" there means a second AI pass, not a referee.</p>
+    <p>"Lean" means: the saved build logs of the author's development tree report success, with no <code>sorryAx</code> and only the three standard axioms. <strong>Clean-build limit:</strong> since version 1.0.2 the paper (dated 25 November 2026) states that a clean-checkout build of the umbrella module <code>Gap.All</code> (362 modules) was run that day with 0 failures (362 modules, built one at a time from the author’s saved logs, not on GitHub Actions; Mathlib was reused, not rebuilt), and that the larger <code>Release</code> closure was not rebuilt from a clean checkout. The paper’s status table decides. "Reviewed" there means a second AI pass, not a referee.</p>
 
     <h3>A remark on the printed Lemma 10.1</h3>
     <p>The paper states, with hedging, that the authors believe the pairing of residue terms in the <strong>arXiv v1</strong> print of Kravitz's Lemma 10.1 is swapped relative to its own definitions (check: <code>B = {1,4}</code>, <code>w = 12</code>). The published version may differ and was not seen; the authors could not tell a misprint from a convention, and it was not checked with Kravitz. Theorem 1.2 does not depend on how that lemma is read.</p>
