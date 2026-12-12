@@ -196,7 +196,7 @@
     <p>In Rifford’s covering form of the Lonely Runner Conjecture, <code>d</code> is the number of speed ratios (<code>d + 2</code> runners) and <code>N_d</code> is the least number of rounds of the slowest moving runner that always suffices. The paper studies covering at infinity and bounds on the round in which a lonely time occurs.</p>
     <div class="callout">Only Theorem C, its corollary and the lower-bound statements for <code>4 ≤ d ≤ 12</code> are checked by the Lean kernel. The other written proofs have not been read by an independent human referee, and no human has reviewed the verifier source code.</div>
     <div class="buttons">
-        <a class="button primary" href="https://github.com/ElVec1o/covering-at-infinity/blob/main/paper/paper.pdf">PDF Paper</a>
+        <a class="button primary" href="https://github.com/ElVec1o/covering-at-infinity/blob/v1.0.1/paper/paper.pdf">PDF Paper (14 pp)</a>
         <a class="button" href="https://github.com/ElVec1o/covering-at-infinity">Repository</a>
         <a class="button" href="https://doi.org/10.5281/zenodo.24953579">DOI 10.5281/zenodo.24953579</a>
         <a class="button" href="https://github.com/ElVec1o/covering-at-infinity/tree/main/lean">Lean code</a>
@@ -210,7 +210,8 @@
         <tr><td>Finiteness criterion for <code>N_d</code>, its explicit bound, a below-critical-level bound</td><td>Written proofs</td></tr>
         <tr><td><code>N_6 ≤ 10^87</code></td><td><strong>Conditional</strong> on a classification of the tight sets of seven speeds, announced in unrefereed work and not verified in this paper</td></tr>
     </tbody></table></div>
-    <p>A separate repository by the same author gives a Lean proof of such a classification (<a href="seven-speeds-viewer.html">seven speeds</a>, full clean rebuild pending). The covering paper itself states the bound as conditional.</p>
+    <p>A separate repository by the same author gives a Lean proof of such a classification (<a href="seven-speeds-viewer.html">seven speeds</a>; full clean rebuild passed on 9 December 2026). The covering paper itself states the bound as conditional.</p>
+    <p>Two later releases give Lean 4 proofs, each rebuilt from scratch on GitHub Actions with standard axioms only: <code>N_5 = 2</code> (<a href="https://github.com/ElVec1o/rifford-n5-lean">rifford-n5-lean</a>, version 1.0.1, DOI <a href="https://doi.org/10.5281/zenodo.25022471">10.5281/zenodo.25022471</a>) and <code>N_6 = 2</code> (<a href="https://github.com/ElVec1o/rifford-n6">rifford-n6</a>, version 1.1.0, DOI <a href="https://doi.org/10.5281/zenodo.25103754">10.5281/zenodo.25103754</a>). The table above gives the basis as this paper states it.</p>
     <h2>Prior Work and Credit</h2>
     <p>The method is that of Tao, of Malikiosis, Santos and Schymura, of Allikvere and of Yi, Gill and Bu (arXiv:2610.40694); what is added is control of the round. Version 1.0.1 added the credit to Yi, Gill and Bu for the successive-minima method; no statement changed. Rifford proved <code>N_4 = 2</code>.</p>
     <h2>Use of AI</h2>

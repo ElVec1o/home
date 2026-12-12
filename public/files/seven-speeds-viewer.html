@@ -181,7 +181,7 @@
             <div class="title-info">
                 <h1>Seven speeds with loneliness at most 1/8: a Lean 4 proof of the classification</h1>
                 <div class="meta">
-                    <span>Lean 4 formalization · version 1.0.0, December 2026</span>
+                    <span>Lean 4 formalization · version 1.0.2, December 2026</span>
                     <span><a href="https://github.com/ElVec1o/seven-speeds-lean" target="_blank">GitHub Repo</a></span>
                     <span><a href="https://doi.org/10.5281/zenodo.24980247" target="_blank">Zenodo DOI</a></span>
                 </div>
@@ -194,15 +194,15 @@
 <main>
     <h2>Abstract</h2>
     <p>For seven positive integer speeds (repetitions allowed) let <code>ML(v)</code> be the supremum over real <code>t</code> of the smallest distance from <code>t·vᵢ</code> to the nearest integer. Then <code>ML(v) ≤ 1/8</code> if and only if <code>v</code> is, up to order, a positive integer multiple of <code>(1,2,3,4,5,6,7)</code>, <code>(1,2,3,4,5,7,12)</code> or <code>(1,4,5,6,7,11,13)</code>, and then <code>ML(v) = 1/8</code>.</p>
-    <div class="callout"><strong>No priority is claimed for the mathematical statement.</strong> What the repository adds is a Lean 4 proof. A full clean rebuild is pending, and no human referee has read the paper or the sources.</div>
+    <div class="callout"><strong>No priority is claimed for the mathematical statement.</strong> What the repository adds is a Lean 4 proof. A full clean rebuild passed on 9 December 2026; no human referee has read the paper or the sources.</div>
     <div class="buttons">
-        <a class="button primary" href="https://github.com/ElVec1o/seven-speeds-lean/blob/main/paper/paper.pdf">PDF Paper</a>
+        <a class="button primary" href="https://github.com/ElVec1o/seven-speeds-lean/blob/v1.0.2/paper/paper.pdf">PDF Paper (12 pp)</a>
         <a class="button" href="https://github.com/ElVec1o/seven-speeds-lean">Repository</a>
         <a class="button" href="https://doi.org/10.5281/zenodo.24980247">DOI 10.5281/zenodo.24980247</a>
         <a class="button" href="https://github.com/ElVec1o/seven-speeds-lean/tree/main/lean">Lean code</a>
     </div>
     <h2>Priority and Credit</h2>
-    <p>The classification was announced earlier by L. Marshall (29 October 2026, computer-assisted, unrefereed) and also appears in the repository of 1337isnot1337 (November 2026); the full seven-speed classification below 1/7 appears in Yi, Gill, Kim and Bu (arXiv:2610.40694, v3). As far as the author found on 8 December 2026, none of these has a complete formal proof.</p>
+    <p>The classification was announced earlier by L. Marshall (29 October 2026, computer-assisted, unrefereed) and also appears in the repository of 1337isnot1337 (November 2026) and in a computer-assisted draft in the repository lonely-runner-two-replacements of Alswek123 (26 November 2026, unreviewed); the full seven-speed classification below 1/7 appears in Yi, Gill, Kim and Bu (arXiv:2610.40694, v3; Theorem 15.9 and Corollary 15.10). As far as the author found on 8 December 2026, none of these has a complete formal proof.</p>
     <ul>
         <li>The test on the grid of denominator 6p and the lifting argument are 1337isnot1337’s.</li>
         <li>The two-direction lemma follows Yi, Gill and Bu.</li>
@@ -213,7 +213,7 @@
     <h2>What Has and Has Not Been Checked</h2>
     <ul>
         <li>The theorems were built in the author’s development tree; printed axioms are <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>.</li>
-        <li><strong>A full clean rebuild is pending</strong> (estimated about 31 hours).</li>
+        <li><strong>Full clean rebuild, 9 December 2026: passed.</strong> All 2,445 modules of the proof and the six negative-control modules were compiled from source on GitHub Actions, with prebuilt Mathlib (<a href="https://github.com/ElVec1o/seven-speeds-lean/actions/runs/48101831850">run 48101831850</a>); the four main theorems printed only the three standard axioms.</li>
         <li>Partial clean check (8 December 2026): 266 modules compiled into an empty directory without failure; the 2,179 certificate modules of 22 primes were reused from the development tree, and Mathlib was not rebuilt.</li>
         <li>No <code>sorry</code>, <code>native_decide</code> or added axiom in the shipped files (text scan).</li>
         <li>Statements were compared with the paper by an AI session that had not written the code.</li>

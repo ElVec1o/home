@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A kernel-checked classification of six-speed lonely runner sets with maximum loneliness below 1/6 | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Dark header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    
+        /* additions: interactive panels and narrow screens */
+        .scroll { overflow-x: auto; margin: 1rem 0; }
+        .scroll table { margin: 0; font-size: 0.92rem; }
+        .panel { border: 1px solid #e0e0e0; border-radius: 4px; background: white; padding: 1rem; margin: 1rem 0; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin-bottom: 0.75rem; }
+        .controls label { font-size: 0.85rem; color: #555; display: flex; flex-direction: column; gap: 0.2rem; }
+        .controls input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 7rem; max-width: 100%; }
+        canvas.tiling { width: 100%; height: auto; display: block; touch-action: manipulation; }
+        .controls select { font: inherit; padding: 0.3rem; }
+        .controls input.wide { width: 14rem; }
+        .controls input[type=range] { width: 100%; padding: 0; }
+        .controls label.full { flex: 1 1 100%; }
+        .ok { color: #1a7f37; font-weight: 600; }
+        .bad { color: #b42318; font-weight: 600; }
+        svg.fig { width: 100%; height: auto; display: block; }
+        .out { font-size: 0.95rem; }
+        td.hl, tr.hl td { background: #eef5ff; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        code, a { overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            header { position: static; padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            th, td { padding: 0.45rem; }
+            svg.fig[viewBox^="0 0 720"] text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>A kernel-checked classification of six-speed lonely runner sets with maximum loneliness below 1/6</h1>
+                <div class="meta">
+                    <span>Lean 4 formalization · version 1.1.1, 12 December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lrc-six-speed-lean" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.25104312" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/files/" class="back-link">← Files</a>
+    </div>
+</header>
+
+<main>
+    <h2>Abstract</h2>
+    <p>For positive integers <code>v₁, …, vₙ</code> let <code>ML(v)</code> be the supremum over real <code>t</code> of the smallest distance from <code>t·vᵢ</code> to the nearest integer. A primitive set of six distinct positive integers has <code>ML(v) &lt; 1/6</code> if and only if it is a reordering of one of: (a) <code>{1,2,3,4,5,6s}</code>, <code>s ≥ 1</code>; (b) <code>{1,3,4,5,9,6s}</code>, <code>s ≥ 1</code>; (c) <code>{|A|,|B|,|A+B|,|2A+B|,|3A+B|,|3A+2B|}</code> for coprime integers <code>A, B</code> with all six entries nonzero and 6 dividing none of <code>A−B, 2A−B, A−2B, A−3B, 2A−3B, A−4B</code>; (d) one of nine further sets. This is Theorem 1.10 (classification part) of Yi, Gill, Kim and Bu (arXiv:2610.40694v3). The repository gives a Lean 4 proof of it, and of the corollary that for every such set <code>ML(v)</code> is a rational number with odd reduced denominator (the content of Cordella’s Conjecture 6.2 for six speeds).</p>
+    <div class="callout"><strong>No priority is claimed for the classification.</strong> It is due to Yi, Gill, Kim and Bu, whose proof is computer-assisted; what the repository adds is a kernel-checked proof, the certificate pipeline and its cost. The from-scratch rebuild was run by the author and has not been reproduced by anyone else. Not peer reviewed.</div>
+    <div class="buttons">
+        <a class="button primary" href="https://github.com/ElVec1o/lrc-six-speed-lean/blob/v1.1.1/paper/main.pdf">PDF Paper (7 pp)</a>
+        <a class="button" href="https://github.com/ElVec1o/lrc-six-speed-lean/tree/v1.1.1">Repository at v1.1.1</a>
+        <a class="button" href="https://doi.org/10.5281/zenodo.25128860">DOI 10.5281/zenodo.25128860</a>
+        <a class="button" href="https://github.com/ElVec1o/lrc-six-speed-lean/tree/v1.1.1/lean">Lean code</a>
+    </div>
+    <h2>What Has and Has Not Been Checked</h2>
+    <ul>
+        <li>The theorems <code>thm_1_10_uncond</code> (the classification), <code>gen6_final_uncond</code> (the non-primitive form), <code>Gen6.checked6</code> and <code>cor_6_2_odd_den</code> (the odd-denominator corollary) depend only on <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>; no <code>sorry</code>, no <code>native_decide</code>.</li>
+        <li>From-scratch rebuild on GitHub Actions, 12 December 2026 (run 48959171631, 36 jobs, about 5.6 hours of wall time): all 15,578 modules built once, all pinned hashes matched, both negative controls rejected.</li>
+        <li>The certificate is 15,438 generated modules, 63.3 CPU-hours of kernel time on the author’s machine. The Rust program that produced it is not verified; only the kernel’s verdict on the hashed modules counts.</li>
+        <li>Not claimed: the statement that the values of <code>ML</code> below 1/6 are exactly <code>(P−1)/(6P)</code> with <code>P ≥ 7</code>, <code>gcd(P,6) = 1</code>, as one theorem.</li>
+        <li>The abstract and Section 6 of the PDF say that the final assembly of the odd-denominator corollary is not formalised; Section 4 of the PDF, the README and the release notes report <code>cor_6_2_odd_den</code> as checked in the run above.</li>
+    </ul>
+    <h2>Prior Work and Credit</h2>
+    <p>The classification is Theorem 1.10 of Yi, Gill, Kim and Bu; F. Cordella (arXiv:2609.03444) determined the three critical subtori and the nine sets, proved the statement outside an undetermined finite set, stated Conjecture 6.2, suggested this formalisation and checked the list independently up to speed 300. The method is that of the author’s <a href="https://doi.org/10.5281/zenodo.24358071">five-speed classification</a>, which Yi, Gill, Kim and Bu run for six speeds with a sharper pruning test. The paper also cites a computer-assisted classification on Zenodo by Rolling Bear (DOI 10.5281/zenodo.24688489) and a Lean development of J. D. Jones that certifies the values of the nine sets.</p>
+    <h2>Use of AI</h2>
+    <p>The paper states: the Lean development, the Rust search and converters, the CI scripts and the first draft of the text were produced by Claude models (Anthropic) under the author’s direction; the author set the goals and decisions. This web page was also prepared with an AI system.</p>
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+</body>
+</html>
