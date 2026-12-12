@@ -41,6 +41,14 @@
           "note": "The same statement with eight runners: riffordN 6 = 2, kernel-checked end to end including the certificate data (316 million facts), standard axioms only, rebuilt from scratch on GitHub Actions; an independent exact Rust checker also accepts the certificates (version 1.1.0)."
         },
         {
+          "id": "lonely-runner-rifford-film",
+          "type": "Video",
+          "status": "Not refereed",
+          "title": "Rifford’s covering problem: N₅ = N₆ = 2 and Δ¹₆ = 1/9, in 69 seconds",
+          "note": "A short film of the results sent to L. Rifford: N₅ and N₆ checked by the Lean kernel, one round failing for 4 ≤ d ≤ 18, the one-round constants, and what is and is not proved for Δ¹₆ = 1/9 (computer-assisted; not peer reviewed).",
+          "href": "files/slrc-video.html"
+        },
+        {
           "id": "lonely-runner-time-windows",
           "type": "Paper",
           "title": "Eight added speeds, but not nine: a time window for lonely runners",
