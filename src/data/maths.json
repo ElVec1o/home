@@ -9,7 +9,7 @@
         {
           "id": "lonely-runner-covering",
           "type": "Paper",
-          "title": "Lonely runner conjecture: dense windows and the covering framework, an obstruction catalogue, a perturbation bound, a reduction, and eight runners",
+          "title": "Lonely runner conjecture: dense windows and the covering framework, an obstruction catalogue, a perturbation bound, a reduction, and eight runners, with leave-one-out values of tight Goddyn–Wong vectors",
           "href": "https://doi.org/10.5281/zenodo.23435304",
           "repo": "https://github.com/ElVec1o/lonely-runner-covering",
           "doi": "10.5281/zenodo.23435304"
@@ -95,7 +95,7 @@
           "href": "files/six-speed-viewer.html",
           "repo": "https://github.com/ElVec1o/lrc-six-speed-lean",
           "doi": "10.5281/zenodo.25104312",
-          "note": "Lean 4 proof of Theorem 1.10 of Yi, Gill, Kim and Bu (the primitive sets of six distinct speeds with ML < 1/6 are three infinite families and nine further sets) and of the corollary that their ML has odd reduced denominator (Cordella’s Conjecture 6.2 for six speeds); standard axioms only, rebuilt from scratch on GitHub Actions; no priority is claimed for the classification (version 1.1.1, 7-page paper)."
+          "note": "Lean 4 proof of Theorem 1.10 of Yi, Gill, Kim and Bu (the primitive sets of six distinct speeds with ML < 1/6 are three infinite families and nine further sets) and of the corollary that their ML has odd reduced denominator (Cordella’s Conjecture 6.2 for six speeds); standard axioms only, rebuilt from scratch on GitHub Actions; no priority is claimed for the classification (version 1.1.2, 7-page paper)."
         },
         {
           "id": "lonely-runner-five-speed",
@@ -120,6 +120,24 @@
           "href": "https://doi.org/10.5281/zenodo.24359603",
           "repo": "https://github.com/ElVec1o/lonely-runner-eight-and-nine-runners",
           "doi": "10.5281/zenodo.24359603"
+        },
+        {
+          "id": "lonely-runner-root-torus",
+          "type": "Paper",
+          "title": "Critical two-dimensional subtori of the torus: root systems, repeat lines, and torsion points",
+          "href": "https://doi.org/10.5281/zenodo.24357911",
+          "repo": "https://github.com/ElVec1o/lonely-runner-root-torus",
+          "doi": "10.5281/zenodo.24357911",
+          "note": "For integer linear forms in two variables, M is the largest distance from the coordinate walls reached by the corresponding two-dimensional subtorus: the positive roots of A₂, B₂, G₂ give M = 1/3, 1/4, 1/6; at least 2n − d lines carry two coordinates that agree up to sign; forms with content coprime to N, fewer than the points of the projective line over Z/N, give M ≥ 1/N. Four statements proved and verified in Lean 4 (formal statements slightly weaker in places), one conjecture not proved; the values for A₂, B₂, G₂ were known (Yi, Gill and Bu; Cordella); nothing here bears on the Lonely Runner Conjecture itself (version 1.0.0, 19-page note)."
+        },
+        {
+          "id": "lonely-runner-near-tight-lean",
+          "type": "Formalisation",
+          "title": "Lean 4 sources for the near-tight lonely runner papers and the six-speed classification",
+          "href": "https://doi.org/10.5281/zenodo.24531011",
+          "repo": "https://github.com/ElVec1o/lonely-runner-near-tight-lean",
+          "doi": "10.5281/zenodo.24531011",
+          "note": "The 1,353 Lean 4 modules that the one-entry-values, Kravitz-lemma and added-speeds papers above cite as Lean, and the classification of six distinct positive integers with ML ≤ 1/7 (multiples of (1,…,6)); an overlay on the five-speed archive, not self-contained; a clean-checkout build of the Gap library (362 modules) passed, the full closure was not rebuilt from a clean checkout; not peer reviewed (version 1.0.0, Lean sources only, no paper)."
         }
       ]
     },
