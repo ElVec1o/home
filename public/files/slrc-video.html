@@ -30,7 +30,7 @@
 <body>
 <header>
   <p><a href="../maths/">&larr; Maths</a></p>
-  <h1>The Strong Lonely Runner problem: what we are sending (69 seconds)</h1>
+  <h1>The Strong Lonely Runner problem: what we are sending (66 seconds)</h1>
 </header>
 <div class="stage">
   <video id="film" controls playsinline preload="none" poster="slrc-video/poster.jpg"></video>
@@ -43,7 +43,7 @@
 <div class="bar">
   <span>Quality:</span>
   <button id="sd" aria-pressed="true">Standard (8 MB)</button>
-  <button id="hd" aria-pressed="false">HQ, 1080p (25 MB)</button>
+  <button id="hd" aria-pressed="false">HQ, 1080p (24 MB)</button>
   <noscript><a href="slrc-video/slrc-sd.mp4">Download the film</a></noscript>
 </div>
 <footer>
@@ -56,7 +56,7 @@
 </footer>
 <script>
 (function () {
-  var files = { sd: { url: 'slrc-video/slrc-sd.mp4', mb: 8.0 }, hd: { url: 'slrc-video/slrc-hd.mp4', mb: 25.3 } };
+  var files = { sd: { url: 'slrc-video/slrc-sd.mp4', mb: 7.6 }, hd: { url: 'slrc-video/slrc-hd.mp4', mb: 23.9 } };
   var video = document.getElementById('film'), loader = document.getElementById('loader'),
       fill = document.getElementById('fill'), msg = document.getElementById('msg'), track = document.getElementById('track');
   var blobs = {}, current = null, ctrl = null;
