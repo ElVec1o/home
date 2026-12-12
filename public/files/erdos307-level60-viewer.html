@@ -167,7 +167,7 @@
             <div class="title-info">
                 <h1>Erdős #307: the level-60 computation</h1>
                 <div class="meta">
-                    <span>Erdős #307 papers · v1.78.1 · 12 December 2026</span>
+                    <span>Erdős #307 papers · v1.78.2 · 12 December 2026</span>
                     <span><a href="https://github.com/ElVec1o/erdos307">GitHub Repo</a></span>
                     <span><a href="https://doi.org/10.5281/zenodo.20684626">Zenodo DOI</a></span>
                 </div>
@@ -179,7 +179,7 @@
 <main>
 <div class="callout" style="margin-top:1.5rem"><strong>Erdős Problem #307 is open.</strong> The question: are there finite sets of primes P, Q with (Σ<sub>p∈P</sub> 1/p)(Σ<sub>q∈Q</sub> 1/q) = 1? Nothing here finds such sets or shows that none exist.</div>
 
-<div style="border-left:4px solid #2a7a4b;background:#f0faf3;padding:12px 16px;margin:12px 0"><strong>Version 1.78.1 (12 December 2026).</strong> Every 61-prime solution contains every prime up to 167 (computer-assisted, not formalised in Lean), by a new branch run for the least omitted prime 167. The root search no longer relies on PARI&#8217;s primality test: the 71,332 prime cofactors in its certificates (branches 127 to 167) carry elliptic-curve and Lucas primality certificates, checked by an independent GP program. Six new Lean modules formalise supporting lemmas at level 61 and the bound of 209 primes for a side with three primes. A self-contained account of the level-61 results is in <a href="https://github.com/ElVec1o/erdos307/blob/v1.78.1/paper/level61/level61.pdf">paper/level61</a>. Level 61 is not closed. Checks were made by AI agents inside the project; not refereed.</div>
+<div style="border-left:4px solid #2a7a4b;background:#f0faf3;padding:12px 16px;margin:12px 0"><strong>Version 1.78.2 (12 December 2026).</strong> Every member of a 61-prime solution has between 14 and 47 primes (computer-assisted, by our own programs; the case of 6 primes also in Lean). Level 61 is not closed. Fourteen auxiliary statements printed up to version 1.78.1 were false or did not follow from their proofs; the Lean formalization found them, and they are now printed as Lean proves them: prop:levelstructure, prop:massladder, prop:divrelax, thm:rhobarrier, cor:cost, cor:threethirteen, prop:tailbound, thm:lyapfalse, prop:lvl60factor, cor:secondbarrier, cor:growthscale, prop:coprimesieve, cor:splitexact, prop:split. The barrier at 61, the closure of level 60 and the 1.78.1 result do not use the removed parts. In Lean, 85 of the 180 labelled results are fully formalised as the paper states them (137 have their label in a Lean file). Checks were made by AI agents inside the project; not refereed.</div>
 
 <div style="border-left:4px solid #e0a800;background:#fffbe6;padding:12px 16px;margin:12px 0"><strong>Correction, version 1.77.7 (9 December 2026).</strong> One search step of the level-60 computation was incomplete in earlier versions: floating-point rounding cut off a thin part of its range on some cases. Those cases were searched again with exact endpoints and contain no solution, so the bound of 61 primes is unchanged. The same release credits Y. Qiao, who had proved in Lean, before our releases, that a side with at most three primes forces at least 208 primes.</div>
 <h2>Abstract</h2>
@@ -211,16 +211,16 @@
 <p>Neither the repository nor the Zenodo record, as read for this page, reports peer review. Where a paper says a proof passed review “by a session that did not write” it, that is the project's own review process, not refereeing.</p>
 <h2>Links, version, citation</h2>
 <div class="buttons">
-<a class="button primary" href="https://github.com/ElVec1o/erdos307/blob/0c47dda/paper/erdos307-computational.pdf">PDF (45 pp, GitHub)</a>
-<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.78.1">Repository at v1.78.1</a>
-<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.78.1/lean">Lean 4</a>
-<a class="button" href="https://github.com/ElVec1o/erdos307/blob/v1.78.1/lean/COVERAGE.md">Lean coverage map</a>
+<a class="button primary" href="https://github.com/ElVec1o/erdos307/blob/f2c6ad2/paper/erdos307-computational.pdf">PDF (51 pp, GitHub)</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.78.2">Repository at v1.78.2</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/tree/v1.78.2/lean">Lean 4</a>
+<a class="button" href="https://github.com/ElVec1o/erdos307/blob/v1.78.2/lean/COVERAGE.md">Lean coverage map</a>
 <a class="button" href="https://doi.org/10.5281/zenodo.20684626">Concept DOI</a>
 </div>
-<p>The four papers are generated from one source, <a href="https://github.com/ElVec1o/erdos307/blob/v1.78.1/paper/erdos307.tex">erdos307.tex</a> (also built as a 153-page <a href="https://github.com/ElVec1o/erdos307/blob/0c47dda/paper/erdos307.pdf">combined PDF</a>, which has no page of its own here). Theorem numbers are those printed in the PDF named above.</p>
+<p>The four papers are generated from one source, <a href="https://github.com/ElVec1o/erdos307/blob/v1.78.2/paper/erdos307.tex">erdos307.tex</a> (also built as a 160-page <a href="https://github.com/ElVec1o/erdos307/blob/f2c6ad2/paper/erdos307.pdf">combined PDF</a>, which has no page of its own here). Theorem numbers are those printed in the PDF named above.</p>
 <p>The other three pages:</p><ul><li><a href="erdos307-barrier-viewer.html">Core paper: the barrier</a></li><li><a href="erdos307-obstructions-viewer.html">Obstructions</a></li><li><a href="erdos307-density-viewer.html">Pythagorean layers (analytic)</a></li></ul>
 <pre>Bonfioli, V. (2026). On the equation n′′ = n and a problem of Erdős and Barbeau on products of prime-reciprocal sums.
-Version 1.78.1. Zenodo. https://doi.org/10.5281/zenodo.25105023. All versions: https://doi.org/10.5281/zenodo.20684626
+Version 1.78.2. Zenodo. https://doi.org/10.5281/zenodo.25128228. All versions: https://doi.org/10.5281/zenodo.20684626
 All versions: https://doi.org/10.5281/zenodo.20684626</pre>
 </main>
 <footer>Summary page for version 1.77.5. The PDF is the reference; where this page and the PDF differ, check the PDF and the release notes.</footer>
