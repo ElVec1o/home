@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROXIMA III: Landfall — ElVec1o's Game Studios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Found a town on a tidally locked world around Proxima Centauri, build it by hand, and turn the whole planet into a home.">
+<meta name="theme-color" content="#06070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PROXIMA">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../assets/proxima-emblem-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/proxima-icon-192.png">
+<link rel="preload" href="../../assets/fonts/SourceSerifPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/SourceSansPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/SourceSansPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="part.css">
+<!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
+<script>
+var proximaLost = false;
+addEventListener('error', function (e) {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  proximaLost = true;
+  try { if (!sessionStorage.getItem('proxima-retry')) { sessionStorage.setItem('proxima-retry', '1'); return location.reload(); } } catch (x) { /* no storage */ }
+  var say = function () { var t = document.getElementById('bootline') || document.getElementById('loadwhat'); if (t) t.textContent = 'A file did not arrive. Reload the page.'; };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say); else say();
+}, true);
+addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
+</script>
+<script>window.ASSETS = "../../assets/";   // the studio mark in Credits (core/shell.js reads this)</script>
+<script>window.PROXIMA_PORTRAIT = true;   // Landfall can be played upright: map on top, panels below (core/mobile.js)</script>
+<script src="../../core/mobile.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<div id="title" hidden>
+  <canvas id="titleart" width="720" height="720"></canvas>
+  <div class="titlebox">
+    <div class="kick">PROXIMA III</div>
+    <h1>LANDFALL</h1>
+    <p class="pitch">A world around the nearest star, locked to face it forever. One side burns, one side freezes, and a thin ring between them could be home. Found a town, build it street by street, then make the air breathable and settle all of it.</p>
+    <div class="mainmenu">
+      <button class="primary" id="m-continue" hidden>Continue</button>
+      <button class="primary" id="m-chain" hidden>Chained start</button>
+      <div class="hint" id="chaininfo" hidden></div>
+      <button class="primary" id="m-new">Quick start</button>
+      <div id="newbox" hidden>
+        <div class="worlds" id="worlds"></div>
+        <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" title="A new random seed">Roll</button></div>
+        <button class="primary" id="m-go">Land</button>
+      </div>
+      <button id="m-how">How to play</button>
+      <button id="m-credits">Credits</button>
+      <a class="backlink" href="../../index.html">Back to PROXIMA</a>
+    </div>
+  </div>
+  <div class="foot"><span class="verline" id="verline">v0.2</span><span>&copy; 2026 ElVec1o's Game Studios</span><span>A work of fiction and a simplified model, not a forecast.</span></div>
+  <img class="studiomark corner" src="../../assets/proxima-emblem-icon.svg" type="image/svg+xml" alt="">
+</div>
+
+<div id="game" hidden>
+  <div class="rail">
+    <div class="sign">LANDFALL<small>PROXIMA III</small></div>
+    <div class="read"><small>Year</small><b id="r-year">0</b></div>
+    <div class="read" data-tip="Industry: made by foundries and labs. Pays for terraforming programs, shields, surveys and new settlements."><small>Industry</small><b id="r-ip">0</b></div>
+    <div class="read" data-tip="Funds in the treasury, in credits. Pays for every road, zone and building. Taxes and commerce fill it."><small>Funds</small><b id="r-cr">0</b></div>
+    <div class="read"><small>People</small><b id="r-pop">0</b></div>
+    <div class="read rr"><small>Rank</small><b id="r-rank">Foothold</b></div>
+    <div class="read goal" data-tip="Goal: settle 30% of the land with 400,000 people, fed and powered, morale 50 or more, held for 20 years."><small>Goal clock</small><div class="well"><i id="r-goal"></i></div></div>
+    <div class="spacer"></div>
+    <div class="tools"><button id="b-save" data-tip="Save now">Save</button><button id="b-menu">Menu</button></div>
+  </div>
+  <div class="deck">
+    <div class="stagecol">
+      <div class="mapbox" id="mapbox">
+        <canvas id="globe" aria-hidden="true"></canvas>
+        <canvas id="map" width="720" height="720" tabindex="0" aria-label="Map of the planet. Arrow keys move the cursor, Enter selects."></canvas>
+        <canvas id="town" tabindex="0" aria-label="The settlement. Arrow keys or W A S D move the view, Q and E turn it, the wheel zooms."></canvas>
+        <div class="hud" id="hud" hidden>
+          <div class="plaque" id="plaque"><b id="h-name">First Landing</b><span id="h-clock">08:00</span><i id="h-lamp" class="lamp"></i><button id="h-follow" class="mini" data-tip="When you build something big near the edge of the picture, the view eases over to it">Follow: on</button><button id="h-light" class="mini" data-tip="Daylight: follows the clock, or hold it at day, dusk or night">Light: auto</button></div>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="guide" id="guide" hidden>
+          <div class="gh"><b>First steps</b><span id="g-n"></span><button id="g-min" class="mini" data-tip="Fold the card to one line, or unfold it">Less</button><button id="g-skip" class="mini" data-tip="Hide the step list. The Guide button brings it back.">Skip</button></div>
+          <p id="g-text"></p>
+          <div class="gbar" id="g-bar"></div>
+        </div>
+        <div class="confirm" id="confirm" hidden><span id="c-text"></span><button class="primary" id="c-ok">Build</button><button id="c-no">Cancel</button></div>
+        <div class="camkeys" id="camkeys" hidden>
+          <button id="ck-in" aria-label="Zoom in" data-tip="Zoom in (+ or wheel)"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+          <button id="ck-out" aria-label="Zoom out" data-tip="Zoom out (- or wheel)"><svg viewBox="0 0 20 20"><path d="M3 10h14"/></svg></button>
+          <button id="ck-fit" aria-label="Fit the whole town" data-tip="Show the whole town (Home)"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+          <button id="ck-rl" class="rot" aria-label="Turn left" data-tip="Turn the view left (Q)"><svg viewBox="0 0 20 20"><path d="M15 6a6 6 0 1 0 1 6M15 2v4h-4"/></svg></button>
+          <button id="ck-rr" class="rot" aria-label="Turn right" data-tip="Turn the view right (E)"><svg viewBox="0 0 20 20" style="scale:-1 1"><path d="M15 6a6 6 0 1 0 1 6M15 2v4h-4"/></svg></button>
+        </div>
+        <div class="veil" id="veil" hidden><span>Landing</span><i></i></div>
+        <div class="toast" id="toast" hidden></div>
+        <div class="advice" id="advice" hidden></div>
+      </div>
+      <div class="controls">
+        <div class="seg" id="modes"></div>
+        <div class="sep"></div>
+        <div class="seg" id="views"></div>
+        <div class="seg" id="overlays"></div>
+        <div class="sep"></div>
+        <div class="speeds" id="speeds">
+          <button data-sp="0" data-tip="Pause (Space)"><i class="ic ic-pause"></i></button>
+          <button data-sp="1" data-tip="Slow: a month every two seconds (1)"><i class="ic ic-play"></i></button>
+          <button data-sp="2" data-tip="Fast: three months a second (2)"><i class="ic ic-fast"></i></button>
+          <button data-sp="3" data-tip="Fastest: two years a second (3)"><i class="ic ic-faster"></i></button>
+        </div>
+        <button id="b-step" data-tip="One month (.)">+1 mo</button>
+        <button id="b-guide" data-tip="Show or hide the first-steps list">Guide</button>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="side" id="side">
+      <div class="banner" id="banner"></div>
+      <div class="plate now" id="nowplate"><h2>Now</h2><div class="in" id="now"></div></div>
+      <div id="town-panels">
+        <div class="plate"><h2>Build <em id="buildmode"></em></h2><div class="in">
+          <div id="tools"></div>
+          <div class="hint buildinfo" id="buildinfo">Pick a tool, then drag or click on the town. Right-drag turns the view, middle-drag or arrows move it, wheel zooms. Esc puts the tool away.</div>
+        </div></div>
+        <div class="plate"><h2>Town <em id="townrank"></em></h2><div class="in">
+          <div class="gauges" id="tgauges"></div>
+          <div class="demand" id="demand"></div>
+          <div class="grid2" id="tkv" style="margin-top:8px"></div>
+        </div></div>
+        <div class="plate"><h2>Advisors <em id="advcount"></em></h2><div class="in" id="advisors"></div></div>
+        <div class="plate"><h2>Budget <em id="budnet"></em></h2><div class="in" id="budget"></div></div>
+        <div class="plate" id="inspect-plate" hidden><h2>Looking at <em id="insp-at"></em></h2><div class="in" id="inspect"></div></div>
+        <div class="paper"><h2>Town log</h2><div class="in" id="tlog"></div></div>
+      </div>
+      <div id="planet-panels">
+        <div class="plate"><h2>Settlements <em id="colrank"></em></h2><div class="in">
+          <div class="gauges" id="gauges"></div>
+          <div class="grid2" id="colkv" style="margin-top:8px"></div>
+          <div id="setlist" class="setlist"></div>
+          <button id="b-found" class="wide" data-tip="Land settlers on new ground. Click a place on the globe, then click it again to confirm.">Found a settlement</button>
+          <div class="hint buildinfo" id="foundinfo"></div>
+        </div></div>
+        <div class="plate" id="worksplate"><h2>Great works <em id="worksnote"></em></h2><div class="in" id="works"></div></div>
+        <div class="plate"><h2>Air &amp; water</h2><div class="in"><div class="grid2" id="atm"></div>
+          <div class="hint">Open-air living needs: 0.5 bar or more, O2 0.15 to 0.4 bar, CO2 under 0.01 bar, radiation index under 0.35, 268 to 312 K.</div></div></div>
+        <div class="plate"><h2>Climate &amp; radiation</h2><div class="in"><div class="grid2" id="climate"></div></div></div>
+        <div class="plate"><h2>Terraforming programs <em id="effline"></em></h2><div class="in" id="programs"></div></div>
+        <div class="plate"><h2>Magnetic shield (L1)</h2><div class="in">
+          <div id="sh-state"></div><div class="est"><div class="track"><div class="range" id="sh-bar" style="left:0;width:0"></div></div></div>
+          <button id="sh-btn">Start building</button>
+        </div></div>
+        <div class="plate"><h2>What we know <em>survey <span id="svl">0</span> of 3</em></h2><div class="in">
+          <div id="estimates"></div>
+          <button id="survey">Run survey</button> <span class="hint" id="survey-cost"></span>
+        </div></div>
+        <div class="plate"><h2>Temperature, substellar to antistellar</h2><div class="in">
+          <canvas class="chart" id="c-profile" width="640" height="200"></canvas>
+          <div class="hint">Dashed lines: water freezing and the CO2 frost point. Ground colder than the frost point locks CO2 away as night-side ice.</div>
+        </div></div>
+        <div class="plate"><h2>People and climate over the years</h2><div class="in">
+          <canvas class="chart" id="c-hist" width="640" height="200"></canvas>
+          <div class="hint" id="hist-legend"></div>
+        </div></div>
+        <div class="paper"><h2>Station log</h2><div class="in" id="log"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
+<div id="tip"></div>
+
+<script src="../../version.js?v=0.8"></script>
+<script src="../../core/manifest.js"></script>
+<script src="../../core/gfx.js"></script>
+<script src="../../core/shell.js"></script>
+<script src="model.js"></script>
+<script src="settle.js"></script>
+<script src="colony.js"></script>
+<script src="tex.js"></script>
+<script src="build3d.js"></script>
+<script src="scene3d.js"></script>
+<script src="town3d.js"></script>
+<script src="life3d.js"></script>
+<script src="people.js"></script>
+<script src="globe.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

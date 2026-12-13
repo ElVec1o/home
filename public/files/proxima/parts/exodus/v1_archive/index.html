@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROXIMA I: Exodus. ElVec1o's Game Studios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A comet shower is coming. Persuade twenty blocs, build an Ark in orbit and choose who goes.">
+<link rel="icon" href="../../assets/mark.png">
+<link rel="preload" href="../../assets/fonts/BigShouldersStencil.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../../assets/fonts/BarlowSemiCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../../assets/fonts/BarlowSemiCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../../assets/fonts/Barlow-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="part.css">
+</head>
+<body class="exodus">
+
+<canvas id="stage3d" aria-hidden="true"></canvas>
+
+<!-- ============ start screen ============ -->
+<div id="title">
+  <div class="titlebox">
+    <div class="kick">PROXIMA I</div>
+    <h1>EXODUS</h1>
+    <p class="pitch">A dark object is throwing a comet shower at the inner Solar System. You have decades. Twenty blocs that do not trust each other, a ship that does not exist, and a list of names that does not yet have a rule.</p>
+    <div class="mainmenu">
+      <button class="primary" id="m-continue" hidden>Continue</button>
+      <button class="primary" id="m-new">New game</button>
+      <div id="newbox" hidden>
+        <div class="worlds" id="packs"></div>
+        <div class="diffrow" id="diffrow"><span>Warning</span><div class="seg" id="diffs"></div></div>
+        <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" data-tip="A new random seed">Roll</button></div>
+        <button class="primary" id="m-go">Begin</button>
+      </div>
+      <button id="m-how">How to play</button>
+      <button id="m-credits">Credits</button>
+      <a class="btnlink" id="m-back" href="../../index.html">Back to PROXIMA</a>
+    </div>
+  </div>
+  <div class="foot"><span class="verline">v0.1</span><span>&copy; 2026 ElVec1o's Game Studios</span><span>A work of fiction and a simplified model, not a forecast.</span></div>
+  <img class="studiomark corner" src="../../assets/mark.png" alt="">
+  <div class="loadnote" id="loadnote">Charting the planet</div>
+</div>
+
+<!-- ============ the game ============ -->
+<div id="game" hidden>
+  <div class="rail" id="rail">
+    <div class="sign">EXODUS<small>PROXIMA I</small></div>
+    <div class="read" id="rd-date" data-tip="The date, one quarter per turn."><small>Date</small><b id="r-date">2027 Q1</b></div>
+    <div class="read goal" id="rd-doom" data-tip=""><small>Doom clock</small><b id="r-doom">55.0 y</b><div class="well"><i id="r-doombar"></i></div></div>
+    <div class="read" data-tip="Political consent and public order, world average. Below 10 for a year and the coalition falls."><small>Stability</small><b id="r-stab">0</b></div>
+    <div class="read" data-tip="Knowledge Points per quarter."><small>KP</small><b id="r-kp">0</b></div>
+    <div class="read" data-tip="Industry per quarter."><small>Industry</small><b id="r-ind">0</b></div>
+    <div class="read" data-tip="Materials in store (steel, aluminium, titanium, uranium, helium-3). Income per quarter in the tip."><small>Materials</small><b id="r-mat">0</b></div>
+    <div class="read" data-tip="Energy supply as a share of demand. Under 100% cuts all output."><small>Energy</small><b id="r-en">0</b></div>
+    <div class="read" data-tip="Food and water index. Under 40, blocs starve."><small>Food</small><b id="r-food">0</b></div>
+    <div class="read" data-tip="Political Capital: what envoys, treaties and pressure cost."><small>Pol. Cap.</small><b id="r-pc">0</b></div>
+    <div class="read" data-tip="Human Capital: trained specialists. The real bottleneck of the ship."><small>Human Cap.</small><b id="r-hc">0</b></div>
+    <div class="spacer"></div>
+    <div class="tools"><button id="b-menu" data-tip="Save, rules, credits, back to the start (Esc)">Menu</button></div>
+  </div>
+  <div class="deck">
+    <div class="stagecol">
+      <div class="stagehit" id="stagehit" tabindex="0" aria-label="The world. Drag to turn the globe, click a bloc bar to pick it. Keys: V changes view, O changes overlay.">
+        <div class="hud tl"><div class="seg" id="views"></div></div>
+        <div class="hud tr"><div class="seg" id="overlays"></div></div>
+        <div class="ticker" id="ticker"></div>
+        <div class="bloclabel" id="bloclabel" hidden></div>
+        <div class="kscreen" id="kscreen" hidden>
+          <canvas id="kmap" tabindex="0" aria-label="Knowledge Map. Arrow keys move between nodes, Enter starts or stops research."></canvas>
+          <div class="kbar"><div class="klegend" id="klegend"></div><div class="kbtns"><button id="k-fit" data-tip="Fit the whole map (F)">Fit</button><button id="k-in" data-tip="Zoom in (+)">+</button><button id="k-out" data-tip="Zoom out (-)">&minus;</button></div></div>
+        </div>
+      </div>
+      <div class="controls" id="controls">
+        <div class="speeds" id="speeds">
+          <button data-sp="0" data-tip="Pause (Space)"><i class="ic ic-pause"></i></button>
+          <button data-sp="1" data-tip="Slow: a quarter every 1.5 seconds (1)"><i class="ic ic-play"></i></button>
+          <button data-sp="2" data-tip="Fast: 3 quarters a second (2)"><i class="ic ic-fast"></i></button>
+          <button data-sp="3" data-tip="Faster: 8 quarters a second (3)"><i class="ic ic-faster"></i></button>
+        </div>
+        <button class="primary" id="b-end" data-tip="End the quarter (Enter or .)">End quarter</button>
+        <button id="b-board" data-tip="Declare Boarding Day now" hidden>Board now</button>
+        <div class="grow"></div>
+        <div class="keyhint" id="keyhint"></div>
+      </div>
+    </div>
+    <div class="side" id="side">
+      <div class="tabs seg" id="tabs"></div>
+      <div class="sidebody" id="sidebody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ sheets ============ -->
+<div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
+<div id="evsheet" class="bigsheet" hidden><div class="paper sheet"><h2><span id="ev-title"></span><em id="ev-who"></em></h2><div class="in"><p id="ev-text"></p><div class="opts" id="ev-opts"></div></div></div></div>
+<div id="endsheet" class="bigsheet" hidden><div class="paper sheet endpaper"><h2><span id="end-title"></span><em id="end-date"></em></h2><div class="in" id="end-body"></div><div class="foot2" id="end-foot"></div></div></div>
+<div id="tip"></div>
+
+<script src="../../version.js"></script>
+<script src="data.js"></script>
+<script src="rules.js"></script>
+<script src="bots.js"></script>
+<script src="../../core/manifest.js"></script>
+<script src="../../core/gfx.js"></script>
+<script src="../../core/shell.js"></script>
+<script src="scene.js"></script>
+<script src="kmap.js"></script>
+<script src="ui.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

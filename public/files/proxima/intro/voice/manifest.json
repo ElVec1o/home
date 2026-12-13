@@ -1,0 +1,313 @@
+{
+ "lines": [
+  {
+   "id": "v01",
+   "chain": "obs",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 7.0,
+   "text": "Plate four one seven. Third night of the survey. Compare it with four one six. One point has moved.",
+   "speechEnd": 6.69,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.19,
+     "text": "Plate four one seven."
+    },
+    {
+     "t0": 1.61,
+     "t1": 2.99,
+     "text": "Third night of the survey."
+    },
+    {
+     "t0": 3.41,
+     "t1": 5.04,
+     "text": "Compare it with four one six."
+    },
+    {
+     "t0": 5.46,
+     "t1": 6.69,
+     "text": "One point has moved."
+    }
+   ]
+  },
+  {
+   "id": "v03",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.2,
+   "text": "Iron and nickel. A piece of some planet's core, older than the Earth.",
+   "speechEnd": 3.94,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 0.85,
+     "text": "Iron and nickel."
+    },
+    {
+     "t0": 1.27,
+     "t1": 3.94,
+     "text": "A piece of some planet's core, older than the Earth."
+    }
+   ]
+  },
+  {
+   "id": "v04",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 5.7,
+   "text": "It does not burn, and it does not shed. It turns once in nine minutes, and shines.",
+   "speechEnd": 5.41,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.36,
+     "text": "It does not burn, and it does not shed."
+    },
+    {
+     "t0": 2.78,
+     "t1": 5.41,
+     "text": "It turns once in nine minutes, and shines."
+    }
+   ]
+  },
+  {
+   "id": "v05",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 3.7,
+   "text": "Its road crosses ours. The orbit was checked for a year.",
+   "speechEnd": 3.41,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.51,
+     "text": "Its road crosses ours."
+    },
+    {
+     "t0": 1.93,
+     "t1": 3.41,
+     "text": "The orbit was checked for a year."
+    }
+   ]
+  },
+  {
+   "id": "v06",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 2.75,
+   "text": "Then they stopped saying the word probably.",
+   "speechEnd": 2.5,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.5,
+     "text": "Then they stopped saying the word probably."
+    }
+   ]
+  },
+  {
+   "id": "v07",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 6.1,
+   "text": "It will not arrive whole. It comes apart along an old seam, a train of iron, years long.",
+   "speechEnd": 5.82,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.28,
+     "text": "It will not arrive whole."
+    },
+    {
+     "t0": 1.7,
+     "t1": 5.82,
+     "text": "It comes apart along an old seam, a train of iron, years long."
+    }
+   ]
+  },
+  {
+   "id": "v08",
+   "chain": "rad",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 5.0,
+   "text": "Ground, station. Bright track, bearing two seven zero. That is a lot of light.",
+   "speechEnd": 4.74,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.1,
+     "text": "Ground, station."
+    },
+    {
+     "t0": 1.24,
+     "t1": 3.29,
+     "text": "Bright track, bearing two seven zero."
+    },
+    {
+     "t0": 3.43,
+     "t1": 4.74,
+     "text": "That is a lot of light."
+    }
+   ]
+  },
+  {
+   "id": "v09",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.5,
+   "text": "The first fragment fell on a December night. It was not the last.",
+   "speechEnd": 4.21,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.55,
+     "text": "The first fragment fell on a December night."
+    },
+    {
+     "t0": 2.97,
+     "t1": 4.21,
+     "text": "It was not the last."
+    }
+   ]
+  },
+  {
+   "id": "v10",
+   "chain": "rad",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 2.48,
+   "text": "Ring four, seam nine. Torch is hot.",
+   "speechEnd": 2.23,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.29,
+     "text": "Ring four, seam nine."
+    },
+    {
+     "t0": 1.43,
+     "t1": 2.23,
+     "text": "Torch is hot."
+    }
+   ]
+  },
+  {
+   "id": "v11",
+   "chain": "rad",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 1.75,
+   "text": "Copy, nine. Mind the cable.",
+   "speechEnd": 1.5,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 0.61,
+     "text": "Copy, nine."
+    },
+    {
+     "t0": 0.75,
+     "t1": 1.5,
+     "text": "Mind the cable."
+    }
+   ]
+  },
+  {
+   "id": "v12",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.5,
+   "text": "So we built the Ark. Four hundred metres of it, and twenty years to fill.",
+   "speechEnd": 4.21,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.15,
+     "text": "So we built the Ark."
+    },
+    {
+     "t0": 1.57,
+     "t1": 4.21,
+     "text": "Four hundred metres of it, and twenty years to fill."
+    }
+   ]
+  },
+  {
+   "id": "v13",
+   "chain": "ai",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.0,
+   "text": "Main drive ignition in three. Two. One.",
+   "speechEnd": 3.7,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.76,
+     "text": "Main drive ignition in three."
+    },
+    {
+     "t0": 2.26,
+     "t1": 2.7,
+     "text": "Two."
+    },
+    {
+     "t0": 3.2,
+     "t1": 3.7,
+     "text": "One."
+    }
+   ]
+  },
+  {
+   "id": "v14",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 5.2,
+   "text": "Four light years to the nearest star that has a planet. Seventy years of dark.",
+   "speechEnd": 4.87,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 3.05,
+     "text": "Four light years to the nearest star that has a planet."
+    },
+    {
+     "t0": 3.47,
+     "t1": 4.87,
+     "text": "Seventy years of dark."
+    }
+   ]
+  },
+  {
+   "id": "v15",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 6.2,
+   "text": "A world that always faces its star. Between fire and ice, a line where people can live.",
+   "speechEnd": 5.85,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.33,
+     "text": "A world that always faces its star."
+    },
+    {
+     "t0": 2.75,
+     "t1": 5.85,
+     "text": "Between fire and ice, a line where people can live."
+    }
+   ]
+  }
+ ]
+}

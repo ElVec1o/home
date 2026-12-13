@@ -1,0 +1,944 @@
+/* PROXIMA I: EXODUS. The rules. DOM-free, seeded, resumable (the state is plain JSON). The page only reads state and calls the actions below.
+   Every constant is labelled MODEL (a logical assumption), TUNING (balance only) or SOURCE (design document or article).
+   One turn is one quarter-year. Things happen on a real hex map (world.js): units move, engineers build, convoys haul ore to pads, pads lift ship modules. */
+(function (root) {
+  'use strict';
+  const D = root.ExodusData || require('./data.js');
+  const Wd = root.ExodusWorld || require('./world.js');
+  const R = {};
+  const N = Wd.N, TPY = D.TPY;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  /* ---------- tuning ---------- */
+  const CITY_PROD = [0, 0.6, 1.2, 2.0, 3.2], CITY_KNOW = [0, 0.1, 0.25, 0.45, 0.7], CITY_FOOD = [0, 2, 4, 7, 11], CITY_EAT = [0, 1.8, 3.8, 6.6, 10.4];   // TUNING
+  const POOL_SCALE = 0.22;                 // TUNING (ROUND3): Industry that reaches the common pool, as a share of the old figure; the old economy left 6,000 Industry unspent (Standard was trivial). Multiplied by the difficulty's push
+  const POOL_SHARE = 0.4;                  // TUNING: share of a city's production that goes to the common pool; the rest to its build queue
+  const KP_SCALE = 1.7;                    // TUNING: research is slower than the raw node costs
+  const USE_NEED = [0, 2, 6, 12];          // TUNING: quarters of use before Understanding can pass level 1, 2, 3
+  const BASE_GRID = 4, GRID_PER_BLOC = 2;  // TUNING: MW of existing national grids
+  const STAY_K = 0.3;      // TUNING: scales how fast the Stayers' bunker-and-deflection programme finishes (was 1.0: the stayer bot won every seed)
+  const MINE_CAP = 60, PAD_CAP = 160, PAD_ORE_CAP = 70;      // TUNING: kt stored at a mine; at a pad (shown as a bar of 160) and the most of any one ore a pad takes (a pad full of uranium used to refuse aluminium for ever)
+  const PAD_LIFT = 5;                      // TUNING: kt a pad can lift per quarter before technology and latitude
+  const JOIN_STAB = 10;                    // TUNING: stability a bloc gains on joining
+  const LEVEL_MULT = D.LEVEL_MULT;
+
+  /* ---------- small helpers ---------- */
+  function rnd(S) { let t = (S.rng += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  const pick = (S, a) => a[(rnd(S) * a.length) | 0];
+  function log(S, k, m, hex) { S.log.push({ t: S.turn, k, m, hex: hex == null ? -1 : hex }); S.fresh.push({ k, m, hex: hex == null ? -1 : hex }); if (S.log.length > 400) S.log.shift(); }
+  const dateOf = (t) => ({ year: D.START_YEAR + Math.floor(t / TPY), q: (t % TPY) + 1 });
+  R.dateOf = dateOf;
+  const dateStr = (t) => { const d = dateOf(t); return 'Q' + d.q + ' ' + d.year; };
+  R.dateStr = dateStr;
+  class Heap { constructor() { this.a = []; } get size() { return this.a.length; }
+    push(c, v) { const a = this.a; a.push([c, v]); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }
+    pop() { const a = this.a, top = a[0], last = a.pop(); if (a.length) { a[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return top; } }
+
+  /* ---------- creation ---------- */
+  function create(o) {
+    o = o || {};
+    const pk = D.PACKAGES[o.pkg || 'standard'], diff = D.DIFF[o.difficulty || pk.difficulty] || D.DIFF.standard;
+    const years = pk.years || diff.years;
+    const S = {
+      v: 2, pkg: pk.id, diff: diff.id, seed: o.seed || 1, rng: ((o.seed || 1) * 2654435761) >>> 0, turn: 0, years, doomTurn: years * TPY, deadline: years * TPY + 28,
+      over: null, log: [], fresh: [], pending: [], ind: pk.ind, kp: 0, pc: pk.pc, food: 60, power: { sup: 0, dem: 0, ratio: 1 }, stab: 50, winter: 0,
+      fac: { stayers: 20, leavers: 30, lotterists: 20, meritists: 20, corporates: 10, faith: 10 },
+      blocs: [], cities: [], units: [], imps: {}, cuts: {}, dust: {}, craters: [], nextId: 1, know: {}, active: [], edicts: {},
+      people: [], obs: [], seatsOwed: 0, pledges: [], policy: { selection: null }, hold: 0, risk: 0,
+      ark: { drive: 'fusion', want: {}, mods: {}, rel: 0, tested: {} }, impacts: [], launches: [], eventsSeen: {}, stat: { launches: 0, kt: 0, negotiations: 0, joined: 0, built: 0, impacts: 0, popLost: 0, firstLaunch: 0, boardReady: 0 },
+      corp: { hex: 0, prog: 0, rate: 0, status: 'hidden', delay: 0, seen: false }, stay: { prog: 0, rate: 0 }, sel: null, cutStreak: 0, collapseStreak: 0, lastEvent: -99
+    };
+    for (const b of Wd.BLOCS) {
+      S.blocs.push({ i: b.i, status: 'free', trust: b.trust + (pk.trustBonus || 0), stab: b.stab, popLost: 0, cd: 0, fails: 0, intel: false, rival: null, leader: leaderName(S, b), model: pick(S, b.i % 2 ? D.MALE : D.FEMALE), aidAt: -9, since: -1 });
+    }
+    for (const c of Wd.CITIES) S.cities.push({ k: c.k, queue: [], prog: 0, bld: {}, mood: 0, spec: 0 });
+    for (const id of D.NODE_IDS) S.know[id] = { lvl: (pk.know && pk.know[id]) || 0, kp: 0, use: 0, rush: 0 };
+    for (const id of D.NODE_IDS) { const n = S.know[id]; n.use = n.lvl ? USE_NEED[Math.min(3, n.lvl)] : 0; }
+    for (const id of pk.coalition) { const bi = Wd.BLOCS.findIndex((b) => b.id === id); S.blocs[bi].status = 'coalition'; S.blocs[bi].trust = Math.max(S.blocs[bi].trust, 62); S.blocs[bi].intel = true; S.blocs[bi].since = 0; }
+    // rivals: bloc leaning corporate or stayer start aligned with the rival of that name
+    for (const b of Wd.BLOCS) { const sb = S.blocs[b.i]; if (sb.status === 'free') { if (b.lean === 'corporates' && rnd(S) < 0.7) sb.rival = 'corp'; else if (b.lean === 'stayers' && rnd(S) < 0.5) sb.rival = 'stay'; } }
+    // corporate yard: an equatorial site on the coast of South America (a fictional consortium)
+    S.corp.hex = Wd.fromLL(1.5, -50);
+    if (!Wd.isLand(S.corp.hex)) { for (const n of Wd.hexRing(S.corp.hex, 3)) if (Wd.isLand(n)) { S.corp.hex = n; break; } }
+    S.corp.rate = 100 / (S.doomTurn * 0.97 + 8); if (pk.noCorp) { S.corp.status = 'none'; S.corp.rate = 0; }
+    makePeople(S);
+    spawnStart(S, pk);
+    scheduleImpacts(S, diff);
+    S.ark.rel = 0.78;
+    derive(S);
+    log(S, 'start', D.INTRO);
+    if (pk.imps) seedImprovements(S, pk);
+    derive(S);
+    return S;
+  }
+  function leaderName(S, b) { return pick(S, D.LEADER_TITLES) + ' ' + pick(S, D.NAMES.s); }
+
+  function makePeople(S) {
+    for (const b of Wd.BLOCS) {
+      const n = 2 + Math.round(b.kno / 4);
+      for (let i = 0; i < n; i++) {
+        const fem = rnd(S) < 0.5, field = pick(S, D.LAB_ORDER), skill = 1 + Math.floor(rnd(S) * 3);
+        S.people.push({ id: S.people.length, name: pick(S, fem ? D.NAMES.f : D.NAMES.m) + ' ' + pick(S, D.NAMES.s), model: pick(S, fem ? D.FEMALE : D.MALE), f: fem, field, skill, bloc: b.i, age: 28 + Math.floor(rnd(S) * 30), job: D.FIELDS[field] });
+      }
+    }
+  }
+
+  /* starting units stand in the cities of the first coalition bloc */
+  function spawnStart(S, pk) {
+    const home = Wd.BLOCS.findIndex((b) => b.id === pk.coalition[0]);
+    const cap = Wd.BLOCS[home].capHex;
+    const ring = Wd.hexRing(cap, 1).filter(Wd.isLand);
+    let k = 0;
+    for (const t of ['envoy', 'engineer', 'convoy']) for (let i = 0; i < ((pk.units && pk.units[t]) || 0); i++) addUnit(S, t, ring[k++ % ring.length]);
+  }
+  function addUnit(S, type, hex) {
+    const u = { id: S.nextId++, type, hex, mp: D.UNITS[type].speed, path: [], skill: 1, cargo: null, load: 0, build: null, route: null, auto: false, name: null, ago: 0 };
+    u.name = pick(S, D.NAMES.s) + ' ' + (type === 'envoy' ? 'Mission' : type === 'engineer' ? 'Crew' : 'Convoy');
+    S.units.push(u); return u;
+  }
+  R.addUnit = addUnit;
+
+  /* ready-made improvements for the Last Decade and Blueprint starts: labs, mines, reactors, pads in the coalition's land */
+  function seedImprovements(S, pk) {
+    const own = (h) => coalitionHex(S, h);
+    const places = [];
+    for (let h = 0; h < N; h++) if (Wd.isLand(h) && own(h) && !S.imps[h] && Wd.cityAt[h] < 0 && Wd.terrain[h] !== Wd.T.ICE) places.push(h);
+    const n = pk.imps;
+    const take = (pred, cnt, type, kind) => { let c = 0; const cand = places.filter(pred); for (let i = cand.length - 1; i > 0; i--) { const j = (rnd(S) * (i + 1)) | 0; [cand[i], cand[j]] = [cand[j], cand[i]]; } for (const h of cand) { if (c >= cnt) break; if (S.imps[h]) continue; S.imps[h] = { type, kind: kind || null, done: true, left: 0, store: type === 'mine' || type === 'pad' ? {} : null, t: 0 }; c++; } };
+    take((h) => Wd.res[h], Math.ceil(n * 0.45), 'mine');
+    take((h) => Math.abs(Wd.lat(h)) < 46, Math.max(1, Math.ceil(n / 8)), 'reactor');
+    take((h) => Math.abs(Wd.lat(h)) < 36, Math.max(2, Math.ceil(n / 6)), 'pad');
+    for (const k of ['astro', 'eng', 'bio', 'soc']) take((h) => true, 1 + (n > 15 ? 1 : 0), 'lab', k);
+    take((h) => Wd.fertile[h], Math.ceil(n / 8), 'farm');
+    take((h) => true, 1, 'bunker'); take((h) => true, 1, 'seedvault'); take((h) => true, 1, 'archive');
+  }
+
+  /* ---------- the map and the coalition ---------- */
+  const blocOf = (h) => Wd.owner[h];
+  function coalitionHex(S, h) { const o = Wd.owner[h]; return o >= 0 && S.blocs[o].status === 'coalition'; }
+  R.coalitionHex = coalitionHex;
+  const coalition = (S) => S.blocs.filter((b) => b.status === 'coalition');
+  R.coalition = coalition;
+  const impAt = (S, h) => S.imps[h] || null;
+  R.impAt = impAt;
+
+  /* ---------- knowledge ---------- */
+  const uOf = (S, id) => (S.know[id] ? S.know[id].lvl : 0);
+  R.uOf = uOf;
+  function nodeCost(S, id) { const n = D.NODE[id], k = S.know[id]; if (k.lvl >= 4) return Infinity; return Math.round(n.cost * LEVEL_MULT[k.lvl] * KP_SCALE * D.DIFF[S.diff].kp); }
+  R.nodeCost = nodeCost;
+  function nodeBlockers(S, id) {                 // the reasons a node cannot be researched now (empty list: it can)
+    const n = D.NODE[id], k = S.know[id], out = [];
+    if (k.lvl >= 4) { out.push('Mastered'); return out; }
+    for (const r of n.req) if (uOf(S, r) < (k.lvl >= 2 ? 2 : 1)) out.push('needs ' + D.NODE[r].name + (k.lvl >= 2 ? ' at Prototype' : ''));
+    const lab = D.DOMAIN_LAB[n.domain];
+    if (!labsOf(S, lab).length) out.push('needs ' + (/^[AEIOU]/i.test(D.LAB_KINDS[lab].name) ? 'an ' : 'a ') + D.LAB_KINDS[lab].name);
+    return out;
+  }
+  R.nodeBlockers = nodeBlockers;
+  const labsOf = (S, kind) => { const out = []; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'lab' && m.kind === kind && m.done && coalitionHex(S, +h)) out.push(+h); } return out; };
+  R.labsOf = labsOf;
+  function setResearch(S, id, on) {
+    const i = S.active.indexOf(id);
+    if (on) { if (i >= 0) return true; if (nodeBlockers(S, id).length || S.active.length >= 3) return false; S.active.push(id); return true; }
+    if (i >= 0) S.active.splice(i, 1); return true;
+  }
+  R.setResearch = setResearch;
+  function doResearch(S) {
+    const d = S.d;
+    // use accrues for nodes whose improvement or lab is running
+    const use = {};
+    for (const h in S.imps) { const m = S.imps[h]; if (!m.done || !coalitionHex(S, +h)) continue; m.t = (m.t || 0) + 1; use[m.type] = 1; if (m.type === 'lab') use['lab:' + m.kind] = 1; }
+    for (const id of D.NODE_IDS) {
+      const k = S.know[id]; if (!k.lvl && !S.active.includes(id)) continue;
+      const key = D.USE[id] || ('lab:' + D.DOMAIN_LAB[D.NODE[id].domain]);
+      if (use[key]) k.use += 1;
+    }
+    let pool = d.kp * (S.edicts.crash_kp > S.turn ? 1.4 : 1) + S.kp;
+    S.kpLast = pool - S.kp; S.kp = 0;
+    const act = S.active.filter((id) => { const k = S.know[id]; if (k.kp >= nodeCost(S, id) - 1e-6 && k.use < USE_NEED[Math.min(3, k.lvl)]) { k.waiting = true; return false; } k.waiting = false; return true; });
+    for (const id of act) {
+      const k = S.know[id], bl = nodeBlockers(S, id);
+      if (bl.length) continue;
+      if (pool <= 0) break;
+      const share = pool / Math.max(1, act.length - act.indexOf(id));
+      const need = nodeCost(S, id) - k.kp, put = Math.min(need, share);
+      k.kp += put; pool -= put;
+      if (k.kp >= nodeCost(S, id) - 1e-6 && k.use >= USE_NEED[Math.min(3, k.lvl)]) levelUp(S, id);
+    }
+    // nodes already full of KP but waiting for use
+    for (const id of D.NODE_IDS) { const k = S.know[id]; if (k.lvl < 4 && k.kp >= nodeCost(S, id) - 1e-6 && k.lvl > 0 && k.use >= USE_NEED[Math.min(3, k.lvl)] && S.active.includes(id)) levelUp(S, id); }
+    // breakthroughs: specialists in a field raise the chance an active node jumps
+    for (const id of S.active) {
+      const k = S.know[id], n = D.NODE[id]; if (k.lvl >= 4 || nodeBlockers(S, id).length) continue;
+      const sp = specialists(S, D.DOMAIN_LAB[n.domain]);
+      if (sp > 0 && rnd(S) < 0.0007 * sp) { k.kp = Math.max(k.kp, nodeCost(S, id) * 0.8); log(S, 'science', 'Breakthrough in ' + n.name + ': a paper nobody expected shortens the road.'); S.stat.breakthroughs = (S.stat.breakthroughs || 0) + 1; }
+    }
+    S.kp = Math.min(pool, 400);
+    S.active = S.active.filter((id) => S.know[id].lvl < 4);
+  }
+  function levelUp(S, id) {
+    const k = S.know[id]; k.lvl++; k.kp = 0; k.waiting = false;
+    log(S, 'science', D.NODE[id].name + ' reaches ' + D.UNDERSTANDING[k.lvl] + '.');
+    S.stat.levels = (S.stat.levels || 0) + 1;
+    if (k.lvl >= 4) S.active = S.active.filter((x) => x !== id);
+  }
+  function specialists(S, kind) { let n = 0; for (const p of S.people) if (p.field === kind && S.blocs[p.bloc].status === 'coalition' && !p.lost) n += p.skill; return n; }
+  R.specialists = specialists;
+
+  /* ---------- yields (derived each turn from the map) ---------- */
+  function derive(S) {
+    const d = { prod: 0, pool: 0, income: 0, kp: 0, food: 0, eat: 0, cityYield: {}, labs: 0, pops: 0, stab: 0, cities: 0 };
+    const co = coalition(S);
+    const edI = S.edicts.crash_ind > S.turn ? 1.35 : 1;
+    let stabSum = 0, popSum = 0;
+    for (const sb of S.blocs) { const b = Wd.BLOCS[sb.i]; sb.pop = b.pop * (1 - sb.popLost); }
+    for (const b of co) { stabSum += b.stab * Wd.BLOCS[b.i].pop; popSum += Wd.BLOCS[b.i].pop; }
+    d.stab = popSum ? stabSum / popSum : 0;
+    for (const c of Wd.CITIES) {
+      const sb = S.blocs[c.bloc]; if (sb.status !== 'coalition') continue;
+      const bd = Wd.BLOCS[c.bloc], cs = S.cities[c.k], alive = 1 - sb.popLost;
+      const mood = clamp(0.45 + sb.stab / 100 * 0.75, 0.3, 1.2);
+      const bldP = (cs.bld.workshop ? D.CITY_BUILDS.workshop.prod : 0), bldK = (cs.bld.academy ? D.CITY_BUILDS.academy.know : 0), bldF = (cs.bld.granary ? D.CITY_BUILDS.granary.food : 0);
+      const dust = S.dust[c.hex] || 0;
+      const prod = (CITY_PROD[c.cls] * (0.5 + bd.ind / 10) + bldP) * mood * alive * edI * (1 - dust * 0.4);
+      const know = (CITY_KNOW[c.cls] * (0.4 + bd.kno / 8) + bldK) * mood * alive;
+      const food = (CITY_FOOD[c.cls] + bldF) * (1 - S.winter * 0.6) * (1 - dust * 0.7) * alive, eat = CITY_EAT[c.cls] * alive;
+      d.cityYield[c.k] = { prod, know, food, eat, mood };
+      d.prod += prod; d.kp += know; d.food += food; d.eat += eat; d.cities++; d.income += prod * (cs.queue.length ? POOL_SHARE : 0.25) * POOL_SCALE * D.DIFF[S.diff].push;      // what runCities will pay into the pool this quarter
+    }
+    // improvements
+    let supply = BASE_GRID + GRID_PER_BLOC * co.length, demand = 0, labKP = 0, farms = 0;
+    for (const h in S.imps) { const m = S.imps[h], I = D.IMPROVEMENTS[m.type]; if (!m.done || !coalitionHex(S, +h)) continue; if (m.type === 'reactor') supply += 14; else demand += I.power; }
+    const ratio = demand > 0 ? clamp(supply / demand, 0.25, 1) : 1;
+    S.power = { sup: supply, dem: demand, ratio };
+    const spBoost = {}; for (const k of D.LAB_ORDER) spBoost[k] = 1 + Math.min(1, specialists(S, k) * 0.07);
+    for (const h in S.imps) {
+      const m = S.imps[h]; if (!m.done || !coalitionHex(S, +h)) continue;
+      const bd = Wd.BLOCS[blocOf(+h)];
+      if (m.type === 'lab') { const g = 3.2 * (0.5 + bd.kno / 8) * ratio * spBoost[m.kind]; labKP += g; d.labs++; }
+      if (m.type === 'farm') { farms += (4 + 0.8 * uOf(S, 'hydro') + 0.6 * uOf(S, 'loop')) * ratio * (1 - (S.dust[+h] || 0)); }
+    }
+    d.kp += labKP; d.food += farms; d.pool = d.prod * POOL_SHARE * POOL_SCALE * D.DIFF[S.diff].push;
+    d.edgeFood = d.food - d.eat;
+    S.d = d; S.stab = d.stab;
+    return d;
+  }
+  R.derive = derive;
+
+  /* ---------- movement ---------- */
+  function stepCost(S, u, h, ignoreCut) {
+    const t = Wd.terrain[h], U = D.UNITS[u.type];
+    if (t === Wd.T.SEA) return U.sea;
+    if (u.type === 'envoy') return t === Wd.T.ICE || t === Wd.T.MOUNTAIN ? 1.5 : 1;
+    const own = coalitionHex(S, h);
+    const base = t === Wd.T.MOUNTAIN || t === Wd.T.ICE ? 2 : 1;
+    return own ? Math.min(base, 0.5) : base;
+  }
+  function route(S, u, goal, opts) {                 // Dijkstra to goal; returns {path, cost} or null
+    opts = opts || {};
+    const start = u.hex;
+    if (start === goal) return { path: [], cost: 0 };
+    const dist = new Float32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), hp = new Heap();
+    dist[start] = 0; hp.push(0, start);
+    while (hp.size) {
+      const [c, h] = hp.pop();
+      if (c > dist[h]) continue;
+      if (h === goal) break;
+      for (const n of Wd.neighbors(h)) {
+        if (S.cuts[n] > S.turn && u.type === 'convoy' && !opts.cutOk && n !== goal) continue;
+        if (Wd.terrain[n] === Wd.T.ICE && Math.abs(Wd.lat(n)) > 74 && u.type !== 'envoy') continue;
+        const nc = c + stepCost(S, u, n);
+        if (nc < dist[n]) { dist[n] = nc; prev[n] = h; hp.push(nc, n); }
+      }
+    }
+    if (prev[goal] < 0) return null;
+    const path = []; for (let h = goal; h !== start; h = prev[h]) path.push(h); path.reverse();
+    return { path, cost: dist[goal] };
+  }
+  R.route = route;
+  function reach(S, u) {                              // hexes reachable this quarter: Map hex -> turns needed (for the map overlay)
+    const dist = new Float32Array(N).fill(1e9), hp = new Heap(), out = new Map(), speed = D.UNITS[u.type].speed;
+    dist[u.hex] = 0; hp.push(0, u.hex);
+    const limit = (u.mp || 0) + speed * 3;
+    while (hp.size) {
+      const [c, h] = hp.pop(); if (c > dist[h]) continue;
+      out.set(h, c <= (u.mp || 0) + 1e-6 || (u.mp > 0 && c - stepCost(S, u, h) < u.mp) ? 1 : 1 + Math.ceil(Math.max(0, c - (u.mp || 0)) / speed));
+      for (const n of Wd.neighbors(h)) { const nc = c + stepCost(S, u, n); if (nc < dist[n] && nc <= limit) { dist[n] = nc; hp.push(nc, n); } }
+    }
+    return out;
+  }
+  R.reach = reach;
+  function turnsFor(S, u, path) {                    // quarters until arrival, following the rule that a unit may always start a step with any movement left
+    let mp = u.mp, t = path.length ? 0 : 0; const speed = D.UNITS[u.type].speed;
+    for (const h of path) { if (mp <= 1e-6) { t++; mp = speed; } mp = Math.max(0, mp - stepCost(S, u, h)); }
+    return t + (u.mp <= 1e-6 ? 1 : 1) - (path.length ? 0 : 1);
+  }
+  function orderMove(S, uid, goal) {
+    const u = S.units.find((x) => x.id === uid); if (!u) return { ok: false };
+    if (u.build) return { ok: false, why: 'building' };
+    const r = route(S, u, goal);
+    if (!r) return { ok: false, why: 'no route' };
+    u.path = r.path; u.route = null; u.goal = goal; u.auto = false;
+    const turns = turnsFor(S, u, r.path);
+    advance(S, u);
+    return { ok: true, path: r.path, turns };
+  }
+  R.orderMove = orderMove;
+  function advance(S, u) {
+    while (u.path.length && u.mp > 1e-6) {
+      const nx = u.path[0], c = stepCost(S, u, nx);
+      if (u.type === 'convoy' && S.cuts[nx] > S.turn) {                // a convoy that runs into a cut line loses half its load
+        u.path = []; u.hex = nx; u.mp = 0;
+        if (u.load > 0) { const lost = Math.ceil(u.load / 2); u.load -= lost; log(S, 'raid', 'A convoy meets a cut line and loses ' + lost + ' kt.', nx); }
+        return;
+      }
+      u.hex = nx; u.path.shift(); u.mp = Math.max(0, u.mp - c);
+    }
+    arrive(S, u);
+  }
+  function arrive(S, u) {
+    const h = u.hex, o = blocOf(h);
+    if (o >= 0 && !S.blocs[o].intel) { S.blocs[o].intel = true; log(S, 'contact', 'Your people reach ' + Wd.BLOCS[o].name + '. Their profile is now on file.', h); }
+    if (u.type === 'convoy' && !u.path.length) {
+      const m = S.imps[h];
+      if (m && m.done && m.type === 'mine' && coalitionHex(S, h) && m.store) {          // load ore
+        const res = Wd.res[h]; if (res && (!u.cargo || u.cargo === res || u.load === 0)) { const take = Math.min(D.UNITS.convoy.cap - u.load, m.store[res] || 0); if (take > 0) { m.store[res] -= take; u.cargo = res; u.load += take; } }
+      }
+      if (m && m.done && m.type === 'pad' && coalitionHex(S, h) && u.load > 0) { m.store = m.store || {}; const room = PAD_ORE_CAP - (m.store[u.cargo] || 0); const put = Math.max(0, Math.min(room, u.load)); m.store[u.cargo] = (m.store[u.cargo] || 0) + put; u.load -= put; S.stat.delivered = (S.stat.delivered || 0) + put; if (!u.load) u.cargo = null; }
+      const ci = Wd.cityAt[h];
+      if (ci >= 0 && u.load >= 4 && o >= 0 && S.blocs[o].status !== 'coalition' && S.blocs[o].status !== 'lost' && Wd.CITIES[ci].name === Wd.BLOCS[o].cap) {   // relief
+        S.blocs[o].trust = clamp(S.blocs[o].trust + 6, 0, 100); log(S, 'relief', 'A relief convoy reaches ' + Wd.BLOCS[o].cap + '. Trust in ' + Wd.BLOCS[o].name + ' rises.', h); u.load = 0; u.cargo = null;
+      }
+    }
+  }
+  function routeNext(S, u) {                         // a convoy on a standing route shuttles between its two ends
+    const r = u.route; if (!r || u.path.length || u.build) return;
+    if (u.hex === r.a) { if (u.load >= 3 || u.wait > 2) { u.wait = 0; const p = route(S, u, r.b); if (p) u.path = p.path; } else u.wait = (u.wait || 0) + 1; }
+    else if (u.hex === r.b) { const p = route(S, u, r.a); if (p) u.path = p.path; }
+    else { const p = route(S, u, r.load ? r.b : r.a); if (p) u.path = p.path; }
+  }
+  function setRoute(S, uid, a, b) { const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'convoy') return false; u.route = { a, b }; u.auto = false; u.path = []; u.wait = 0; routeNext(S, u); advance(S, u); return true; }
+  R.setRoute = setRoute;
+
+  /* ---------- engineers ---------- */
+  function buildOptions(S, h) {                      // what can be built on hex h right now: [{type, kind?, ok, why}]
+    const out = [], own = coalitionHex(S, h), land = Wd.isLand(h) && Wd.terrain[h] !== Wd.T.ICE || (Wd.terrain[h] === Wd.T.ICE && false);
+    for (const id of D.IMP_ORDER) {
+      const I = D.IMPROVEMENTS[id];
+      const kinds = I.kinds ? D.LAB_ORDER : [null];
+      for (const kind of kinds) {
+        let why = '';
+        if (!own) why = 'not your land'; else if (!land) why = 'no ground'; else if (S.imps[h]) why = 'hex is taken'; else if (Wd.cityAt[h] >= 0) why = 'city hex';
+        else if (I.needs === 'ore' && !Wd.res[h]) why = 'no ore here'; else if (I.needs === 'fertile' && !Wd.fertile[h]) why = 'not fertile';
+        else if (I.tech && uOf(S, I.tech[0]) < I.tech[1]) why = 'needs ' + D.NODE[I.tech[0]].name + ' ' + D.UNDERSTANDING[I.tech[1]];
+        else if (S.ind < costOf(S, id)) why = 'needs ' + costOf(S, id) + ' Industry';
+        out.push({ type: id, kind, ok: !why, why, cost: costOf(S, id), turns: I.turns });
+      }
+    }
+    return out;
+  }
+  R.buildOptions = buildOptions;
+  const FIRST_LAB = 100;      // TUNING (ROUND3): a founding grant. The first laboratory costs 100, not 150, so the 120 Industry you start with buys it in the first quarter. Hand play showed an 8-10 quarter wait otherwise.
+  const costOf = (S, id) => (id === 'lab' && !Object.values(S.imps).some((m) => m.type === 'lab') ? Math.min(FIRST_LAB, D.IMPROVEMENTS.lab.cost) : D.IMPROVEMENTS[id].cost);
+  R.costOf = costOf;
+  function build(S, uid, type, kind) {
+    const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'engineer') return { ok: false, why: 'not an engineer' };
+    const opt = buildOptions(S, u.hex).find((o) => o.type === type && o.kind === (kind || null));
+    if (!opt || !opt.ok) return { ok: false, why: opt ? opt.why : 'unknown' };
+    S.ind -= opt.cost;
+    S.imps[u.hex] = { type, kind: kind || null, done: false, left: opt.turns, store: type === 'mine' || type === 'pad' ? {} : null, t: 0 };
+    u.build = u.hex; u.path = []; u.mp = 0; u.auto = u.auto;
+    return { ok: true };
+  }
+  R.build = build;
+  function clearCut(S, uid) { const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'engineer' || !(S.cuts[u.hex] > S.turn)) return false; delete S.cuts[u.hex]; u.mp = 0; log(S, 'raid', 'Engineers reopen the line.', u.hex); return true; }
+  R.clearCut = clearCut;
+  function repair(S, uid) { const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'engineer') return false; const m = S.imps[u.hex]; if (!m || !m.damaged) return false; if (S.ind < 15) return false; S.ind -= 15; m.damaged = false; u.mp = 0; return true; }
+  R.repair = repair;
+  function demolish(S, h) { delete S.imps[h]; for (const u of S.units) if (u.build === h) u.build = null; }
+  R.demolish = demolish;
+  function disband(S, uid) { S.units = S.units.filter((u) => u.id !== uid); }
+  R.disband = disband;
+
+  /* ---------- negotiation ---------- */
+  function canNegotiate(S, uid) {
+    const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'envoy') return { ok: false, why: 'not an envoy' };
+    const o = blocOf(u.hex); if (o < 0) return { ok: false, why: 'no bloc here' };
+    const sb = S.blocs[o], b = Wd.BLOCS[o];
+    if (sb.status === 'coalition') return { ok: false, why: 'already with you' };
+    if (sb.status === 'lost') return { ok: false, why: 'the bloc is gone' };
+    if (u.hex !== b.capHex) return { ok: false, why: 'go to the capital, ' + b.cap };
+    if (sb.cd > S.turn) return { ok: false, why: 'they will not see you until ' + dateStr(sb.cd) };
+    return { ok: true, bloc: o };
+  }
+  R.canNegotiate = canNegotiate;
+  function chance(S, o, opt, u, press) {
+    const sb = S.blocs[o];
+    let p = 0.70 - opt.diff + sb.trust / 100 * 0.6 + (u.skill - 1) * 0.04 - sb.fails * 0.05 + (press ? 0.12 : 0);
+    if (sb.rival) p -= 0.1;
+    return clamp(p, 0.06, 0.95);
+  }
+  R.chance = chance;
+  function startNegotiation(S, uid) {
+    const c = canNegotiate(S, uid); if (!c.ok) return c;
+    const u = S.units.find((x) => x.id === uid), b = Wd.BLOCS[c.bloc], sb = S.blocs[c.bloc];
+    const lean = sb.fails % 2 === 1 && b.lean2 ? b.lean2 : b.lean, tpl = D.NEGOTIATIONS[lean] || D.NEGOTIATIONS.leavers;
+    const ev = { kind: 'neg', bloc: c.bloc, unit: uid, tpl: lean, title: tpl.title, pic: tpl.pic, text: tpl.text.replace('{leader}', sb.leader).replace('{cap}', b.cap),
+      options: tpl.options.map((op) => Object.assign({}, op, { label: op.label.replace('{cap}', b.cap), p: chance(S, c.bloc, op, u, false) })), who: sb.leader + ', ' + b.name, model: sb.model };
+    S.pending.push(ev); S.stat.negotiations++;
+    return { ok: true, ev };
+  }
+  R.startNegotiation = startNegotiation;
+  function answerNegotiation(S, idx, press) {
+    const ev = S.pending[0]; if (!ev || ev.kind !== 'neg') return null;
+    const op = ev.options[idx], sb = S.blocs[ev.bloc], b = Wd.BLOCS[ev.bloc], u = S.units.find((x) => x.id === ev.unit);
+    if (!op) return null;
+    if (press && S.pc < 1) press = false;
+    if (press) S.pc -= 1;
+    const cost = op.cost || {};
+    if (cost.pc) S.pc = Math.max(0, S.pc - cost.pc);
+    if (cost.ind) S.ind = Math.max(0, S.ind - cost.ind);
+    if (cost.kp) S.kp = Math.max(0, S.kp - cost.kp);
+    const p = chance(S, ev.bloc, op, u || { skill: 1 }, press), win = rnd(S) < p;
+    S.pending.shift();
+    const res = { win, p, bloc: ev.bloc, label: op.label };
+    if (win) {
+      sb.status = 'coalition'; sb.trust = clamp(sb.trust + 8, 0, 100); sb.stab = clamp(sb.stab + JOIN_STAB, 0, 100); sb.since = S.turn; sb.fails = 0; sb.intel = true; S.stat.joined++;
+      if (sb.rival === 'corp') S.corp.rate *= 0.85; if (sb.rival === 'stay') S.stay.rate *= 0.9; sb.rival = null;
+      if (cost.ind < 0) S.ind += -cost.ind;
+      if (op.seats) S.seatsOwed += op.seats;
+      if (op.ob) S.obs.push({ bloc: ev.bloc, kind: op.ob.kind, due: S.turn + op.ob.due, done: false, failed: false });
+      if (op.pledge) S.pledges.push(op.pledge);
+      for (const k in (op.fac || {})) S.fac[k] = clamp(S.fac[k] + op.fac[k], 0, 100);
+      if (u) { u.skill = Math.min(5, u.skill + 1); }
+      log(S, 'join', b.name + ' joins the coalition. ' + op.label + '.', b.capHex);
+      derive(S);
+    } else {
+      sb.trust = clamp(sb.trust - 6, 0, 100); sb.cd = S.turn + 5; sb.fails++;
+      log(S, 'fail', sb.leader + ' of ' + b.name + ' turns you down. Trust falls; they will not see you for five quarters.', b.capHex);
+    }
+    return res;
+  }
+  R.answerNegotiation = answerNegotiation;
+  function aid(S, uid) {                              // an envoy at a capital spends Industry on relief: trust rises
+    const c = canNegotiate(S, uid); if (!c.ok && c.why && !/until/.test(c.why)) return false;
+    const u = S.units.find((x) => x.id === uid), o = blocOf(u.hex); if (o < 0) return false; const sb = S.blocs[o];
+    if (sb.status === 'coalition' || S.ind < 25 || sb.aidAt > S.turn - 4) return false;
+    S.ind -= 25; sb.trust = clamp(sb.trust + 5, 0, 100); sb.aidAt = S.turn; u.mp = 0; log(S, 'relief', 'Aid arrives in ' + Wd.BLOCS[o].name + '. Trust rises.', u.hex); return true;
+  }
+  R.aid = aid;
+
+  /* ---------- cities: build queues ---------- */
+  function cityOptions(S, k) {
+    const c = Wd.CITIES[k], out = [], cs = S.cities[k];
+    for (const t of ['envoy', 'engineer', 'convoy']) out.push({ id: t, kind: 'unit', name: D.UNITS[t].name, cost: D.UNITS[t].cost, blurb: D.UNITS[t].blurb, ok: S.units.length < 30 });
+    for (const id of D.CITY_BUILD_ORDER) { const b = D.CITY_BUILDS[id]; const have = cs.bld[id] || cs.queue.some((q) => q.id === id); const lock = b.tech && uOf(S, b.tech[0]) < b.tech[1]; out.push({ id, kind: 'bld', name: b.name, cost: b.cost, blurb: b.blurb, ok: !have && !lock, why: have ? 'built or queued' : lock ? 'needs ' + D.NODE[b.tech[0]].name : '' }); }
+    return out;
+  }
+  R.cityOptions = cityOptions;
+  function queueCity(S, k, id) { const cs = S.cities[k], o = cityOptions(S, k).find((x) => x.id === id); if (!o || !o.ok || S.blocs[Wd.CITIES[k].bloc].status !== 'coalition' || cs.queue.length >= 5) return false; cs.queue.push({ id, kind: o.kind, cost: o.cost, prog: 0 }); return true; }
+  R.queueCity = queueCity;
+  function dequeueCity(S, k, i) { S.cities[k].queue.splice(i, 1); }
+  R.dequeueCity = dequeueCity;
+  function moveQueue(S, k, i, d) { const q = S.cities[k].queue, j = i + d; if (j < 0 || j >= q.length) return; [q[i], q[j]] = [q[j], q[i]]; }
+  R.moveQueue = moveQueue;
+  function buyCity(S, k) { const q = S.cities[k].queue[0]; if (!q) return false; const left = Math.ceil((q.cost - q.prog) * 2); if (S.ind < left) return false; S.ind -= left; q.prog = q.cost; return true; }   // buy out the head of a queue at twice the remaining cost
+  R.buyCity = buyCity;
+  function runCities(S) {
+    for (const c of Wd.CITIES) {
+      const y = S.d.cityYield[c.k]; if (!y) continue;
+      const cs = S.cities[c.k];
+      const toPool = y.prod * (cs.queue.length ? POOL_SHARE : 0.25), toQ = cs.queue.length ? y.prod - toPool : 0;
+      S.ind += toPool * POOL_SCALE * D.DIFF[S.diff].push;
+      if (cs.queue.length) {
+        const q = cs.queue[0]; q.prog += toQ;
+        if (q.prog >= q.cost) {
+          cs.queue.shift();
+          if (q.kind === 'unit') { if (S.units.length < 30) { const u = addUnit(S, q.id, c.hex); u.mp = 0; log(S, 'built', c.name + ' completes a new ' + D.UNITS[q.id].name + '.', c.hex); S.stat.units = (S.stat.units || 0) + 1; } }
+          else { cs.bld[q.id] = true; log(S, 'built', c.name + ' completes its ' + D.CITY_BUILDS[q.id].name + '.', c.hex); if (q.id === 'academy') addSpecialist(S, c); }
+        }
+      }
+    }
+  }
+  function addSpecialist(S, c) { const fem = rnd(S) < 0.5; S.people.push({ id: S.people.length, name: pick(S, fem ? D.NAMES.f : D.NAMES.m) + ' ' + pick(S, D.NAMES.s), model: pick(S, fem ? D.FEMALE : D.MALE), f: fem, field: pick(S, D.LAB_ORDER), skill: 2, bloc: c.bloc, age: 30, job: 'Graduate' }); }
+
+  /* ---------- edicts ---------- */
+  function edict(S, id) {
+    const e = D.EDICTS[id]; if (!e || S.pc < e.pc || (S.edicts[id] > S.turn && e.turns > 1)) return false;
+    S.pc -= e.pc; S.edicts[id] = S.turn + e.turns;
+    const co = coalition(S);
+    if (id === 'order') { for (const b of co) { b.stab = clamp(b.stab + 8, 0, 100); b.trust = clamp(b.trust - 2, 0, 100); } }
+    if (id === 'crash_ind') for (const b of co) b.stab = clamp(b.stab - 3, 0, 100);
+    if (id === 'crash_kp') for (const b of co) b.stab = clamp(b.stab - 2, 0, 100);
+    if (id === 'routes') S.cuts = {};
+    if (id === 'relief') { S.food += 30; let w = null; for (const b of co) if (!w || b.stab < w.stab) w = b; if (w) { w.trust = clamp(w.trust + 2, 0, 100); w.stab = clamp(w.stab + 3, 0, 100); } }
+    log(S, 'edict', e.name + '.'); derive(S); return true;
+  }
+  R.edict = edict;
+
+  /* ---------- impacts: schedule, forecast cone, effects ---------- */
+  function scheduleImpacts(S, diff) {
+    const n = 16 + Math.round(diff.ev * 8), pops = Wd.CITIES.map((c) => c.cls * c.cls);
+    const tot = pops.reduce((a, b) => a + b, 0);
+    let t = S.doomTurn;
+    for (let i = 0; i < n; i++) {
+      let hex, sea = rnd(S) < 0.22;
+      if (!sea) { let x = rnd(S) * tot, k = 0; while (k < pops.length - 1 && (x -= pops[k]) > 0) k++; const c = Wd.CITIES[k]; const near = Wd.hexRing(c.hex, 2).filter(Wd.isLand); hex = near[(rnd(S) * near.length) | 0]; }
+      else { let h; do { h = (rnd(S) * N) | 0; } while (Wd.isLand(h) || Math.abs(Wd.lat(h)) > 60); hex = h; }
+      const size = rnd(S) < 0.55 ? 1 : rnd(S) < 0.7 ? 2 : 3;
+      const ring = Wd.hexRing(hex, 6).filter((h) => h !== hex), off = ring[(rnd(S) * ring.length) | 0];
+      S.impacts.push({ t: Math.round(t), hex, size, sea, off, unc0: 11 + Math.floor(rnd(S) * 4), landed: false, deflected: false });
+      t += 0.6 + rnd(S) * (i < n / 2 ? 2.2 : 1.6);
+    }
+    S.impacts.sort((a, b) => a.t - b.t);
+  }
+  function astroLevel(S) { return clamp((uOf(S, 'rv') + uOf(S, 'transit') + uOf(S, 'ao') + uOf(S, 'coron') + uOf(S, 'spectro') + uOf(S, 'interf')) / 12, 0, 1.2); }
+  R.astroLevel = astroLevel;
+  function horizon(S) { return Math.round(5 + 26 * astroLevel(S)); }       // quarters ahead an impact can be forecast (MODEL)
+  R.horizon = horizon;
+  function forecast(S) {                               // [{i, t, in, hex(predicted), unc (hexes), size}] for impacts inside the horizon
+    const hz = horizon(S), out = [], a = astroLevel(S);
+    S.impacts.forEach((im, i) => {
+      if (im.landed || im.deflected) return;
+      const dt = im.t - S.turn; if (dt > hz || dt < 0) return;
+      const f = clamp(1 - 0.78 * Math.min(1, a), 0.12, 1) * (0.35 + 0.65 * Math.min(1, dt / 14));
+      const unc = Math.max(0.6, im.unc0 * f);
+      // the predicted centre slides from the offset point towards the truth as the cone tightens
+      const c = Wd.cube(im.hex), o = Wd.cube(im.off), k = clamp(unc / im.unc0, 0, 1);
+      const px = c[0] + (o[0] - c[0]) * k * 0.5, pz = c[2] + (o[2] - c[2]) * k * 0.5;
+      const r = Math.round(pz), q = Math.round(px + (r - (r & 1)) / 2);
+      out.push({ i, t: im.t, in: dt, hex: Wd.id(q, clamp(r, 0, Wd.H - 1)), unc, size: im.size, sea: im.sea });
+    });
+    return out;
+  }
+  R.forecast = forecast;
+  function runImpacts(S) {
+    const landing = [];
+    for (const im of S.impacts) {
+      if (im.landed || im.deflected || im.t > S.turn) continue;
+      const lvl = uOf(S, 'deflect'), a = astroLevel(S);
+      const p = lvl * 0.085 * (0.5 + 0.5 * a) / D.DIFF[S.diff].defl;
+      if (lvl > 0 && rnd(S) < p) { im.deflected = true; S.stat.deflected = (S.stat.deflected || 0) + 1; log(S, 'impact', 'A kinetic impactor nudges a fragment off course. It misses ' + Wd.BLOCS[Math.max(0, blocOf(im.hex))].name + '.', im.hex); continue; }
+      land(S, im); landing.push(im);
+    }
+    return landing;
+  }
+  function land(S, im) {
+    im.landed = true; S.stat.impacts++;
+    const r = im.size, centre = im.hex, name = blocOf(centre) >= 0 ? Wd.BLOCS[blocOf(centre)].name : 'the ocean';
+    for (const h of Wd.hexRing(centre, r)) {
+      const d = Wd.dist(h, centre);
+      if (S.imps[h] && !S.imps[h].damaged && d <= r) { if (d <= Math.max(0, r - 1) || rnd(S) < 0.5) { S.imps[h].damaged = true; if (d <= r - 1 || r >= 3) { delete S.imps[h]; for (const u of S.units) if (u.build === h) u.build = null; } } }
+    }
+    // people
+    let lost = 0; const inRing = new Set(Wd.hexRing(centre, r + (im.sea ? 4 : 1)));
+    for (const c of Wd.CITIES) if (inRing.has(c.hex)) { const sb = S.blocs[c.bloc], b = Wd.BLOCS[c.bloc], d = Wd.dist(c.hex, centre); const share = Wd.POPCLS[c.cls] / b.pop, shelter = shelterFor(S, c.hex); const k = (im.sea ? 0.25 : 1) * (1 - d / (r + 3)) * (1 - shelter); const dead = share * k * 0.7; sb.popLost = clamp(sb.popLost + dead, 0, 0.95); lost += dead * b.pop; sb.stab = clamp(sb.stab - 10 * k * b.exp, 0, 100); }
+    S.stat.popLost += lost;
+    for (const u of S.units.slice()) if (Wd.dist(u.hex, centre) <= r) { S.units = S.units.filter((x) => x !== u); log(S, 'impact', 'The ' + D.UNITS[u.type].name + ' ' + u.name + ' is lost in the blast.', centre); }
+    // dust over the region and winter over the world
+    for (const h of Wd.hexRing(centre, r * 2 + 3)) { const d = Wd.dist(h, centre); S.dust[h] = clamp((S.dust[h] || 0) + 0.85 - d * 0.7 / (r * 2 + 3), 0, 1); }
+    S.winter = clamp(S.winter + 0.025 * r * r, 0, 0.8);
+    S.craters.push({ hex: centre, t: S.turn, r });
+    // neighbours lose stability (refugees)
+    for (const sb of S.blocs) if (sb.status === 'coalition') sb.stab = clamp(sb.stab - 0.7 * r, 0, 100);
+    if (blocOf(centre) >= 0) { const sb = S.blocs[blocOf(centre)]; if (sb.status === 'coalition') sb.trust = clamp(sb.trust - 3, 0, 100); }
+    log(S, 'impact', 'IMPACT in ' + name + (im.sea ? ' (ocean, tsunami)' : '') + '. Size ' + r + '. About ' + Math.round(lost) + ' million dead.', centre);
+  }
+  function shelterFor(S, hex) { let s = 0; for (const h of Wd.hexRing(hex, 2)) { const m = S.imps[h]; if (m && m.type === 'bunker' && m.done && !m.damaged) s += 0.28; } return Math.min(0.7, s + uOf(S, 'bunker') * 0.04); }
+  R.shelterFor = shelterFor;
+
+  /* ---------- the ship: designer, modules, pads, the yard ---------- */
+  const drive = (S) => D.DRIVES[S.ark.drive];
+  function driveAvailable(S, id) { const d = D.DRIVES[id]; for (const k in d.req) if (uOf(S, k) < d.req[k]) return false; return true; }
+  R.driveAvailable = driveAvailable;
+  function modInfo(S, id) {                          // mass, mix and whether it can be designed now
+    const M = D.MODULES[id]; let mass = M.mass, mix = M.mix;
+    if (id === 'drive') { const dr = drive(S); mass = dr.mass; mix = id === 'drive' && S.ark.drive === 'sail' ? { alu: .3, ti: .3, re: .3, u: .1 } : M.mix; }
+    const miss = []; for (const k in M.req) if (uOf(S, k) < M.req[k]) miss.push(D.NODE[k].name + ' ' + D.UNDERSTANDING[M.req[k]]);
+    if (id === 'drive' && !driveAvailable(S, S.ark.drive)) miss.push(drive(S).name + ' not mastered');
+    return { id, mass, mix, miss, ok: !miss.length };
+  }
+  R.modInfo = modInfo;
+  function wanted(S) { return D.MODULE_ORDER.filter((id) => id === 'yardcore' || S.ark.want[id]); }
+  R.wanted = wanted;
+  function setWant(S, id, on) {
+    if (id === 'yardcore') return false;
+    if (on) { if (!modInfo(S, id).ok) return false; S.ark.want[id] = true; } else { const m = S.ark.mods[id]; if (m && m.lifted > 0) return false; delete S.ark.want[id]; }
+    return true;
+  }
+  R.setWant = setWant;
+  function setDrive(S, id) { if (!D.DRIVES[id]) return false; if (S.ark.mods.drive && S.ark.mods.drive.lifted > 0) return false; S.ark.drive = id; return true; }
+  R.setDrive = setDrive;
+  function modState(S, id) { return S.ark.mods[id] || (S.ark.mods[id] = { stage: 'plan', lifted: 0, mass: modInfo(S, id).mass, asmLeft: 0, testLeft: 0, fault: false, tested: false, mix: modInfo(S, id).mix }); }
+  R.modState = modState;
+  function padInfo(S, h) {
+    const m = S.imps[h]; if (!m || m.type !== 'pad' || !m.done) return null;
+    const la = Math.abs(Wd.lat(h)) * Math.PI / 180, eq = 0.7 + 0.5 * Math.cos(la) * Math.cos(la);   // MODEL: equator is worth 20 percent more payload than the mid-latitudes, 40 percent more than the high
+    const tech = 1 + 0.18 * uOf(S, 'launch') + 0.06 * uOf(S, 'chem'), power = S.power.ratio;
+    const cap = PAD_LIFT * eq * tech * power * (S.edicts.hold > S.turn ? 0 : 1);
+    return { cap, eq, store: m.store || {}, tot: Object.values(m.store || {}).reduce((a, b) => a + b, 0), target: m.target || null, damaged: !!m.damaged };
+  }
+  R.padInfo = padInfo;
+  function setPadTarget(S, h, id) { const m = S.imps[h]; if (!m || m.type !== 'pad') return false; m.target = id; return true; }
+  R.setPadTarget = setPadTarget;
+  function runPads(S) {
+    if (S.hold > 0) { S.hold--; return; }
+    const need = {};
+    for (const h in S.imps) {
+      const m = S.imps[h]; if (m.type !== 'pad' || !m.done || !coalitionHex(S, +h) || m.damaged) continue;
+      const info = padInfo(S, +h); if (!info) continue;
+      let id = m.target; const mods = wanted(S);
+      // a pad with no target (or one whose module is finished) takes the next module that still needs ore it holds, yard core first: a new player never has to assign pads (ROUND2 part two)
+      const open = (x) => { const q = modState(S, x); return mods.includes(x) && (q.stage === 'plan' || q.stage === 'lifting') && q.mass - q.lifted > 1e-6 && (x === 'yardcore' || S.ark.mods.yardcore); };
+      if (!id || !open(id)) { id = mods.find((x) => open(x) && Object.keys(modState(S, x).mix).some((r) => (m.store && m.store[r] || 0) > 0)) || null; }
+      if (!id) continue;
+      const st = modState(S, id);
+      if (st.stage !== 'plan' && st.stage !== 'lifting') continue;
+      if (id !== 'yardcore' && !S.ark.mods.yardcore) continue;
+      const left = st.mass - st.lifted; if (left <= 0) continue;
+      // each ore the module still needs is lifted from this pad's own store, up to the pad's capacity and what Industry pays for
+      st.got = st.got || {};
+      let budget = info.cap, kt = 0; const indPer = D.MODULES[id].ind;
+      for (const r in st.mix) {
+        const need = st.mass * st.mix[r] - (st.got[r] || 0); if (need <= 1e-6) continue;
+        const take = Math.floor(Math.min(budget, m.store[r] || 0, need, S.ind / indPer) * 10) / 10;
+        if (take <= 0) continue;
+        m.store[r] -= take; st.got[r] = (st.got[r] || 0) + take; budget -= take; kt += take; S.ind -= take * indPer;
+      }
+      if (kt < 0.05) { m.starved = (m.starved || 0) + 1; continue; }
+      st.lifted = Math.min(st.mass, Object.values(st.got).reduce((x, y) => x + y, 0)); st.stage = 'lifting'; m.starved = 0;
+      const fail = (S.risk > 0 ? 0.08 : 0.03) * (1 - 0.14 * uOf(S, 'launch')) / Math.max(0.5, info.eq);
+      const boom = rnd(S) < fail;
+      S.stat.launches++; S.stat.kt += kt; if (!S.stat.firstLaunch) S.stat.firstLaunch = S.turn;
+      S.launches.push({ hex: +h, mod: id, kt, turn: S.turn, fail: boom });
+      if (boom) { let back = kt; for (const r in st.got) { const dd = Math.min(st.got[r], back * (st.got[r] / Math.max(0.01, st.lifted + kt))); st.got[r] -= dd; } st.lifted = Object.values(st.got).reduce((x, y) => x + y, 0); S.stat.fails = (S.stat.fails || 0) + 1; log(S, 'launch', 'A launch from ' + padName(+h) + ' fails. ' + kt.toFixed(1) + ' kt of ' + D.MODULES[id].name + ' is lost.', +h); S.pc = Math.max(0, S.pc - 0); for (const b of coalition(S)) b.stab = clamp(b.stab - 1, 0, 100); }
+      else log(S, 'launch', padName(+h) + ': ' + kt.toFixed(1) + ' kt of ' + D.MODULES[id].name + ' lifted.', +h);
+      if (st.lifted >= st.mass - 0.6 && !boom) { for (const r in st.mix) st.got[r] = st.mass * st.mix[r]; st.lifted = st.mass; }
+      if (st.lifted >= st.mass - 1e-6 && !boom) { st.stage = 'orbit'; log(S, 'orbit', D.MODULES[id].name + ' is in orbit.'); if (id === 'yardcore') { st.stage = 'built'; S.ark.yard = true; log(S, 'orbit', 'The yard core is up. Assembly can begin.'); } }
+    }
+    if (S.risk > 0) S.risk--;
+  }
+  function padName(h) { let b = null, bd = 99; for (const c of Wd.CITIES) { const d = Wd.dist(c.hex, h); if (d < bd) { bd = d; b = c; } } return 'Pad near ' + (b ? b.name : 'the coast'); }
+  R.padName = padName;
+  function runYard(S) {
+    if (!S.ark.yard) return;
+    const slots = 1 + Math.floor((uOf(S, 'assembly') + uOf(S, 'robot')) / 4);
+    let busy = 0;
+    for (const id of wanted(S)) { const st = S.ark.mods[id]; if (st && st.stage === 'assembly') busy++; }
+    for (const id of wanted(S)) {
+      const st = S.ark.mods[id]; if (!st) continue; const M = D.MODULES[id];
+      if (st.stage === 'orbit' && busy < slots) { st.stage = 'assembly'; st.asmLeft = M.asm; busy++; }
+      if (st.stage === 'assembly') {
+        if (S.power.ratio < 0.3) continue; st.asmLeft--; if (st.asmLeft <= 0) {
+          st.stage = 'built'; const fc = faultChance(S, id); st.fault = rnd(S) < fc; st.rel = relBase(S, id);
+          log(S, 'orbit', M.name + ' is assembled in orbit.'); S.stat.built++;
+        }
+      }
+      if (st.stage === 'testing') { st.testLeft--; if (st.testLeft <= 0) { st.stage = 'built'; st.tested = true; if (st.fault) { st.fault = false; log(S, 'orbit', 'Testing of the ' + M.name + ' finds a hidden fault. It is corrected.'); } else log(S, 'orbit', 'Testing of the ' + M.name + ' passes.'); st.rel = Math.min(1, st.rel + 0.07); } }
+    }
+  }
+  function techT(S, ids) { if (!ids.length) return 0.5; let s = 0; for (const id of ids) s += uOf(S, id); return clamp(s / ids.length / 4, 0, 1); }
+  function relNodes(S, id) { return id === 'drive' ? drive(S).nodes : D.MODULES[id].rel; }
+  function relBase(S, id) { return 0.78 + 0.18 * techT(S, relNodes(S, id)); }                     // MODEL
+  function faultChance(S, id) { return clamp(0.34 - 0.2 * techT(S, relNodes(S, id)), 0.05, 0.4); }   // MODEL: chance of a hidden fault in an untested module
+  function testModule(S, id) { const st = S.ark.mods[id]; if (!st || st.stage !== 'built' || st.tested || id === 'yardcore') return false; st.stage = 'testing'; st.testLeft = D.MODULES[id].test; return true; }
+  R.testModule = testModule;
+  function shipStats(S) {
+    const dr = drive(S), ids = wanted(S).filter((id) => id !== 'yardcore');
+    let mass = 0, power = 0, rel = 0, wsum = 0; const built = {};
+    for (const id of ids) { const st = S.ark.mods[id]; const mi = modInfo(S, id); mass += mi.mass; if (st && st.stage === 'built') built[id] = st; }
+    const c = clamp(dr.c0 * Math.sqrt(dr.m0 / Math.max(mass, 40)), 0.01, dr.c0 * 1.1), trip = Math.round(D.PROXIMA_LY / c + dr.brake);
+    for (const id of ids) { const st = built[id], M = D.MODULES[id]; wsum += M.w; let r = st ? st.rel * (st.fault ? 0.55 : 1) : 0; rel += M.w * r; }
+    rel = wsum ? rel / wsum : 0;
+    const req = D.MODULE_ORDER.filter((id) => D.MODULES[id].required && id !== 'yardcore');
+    const missing = req.filter((id) => !built[id]);
+    const berths = (built.hull ? D.MODULES.hull.berths : 0) + (built.spin ? D.MODULES.spin.berths : 0);
+    const feeds = built.farms ? D.MODULES.farms.feeds : 0;
+    return { mass, trip, cruise: c, rel, missing, berths: Math.min(berths, feeds || berths), rawBerths: berths, feeds, built, viable: missing.length === 0, power: drive(S).power };
+  }
+  R.shipStats = shipStats;
+  function shipProgress(S) {
+    const ids = wanted(S).filter((id) => id !== 'yardcore'); if (!ids.length) return 0;
+    let a = 0, b = 0; for (const id of ids) { const mass = modInfo(S, id).mass, st = S.ark.mods[id]; b += mass; if (st) a += st.stage === 'built' || st.stage === 'tested' ? mass : st.lifted * (st.stage === 'orbit' || st.stage === 'assembly' ? 1 : 0.85); }
+    return b ? a / b : 0;
+  }
+  R.shipProgress = shipProgress;
+  /* Ore needed against ore on hand: [{res, need, have(pads), mines}] */
+  function oreBalance(S) {
+    const need = {}, pads = {};
+    for (const id of wanted(S)) { const st = modState(S, id), left = Math.max(0, st.mass - st.lifted); for (const r in st.mix) need[r] = (need[r] || 0) + left * st.mix[r]; }
+    for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'pad' && m.store) for (const r in m.store) pads[r] = (pads[r] || 0) + m.store[r]; }
+    return Wd.RES_IDS.map((r) => ({ res: r, need: need[r] || 0, pads: pads[r] || 0 }));
+  }
+  R.oreBalance = oreBalance;
+
+  /* ---------- mines, farms: produce each quarter ---------- */
+  function runMines(S) {
+    for (const h in S.imps) {
+      const m = S.imps[h]; if (m.type !== 'mine' || !m.done || m.damaged || !coalitionHex(S, +h)) continue;
+      const res = Wd.res[h]; if (!res) continue;
+      const out = (2 + (Wd.rich[h] - 1) * 1.1) * (1 + 0.08 * uOf(S, 'alloy')) * S.power.ratio * (1 - (S.dust[+h] || 0) * 0.5);
+      m.store = m.store || {}; m.store[res] = Math.min(MINE_CAP, (m.store[res] || 0) + out);
+    }
+  }
+  /* ---------- engineers at work ---------- */
+  function runBuilders(S) {
+    for (const u of S.units) {
+      if (u.type !== 'engineer' || u.build == null) continue;
+      const m = S.imps[u.build]; if (!m || m.done || u.hex !== u.build) { u.build = null; continue; }
+      let crew = 0; for (const v of S.units) if (v.type === 'engineer' && v.build === u.build) crew++;
+      m.left -= 1 + (crew > 1 ? 0.5 : 0) + uOf(S, 'robot') * 0.1;
+      if (m.left <= 0) { m.done = true; S.stat.improved = (S.stat.improved || 0) + 1; log(S, 'built', D.IMPROVEMENTS[m.type].name + (m.kind ? ' (' + D.LAB_KINDS[m.kind].name + ')' : '') + ' stands.', u.hex); for (const v of S.units) if (v.build === u.build) { v.build = null; v.mp = 0; } }
+    }
+  }
+
+  /* ---------- the rivals ---------- */
+  function runRivals(S) {
+    const corp = S.corp;
+    if (corp.status === 'hidden' || corp.status === 'seen') {
+      let boost = 1; for (const sb of S.blocs) if (sb.rival === 'corp' && sb.status === 'free') boost += 0.08;
+      if (corp.delay > 0) corp.delay--; else corp.prog = Math.min(100, corp.prog + corp.rate * boost);
+      if (!corp.seen && corp.prog > 22) { corp.seen = true; corp.status = 'seen'; log(S, 'rival', 'Satellite pictures show a private yard rising on the equator of South America. A consortium is building its own ark.', corp.hex); }
+      if (corp.prog >= 100 && S.turn >= 20) {
+        corp.status = 'launched'; log(S, 'rival', 'THE CORPORATE ARK LEAVES. A consortium has launched a private ship with its own people. Trust in the Authority falls.', corp.hex);
+        for (const b of coalition(S)) { b.trust = clamp(b.trust - 8, 0, 100); b.stab = clamp(b.stab - 6, 0, 100); } S.fac.corporates = clamp(S.fac.corporates + 10, 0, 100); S.fac.lotterists = clamp(S.fac.lotterists - 8, 0, 100);
+      }
+    }
+    // Stayers: bunkers, aligned blocs, deflection and weather research
+    let bunkers = 0; for (const h in S.imps) if (S.imps[h].type === 'bunker' && S.imps[h].done) bunkers++;
+    let aligned = 0; for (const sb of S.blocs) if (sb.rival === 'stay' || (sb.status === 'coalition' && Wd.BLOCS[sb.i].lean === 'stayers')) aligned++;
+    S.stay.rate = (0.02 + bunkers * 0.07 + aligned * 0.02 + uOf(S, 'weather') * 0.12 + uOf(S, 'deflect') * 0.15) * (S.fac.stayers / 25) * 0.5 * STAY_K * (D.DIFF[S.diff || S.difficulty || 'standard'].stay || 1) / D.DIFF[S.diff || S.difficulty || 'standard'].defl * (S.pkg === 'blueprint' ? 0 : 1);
+    S.stay.prog = clamp(S.stay.prog + S.stay.rate, 0, 100);
+    // as the Stayers grow they pull support away from the ship
+    if (S.stay.prog > 40) { S.fac.leavers = clamp(S.fac.leavers - 0.08, 0, 100); }
+  }
+  function corpSabotage(S, uid) {
+    const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'envoy' || u.hex !== S.corp.hex || S.corp.status === 'launched') return null;
+    const ok = rnd(S) < 0.5 + (u.skill - 1) * 0.06; u.mp = 0;
+    if (ok) { S.corp.delay += 14; S.corp.prog = Math.max(0, S.corp.prog - 8); log(S, 'rival', 'A quiet fire in the corporate yard costs them a year.', S.corp.hex); S.fac.corporates = clamp(S.fac.corporates - 3, 0, 100); }
+    else { log(S, 'rival', 'The saboteur is caught. The consortium goes to the press. Trust falls.', S.corp.hex); for (const b of coalition(S)) b.trust = clamp(b.trust - 3, 0, 100); S.units = S.units.filter((x) => x !== u); }
+    return ok;
+  }
+  R.corpSabotage = corpSabotage;
+  function corpBuyout(S) { const c = S.corp; if (c.status !== 'seen' && c.status !== 'hidden') return false; const cost = Math.round(260 * (1 + c.prog / 100)); if (S.ind < cost || S.pc < 6) return false; S.ind -= cost; S.pc -= 6; c.status = 'bought'; S.ind += 40 + c.prog * 3; S.kp += 100; S.fac.corporates = clamp(S.fac.corporates - 12, 0, 100); log(S, 'rival', 'The Authority buys out the consortium. Its yard, crews and designs now serve the Ark.', c.hex); return true; }
+  R.corpBuyout = corpBuyout;
+  function corpJoin(S, uid) { const c = S.corp; const u = S.units.find((x) => x.id === uid); if (!u || u.hex !== c.hex || (c.status !== 'seen' && c.status !== 'hidden')) return false; if (S.fac.corporates < 25) return false; c.status = 'joined'; S.seatsOwed += 500; S.ind += 120 + c.prog * 3; S.kp += 80; S.fac.corporates = clamp(S.fac.corporates + 10, 0, 100); S.fac.lotterists = clamp(S.fac.lotterists - 8, 0, 100); log(S, 'rival', 'The consortium joins the Ark programme. Five hundred berths are theirs.', c.hex); return true; }
+  R.corpJoin = corpJoin;
+
+  /* ---------- obligations ---------- */
+  function runObligations(S) {
+    for (const o of S.obs) {
+      if (o.done || o.failed) continue;
+      let ok = false; const kind = o.kind === 'lab' ? 'lab' : o.kind;
+      for (const h of Wd.blocHexes[o.bloc]) { const m = S.imps[h]; if (m && m.done && m.type === kind) { ok = true; break; } }
+      if (ok) { o.done = true; S.blocs[o.bloc].trust = clamp(S.blocs[o.bloc].trust + 5, 0, 100); log(S, 'join', 'You keep your word to ' + Wd.BLOCS[o.bloc].name + ': the ' + D.IMPROVEMENTS[kind].name.toLowerCase() + ' stands. Trust rises.'); }
+      else if (S.turn > o.due) { o.failed = true; const sb = S.blocs[o.bloc]; sb.trust = clamp(sb.trust - 14, 0, 100); sb.stab = clamp(sb.stab - 6, 0, 100); log(S, 'fail', Wd.BLOCS[o.bloc].name + ' says you broke your word about the ' + D.IMPROVEMENTS[kind].name.toLowerCase() + '. Trust collapses.'); }
+    }
+  }
+
+  /* ---------- society: stability, food, trust ---------- */
+  const DEPOT_STAB = 4;       // TUNING (P1-04): stability target a finished Relief depot adds to its bloc (two count). Bots never build it, so no band moves.
+  function depotsIn(S, bi) { let n = 0; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'depot' && m.done && blocOf(+h) === bi) n++; } return n; }
+  function runSociety(S) {
+    const d = S.d, bal = d.food - d.eat;
+    S.food = clamp(S.food + bal * 0.5, -40, 200);
+    const famine = S.food < 0;
+    S.winter = clamp(S.winter - 0.004, 0, 0.8);
+    for (const h in S.dust) { S.dust[h] = S.dust[h] * 0.965; if (S.dust[h] < 0.03) delete S.dust[h]; }
+    const afterDoom = Math.max(0, S.turn - S.doomTurn);
+    for (const sb of coalition(S)) {
+      const b = Wd.BLOCS[sb.i];
+      let target = b.stab + 6 + (S.power.ratio < 0.6 ? -4 : 0) - S.winter * 30 - (famine ? 14 : 0) - Math.min(12, afterDoom * 0.15);
+      for (const c of S.cities) if (Wd.CITIES[c.k].bloc === sb.i && c.bld.clinic) target += 1.2;
+      target += DEPOT_STAB * Math.min(2, depotsIn(S, sb.i));      // the early Industry sink (P1-04): a 30 Industry depot, up to two a bloc
+      // seats owed and pledges that cut against the leaning of a bloc sour the mood a little
+      sb.stab = clamp(sb.stab + (target - sb.stab) * 0.1, 0, 100);
+      sb.trust = clamp(sb.trust + (S.stab > 55 ? 0.06 : -0.1) + (S.stat.launches ? 0.04 : 0) - (sb.stab < 30 ? 0.3 : 0), 0, 100);
+      if (sb.trust < 14 && sb.since >= 0 && S.turn - sb.since > 6 && rnd(S) < 0.07) { sb.status = 'free'; sb.cd = S.turn + 12; sb.trust = 24; log(S, 'fail', b.name + ' walks out of the coalition.', b.capHex); }
+    }
+    for (const sb of S.blocs) if (sb.status === 'free') { sb.trust = clamp(sb.trust + (S.stat.launches ? 0.1 : 0.03) - afterDoom * 0.01, 0, 100); }
+    for (const k in S.fac) S.fac[k] = clamp(S.fac[k] + (S.fac[k] > 22 ? -0.05 : 0.04), 0, 100);
+    if (S.cutStreak < 0) S.cutStreak = 0;
+  }
+
+  /* ---------- random events ---------- */
+  function raisePending(S, key) { const e = D.EVENTS[key]; S.pending.push({ kind: 'event', key, title: e.title, text: e.text, pic: e.pic, who: e.who, options: e.options.map((o) => Object.assign({}, o)), model: pick(S, D.MALE.concat(D.FEMALE)) }); S.lastEvent = S.turn; S.eventsSeen[key] = (S.eventsSeen[key] || 0) + 1; }
+  const EV_COOL = 40;      // TUNING (ROUND3): the same random event cannot come back within 40 quarters (the lab-publish decision came every 4 to 8)
+  function runEvents(S) {
+    const diff = D.DIFF[S.diff];
+    // the Selection Question is forced a fixed time before the Ark can go
+    if (!S.policy.selection && !S.eventsSeen.selection && S.turn >= S.doomTurn - 14 && S.turn >= 30) { raisePending(S, 'selection'); return; }
+    if (S.turn - S.lastEvent < 6 || S.turn < 8) return;
+    if (rnd(S) < 0.14 * diff.ev) {
+      S.evAt = S.evAt || {}; const keys = ['whistle', 'strike', 'blackmarket', 'refugees', 'cult', 'bid', 'publish', 'raid'].filter((k) => S.turn - (S.evAt[k] === undefined ? -999 : S.evAt[k]) >= EV_COOL && !(k === 'bid' && (S.eventsSeen.bid || S.pkg === 'blueprint')) && !(k === 'refugees' && S.turn < S.doomTurn - 10) && !(k === 'strike' && S.stat.launches === 0 && !hasType(S, 'pad')) && !(k === 'raid' && !hasType(S, 'mine')));
+      if (!keys.length) return; const key = pick(S, keys); S.evAt[key] = S.turn;
+      if (key === 'raid') { const ms = Object.keys(S.imps).filter((h) => S.imps[h].type === 'mine'); const h = +pick(S, ms); const ring = Wd.hexRing(h, 3).filter(Wd.isLand); S.cuts[ring[(rnd(S) * ring.length) | 0]] = S.turn + 6; }
+      raisePending(S, key);
+    }
+    // random cuts on unstable ground
+    if (hasType(S, 'mine') && rnd(S) < 0.025 && S.edicts.routes <= S.turn) { const ms = Object.keys(S.imps).filter((h) => S.imps[h].type === 'mine'); const h = +pick(S, ms), ring = Wd.hexRing(h, 3).filter((x) => Wd.isLand(x) && S.blocs[Math.max(0, blocOf(x))].stab < 55); if (ring.length) { const c = ring[(rnd(S) * ring.length) | 0]; S.cuts[c] = S.turn + 5; log(S, 'raid', 'A line near ' + Wd.BLOCS[Math.max(0, blocOf(c))].name + ' is cut. Convoys must go round or clear it.', c); } }
+  }
+  const hasType = (S, t) => { for (const h in S.imps) if (S.imps[h].type === t) return true; return false; };
+  function answerEvent(S, idx) {
+    const ev = S.pending[0]; if (!ev || ev.kind !== 'event') return null;
+    const op = ev.options[idx]; if (!op) return null; const fx = op.fx || {};
+    S.pending.shift();
+    if (fx.pc) S.pc = Math.max(0, S.pc + fx.pc); if (fx.ind) S.ind = Math.max(0, S.ind + fx.ind); if (fx.kp) S.kp += fx.kp;
+    if (fx.stab) for (const b of coalition(S)) b.stab = clamp(b.stab + fx.stab, 0, 100);
+    if (fx.trust) for (const b of coalition(S)) b.trust = clamp(b.trust + fx.trust, 0, 100);
+    for (const k in (fx.fac || {})) S.fac[k] = clamp(S.fac[k] + fx.fac[k], 0, 100);
+    if (fx.hold) S.hold += fx.hold; if (fx.risk) S.risk += fx.risk; if (fx.seats) S.seatsOwed += fx.seats; if (fx.policy) S.policy.selection = fx.policy;
+    if (fx.cutClear) S.cuts = {};
+    if (fx.rob) for (const u of S.units) if (u.type === 'convoy' && u.load > 0) { u.load = Math.floor(u.load / 2); break; }
+    log(S, 'event', ev.title + ': ' + op.label + '.');
+    return true;
+  }
+  R.answerEvent = answerEvent;
+
+  /* ---------- the turn ---------- */
+  function step(S) {
+    if (S.over) return { over: S.over };
+    if (S.pending.length) return { blocked: true };
+    S.fresh = [];
+    S.turn++;
+    derive(S);
+    // units: orders, routes, builders
+    for (const u of S.units) { u.mp = D.UNITS[u.type].speed; if (u.build != null) continue; if (u.route) routeNext(S, u); advance(S, u); u.ago = 0; }
+    runBuilders(S); runMines(S);
+    // ROUND3: how many quarters in a row the labs have had nothing switched on (the Next strip warns at 3)
+    S.resIdle = (S.d.labs > 0 && S.active.length === 0 && D.NODE_IDS.some((id) => S.know[id].lvl < 4 && !nodeBlockers(S, id).length)) ? (S.resIdle || 0) + 1 : 0;
+    S.kp += 0;
+    doResearch(S);
+    runCities(S); S.ind += S.d.pool * 0;
+    runPads(S); runYard(S);
+    runRivals(S); runObligations(S);
+    const landed = runImpacts(S);
+    runSociety(S);
+    // political capital: a trickle from stability
+    S.pc = Math.min(40, S.pc + 0.9 + S.d.stab / 80 + (S.pledges.length ? 0.1 : 0));
+    // pop loss counts against the human total
+    if (!S.corp.seen && S.corp.status === 'hidden' && S.turn % 6 === 0) { /* hidden */ }
+    runEvents(S);
+    derive(S);
+    checkEnd(S);
+    return { landed, over: S.over, pending: S.pending.length };
+  }
+  R.step = step;
+
+  /* ---------- endings ---------- */
+  function readyToBoard(S) { const st = shipStats(S); return S.ark.yard && st.viable && st.rel > 0.3 && st.berths > 100; }
+  R.readyToBoard = readyToBoard;
+  function checkEnd(S) {
+    const co = coalition(S);
+    if (!S.stat.boardReady && readyToBoard(S)) S.stat.boardReady = S.turn;
+    if (S.d.stab < 8 && S.turn > S.doomTurn) S.collapseStreak++; else S.collapseStreak = 0;
+    if (S.collapseStreak >= 4 || (co.length === 0 && S.turn > 8)) return finish(S, 'collapse', 'The coalition has come apart. Nothing leaves.');
+    if (S.stay.prog >= 100 && uOf(S, 'deflect') >= 3 && uOf(S, 'weather') >= 2 && S.turn >= S.doomTurn - 4) return finish(S, 'stayer', 'The shower is turned and the bunkers hold. Earth survives, scarred. The Ark is not needed.');
+    if (S.turn >= S.deadline) {
+      if (S.corp.status === 'launched') return finish(S, 'rival', 'The Corporate ark left on its own. Yours did not. Humanity goes on in someone else\'s ship.');
+      if (S.stay.prog >= 85 && uOf(S, 'deflect') >= 3) return finish(S, 'stayer', 'The Stayers hold the line. Much is lost, Earth survives.');
+      return finish(S, 'collapse', 'Boarding Day passes. The Ark is not ready. The shower does not wait.');
+    }
+  }
+  function finish(S, kind, text) { S.over = kind; S.overText = text; log(S, 'end', text); }
+
+  /* ---------- selection: who boards ---------- */
+  function makeRoster(S) {                            // named dossiers, deterministic from the seed and the coalition
+    if (S.roster) return S.roster;
+    const co = coalition(S), out = []; let id = 0;
+    const save = S.rng; S.rng = (S.seed * 40503 + 17) >>> 0;
+    for (const sb of co) {
+      const b = Wd.BLOCS[sb.i], n = 1 + Math.round(Math.sqrt(b.pop) / 4);
+      for (let i = 0; i < Math.min(n, 7); i++) {
+        const fem = rnd(S) < 0.5, age = 20 + Math.floor(rnd(S) * 40);
+        out.push({ id: id++, name: pick(S, fem ? D.NAMES.f : D.NAMES.m) + ' ' + pick(S, D.NAMES.s), model: pick(S, fem ? D.FEMALE : D.MALE), f: fem, age, job: pick(S, D.JOBS), bloc: sb.i, skill: 0.25 + rnd(S) * 0.75, health: 0.5 + rnd(S) * 0.5, gene: rnd(S), child: false });
+      }
+    }
+    S.rng = save; S.roster = out; return out;
+  }
+  R.makeRoster = makeRoster;
+  function defaultSel(S) {
+    const st = shipStats(S), cap = Math.max(0, Math.round(st.berths)), co = coalition(S), tot = co.reduce((a, b) => a + Wd.BLOCS[b.i].pop, 0) || 1;
+    const quota = {}; let used = 0;
+    for (const b of co) { quota[b.i] = Math.round(cap * Wd.BLOCS[b.i].pop / tot); used += quota[b.i]; }
+    let diff = used - cap, ids = Object.keys(quota).sort((x, y) => quota[y] - quota[x]);           // rounding left the quotas one over (6,001 of 6,000): trim the biggest blocs
+    for (let k = 0; diff !== 0 && ids.length && k < 5000; k++) { const id = ids[k % ids.length]; if (diff > 0 && quota[id] > 0) { quota[id]--; diff--; } else if (diff < 0) { quota[id]++; diff++; } }
+    S.sel = { mode: S.policy.selection || 'mixed', quota, vip: [], cap };
+    return S.sel;
+  }
+  R.defaultSel = defaultSel;
+  function selectionResult(S) {
+    const sel = S.sel || defaultSel(S), st = shipStats(S), co = coalition(S);
+    const cap = Math.round(st.berths); let total = 0, blocs = 0, skillSum = 0, popTot = 0;
+    for (const b of co) { const q = sel.quota[b.i] || 0; total += q; if (q > 0) blocs++; popTot += Wd.BLOCS[b.i].pop; }
+    const owed = Math.min(S.seatsOwed, cap);
+    const mode = sel.mode, lot = mode === 'lottery' ? 1 : mode === 'mixed' ? 0.5 : 0;
+    // diversity: how many distinct blocs, how evenly seats follow population, how much is by lot (MODEL)
+    let evenness = 0; for (const b of co) { const q = (sel.quota[b.i] || 0) / Math.max(1, total), p = Wd.BLOCS[b.i].pop / popTot; evenness += Math.min(q, p); }
+    const div = clamp(0.35 + 0.35 * evenness + 0.2 * lot + 0.1 * Math.min(1, blocs / 14), 0.1, 0.97);
+    const vipSk = sel.vip.length / 12;
+    const skills = clamp(0.35 + (mode === 'merit' ? 0.3 : mode === 'mixed' ? 0.15 : 0) + 0.25 * vipSk + 0.01 * specialists(S, 'eng'), 0, 1);
+    const left = cap - total;
+    const seatsOk = total >= owed;
+    return { cap, total, left, diversity: div, skills, blocs, owed, seatsOk, vip: sel.vip.length };
+  }
+  R.selectionResult = selectionResult;
+  function setQuota(S, bloc, delta) { const sel = S.sel || defaultSel(S); const r = selectionResult(S); sel.quota[bloc] = clamp((sel.quota[bloc] || 0) + delta, 0, r.cap); return true; }
+  R.setQuota = setQuota;
+  function setMode(S, mode) { (S.sel || defaultSel(S)).mode = mode; }
+  R.setMode = setMode;
+  function toggleVip(S, id) { const sel = S.sel || defaultSel(S), i = sel.vip.indexOf(id); if (i >= 0) sel.vip.splice(i, 1); else if (sel.vip.length < 12) sel.vip.push(id); }
+  R.toggleVip = toggleVip;
+
+  function board(S) {                                 // Boarding Day: build the Manifest and end
+    if (!readyToBoard(S) || S.over) return null;
+    const sel = S.sel || defaultSel(S), res = selectionResult(S), st = shipStats(S), M = root.Manifest;
+    let count = Math.min(res.total, res.cap);
+    if (S.corp.status === 'joined') count = Math.min(res.cap, count + 0);
+    const pop = clamp(count - Math.round(Math.max(0, res.owed - res.total) * 0), 100, 200000);
+    const k = {}; for (const id of Object.keys(M ? M.NODES : {})) k[id] = S.know[id] ? S.know[id].lvl : 0;
+    const a = astroLevel(S);
+    const earth = S.stay.prog > 55 ? 'scarred' : (S.stat.popLost < 800 && S.turn < S.doomTurn + 10 ? 'scarred' : 'lost');
+    const unkept = S.obs.filter((o) => o.failed).length;
+    const owedShort = Math.max(0, res.owed - res.total);
+    const outcome = S.corp.status === 'joined' ? 'shared' : (st.rel >= 0.7 && res.total >= 0.4 * res.cap && !st.missing.length && owedShort === 0 ? 'ark_full' : 'ark_comp');
+    const fac = S.fac, ftot = Object.values(fac).reduce((x, y) => x + y, 0) || 1; const factions = {}; for (const kf in fac) factions[kf] = Math.round(fac[kf] / ftot * 100) / 100;
+    const intel = { atmosphere: clamp(0.15 + 0.7 * ((uOf(S, 'spectro') + uOf(S, 'coron')) / 8), 0, 1), field: clamp(0.1 + 0.6 * ((uOf(S, 'spectro') + uOf(S, 'interf') + uOf(S, 'mag')) / 12), 0, 1),
+      flare: clamp(0.25 + 0.7 * ((uOf(S, 'rv') + uOf(S, 'transit')) / 8), 0, 1), water: clamp(0.1 + 0.7 * ((uOf(S, 'coron') + uOf(S, 'spectro') + uOf(S, 'interf')) / 12), 0, 1), rotation: clamp(0.4 + 0.6 * (uOf(S, 'transit') / 4), 0, 1) };
+    const out = {
+      v: 1, origin: 'part1', kind: 'standard',
+      population: { count: pop, young: 0.3, adult: 0.55, old: 0.15 },
+      genetic_diversity: Math.round(res.diversity * 100) / 100,
+      ship: { name: 'Ark', hull: 'composite', drive: drive(S).name, shielding: S.ark.mods.shield ? 'dust + magnetic' : 'dust', spin_gravity: !!(S.ark.mods.spin && S.ark.mods.spin.stage === 'built'), reactors: 3, cruise_c: Math.round(st.cruise * 1000) / 1000, trip_years: st.trip, reliability: Math.round(st.rel * 100) / 100, mass_t: Math.round(st.mass * 1000) },
+      knowledge: k,
+      cargo: { seeds: clamp(20 + 18 * countImps(S, 'seedvault') + 2 * uOf(S, 'gene') * 3, 0, 100), embryos: S.ark.mods.embryo && S.ark.mods.embryo.stage === 'built' ? 60 + uOf(S, 'embryo') * 8 : 5, machines: clamp(25 + 5 * uOf(S, 'robot') + S.stat.built * 2, 0, 100), archives: clamp(15 + 22 * countImps(S, 'archive') + (S.ark.mods.archive ? 30 : 0), 0, 100), materials: clamp(Math.round(oreBalance(S).reduce((x, o) => x + o.pads, 0) / 3) + 20, 0, 100) },
+      culture: { governance: sel.mode === 'merit' ? 'technocracy' : sel.mode === 'lottery' ? 'assembly' : 'council', trust: Math.round(clamp(coalition(S).reduce((x, b) => x + b.trust, 0) / Math.max(1, coalition(S).length) - unkept * 6, 5, 95)), factions },
+      proxima_intel: intel, earth_status: earth, ship_condition: { hull: 1, systems: 1 }, log: S.log.slice(-40).map((l) => dateStr(l.t) + ': ' + l.m)
+    };
+    S.manifest = out; S.outcome = outcome;
+    finish(S, outcome, outcome === 'ark_full' ? 'The Ark departs, whole and ready.' : outcome === 'shared' ? 'The Ark departs as a shared ship, with the consortium aboard.' : 'The Ark departs with flaws it will have to live with.');
+    return out;
+  }
+  R.board = board;
+  const countImps = (S, t) => { let n = 0; for (const h in S.imps) if (S.imps[h].type === t && S.imps[h].done) n++; return n; };
+
+  /* ---------- score and summaries for the interface ---------- */
+  function counts(S) { const c = {}; for (const h in S.imps) { const m = S.imps[h]; if (m.done) c[m.type] = (c[m.type] || 0) + 1; } return c; }
+  R.counts = counts;
+  function clock(S) { return { toDoom: S.doomTurn - S.turn, toDeadline: S.deadline - S.turn, doomDate: dateStr(S.doomTurn), deadlineDate: dateStr(S.deadline) }; }
+  R.clock = clock;
+  function needsAttention(S) {                         // what Space-bar "next" would stop for: idle units, empty queues, no research
+    const out = [];
+    for (const u of S.units) if (!u.path.length && !u.build && !u.route && !u.auto && u.mp > 0) out.push({ kind: 'unit', id: u.id });
+    return out;
+  }
+  R.needsAttention = needsAttention;
+  function save(S) { return JSON.stringify(S); }
+  function load(s) { const S = JSON.parse(s); S.fresh = []; derive(S); return S; }
+  R.save = save; R.load = load; R.create = create; R.log = log; R.rnd = rnd; R.coalitionBlocs = coalition; R.blocOf = blocOf; R.padCap = PAD_CAP;
+  R.USE_NEED = USE_NEED; R.shelter = shelterFor; R.stepCost = stepCost; R.drive = drive;
+  root.Exodus = Object.assign(root.Exodus || {}, { R, D, W: Wd });
+  root.ExodusRules = R;
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(typeof window !== 'undefined' ? window : globalThis);

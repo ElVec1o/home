@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROXIMA I: Exodus. ElVec1o's Game Studios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A comet shower is coming. Win the blocs of the real Earth, dig the ore, build the pads, lift an Ark and choose who goes.">
+<meta name="theme-color" content="#06070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PROXIMA">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../assets/proxima-icon-192.png">
+<link rel="icon" href="../../assets/proxima-emblem-icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/SourceSerifPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/SourceSansPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/SourceSansPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
+<!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
+<script>
+var proximaLost = false;
+addEventListener('error', function (e) {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  proximaLost = true;
+  try { if (!sessionStorage.getItem('proxima-retry')) { sessionStorage.setItem('proxima-retry', '1'); return location.reload(); } } catch (x) { /* no storage */ }
+  var say = function () { var t = document.getElementById('bootline') || document.getElementById('loadwhat'); if (t) t.textContent = 'A file did not arrive. Reload the page.'; };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say); else say();
+}, true);
+addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
+</script>
+<script src="../../core/mobile.js"></script>
+<script>window.EXODUS_R = 125;</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<link rel="stylesheet" href="../../style.css?r=127">
+<link rel="stylesheet" href="part.css?r=127">
+</head>
+<body class="exodus intro">
+
+<!-- the world: the flat board and the 3D stage share one box; the game lays its rails around it -->
+<div id="world">
+  <canvas id="stage3d" aria-hidden="true"></canvas>
+  <canvas id="flat" tabindex="0" aria-label="The map. Arrow keys or W A S D pan, plus and minus zoom, F fits the world, C centres on the selection, click selects, right click gives an order."></canvas>
+</div>
+
+<!-- ============ start screen ============ -->
+<div id="title">
+  <div class="titlebox">
+    <div class="kick">PROXIMA I</div>
+    <h1>EXODUS</h1>
+    <p class="pitch">A dark object is throwing a comet shower at the inner Solar System. You hold the real Earth as a board: win its twenty-four blocs, dig the ore, build the pads, lift an Ark into orbit and choose who boards.</p>
+    <div class="mainmenu">
+      <button class="primary" id="m-continue" hidden>Continue</button>
+      <p class="hint" id="savenote" hidden></p>
+      <button class="primary" id="m-new">Quick start</button>
+      <div id="newbox" hidden>
+        <div class="worlds" id="packs"></div>
+        <div class="diffrow" id="diffrow"><span>Warning</span><div class="seg" id="diffs"></div></div>
+        <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" data-tip="A new random seed">Roll</button></div>
+        <div class="chainrow" id="chainrow" hidden></div>
+        <button class="primary" id="m-go">Begin</button>
+      </div>
+      <button id="m-how">How to play</button>
+      <button id="m-credits">Credits</button>
+      <a class="btnlink" id="m-back" href="../../index.html">Back to PROXIMA</a>
+    </div>
+  </div>
+  <div class="foot"><span class="verline">v0.1</span><span>&copy; 2026 ElVec1o's Game Studios</span><span>A work of fiction and a simplified model, not a forecast.</span></div>
+  <img class="studiomark corner" src="../../assets/mark.png" alt="">
+  <div class="loadnote" id="loadnote">Charting the planet</div>
+</div>
+
+<!-- ============ the game ============ -->
+<div id="game" hidden>
+  <div class="rail" id="rail">
+    <div class="sign">EXODUS<small class="verline">v0.1</small></div>
+    <div class="read" data-tip="The date. One turn is one quarter-year."><small>Date</small><b id="r-date">Q1 2027</b></div>
+    <div class="read goal" id="rd-doom"><small id="r-doomlab">Warning ends</small><b id="r-doom">0</b><div class="well"><i id="r-doombar"></i></div></div>
+    <div class="read" id="rd-ind"><small>Industry</small><b id="r-ind">0</b></div>
+    <div class="read" id="rd-kp"><small>Knowledge</small><b id="r-kp">0</b></div>
+    <div class="read" id="rd-pc" data-tip="Political Capital: edicts, pressing a point in a negotiation."><small>Capital</small><b id="r-pc">0</b></div>
+    <div class="read" id="rd-pow"><small>Power</small><b id="r-pow">0</b></div>
+    <div class="read" id="rd-food"><small>Food</small><b id="r-food">0</b></div>
+    <div class="read" id="rd-stab"><small>Stability</small><b id="r-stab">0</b></div>
+    <div class="spacer"></div>
+    <div class="tools"><button id="b-menu" data-tip="Save, rules, credits, back to the start (Esc)">Menu</button></div>
+  </div>
+
+  <div id="mapbox">
+    <div class="ticker" id="ticker"></div>
+    <div class="todo" id="todo" hidden><small>Next</small><div class="tbody"><div id="todo-list"></div><div class="goals" id="goals" hidden></div></div><button class="tx" id="todo-x" aria-label="Hide this strip" data-tip="Hide this strip. It comes back as a small Next tab, and again when a decision arrives.">&times;</button></div>
+    <button class="todopill" id="todo-pill" hidden aria-label="Show what to do next">Next</button>
+    <div class="qrep" id="qrep" hidden></div>
+    <aside id="side">
+      <div class="plate minimap"><h2>World <em id="mm-sub"></em></h2><canvas id="mini" width="460" height="236"></canvas></div>
+      <div id="ctx"></div>
+    </aside>
+    <div class="zoomctl" id="zoomctl" role="group" aria-label="View controls">
+      <button id="z-in" aria-label="Zoom in" data-tip="Zoom in (+ or the wheel)">+</button>
+      <button id="z-out" aria-label="Zoom out" data-tip="Zoom out (-)">&minus;</button>
+      <button id="z-fit" aria-label="Show the whole world" data-tip="Show everything (F)">Fit</button>
+      <button id="z-ctr" aria-label="Centre on the selection" data-tip="Centre on the selection (C)">Centre</button>
+      <button id="b-side" class="sidetoggle" aria-label="Show or hide the side panel" data-tip="Show or hide the side panel (P)">Panel</button>
+    </div>
+    <div class="coords" id="coords"></div>
+  </div>
+
+  <div class="bar" id="bar">
+    <div class="seg" id="views"><button data-view="flat" class="on" data-tip="The flat board (M)">Board</button><button data-view="globe" data-tip="The globe, lit by one sun (G)">Globe</button><button data-view="yard" data-tip="The orbital yard (Y)">Yard</button></div>
+    <div class="sep"></div>
+    <button id="b-know" data-tip="The Knowledge Map (K)">Knowledge</button>
+    <button id="b-design" data-tip="The Ark on the drafting table (S)">Ark design</button>
+    <button id="b-select" data-tip="Who boards (B)">Selection</button>
+    <button id="b-edict" data-tip="Spend Political Capital (E)">Edicts</button>
+    <div class="hexline" id="hexline"></div>
+    <button id="b-next" data-tip="Select the next unit that needs orders (N)">Next unit</button>
+    <button id="b-run" data-tip="End turns until something needs you (R)">Run</button>
+    <button class="primary big" id="b-end" data-tip="End the quarter (Space or Enter)">End turn</button>
+  </div>
+</div>
+
+<!-- ============ sheets ============ -->
+<div id="sheet-event" class="ovl" hidden>
+  <div class="dossier">
+    <div class="pic"><canvas id="ev-pic" width="420" height="340"></canvas><div class="plateName"><b id="ev-who"></b><i id="ev-role"></i></div></div>
+    <div class="body">
+      <h2><span id="ev-title"></span><em id="ev-sub"></em></h2>
+      <p id="ev-text"></p>
+      <div class="opts" id="ev-opts"></div>
+      <div class="evfoot" id="ev-foot"></div>
+    </div>
+  </div>
+</div>
+
+<div id="sheet-know" class="ovl full" hidden>
+  <div class="kframe">
+    <div class="khead"><div class="ksign">KNOWLEDGE MAP<small id="k-sub"></small></div><div class="kleg" id="k-leg"></div><div class="spacer"></div>
+      <button id="k-fit" data-tip="Fit the whole map (F)">Fit</button><button id="k-in" data-tip="Zoom in (+)">+</button><button id="k-out" data-tip="Zoom out (-)">&minus;</button><button class="primary" id="k-close">Close</button></div>
+    <div class="kdoms" id="k-doms" aria-label="Jump to a domain"></div>
+    <div class="kbody"><canvas id="kcv" tabindex="0" aria-label="Knowledge Map. Click a node, Enter researches, arrows move."></canvas><div class="kside" id="kside"></div></div>
+  </div>
+</div>
+
+<div id="sheet-design" class="ovl full" hidden>
+  <div class="dframe">
+    <div class="khead"><div class="ksign">ARK DESIGN<small id="d-sub"></small></div><div class="spacer"></div><button class="primary" id="d-close">Close</button></div>
+    <div class="dbody"><canvas id="dcv" tabindex="0"></canvas><div class="dside" id="dside"></div></div>
+  </div>
+</div>
+
+<div id="sheet-select" class="ovl full" hidden>
+  <div class="sframe">
+    <div class="khead"><div class="ksign">SELECTION<small id="s-sub"></small></div><div class="spacer"></div><button class="primary" id="s-close">Close</button></div>
+    <div class="sbody"><div class="sleft" id="sleft"></div><div class="sright" id="sright"></div></div>
+  </div>
+</div>
+
+<div id="sheet-edict" class="ovl" hidden><div class="paper pop"><h2><span>Edicts</span><em id="ed-pc"></em></h2><div class="in" id="ed-list"></div><div class="foot2"><button class="primary" id="ed-close">Close</button></div></div></div>
+
+<div id="sheet-end" class="ovl full" hidden><div class="endframe"><div class="endpic"><canvas id="end-pic" width="520" height="420"></canvas></div><div class="paper endpaper"><h2><span id="end-title"></span><em id="end-date"></em></h2><div class="in" id="end-body"></div><div class="foot2" id="end-foot"></div></div></div></div>
+
+<div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
+<div id="tip"></div>
+
+<script src="../../version.js?v=0.8"></script>
+<script src="../../core/manifest.js?r=127"></script>
+<script src="mapdata.js?r=127"></script>
+<script src="data.js?r=127"></script>
+<script src="world.js?r=127"></script>
+<script src="rules.js?r=127"></script>
+<script src="bots.js?r=127"></script>
+<script src="../../core/gfx.js?r=127"></script>
+<script src="../../core/shell.js?r=127"></script>
+<script src="icons.js?r=127"></script>
+<script src="people.js?r=127"></script>
+<script src="flat.js?r=127"></script>
+<script src="ui.js?r=127"></script>
+<script src="main.js?r=127"></script>
+</body>
+</html>

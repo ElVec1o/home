@@ -301,5 +301,17 @@
     "url": "https://github.com/ElVec1o/hammingbird",
     "urlLabel": "GitHub Repo",
     "date": "2026-05-29"
+  },
+  {
+    "id": "proxima",
+    "name": "Proxima v0.8",
+    "type": "game",
+    "description": "Three games and a film about leaving Earth: Exodus (strategy), Passage (a ship, a lamp, a council) and Landfall (build the first town). Best on a computer; phones play it held sideways. The first load fetches about 63 MB.",
+    "filename": "proxima/index.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "~63 MB",
+    "date": "2026-12-13"
   }
 ]

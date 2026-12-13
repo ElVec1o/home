@@ -1,0 +1,561 @@
+/* PROXIMA I: EXODUS. The page: start screen, the three views (board, globe, yard), the turn loop, pointer and keys, the roster sheet, save and the end of the part.
+   Every change to the game goes through rules.js (and bots.js for units set to Auto); this file draws and routes input. */
+(function () {
+  'use strict';
+  const D = window.ExodusData, Wd = window.ExodusWorld, R = window.ExodusRules, UI = window.ExodusUI, F = window.FlatMap;
+  // globe, yard, Knowledge Map and drafting table arrive when a screen asks for them (ROUND2: the title opens at once)
+  let G = { ready: false, anims: [], addAnim() {}, setSelection() {}, setHover() {}, sync() {}, enable() {}, focus() {}, pick() { return -1; } }, Y = { ready: false, shuttleIn() {}, sync() {}, drag() {}, zoom() {} }, K = null, X = null;
+  const LOADED = {};
+  function need(file) { if (LOADED[file]) return LOADED[file]; return (LOADED[file] = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = file + '?r=' + (window.EXODUS_R || 1); sc.onload = ok; sc.onerror = () => { delete LOADED[file]; no(new Error(file)); }; document.head.appendChild(sc); })); }
+  const touchy = () => !!(window.Mobile && window.Mobile.touch);
+  const $ = (id) => document.getElementById(id), h = UI.h;
+  const SAVE = 'proxima-exodus-v1', VERSION = (window.VERSION || window.PROXIMA_VERSION || '0.1');
+  const app = { S: null, mode: 'flat', sel: { hex: -1, unit: -1 }, routeMode: null, earthImg: null, nightImg: null, running: false, stage: null, lib: null, sheet: null, seenLog: 0, seenLaunch: 0, over: false };
+  window.exodusApp = app; UI.app = app;
+  let mem = null, pkgSel = 'standard', diffSel = 'standard', lastT = 0, frames = 0, fpsT = 0;
+
+  /* ---------- save ---------- */
+  function persist() { if (!app.S || app.over) return;      // a finished game is not saved again (the debounced save from refresh() used to rewrite it after finish() had cleared it)
+    const s = JSON.stringify(app.S); try { localStorage.setItem(SAVE, s); } catch (e) { mem = s; } }
+  function loadSave() { let s = null; try { s = localStorage.getItem(SAVE); } catch (e) { /* blocked */ } s = s || mem; app.lostSave = false; if (!s) return null; try { const S = JSON.parse(s); if (S && S.v === 2 && S.blocs) return S; app.lostSave = true; return null; } catch (e) { app.lostSave = true; return null; } }      // P2-19: a save that cannot be read is said so on the start screen
+  function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) { /* none */ } mem = null; }
+
+  /* ---------- boot: the title opens at once (DOM and fonts only); the globe, then the board photograph, arrive behind it ---------- */
+  function loadImg(url) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; }); }
+  async function boot() {
+    const note = $('loadnote');
+    wireTitle(); wireGame(); wireInput(); showTitle(); window.__exodusTitle = performance.now();
+    (window.Shell && Shell.fontsReady ? Shell.fontsReady : (document.fonts ? Promise.all(['700 20px "Source Serif Pro"', '700 16px "Source Sans Pro"', '400 16px "Source Sans Pro"'].map((f) => document.fonts.load(f))) : Promise.resolve())).then(() => { if (F.ready) { F.invalidate(); } }).catch(() => {});
+    requestAnimationFrame(tick);
+    note.textContent = 'Lighting the globe';
+    try {
+      const [lib, day, night] = await Promise.all([Gfx.ready(), loadImg('img/earth_2k.jpg'), loadImg('img/night_1k.jpg').catch(() => null), need('globe.js')]);
+      app.lib = lib; app.earthImg = day; app.nightImg = night || day; G = window.Globe;
+      const st = app.stage = Gfx.stage($('stage3d'), { exposure: 1.25, bloom: 0.45, radius: 0.5, thresh: 0.9, fov: 36, pixels: 2.2e6, samples: window.Mobile && window.Mobile.phone ? 0 : 2 });
+      G.init(st, lib, app.earthImg, app.nightImg); G.attach(st.camera, $('stage3d'));
+      st.onFrame((dt, t) => { if (app.mode === 'yard' && Y.ready) { Y.camera.aspect = st.w / st.h; Y.camera.updateProjectionMatrix(); Y.frame(dt, t); } else G.frame(dt, t); });
+      if (app.S) G.sync(app.S, true);
+      if (document.body.classList.contains('intro')) { setMode('globe'); }
+      note.textContent = '';
+    } catch (e) { console.warn('3D unavailable', e); note.textContent = ''; document.querySelector('[data-view="globe"]').disabled = true; document.querySelector('[data-view="yard"]').disabled = true; }
+    window.__exodusReady = true;
+    // the flat board's photograph, behind the title, so that Begin does not wait for it
+    (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => boardImage().catch(() => {}));
+  }
+  let boardP = null;
+  function boardImage() { return boardP || (boardP = loadImg('img/earth_3k.jpg').then((img) => { app.boardImg = img; return img; })); }
+  async function ensureBoard() { if (F.ready) return; const note = $('loadnote'); note.textContent = 'Charting the planet'; const img = await boardImage().catch(() => app.earthImg); await new Promise((r) => setTimeout(r, 30)); F.init($('flat'), img || app.earthImg); F.resize(); note.textContent = ''; }
+
+  // the orbital yard builds the Ark model (large canvas textures): only when somebody goes there
+  async function ensureYard() {
+    if (Y.ready) return true; const note = $('loadnote'); note.textContent = 'Raising the yard';
+    try { await need('yard.js'); await need('../../intro/ark.js'); Y = window.Yard; Y.init(app.lib, app.earthImg, app.nightImg); if (app.S) Y.sync(app.S); note.textContent = ''; return true; }
+    catch (e) { console.warn('yard unavailable', e); note.textContent = ''; return false; }
+  }
+
+  /* ---------- views ---------- */
+  function setMode(m) {
+    if (!app.stage && m !== 'flat') m = 'flat';
+    if (m === 'yard' && !Y.ready) { ensureYard().then((ok) => { if (ok && app.mode === 'yard') setMode('yard'); else if (!ok && app.mode === 'yard') setMode('flat'); }); }
+    const prev = app.mode; app.mode = m; document.body.classList.toggle('mode-flat', m === 'flat'); document.body.classList.toggle('mode-3d', m !== 'flat');
+    document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.view === m));
+    if (app.stage) {
+      const pass = app.stage.composer.passes[0];
+      if (m === 'yard' && Y.ready) { pass.scene = Y.scene; pass.camera = Y.camera; G.enable(false); if (app.S) Y.sync(app.S); }
+      else if (m === 'yard') { pass.scene = app.stage.scene; pass.camera = app.stage.camera; G.enable(false); }
+      else { pass.scene = app.stage.scene; pass.camera = app.stage.camera; G.enable(m === 'globe'); }
+      if (m === 'flat') app.stage.stop(); else app.stage.start();
+    }
+    if (m === 'flat') F.dirty = true;
+    if (m === 'globe' && app.S) { G.sync(app.S, true); G.setSelection(app.sel.hex, app.sel.unit); if (app.sel.hex >= 0 && prev !== 'globe' && !document.body.classList.contains('intro')) G.focus(app.sel.hex, 1.7); }
+    app.refresh();
+  }
+  app.setMode = setMode;
+
+  /* ---------- view controls: the same four actions for the board, the globe and the yard (P2-02, P2-03) ---------- */
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  const wheelF = (e, gain) => { const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); return clampN(Math.exp(-dy * (e.ctrlKey ? gain * 7 : gain)), 0.8, 1.25); };   // by deltaY (P2-01): a trackpad's many small events and a wheel's few large ones give the same zoom per distance scrolled
+  function sideInset() { const sd = $('side'); F.inset = (!sd || document.body.classList.contains('noside') || sd.offsetParent === null) ? 0 : Math.round(sd.offsetWidth + 8); }
+  function viewZoom(f) { if (app.mode === 'flat') F.zoomBy(F.w / 2, F.h / 2, f); else if (app.mode === 'globe') G.zoom(1 / f); else if (Y.ready) Y.zoom(1 / f); }
+  function viewFit() { if (app.mode === 'flat') F.fitWorld(); else if (app.mode === 'globe') G.fit(); else if (Y.ready && Y.fit) Y.fit(); }
+  function viewCentre() {
+    if (app.mode === 'flat') { sideInset(); if (app.sel.hex >= 0) F.centerOn(app.sel.hex, Math.max(F.view.s, 14)); else F.fitWorld(); }
+    else if (app.mode === 'globe') { if (app.sel.hex >= 0) G.focus(app.sel.hex, 2.2); else G.fit(); }
+    else if (Y.ready && Y.fit) Y.fit();
+  }
+  function viewPan(dx, dy) { if (app.mode === 'flat') F.pan(dx, dy); else if (app.mode === 'globe') G.orbit(-dx * 0.004, -dy * 0.004); else if (Y.ready) Y.drag(-dx * 0.5, -dy * 0.5); }
+  app.viewZoom = viewZoom; app.viewFit = viewFit; app.viewCentre = viewCentre;
+
+  /* ---------- state changes ---------- */
+  app.say = (m) => { const S = app.S; if (S) { S.log.push({ t: S.turn, k: 'note', m, hex: -1 }); UI.ticker(S); toast(m, 4200); } };      // a hint or a refusal is a note (it used to be filed as a DECISION), and it shows on the board a moment
+  /* a short line over the board: hints, refusals and the quarter report (P1-04, P1-05) */
+  let toastT = 0;
+  function toast(m, ms) { const el = $('qrep'); if (!el) return; el.textContent = m; el.hidden = false; el.classList.remove('fade'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.add('fade'); setTimeout(() => { if (el.classList.contains('fade')) el.hidden = true; }, 500); }, ms || 3600); }
+  app.toast = toast;
+  let saveT = 0;                                          // every change (design, research, orders) is saved a moment later, not only at the end of a quarter
+  app.refresh = function (light) {
+    clearTimeout(saveT); saveT = setTimeout(persist, 400);
+    const S = app.S; if (!S) return; R.derive(S);
+    sideInset(); UI.rail(S); UI.ticker(S); drawCtx(); bar(S); F.dirty = true; if (app.mode === 'globe') G.sync(S); if (app.mode === 'yard') Y.sync(S);
+    if (X && !$('sheet-design').hidden) { X.dirty = true; if (!light) X.build(S); }
+    if (K && !$('sheet-know').hidden) { K.dirty = true; kside(); }
+    if (!$('sheet-edict').hidden) UI.edicts(S);
+    F.drawMini($('mini'), S);
+  };
+  function drawCtx() {
+    const S = app.S; const ctx = $('ctx');
+    if (app.mode === 'yard') { ctx.innerHTML = ''; ctx.appendChild(yardPlate(S)); return; }
+    UI.ctx(S, app.sel);
+  }
+  function yardPlate(S) {
+    const st = R.shipStats(S), body = h('div', null);
+    body.appendChild(UI.kv('Yard', S.ark.yard ? 'Built' : 'Not built', S.ark.yard ? 'ok' : 'want'));
+    body.appendChild(UI.kv('Ship', Math.round(100 * R.shipProgress(S)) + '% lifted')); body.appendChild(UI.meter(R.shipProgress(S), 'want'));
+    for (const id of R.wanted(S)) { const ms = R.modState(S, id), M = D.MODULES[id]; body.appendChild(h('div', { class: 'rowline' }, h('div', { class: 'grow' }, h('b', null, M.name), h('small', null, ms.stage + (ms.stage === 'lifting' ? ' ' + ms.lifted.toFixed(0) + '/' + ms.mass + ' kt' : '') + (ms.tested ? ', tested' : '')))), ms.stage === 'built' && !ms.tested && id !== 'yardcore' ? null : null); }
+    body.appendChild(UI.kv('Reliability', Math.round(st.rel * 100) + '%')); body.appendChild(UI.kv('Berths', Math.round(st.berths).toLocaleString('en')));
+    body.appendChild(h('div', { class: 'btnrow' }, h('button', { onclick: openDesign }, 'Ark design'), h('button', { onclick: openSelect }, 'Selection')));
+    const L = S.launches.slice(-4).reverse(); if (L.length) { body.appendChild(h('div', { class: 'hint' }, 'Recent launches')); for (const l of L) body.appendChild(h('div', { class: 'rowline' }, h('div', { class: 'grow' }, h('b', null, (D.MODULES[l.mod] || { name: l.mod }).name), h('small', null, R.dateStr(l.turn) + ', ' + l.kt.toFixed(0) + ' kt' + (l.fail ? ', LOST' : ''))))); }
+    return h('div', { class: 'plate' }, h('h2', null, 'Orbital yard'), h('div', { class: 'in' }, body));
+  }
+  function bar(S) {
+    const att = R.needsAttention(S).length, nx = $('b-next'); nx.innerHTML = 'Next unit' + (att ? '<span class="n">' + att + '</span>' : ''); nx.disabled = !att;
+    const ready = R.readyToBoard(S); const be = $('b-end'); be.textContent = ready ? 'Board' : 'End turn'; be.classList.toggle('alert', !att && !ready); be.dataset.tip = ready ? 'Board the Ark now and leave (Space)' : 'End the quarter (Space or Enter)';
+    $('b-select').innerHTML = 'Selection'; $('b-run').classList.toggle('on', app.running); $('b-run').textContent = app.running ? 'Stop' : 'Run';
+    const hv = F.ui.hover >= 0 ? F.ui.hover : app.sel.hex; $('hexline').innerHTML = app.moveMode ? '<b>Move:</b> tap the hex to go to' : hv >= 0 ? hexText(S, hv) : '<span class="dim">' + (touchy() ? 'Tap a hex or a unit. Move orders the selected unit.' : 'Click a hex or a unit. Right click orders the selected unit.') + '</span>';
+    todo(S);
+    const live = R.forecast(S).length; $('b-know').innerHTML = 'Knowledge' + (S.active.length < 3 && S.d.kp > 0 ? '<span class="n">' + (3 - S.active.length) + '</span>' : '');
+    $('mm-sub').textContent = live ? live + ' threat' + (live > 1 ? 's' : '') : '';
+  }
+  /* "What to do next" (P1-02): every open item is listed in order of urgency (decision, laboratory, idle research, full Capital, empty city queues, idle units, then the Ark
+     and the rest); the two most urgent are shown. Read from the state only (never changes it), except through the buttons. */
+  function emptyCities(S) { const out = []; Wd.CITIES.forEach((c, i) => { if (S.blocs[c.bloc].status === 'coalition' && S.cities[i] && S.cities[i].queue.length === 0) out.push(i); }); return out; }
+  function queueAll() {
+    const S = app.S; let n = 0;
+    for (const i of emptyCities(S)) { const opts = R.cityOptions(S, i); for (const id of ['workshop', 'academy', 'granary', 'clinic']) { const o = opts.find((x) => x.id === id); if (o && o.ok && R.queueCity(S, i, id)) { n++; break; } } }
+    app.refresh(); app.say(n ? 'Queued a building in ' + n + ' cit' + (n > 1 ? 'ies' : 'y') + '. Open a city to change its queue.' : 'No city could take a building.');
+  }
+  app.queueAll = queueAll;
+  function todo(S) {
+    const el = $('todo'); if (!el) return; const items = [];
+    const add = (t, lab, go) => items.push({ t, lab, go });
+    const att = R.needsAttention(S).length, st = R.shipStats(S), wanted = R.wanted(S).filter((i) => i !== 'yardcore');
+    const states = wanted.map((i) => S.ark.mods[i] ? S.ark.mods[i].stage : 'plan');
+    const unfit = st.missing.filter((i) => !S.ark.want[i]), fittable = unfit.filter((i) => R.modInfo(S, i).ok), lockedU = unfit.filter((i) => !R.modInfo(S, i).ok);
+    const free = S.blocs.filter((b) => b.status === 'free').length;
+    if (S.over) { el.hidden = true; $('todo-pill').hidden = true; return; }
+    const findU = (type) => () => { const e = S.units.find((u) => u.type === type); if (e) app.focusHex(e.hex); };
+    if (S.pending.length) add('A decision is waiting. Read it and choose.', 'Open', () => openPending());
+    if (R.readyToBoard(S)) add('The Ark can fly. Choose who boards in Selection, then press Board.', 'Selection', openSelect);
+    if ((S.resIdle || 0) >= 3 && lockedU.length) add('Nothing is being researched, so Knowledge (' + Math.round(S.d.kp) + ' a quarter) is being wasted. Switch on up to three projects.', 'Knowledge Map', openKnow);
+    if (lockedU.length && S.d.labs === 0 && S.active.length === 0) {
+      const lc = R.costOf(S, 'lab');
+      if (S.ind < lc) add('Research needs a laboratory (' + lc + ' Industry, you have ' + Math.floor(S.ind) + '). Send an Envoy to a capital and negotiate: blocs that join raise Industry.', 'Find Envoy', findU('envoy'));
+      else add('Build a laboratory (' + lc + ' Industry): select an Engineer on land you hold. Without one nothing can be researched.', 'Find Engineer', findU('engineer'));
+    } else if (lockedU.length && S.active.length === 0 && S.d.labs > 0) add(lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' cannot be fitted until researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
+    if (S.pc >= 36) add('Political Capital is nearly full (' + Math.round(S.pc) + ' of 40) and the surplus is wasted. Spend it on an Edict.', 'Edicts', () => UI.edicts(S));
+    const ec = emptyCities(S); if (ec.length) add(ec.length + ' of your cities have nothing queued, so most of their output is wasted. Queue something.', 'Queue for all', queueAll);
+    if (S.turn < 90 && S.ind >= 30 && !Object.values(S.imps).some((m) => m.type === 'depot') && S.units.some((u) => u.type === 'engineer')) add('Spare Industry? A Relief depot costs only ' + D.IMPROVEMENTS.depot.cost + ' and one quarter of an Engineer. It calms a bloc, and a calm bloc produces more.', 'Find Engineer', findU('engineer'));
+    if (att) add(att + ' unit' + (att > 1 ? 's' : '') + ' without orders. Order each one, or set them to Auto.', 'Auto all', () => { S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.say('Idle and new units now choose their own work. Open a unit and untick Auto to take it back.'); });
+    if (fittable.length) add((wanted.length < 3 ? 'The Ark has no design yet. ' : '') + 'Fit ' + fittable.map((m) => D.MODULES[m].name.toLowerCase()).join(', ') + ' onto the truss.' + (lockedU.length ? ' ' + lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' need research first.' : ''), 'Ark design', openDesign);
+    if (S.active.length === 0 && S.d.kp >= 100 && S.turn < 6 && !items.some((i) => i.lab === 'Knowledge Map')) add('Nothing is being researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
+    if (states.some((x) => x === 'plan' || x === 'lifting') && !Object.values(S.imps).some((m) => m.type === 'pad' && m.done)) { const nm = Object.values(S.imps).filter((m) => m.type === 'mine' && m.done).length; add('The parts are planned but nothing can lift them yet: build a Launch pad (' + D.IMPROVEMENTS.pad.cost + ' Industry)' + (nm ? '' : ' and Mines for ore') + ' with an Engineer, near the equator if you can.', 'Find Engineer', findU('engineer')); }
+    else if (states.some((x) => x === 'plan' || x === 'lifting')) { const left = wanted.filter((i) => { const m = S.ark.mods[i]; return !m || m.stage === 'plan' || m.stage === 'lifting'; }).length; add(left + ' module' + (left > 1 ? 's' : '') + ' still to lift. Keep mines supplying pads (convoys) and end turns.', 'Yard', () => setMode('yard')); }
+    if (wanted.some((i) => S.ark.mods[i] && S.ark.mods[i].stage === 'built' && !S.ark.mods[i].tested)) add('Parts are built. Testing them in orbit raises reliability.', 'Ark design', openDesign);
+    if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + ' blocs are not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
+    if (!items.length) add('Press End turn. The Ark is lifting.', '', null);
+    const list = $('todo-list'); list.innerHTML = '';
+    goalList(S); if (S.pending.length) app.todoHidden = false;
+    items.slice(0, 2).forEach((it, i) => { const row = h('div', { class: 'ti' + (i ? ' second' : '') }, h('span', null, it.t)); if (it.go) row.appendChild(h('button', { onclick: it.go }, it.lab)); list.appendChild(row); });
+    if (items.length > 2) list.appendChild(h('div', { class: 'more' }, '+ ' + (items.length - 2) + ' more'));
+    el.hidden = !!app.todoHidden; $('todo-pill').hidden = !app.todoHidden;
+  }
+  /* P1-04: a short list of first goals with ticks (read from the state only); it goes away when all are done or after 120 quarters */
+  function goalList(S) {
+    const g = $('goals'); if (!g) return; const co = S.blocs.filter((b) => b.status === 'coalition').length;
+    const labDone = Object.values(S.imps).some((m) => m.type === 'lab' && m.done), depot = Object.values(S.imps).some((m) => m.type === 'depot' && m.done);
+    const goals = [['Win 3 blocs', Math.max(0, S.stat.joined || 0) >= 3, Math.min(3, S.stat.joined || 0) + '/3'], ['Build a laboratory', labDone, ''], ['Switch on 3 projects', S.active.length >= 3, S.active.length + '/3'], ['Queue every city', emptyCities(S).length === 0, ''], ['Build a Relief depot', depot, '']];
+    const left = goals.filter((x) => !x[1]).length;
+    if (!left || S.turn > 120) { g.hidden = true; g.innerHTML = ''; return; }
+    g.hidden = false; g.innerHTML = ''; g.appendChild(h('b', null, 'First steps'));
+    for (const [t, done, n] of goals) g.appendChild(h('span', { class: done ? 'done' : '' }, h('i', null), t + (!done && n ? ' ' + n : '')));
+  }
+  function hexText(S, hx) {
+    const o = Wd.owner[hx], ci = Wd.cityAt[hx], m = S.imps[hx]; const parts = [];
+    parts.push('<b>' + (ci >= 0 ? Wd.CITIES[ci].name : Wd.TNAME[Wd.terrain[hx]]) + '</b>');
+    if (ci >= 0) parts.push(Wd.TNAME[Wd.terrain[hx]]); if (o >= 0) parts.push(Wd.BLOCS[o].name + (S.blocs[o].status === 'coalition' ? ' (yours)' : ''));
+    if (Wd.res[hx]) parts.push(Wd.RES[Wd.res[hx]].name); if (m) parts.push(D.IMPROVEMENTS[m.type].name);
+    parts.push(Math.abs(Wd.lat(hx)).toFixed(0) + (Wd.lat(hx) >= 0 ? 'N ' : 'S ') + Math.abs(Wd.lon(hx)).toFixed(0) + (Wd.lon(hx) >= 0 ? 'E' : 'W'));
+    return parts.join('<span class="dim"> - </span>');
+  }
+  app.focusHex = function (hex) { const uh = app.S.units.find((x) => x.hex === hex); select(hex, uh ? uh.id : -1); if (app.mode === 'globe') G.focus(hex, 2.5); else { F.centerOn(hex, Math.max(F.view.s, 14)); } };
+  app.beginRoute = function (uid) { app.routeMode = { uid, a: null }; app.say('Pick the mine, then the launch pad.'); drawCtx(); };
+  app.nextUnit = function () {
+    const S = app.S, list = R.needsAttention(S); if (!list.length) { app.refresh(); return false; }
+    const cur = list.findIndex((x) => x.id === app.sel.unit), nx = list[(cur + 1) % list.length]; const u = S.units.find((x) => x.id === nx.id); select(u.hex, u.id); app.focusHex(u.hex); select(u.hex, u.id); return true;
+  };
+  app.negotiate = function (uid) { const r = R.startNegotiation(app.S, uid); if (!r.ok) { app.say(r.why); return; } openPending(); };
+  app.sabotage = function (uid) { const r = R.corpSabotage(app.S, uid); app.refresh(); };
+  app.openKnow = openKnow;
+  app.toggleMove = function (uid) { app.moveMode = !app.moveMode; if (app.moveMode) app.say('Pick a hex for ' + app.S.units.find((u) => u.id === uid).name + '.'); drawCtx(); bar(app.S); };
+  function trackMoves(S, before) { for (const u of S.units) { const b = before[u.id]; if (b != null && b !== u.hex) F.slide(u.id, b, u.hex); } }
+  const snapHex = (S) => { const o = {}; for (const u of S.units) o[u.id] = u.hex; return o; };
+  app.orderTo = function (uid, hx) { const b4 = snapHex(app.S), r = R.orderMove(app.S, uid, hx); trackMoves(app.S, b4); if (r.ok) { F.addAnim('ping', hx, 1, 0.9); app.moveMode = false; select(app.sel.hex, uid); app.refresh(); } else app.say('No way there.'); };
+
+  /* ---------- selection and orders ---------- */
+  function select(hex, unit) {
+    const S = app.S; app.sel.hex = hex; app.sel.unit = unit; F.ui.selHex = hex; F.ui.selUnit = unit;
+    const u = unit >= 0 ? S.units.find((x) => x.id === unit) : null;
+    F.ui.reach = u ? R.reach(S, u) : null; F.ui.path = null; F.ui.pathFrom = u ? u.hex : -1;
+    if (app.mode === 'globe') G.setSelection(hex, unit); F.dirty = true; drawCtx(); bar(S);
+  }
+  function clickHex(hx, right) {
+    const S = app.S; if (hx < 0) return;
+    if (app.routeMode) {
+      const m = S.imps[hx], rm = app.routeMode;
+      if (!rm.a) { if (m && m.type === 'mine' && m.done) { rm.a = hx; app.say('Mine chosen. Now pick the launch pad.'); } else app.say('That is not a finished mine.'); return; }
+      if (m && m.type === 'pad' && m.done) { R.setRoute(S, rm.uid, rm.a, hx); app.routeMode = null; app.say('Route set. The convoy shuttles by itself.'); app.refresh(); } else app.say('That is not a finished launch pad.'); return;
+    }
+    const u = app.sel.unit >= 0 ? S.units.find((x) => x.id === app.sel.unit) : null;
+    if (right || (app.moveMode && u)) {
+      if (!u) return; const b4 = snapHex(S), r = R.orderMove(S, u.id, hx); trackMoves(S, b4); if (!r.ok) { app.say(r.why === 'no route' ? 'No way there.' : r.why === 'building' ? u.name + ' is still building.' : 'Cannot go there.'); return; }
+      F.addAnim('ping', hx, 1, 0.9); app.moveMode = false; select(app.sel.hex, u.id); F.ui.path = null; app.refresh(); return;
+    }
+    const here = S.units.filter((x) => x.hex === hx);
+    app.moveMode = false; if (touchy()) { document.body.classList.remove('noside'); sideInset(); }      // P2-09: on a phone the panel opens when something is selected; the Panel button closes it
+    if (here.length) { const i = here.findIndex((x) => x.id === app.sel.unit); select(hx, here[(i + 1) % here.length].id); }
+    else select(hx, -1);
+  }
+  function hover(hx) {
+    const S = app.S; if (hx === F.ui.hover) return; F.ui.hover = hx; F.dirty = true; if (app.mode === 'globe') G.setHover(hx);
+    const u = app.sel.unit >= 0 ? S.units.find((x) => x.id === app.sel.unit) : null;
+    F.ui.path = null; if (u && hx >= 0 && hx !== u.hex && !u.build) { const r = R.route(S, u, hx); if (r && r.path.length) F.ui.path = r.path; }
+    $('hexline').innerHTML = hx >= 0 ? hexText(S, hx) : '';
+  }
+
+  /* ---------- the turn ---------- */
+  function autoUnits() { const S = app.S; if (S.autoNew) for (const u of S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true; for (const u of S.units) if (u.auto && window.ExodusBots) { try { ExodusBots.unit(S, u, 'sensible'); u.auto = true; } catch (e) { u.auto = false; } } }
+  function openPending() {
+    const S = app.S; if (!S.pending.length || app.over) return false; if (!$('sheet-event').hidden) return true;
+    const ev = S.pending[0]; UI.showEvent(S, ev, (res, ev2) => {
+      if (res && ev2.kind === 'neg') { /* rules.js already logs the join or the refusal; a second line here printed it twice */ if (res.win) { F.addAnim('ping', Wd.BLOCS[res.bloc].capHex, 1, 1.5); } }
+      app.refresh(); if (!openPending()) { if (app.running) loopRun(); }
+    }); return true;
+  }
+  function advance() {
+    const S = app.S; if (!S || S.over) return false;
+    if (S.pending.length) { openPending(); return false; }
+    if (R.readyToBoard(S) && !app.running && app.askedBoard !== S.turn) { }
+    const b4 = snapHex(S), before = { ind: S.ind, food: S.food, log: S.log.length, turn: S.turn }; autoUnits(); R.step(S); trackMoves(S, b4); afterStep(); if (!app.running) quarterReport(S, before); return !S.over && !S.pending.length;
+  }
+  /* P1-04: after End turn, a line says what the quarter did (it used to give nothing but a ping) */
+  function quarterReport(S, b) {
+    if (S.over) return; const d = R.dateOf(S.turn), di = Math.round(S.ind - b.ind), parts = ['Q' + d.q + ' ' + d.year + ':', 'Industry ' + (di >= 0 ? '+' : '') + di, 'Knowledge ' + Math.round(S.d.kp), 'food ' + (S.d.food - S.d.eat >= 0 ? '+' : '') + Math.round((S.d.food - S.d.eat) * 0.5)];
+    const news = S.log.slice(b.log).filter((l) => l.k !== 'note' && l.k !== 'impact').map((l) => l.m); let t = parts[0] + ' ' + parts.slice(1).join(', ') + '.'; if (news.length) t += ' ' + news[0] + (news.length > 1 ? ' (+' + (news.length - 1) + ' more)' : '');
+    toast(t.length > 190 ? t.slice(0, 187) + '...' : t, 4200);
+  }
+  function afterStep() {
+    const S = app.S;
+    for (let i = app.seenLog; i < S.log.length; i++) { const l = S.log[i]; if (l.k === 'impact' && l.hex >= 0) { F.addAnim('impact', l.hex, 3, 3); if (G.ready) G.addAnim('impact', l.hex, 3); } }
+    for (let i = app.seenLaunch; i < S.launches.length; i++) { const l = S.launches[i]; F.addAnim('launch', l.hex); if (G.ready) G.addAnim('launch', l.hex); if (Y.ready) Y.shuttleIn(); }
+    app.seenLog = S.log.length; app.seenLaunch = S.launches.length;
+    if (app.sel.unit >= 0 && !S.units.find((u) => u.id === app.sel.unit)) { app.sel.unit = -1; F.ui.selUnit = -1; }
+    select(app.sel.hex, app.sel.unit); app.refresh(); persist();
+    if (S.over) return finish(); openPending();
+  }
+  function endTurn() {
+    const S = app.S; if (!S || S.over) return;
+    if (R.readyToBoard(S)) { if (confirmBoard()) return; }
+    app.running = false; advance();
+  }
+  function confirmBoard() {
+    const S = app.S; const st = R.shipStats(S), r = R.selectionResult(S);
+    Shell.sheet('Board the Ark?', '<p>The Ark is ready: ' + Math.round(st.berths).toLocaleString('en') + ' berths, reliability ' + Math.round(st.rel * 100) + ' percent, trip ' + Math.round(st.trip) + ' years. You have chosen ' + r.total.toLocaleString('en') + ' people.</p><p>Once you board, there is no coming back. You can also keep building: more tests raise reliability, more farms and shields make the voyage safer, but the shower keeps coming.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bd-go">Board and leave</button><button id="bd-sel">Review selection</button><button id="bd-no">Keep building</button></div>');
+    $('bd-go').onclick = () => { Shell.closeSheet(); app.S.sel = app.S.sel || R.defaultSel(app.S); R.board(app.S); afterStep(); };
+    $('bd-sel').onclick = () => { Shell.closeSheet(); openSelect(); }; $('bd-no').onclick = () => { Shell.closeSheet(); app.running = false; app.S.pending.length || advance(); };
+    return true;
+  }
+  function flashNext() { const n = $('b-next'); n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 1800); }
+  function loopRun() {
+    if (!app.running) return; if (app.S.autoNew) for (const u of app.S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true;
+    if (R.needsAttention(app.S).length || app.S.over || app.S.pending.length || R.readyToBoard(app.S)) {
+      app.running = false; const S = app.S, n = R.needsAttention(S).length; bar(S);
+      if (!S.over) { if (S.pending.length) app.say('Run stopped: a decision is waiting.'); else if (R.readyToBoard(S)) app.say('Run stopped: the Ark is ready. Press Board.'); else runPrompt(n); }
+      return;
+    }
+    setTimeout(() => { if (!app.running) return; advance(); loopRun(); bar(app.S); }, 140);
+  }
+  /* P1-05: Run used to refuse with one log line when any unit was idle. Now it asks: set them all to Auto and run, or skip them this quarter, or cancel. */
+  function runPrompt(n) {
+    Shell.sheet('Run needs your units', '<p>' + n + ' unit' + (n > 1 ? 's have' : ' has') + ' no orders, so Run would stop at once. Run ends quarters one after another until something needs you.</p><div class="btnrow" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><button class="primary" id="rn-auto">Set them to Auto, then run</button><button id="rn-skip">Skip them this quarter and end it</button><button id="rn-no">Cancel</button></div>');
+    $('rn-auto').onclick = () => { Shell.closeSheet(); const S = app.S; S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.running = true; loopRun(); bar(S); };
+    $('rn-skip').onclick = () => { Shell.closeSheet(); for (const u of app.S.units) if (!u.path.length && !u.build && !u.route && !u.auto) u.mp = 0; app.refresh(); endTurn(); };
+    $('rn-no').onclick = () => { Shell.closeSheet(); flashNext(); };
+    $('rn-auto').blur();
+  }
+  function toggleRun() { if (app.running) { app.running = false; bar(app.S); return; } const S = app.S; if (R.readyToBoard(S)) { endTurn(); return; } if (S.pending.length) { openPending(); return; } const n = R.needsAttention(S).length; if (n && !S.autoNew) { runPrompt(n); return; } app.running = true; loopRun(); bar(S); }
+
+  /* ---------- sheets ---------- */
+  const SHEETS = ['sheet-know', 'sheet-design', 'sheet-select', 'sheet-edict'];
+  function closeSheets() { for (const id of SHEETS) $(id).hidden = true; app.sheet = null; document.body.classList.remove('sheeted'); F.dirty = true; }
+  async function openKnow() {
+    closeSheets(); $('sheet-know').hidden = false; app.sheet = 'know';
+    if (!K) { $('k-sub').textContent = 'Opening the map'; $('kside').innerHTML = '<div class="plate"><h2>Knowledge Map</h2><div class="in"><p class="hint">Drawing the map. This only takes a moment the first time.</p></div></div>'; try { await need('kmap.js'); } catch (e) { console.warn(e); $('kside').innerHTML = '<div class="plate"><h2>Knowledge Map</h2><div class="in"><div class="banner warn">The map file did not load. Close this and try again.</div></div></div>'; return; } K = window.KMap; K.init($('kcv')); K.onChange = () => kside(); }
+    K.S = app.S; K.resize(); if (!K.sel) K.sel = app.S.active[0] || 'chem'; K.fit(true); K.focusDomain(D.NODE[K.sel].domain); kside(); K.draw(app.S, performance.now() / 1000); $('kcv').focus();
+  }
+  function kside() {
+    const S = app.S, el = $('kside'); el.innerHTML = ''; const id = K.sel; if (!id) return; const n = D.NODE[id], k = S.know[id], cost = R.nodeCost(S, id), bl = R.nodeBlockers(S, id), on = S.active.indexOf(id) >= 0, need = R.USE_NEED[Math.min(3, k.lvl)];
+    $('k-sub').textContent = Math.round(S.d.kp) + ' KP per quarter, ' + S.active.length + ' of 3 nodes on';
+    const b = h('div', null, h('p', null, n.note), UI.kv('Domain', n.domain), UI.kv('Understanding', D.UNDERSTANDING[k.lvl] + (k.lvl < 4 ? ' (next: ' + D.UNDERSTANDING[k.lvl + 1] + ')' : '')), k.lvl < 4 ? UI.kv('Knowledge', Math.floor(k.kp) + ' / ' + cost) : null, k.lvl < 4 ? UI.meter(k.kp / cost, 'want') : null,
+      k.lvl < 4 && need ? UI.kv('Use', Math.min(Math.floor(k.use), need) + ' / ' + need + ' quarters', k.use >= need ? 'ok' : 'want') : null, n.req.length ? UI.kv('Needs', n.req.map((r) => D.NODE[r].name + ' ' + (S.know[r].lvl >= (k.lvl >= 2 ? 2 : 1) ? '' : '(missing)')).join(', ')) : null);
+    // P1-10: say what the block means. A node that is switched on but blocked is PAUSED: it takes no Knowledge and resumes by itself when the missing thing exists.
+    const real = bl.filter((x) => x !== 'Mastered');
+    if (real.length) b.appendChild(h('div', { class: 'banner warn' }, (on ? 'Paused: ' : 'Cannot start: ') + real.join('; ') + '.' + (on ? ' It takes no Knowledge until then and resumes by itself. Stop it to free the slot.' : '')));
+    const use = D.USE && Object.entries(D.USE).filter(([imp, nodes]) => (Array.isArray(nodes) ? nodes : []).includes(id)).map(([imp]) => imp); if (use && use.length) b.appendChild(h('p', { class: 'hint' }, 'Rises with use: ' + use.join(', ') + ' in running order.'));
+    b.appendChild(h('div', { class: 'btnrow' }, h('button', { class: on ? '' : 'primary', disabled: k.lvl >= 4 || (!on && (bl.length || S.active.length >= 3)), onclick: () => { K.toggle(id); app.refresh(); } }, on ? 'Stop research' : S.active.length >= 3 ? 'Three already on' : 'Research')));
+    el.appendChild(h('div', { class: 'plate' }, h('h2', null, n.name, h('em', null, ({ done: 'Mastered', use: 'Waits for use', active: 'Researching', paused: 'Paused', blocked: 'Blocked', locked: 'Locked', ready: 'Ready' })[K.status(S, id)] || '')), h('div', { class: 'in' }, b)));
+    const act = h('div', null); for (const a of S.active) act.appendChild(h('div', { class: 'rowline', style: 'cursor:pointer', onclick: () => K.select(a) }, h('div', { class: 'grow' }, h('b', null, D.NODE[a].name), UI.meter(S.know[a].kp / R.nodeCost(S, a), 'want')))); if (!S.active.length) act.appendChild(h('p', { class: 'hint' }, 'Nothing switched on.'));
+    el.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Under way'), h('div', { class: 'in' }, act)));
+  }
+  async function openDesign() {
+    closeSheets(); $('sheet-design').hidden = false; app.sheet = 'design';
+    if (!X) { $('dside').innerHTML = '<div class="plate"><h2>Ark design</h2><div class="in"><p class="hint">Setting up the drafting table.</p></div></div>'; try { await need('designer.js'); } catch (e) { console.warn(e); $('dside').innerHTML = '<div class="plate"><h2>Ark design</h2><div class="in"><div class="banner warn">The drafting table did not load. Close this and try again.</div></div></div>'; return; } X = window.Designer; X.init($('dcv'), $('dside'), app); }
+    X.resize(); X.build(app.S); X.dirty = true; X.draw(app.S); $('d-sub') && ($('d-sub').textContent = D.DRIVES[app.S.ark.drive].name);
+  }
+  function openSelect() { closeSheets(); $('sheet-select').hidden = false; app.sheet = 'select'; if (!app.S.sel) app.S.sel = R.defaultSel(app.S); drawSelect(); }
+  let rosterCache = null;
+  function drawSelect() {
+    const S = app.S; const sel = S.sel = S.sel || R.defaultSel(S), res = R.selectionResult(S), st = R.shipStats(S);
+    $('s-sub').textContent = res.cap ? res.total.toLocaleString('en') + ' of ' + res.cap.toLocaleString('en') + ' berths' : 'no berths yet';
+    const left = $('sleft'), right = $('sright'); left.innerHTML = ''; right.innerHTML = '';
+    if (!rosterCache || rosterCache.turn !== S.seed) rosterCache = { turn: S.seed, list: R.makeRoster(S) };
+    const list = rosterCache.list.slice().sort((a, b) => (sel.vip.includes(b.id) ? 1 : 0) - (sel.vip.includes(a.id) ? 1 : 0) || b.skill - a.skill).slice(0, 80);
+    for (const p of list) {
+      const vip = sel.vip.includes(p.id), tally = h('div', { class: 'tally' + (vip ? ' on' : ''), style: '--strip:hsl(' + Wd.BLOCS[p.bloc].hue + ',45%,48%)', onclick: () => { R.toggleVip(S, p.id); drawSelect(); }, tip: vip ? 'Pinned: this person boards whatever the lottery says. ' + (touchy() ? 'Tap' : 'Click') + ' to unpin.' : '' + (touchy() ? 'Tap' : 'Click') + ' to pin: this person boards whatever the method says (up to 12).' },
+        h('div', { class: 'face' }, UI.face(p.model, 'head', null, 'view', p.name)), vip ? h('i', { class: 'pin' }, 'PINNED') : null, h('div', null, h('b', null, p.name), h('span', null, p.job + ', ' + p.age), h('span', null, Wd.BLOCS[p.bloc].name), h('div', { class: 'bars' }, h('i', { style: '--w:' + Math.round(p.skill * 100) + '%' }), h('i', { style: '--w:' + Math.round(p.health * 100) + '%' }))));
+      left.appendChild(tally);
+    }
+    if (!res.cap) right.appendChild(h('div', { class: 'nob' }, 'The Ark has no berths yet, so nobody can be chosen. Build the hull and the spin ring in Ark design; this sheet fills in as modules are lifted. You can still read the candidates and pin up to 12 now.'));
+    const mode = h('div', { class: 'seg' }); for (const [m, name, tip] of [['lottery', 'Lottery', 'Everyone has the same chance. Fair, and the best for diversity.'], ['mixed', 'Mixed', 'Half by lottery, half by merit.'], ['merit', 'Merit', 'Skills and health decide. The ship runs best, the people trust you less.']]) mode.appendChild(h('button', { class: sel.mode === m ? 'on' : '', tip, onclick: () => { R.setMode(S, m); drawSelect(); } }, name));
+    right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Method'), h('div', { class: 'in' }, mode)));
+    const q = h('div', null); for (const b of R.coalitionBlocs(S)) { const n = sel.quota[b.i] || 0; q.appendChild(h('div', { class: 'rowline' }, h('div', { class: 'grow' }, h('b', null, Wd.BLOCS[b.i].name), h('small', null, Math.round(b.pop || Wd.BLOCS[b.i].pop) + ' million people')), h('button', { onclick: () => { R.setQuota(S, b.i, -Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '\u2212'), h('b', null, n.toLocaleString('en')), h('button', { onclick: () => { R.setQuota(S, b.i, Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '+'))); }
+    if (!R.coalitionBlocs(S).length) q.appendChild(h('p', { class: 'hint' }, 'No bloc stands with you yet.'));
+    right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Seats by bloc'), h('div', { class: 'in' }, q)));
+    const rs = h('div', null, UI.kv('Chosen', res.total.toLocaleString('en') + ' / ' + res.cap.toLocaleString('en'), res.total > res.cap ? 'bad' : ''), UI.kv('Diversity', Math.round(res.diversity * 100) + '%', res.diversity < 0.4 ? 'bad' : 'ok'), UI.kv('Skills', Math.round(res.skills * 100) + '%'), UI.kv('Blocs aboard', String(res.blocs)), UI.kv('Seats owed', res.owed.toLocaleString('en'), res.seatsOk ? 'ok' : 'bad'), UI.kv('Pinned', res.vip + ' of 12'));
+    if (!res.seatsOk) rs.appendChild(h('div', { class: 'banner warn' }, 'Promised seats exceed what you have chosen. Blocs that were promised seats will remember it.'));
+    right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Result'), h('div', { class: 'in' }, rs)));
+  }
+
+  /* ---------- end of the part ---------- */
+  function finish() {
+    const S = app.S; if (app.over) return; app.over = true; app.running = false; clearSave();      // a finished game is not offered under Continue (the Manifest is stored separately)
+    if (S.manifest) { try { Manifest.save(Manifest.fix(S.manifest)); } catch (e) { console.warn(e); } }
+    const win = S.manifest && ['ark_full', 'ark_comp', 'shared'].includes(S.over) || S.over === 'stayer';
+    const titles = { ark_full: 'The Ark departs', ark_comp: 'The Ark departs, wounded', shared: 'A shared ship departs', stayer: 'The sky is turned', rival: 'The corporate ark leaves without you', collapse: 'The coalition falls apart' };
+    setTimeout(() => {
+      closeSheets(); $('sheet-event').hidden = true; $('end-title').textContent = (S.over === 'collapse' && /Boarding Day/.test(S.overText || '')) ? 'Boarding Day passes' : titles[S.over] || 'The end'; $('end-date').textContent = R.dateStr(S.turn);
+      const body = $('end-body'); body.innerHTML = ''; body.appendChild(h('div', { class: 'banner ' + (win ? 'win' : 'lose') }, S.overText || ''));
+      const c = R.counts(S); body.appendChild(UI.kv('Blocs with you', String(R.coalitionBlocs(S).length)));
+      body.appendChild(UI.kv('Built', Object.entries(c).map(([k, v]) => { const nm = D.IMPROVEMENTS[k].name.toLowerCase(); return v + ' ' + (v > 1 ? (/[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : nm + 's') : nm); }).join(', ') || 'nothing'));
+      body.appendChild(UI.kv('Impacts', S.stat.impacts + ' fell, ' + (S.stat.deflected || 0) + ' turned aside')); body.appendChild(UI.kv('People lost', Math.round(S.stat.popLost) + ' million'));
+      if (S.manifest) {
+        const m = S.manifest, earth = { saved: 'saved', scarred: 'scarred but alive', lost: 'lost' }[m.earth_status] || m.earth_status;
+        body.appendChild(h('h3', { style: 'margin:10px 0 4px;font:700 15px var(--sign);letter-spacing:.08em' }, 'WHAT THE ARK CARRIES'));
+        // ROUND3: this used to print "from part1" and a raw JSON dump; the plain lines are for the player, the JSON stays under a fold for the next part
+        body.appendChild(UI.kv('People aboard', m.population.count.toLocaleString('en'))); body.appendChild(UI.kv('Genetic diversity', Math.round(m.genetic_diversity * 100) + '%', m.genetic_diversity < 0.4 ? 'bad' : 'ok'));
+        body.appendChild(UI.kv('Drive', m.ship.drive)); body.appendChild(UI.kv('Trip', Math.round(m.ship.trip_years) + ' years at ' + (m.ship.cruise_c * 100).toFixed(1) + '% of light')); body.appendChild(UI.kv('Ship reliability', Math.round(m.ship.reliability * 100) + '%', m.ship.reliability < 0.7 ? 'bad' : 'ok'));
+        body.appendChild(UI.kv('Trust among the people', Math.round(m.culture.trust) + ' of 100')); body.appendChild(UI.kv('Government', m.culture.governance)); body.appendChild(UI.kv('Earth behind you', earth));
+        body.appendChild(h('p', { class: 'hint' }, 'Saved in this browser. Part II, The Passage, starts from exactly this ship and these people.'));
+        body.appendChild(h('details', null, h('summary', { class: 'hint' }, 'Show the saved record (for the curious)'), h('pre', null, Manifest.toText(m))));
+      }
+      else body.appendChild(h('p', null, 'No Ark flies. Nothing is carried on to Part II.'));
+      const foot = $('end-foot'); foot.innerHTML = '';
+      if (S.manifest) foot.appendChild(h('button', { class: 'primary', onclick: () => { location.href = '../passage/index.html'; } }, 'On to Part II: The Passage'));
+      foot.appendChild(h('button', { onclick: () => { clearSave(); location.reload(); } }, 'Play again')); foot.appendChild(h('button', { onclick: () => { location.href = '../../index.html'; } }, 'Back to PROXIMA'));
+      $('sheet-end').hidden = false; endPicture(win); app.endWin = win;
+    }, 700);
+  }
+  app.finish = finish; app.startGame = (S, fresh) => startGame(S, fresh);       // exposed for the end-sheet check and tests
+  /* P3-04: the end picture is painted here (no UI icons): the Earth under a thin atmosphere, and either the Ark under way (hull, spin ring, radiators, drive plume)
+     or the planet as it was left (burn scars, a dust haze, no ship) */
+  function drawArk(c, cx, cy, sc, ang) {
+    c.save(); c.translate(cx, cy); c.rotate(ang); c.scale(sc, sc);
+    let g = c.createRadialGradient(-128, 0, 4, -128, 0, 110); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.18, 'rgba(150,225,255,0.75)'); g.addColorStop(0.55, 'rgba(70,140,255,0.22)'); g.addColorStop(1, 'rgba(70,140,255,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(-150, 0, 150, 30, 0, 0, 6.2832); c.fill();
+    const steel = (y0, y1) => { const q = c.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, '#e9eef8'); q.addColorStop(0.45, '#9aa6c0'); q.addColorStop(1, '#3a4160'); return q; };
+    c.fillStyle = '#2a3048'; c.beginPath(); c.moveTo(-112, -9); c.lineTo(-92, -13); c.lineTo(-92, 13); c.lineTo(-112, 9); c.closePath(); c.fill();           // nozzle
+    for (const sgn of [-1, 1]) { c.fillStyle = steel(0, 40 * sgn); c.beginPath(); c.moveTo(-84, 10 * sgn); c.lineTo(-48, 10 * sgn); c.lineTo(-58, 48 * sgn); c.lineTo(-92, 40 * sgn); c.closePath(); c.fill(); c.strokeStyle = 'rgba(10,12,22,.6)'; c.lineWidth = 1; for (let k = 1; k < 5; k++) { c.beginPath(); c.moveTo(-84 + k * 8, 10 * sgn); c.lineTo(-92 + k * 8.5, 41 * sgn); c.stroke(); } }       // radiators
+    c.fillStyle = steel(-16, 16); c.beginPath(); c.moveTo(-92, -15); c.lineTo(74, -15); c.quadraticCurveTo(100, -15, 106, 0); c.quadraticCurveTo(100, 15, 74, 15); c.lineTo(-92, 15); c.closePath(); c.fill();          // hull
+    c.strokeStyle = 'rgba(10,12,22,.55)'; c.lineWidth = 1; for (const x of [-60, -28, 4, 36, 66]) { c.beginPath(); c.moveTo(x, -15); c.lineTo(x, 15); c.stroke(); }
+    c.fillStyle = 'rgba(255,214,140,.9)'; for (let x = -54; x < 66; x += 9) c.fillRect(x, -3, 3, 2.5);                                                                // lit ports
+    c.strokeStyle = 'rgba(210,222,245,.95)'; c.lineWidth = 3.4; c.beginPath(); c.ellipse(20, 0, 13, 50, 0, 0, 6.2832); c.stroke(); c.strokeStyle = 'rgba(40,48,80,.9)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(20, 0, 13, 50, 0, 0, 6.2832); c.stroke();      // spin ring
+    c.fillStyle = '#566080'; c.beginPath(); c.ellipse(92, 0, 7, 26, 0, 0, 6.2832); c.fill(); c.strokeStyle = 'rgba(230,236,250,.5)'; c.lineWidth = 1; c.stroke();            // dust shield
+    c.restore();
+  }
+  function endPicture(win) {
+    const cv = $('end-pic'), S = app.S; { const r = cv.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1); if (r.width > 20 && r.height > 20) { cv.width = Math.round(r.width * dp); cv.height = Math.round(r.height * dp); } }       // P2-20: the picture fills its half of the full-screen sheet at its real size
+    const c = cv.getContext('2d'), w = cv.width, hh = cv.height, K = Math.min(w / 520, hh / 420);
+    c.fillStyle = '#03040a'; c.fillRect(0, 0, w, hh); let sd = 3;
+    for (let i = 0; i < 380; i++) { sd = (sd * 16807) % 2147483647; const x = sd / 2147483647 * w; sd = (sd * 16807) % 2147483647; const y = sd / 2147483647 * hh; const a = 0.2 + (i % 5) * 0.14; c.fillStyle = 'rgba(230,235,245,' + a + ')'; const z = (i % 17 === 0 ? 2.2 : 1.3) * Math.max(1, K * 0.8); c.fillRect(x, y, z, z); }
+    const px = w * 0.5, py = hh * 1.38, pr = Math.min(hh * 0.82, w * 0.62), eimg = app.boardImg || app.earthImg;
+    c.save(); c.beginPath(); c.arc(px, py, pr, 0, 6.2832); c.clip();
+    if (eimg) c.drawImage(eimg, px - pr * 2.6, py - pr * 1.0, pr * 5.2, pr * 2.6); else { c.fillStyle = '#16314f'; c.fillRect(0, 0, w, hh * 2); }
+    const sh = c.createRadialGradient(px - pr * 0.35, py - pr * 0.6, pr * 0.2, px, py, pr * 1.05); sh.addColorStop(0, 'rgba(0,0,10,0)'); sh.addColorStop(1, 'rgba(0,0,12,0.78)'); c.fillStyle = sh; c.fillRect(0, 0, w, hh * 2);
+    if (!win) {                                                                         // the Earth as it was left: burn scars, soot over the north, no lights
+      c.fillStyle = 'rgba(50,30,18,0.5)'; c.fillRect(0, 0, w, hh * 2);
+      for (let i = 0; i < 9; i++) { sd = (sd * 16807) % 2147483647; const x = px + (sd / 2147483647 - 0.5) * pr * 1.5; sd = (sd * 16807) % 2147483647; const y = py - pr * (0.15 + 0.7 * sd / 2147483647); const r = 14 + (i % 4) * 9; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,190,90,0.95)'); g.addColorStop(0.35, 'rgba(255,90,30,0.6)'); g.addColorStop(1, 'rgba(60,20,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); }
+      const hz = c.createLinearGradient(0, py - pr, 0, py - pr * 0.3); hz.addColorStop(0, 'rgba(70,52,38,0.8)'); hz.addColorStop(1, 'rgba(70,52,38,0)'); c.fillStyle = hz; c.fillRect(0, 0, w, hh * 2);
+    }
+    c.restore();
+    const at = c.createRadialGradient(px, py, pr * 0.98, px, py, pr * 1.07); at.addColorStop(0, win ? 'rgba(120,175,255,0.7)' : 'rgba(255,150,90,0.55)'); at.addColorStop(1, 'rgba(110,160,255,0)'); c.fillStyle = at; c.beginPath(); c.arc(px, py, pr * 1.07, 0, 6.2832); c.fill();
+    if (win) drawArk(c, w * 0.52, hh * 0.3, 1.45 * Math.min(w / 520, hh / 420) * 1.15, -0.16);
+    c.fillStyle = 'rgba(230,235,245,0.8)'; c.font = '700 ' + Math.round(12 * Math.max(1, K)) + 'px "Source Sans Pro", sans-serif'; c.letterSpacing = '2px'; c.textAlign = 'center'; c.fillText(win ? 'UNDER WAY' : 'EARTH, AFTER', w / 2, hh - 18 * Math.max(1, K)); c.letterSpacing = '0px';
+  }
+
+  /* ---------- title and menus ---------- */
+  function showTitle() {
+    document.body.classList.add('intro'); $('title').hidden = false; $('game').hidden = true; closeSheets(); $('sheet-end').hidden = true; $('sheet-event').hidden = true; setModeSafe('globe');
+    const sv = loadSave(); { const sn = $('savenote'); sn.hidden = !app.lostSave; sn.textContent = app.lostSave ? 'An older or unreadable saved game was found and could not be opened. Quick start begins a new one.' : ''; } $('m-continue').hidden = !sv; if (sv) $('m-continue').textContent = 'Continue, ' + R.dateStr(sv.turn); $('m-new').hidden = false; $('newbox').hidden = true;
+  }
+  function setModeSafe(m) { if (app.stage) setMode(m); else { document.body.classList.add('mode-flat'); } }
+  function wireTitle() {
+    $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; if (!$('newbox').hidden) $('m-go').scrollIntoView({ block: 'nearest' }); };
+    const packs = $('packs'); packs.innerHTML = '';
+    for (const id of Object.keys(D.PACKAGES)) { const p = D.PACKAGES[id]; const b = h('button', { class: id === pkgSel ? 'on' : '', 'data-id': id, onclick: () => { pkgSel = id; [...packs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); $('diffrow').hidden = !p.diffs; } }, p.name, h('small', null, p.blurb)); packs.appendChild(b); }
+    const diffs = $('diffs'); diffs.innerHTML = ''; for (const id of Object.keys(D.DIFF)) { const d = D.DIFF[id]; diffs.appendChild(h('button', { class: id === diffSel ? 'on' : '', 'data-id': id, tip: d.years + ' years of warning', onclick: () => { diffSel = id; [...diffs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); } }, d.name)); }
+    $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
+    $('m-go').onclick = () => {
+      const go = () => { clearSave(); newGame({ pkg: pkgSel, difficulty: D.PACKAGES[pkgSel].diffs ? diffSel : undefined, seed: +$('seed').value || 7 }); }, sv = loadSave();
+      if (!sv) return go();
+      Shell.sheet('Replace the saved game?', '<p>A game is saved (' + R.dateStr(sv.turn) + '). Beginning a new one replaces it, and it cannot be brought back.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="ng-no" class="primary">Keep my saved game</button><button id="ng-go">Replace it and begin</button></div>');      // P2-16: Begin used to overwrite the save without a word
+      $('ng-no').onclick = () => Shell.closeSheet(); $('ng-go').onclick = () => { Shell.closeSheet(); go(); };
+    };
+    $('m-continue').onclick = () => { const S = loadSave(); if (S) startGame(S, false); };
+    $('m-how').onclick = UI.how; $('m-credits').onclick = () => UI.credits(VERSION);
+  }
+  async function newGame(o) { const S = R.create(o); await ensureBoard(); startGame(S, true); }
+  async function startGame(S, fresh) {
+    await ensureBoard();
+    app.S = S; app.over = false; app.running = false; app.seenLog = S.log.length; app.seenLaunch = S.launches.length; app.sel = { hex: -1, unit: -1 }; rosterCache = null;
+    document.body.classList.remove('intro'); $('title').hidden = true; $('game').hidden = false; closeSheets(); document.body.classList.toggle('noside', touchy());
+    R.derive(S); if (app.stage) G.sync(S, true); setMode('flat'); F.resize();
+    const u = S.units[0]; const cap = Wd.BLOCS[S.blocs.findIndex((b) => b.status === 'coalition')].capHex;
+    F.view.s = Math.max(F.minScale() * 2.6, 9); F.centerOn(u ? u.hex : cap, F.view.s); if (u) select(u.hex, u.id); else select(-1, -1);
+    app.refresh(); F.dirty = true; persist(); if (F.ready) F.draw(S, performance.now() / 1000);      // P2-11: the first frame is painted now, not on the next animation frame
+    if (fresh) Shell.sheet('Briefing', '<p>' + D.INTRO + '</p><p>First moves: build a <b>Laboratory</b> with an Engineer, send an Envoy to a capital to <b>negotiate</b>, and queue a building in your cities (the <b>Queue for all</b> button in the Next strip does it in one press).</p><p>' + (touchy() ? 'Tap a unit, tap <b>Move</b>, then tap a destination. Drag with one finger to pan, pinch to zoom. <b>End turn</b> ends the quarter. The red cones are warnings.' : 'Select a unit and right click a destination (or press Move and click). Space ends the quarter. The red cones are warnings.') + '</p>', () => { openPending(); });
+    else openPending();
+  }
+  function menu() {
+    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
+    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
+  }
+
+  /* ---------- wiring ---------- */
+  // resizing clears a canvas: paint again in the same task so no empty frame is ever shown (P2-11)
+  function drawNow() { if (app.S && F.ready && app.mode === 'flat' && !$('game').hidden) F.draw(app.S, performance.now() / 1000); }
+  function wireGame() {
+    document.querySelectorAll('#views button').forEach((b) => { b.onclick = () => setMode(b.dataset.view); });
+    $('b-end').onclick = endTurn; $('b-next').onclick = () => app.nextUnit(); $('b-run').onclick = toggleRun; $('b-menu').onclick = menu;
+    $('b-know').onclick = openKnow; $('b-design').onclick = openDesign; $('b-select').onclick = openSelect; $('b-edict').onclick = () => UI.edicts(app.S);
+    $('k-close').onclick = closeSheets; $('d-close').onclick = closeSheets; $('s-close').onclick = closeSheets; $('ed-close').onclick = () => { $('sheet-edict').hidden = true; };
+    $('todo-x').onclick = () => { app.todoHidden = true; $('todo').hidden = true; $('todo-pill').hidden = false; }; $('todo-pill').onclick = () => { app.todoHidden = false; todo(app.S); };
+    $('b-side').onclick = () => { document.body.classList.toggle('noside'); sideInset(); F.dirty = true; };
+    $('z-in').onclick = () => viewZoom(1.4); $('z-out').onclick = () => viewZoom(1 / 1.4); $('z-fit').onclick = viewFit; $('z-ctr').onclick = viewCentre;
+    $('k-fit').onclick = () => K && K.fit(false); $('k-in').onclick = () => K && K.zoom(1.2); $('k-out').onclick = () => K && K.zoom(0.83);
+    // legend for the Knowledge Map
+    $('k-leg').innerHTML = '<span><i style="background:#3fe08f"></i>Researching</span><span><i style="background:#ff8a3c"></i>Waits for use</span><span><i style="background:#8ee6ff"></i>Understanding lamps</span><span><i style="background:#222840"></i>Locked</span><span><i style="background:#8a8a8a;height:3px"></i>Tab on a plate: needs another domain</span>';
+    const mini = $('mini'); mini.addEventListener('pointerdown', (e) => { const r = mini.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * Wd.W, y = (e.clientY - r.top) / r.height * Wd.TOTAL_H; const hx = F.hexAt((x - F.view.cx) * F.view.s + F.w / 2, (y - F.view.cy) * F.view.s + F.h / 2); if (hx >= 0) { if (app.mode === 'globe') G.focus(hx, 2.2); F.centerOn(hx); } });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (F.ready) { F.resize(); drawNow(); } if (K && !$('sheet-know').hidden) { K.resize(); K.fit(true); } if (X && !$('sheet-design').hidden) X.resize(); }).observe($('world'));
+    window.addEventListener('resize', () => { if (!$('sheet-end').hidden) endPicture(app.endWin); if (F.ready) { F.resize(); drawNow(); } if (K && !$('sheet-know').hidden) K.resize(); if (X && !$('sheet-design').hidden) X.resize(); });
+  }
+  function wireInput() {
+    const cv = $('flat'); let drag = null, pinch = null, wasPinch = false; const pts = new Map(); const edge = app.edge = { on: false, x: 0, y: 0, since: 0 };
+    cv.addEventListener('contextmenu', (e) => e.preventDefault()); $('stage3d').addEventListener('contextmenu', (e) => e.preventDefault());
+    const two = () => { const a = [...pts.values()]; return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; };
+    cv.addEventListener('pointerdown', (e) => {
+      F.vel = null; cv.focus(); try { cv.setPointerCapture(e.pointerId); } catch (err) { /* a pointer that is already gone */ } pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' };
+      else if (pts.size === 2) { pinch = two(); wasPinch = true; if (drag) drag.moved = 999; }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const r = cv.getBoundingClientRect();
+      if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size >= 2 && pinch) {                       // two fingers: pinch zooms about their midpoint, the midpoint drags the board
+        const n = two(); F.pan(n.x - pinch.x, n.y - pinch.y); F.zt = null; F.zoomAt(n.x - r.left, n.y - r.top, n.d / pinch.d); pinch = n; return;
+      }
+      if (drag && drag.btn === 0) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > (drag.touch ? 10 : 5)) { F.pan(dx, dy); F.vel = null; cv.style.cursor = 'grabbing'; const now = performance.now(), dtm = Math.max(8, now - (drag.tl || now)); drag.tl = now; drag.vx = 0.7 * (drag.vx || 0) + 0.3 * (dx / dtm * 1000); drag.vy = 0.7 * (drag.vy || 0) + 0.3 * (dy / dtm * 1000); } return; }
+      if (e.pointerType !== 'touch') { edge.x = e.clientX - r.left; edge.y = e.clientY - r.top; edge.on = !drag; }
+      if (app.S && !drag && e.pointerType !== 'touch') hover(F.hexAt(e.clientX - r.left, e.clientY - r.top));
+    });
+    const up = (e) => {
+      const r = cv.getBoundingClientRect(); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (pts.size === 0) { if (drag && drag.moved < (drag.touch ? 12 : 6) && !wasPinch && app.S && e.type === 'pointerup') clickHex(F.hexAt(e.clientX - r.left, e.clientY - r.top), drag.btn === 2); else if (drag && drag.moved >= 12 && !wasPinch && e.type === 'pointerup' && performance.now() - (drag.tl || 0) < 90 && Math.hypot(drag.vx || 0, drag.vy || 0) > 250) F.vel = { x: Math.max(-2600, Math.min(2600, drag.vx)), y: Math.max(-2600, Math.min(2600, drag.vy)) };   /* P2-05: a flick glides on */ drag = null; wasPinch = false; cv.style.cursor = 'default'; }
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerleave', (e) => { edge.on = false; if (!drag && e.pointerType !== 'touch') hover(-1); });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); F.zoomBy(e.clientX - r.left, e.clientY - r.top, wheelF(e, 0.0016)); }, { passive: false });
+    // globe and yard share the 3D canvas; the globe's own controls turn it by finger or mouse, the yard turns and zooms here
+    const c3 = $('stage3d'); let d3 = null, pinch3 = null; const p3 = new Map();
+    c3.addEventListener('pointerdown', (e) => { p3.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (p3.size === 1) d3 = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' }; else { if (d3) d3.moved = 999; const a = [...p3.values()]; pinch3 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; } });
+    c3.addEventListener('pointermove', (e) => {
+      if (p3.has(e.pointerId)) p3.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (p3.size >= 2 && pinch3 && app.mode === 'yard') { const a = [...p3.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; Y.zoom(pinch3 / d); pinch3 = d; return; }
+      if (d3) { const dx = e.clientX - d3.x, dy = e.clientY - d3.y; d3.moved += Math.abs(dx) + Math.abs(dy); if (app.mode === 'yard' && d3.btn === 0 && p3.size < 2) { Y.drag(dx, dy); d3.x = e.clientX; d3.y = e.clientY; } return; }
+      if (app.mode === 'globe' && app.S && G.ready && e.pointerType !== 'touch') hover(G.pick(e.clientX, e.clientY, c3.getBoundingClientRect()));
+    });
+    const up3 = (e) => { p3.delete(e.pointerId); if (p3.size < 2) pinch3 = null; if (p3.size === 0) { if (d3 && d3.moved < (d3.touch ? 12 : 6) && e.type === 'pointerup' && app.mode === 'globe' && app.S && G.ready) clickHex(G.pick(e.clientX, e.clientY, c3.getBoundingClientRect()), d3.btn === 2); d3 = null; } };
+    c3.addEventListener('pointerup', up3); c3.addEventListener('pointercancel', up3);
+    c3.addEventListener('wheel', (e) => { if (app.mode === 'yard') { e.preventDefault(); Y.zoom(1 / wheelF(e, 0.0016)); } }, { passive: false });
+    // a finger has no hover: a press and hold on anything with a tip (rail read-outs, buttons) shows it, a tap on a read-out too
+    let hold = null;
+    document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (!el) return; clearTimeout(hold); hold = setTimeout(() => { const r = el.getBoundingClientRect(); Shell.showTip(el.getAttribute('data-tip'), r.left, r.bottom - 8); setTimeout(Shell.hideTip, 3600); }, 450); }, true);
+    document.addEventListener('pointerup', () => clearTimeout(hold), true); document.addEventListener('pointermove', () => {}, true);
+    document.addEventListener('click', (e) => { const el = e.target.closest && e.target.closest('.rail .read[data-tip]'); if (el && touchy()) { const r = el.getBoundingClientRect(); Shell.showTip(el.getAttribute('data-tip'), r.left, r.bottom); setTimeout(Shell.hideTip, 3600); } });
+    document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail > 0 && !Shell.isSheetOpen()) setTimeout(() => b.blur(), 0); }, true);   // ROUND3: after a mouse click on a strip or rail button Space ends the turn again, instead of pressing that button a second time
+    addEventListener('keydown', onKey);
+  }
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key;
+    const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (!$('title').hidden || !app.S) return;
+    if (k === 'Escape') { if (Shell.isSheetOpen()) return; if (app.moveMode || app.routeMode) { app.moveMode = false; app.routeMode = null; drawCtx(); bar(app.S); app.say('Order cancelled.'); e.preventDefault(); return; } if (!$('sheet-edict').hidden || app.sheet) { closeSheets(); e.preventDefault(); return; } if ($('sheet-event').hidden && $('sheet-end').hidden) menu(); return; }
+    if (Shell.isSheetOpen() || !$('sheet-event').hidden || !$('sheet-end').hidden) { if (!$('sheet-event').hidden && /^[1-3]$/.test(k)) { const b = $('ev-opts').children[+k - 1]; if (b) b.click(); } return; }
+    if (app.sheet === 'know' || app.sheet === 'design' || app.sheet === 'select') { if (k === 'k' || k === 'K' || k === 's' || k === 'S' || k === 'b' || k === 'B') closeSheets(); return; }
+    const fast = e.shiftKey ? 3 : 1;
+    switch (k) {
+      case ' ': case 'Enter': if (tag === 'button' && !(e.target.closest && e.target.closest('#todo'))) return; e.preventDefault(); if (e.repeat) break; endTurn(); break;      // a held key ends one quarter, not thirty
+      case 'n': case 'N': app.nextUnit(); break; case 'r': case 'R': toggleRun(); break;
+      case 'm': case 'M': setMode('flat'); break; case 'g': case 'G': setMode('globe'); break; case 'y': case 'Y': setMode('yard'); break;
+      case 'k': case 'K': openKnow(); break; case 's': case 'S': openDesign(); break; case 'b': case 'B': openSelect(); break; case 'e': case 'E': UI.edicts(app.S); break;
+      case 'p': case 'P': document.body.classList.toggle('noside'); sideInset(); break;
+      case '+': case '=': viewZoom(1.25); break; case '-': case '_': viewZoom(0.8); break;
+      case 'f': case 'F': case '0': viewFit(); break; case 'c': case 'C': viewCentre(); break;
+      case 'ArrowLeft': case 'a': case 'A': viewPan(60 * fast, 0); e.preventDefault(); break; case 'ArrowRight': case 'd': case 'D': viewPan(-60 * fast, 0); e.preventDefault(); break;
+      case 'ArrowUp': case 'w': case 'W': viewPan(0, 60 * fast); e.preventDefault(); break; case 'ArrowDown': viewPan(0, -60 * fast); e.preventDefault(); break;
+      case 'Home': if (app.sel.unit >= 0) app.focusHex(app.S.units.find((u) => u.id === app.sel.unit).hex); break;
+      default: break;
+    }
+  }
+
+  /* ---------- P2-05: a flick glides on (inertia), and the pointer held at the board's edge scrolls it ---------- */
+  const EDGE_PX = 14, EDGE_DWELL = 280, EDGE_SPEED = 780;      // TUNING: edge band in px, hold in ms before it scrolls, px per second at the very edge
+  function panDrift(dt) {
+    if (F.vel) { F.pan(F.vel.x * dt, F.vel.y * dt); const k = Math.exp(-dt * 4.2); F.vel.x *= k; F.vel.y *= k; if (Math.hypot(F.vel.x, F.vel.y) < 14) F.vel = null; }
+    const e = app.edge; if (!e || !e.on || touchy() || Shell.isSheetOpen() || app.sheet || !$('sheet-event').hidden || !$('sheet-end').hidden) { if (e) e.since = 0; return; }
+    let vx = 0, vy = 0; if (e.x < EDGE_PX) vx = (EDGE_PX - e.x) / EDGE_PX; else if (e.x > F.w - EDGE_PX) vx = -(e.x - (F.w - EDGE_PX)) / EDGE_PX; if (e.y < EDGE_PX) vy = (EDGE_PX - e.y) / EDGE_PX; else if (e.y > F.h - EDGE_PX) vy = -(e.y - (F.h - EDGE_PX)) / EDGE_PX;
+    if (!vx && !vy) { e.since = 0; return; } const now = performance.now(); if (!e.since) e.since = now; if (now - e.since < EDGE_DWELL) return;
+    F.pan(Math.max(-1, Math.min(1, vx)) * EDGE_SPEED * dt, Math.max(-1, Math.min(1, vy)) * EDGE_SPEED * dt);
+  }
+
+  /* ---------- frame ---------- */
+  function tick(t) {
+    requestAnimationFrame(tick); const dt = (t - lastT) / 1000; lastT = t; frames++; if (t - fpsT > 1000) { window.__fps = Math.round(frames * 1000 / (t - fpsT)); frames = 0; fpsT = t; }
+    if (document.hidden) return; if (F.zt) F.stepZoom(Math.min(0.1, dt));
+    if (app.mode === 'flat' && F.ready) panDrift(Math.min(0.05, dt));
+    const S = app.S, vis = !$('game').hidden;
+    if (vis && S && F.ready && app.mode === 'flat') { const live = F.anims.length || (S.impacts && R.forecast(S).length); if (F.dirty || live) F.draw(S, t / 1000); }
+    if (!vis && !$('title').hidden && app.mode === 'flat') { /* title shows the globe; nothing to draw */ }
+    if (K && !$('sheet-know').hidden && K.dirty) K.draw(S, t / 1000);
+    if (X && !$('sheet-design').hidden && X.dirty) X.draw(S);
+  }
+  let booted = false; const go = () => { if (!booted) { booted = true; boot(); } };
+  window.addEventListener('DOMContentLoaded', go); if (document.readyState !== 'loading') go();
+})();

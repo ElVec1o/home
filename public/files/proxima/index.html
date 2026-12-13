@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROXIMA — ElVec1o's Game Studios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Leave a dying Earth, survive the crossing, and terraform a tidally locked world around Proxima Centauri. Three games, playable alone or in a chain.">
+<meta name="theme-color" content="#06070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PROXIMA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/proxima-icon-192.png">
+<link rel="icon" href="assets/proxima-emblem-icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/SourceSerifPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/SourceSansPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/SourceSansPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hub.css">
+<!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
+<script>
+var proximaLost = false;
+addEventListener('error', function (e) {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  proximaLost = true;
+  try { if (!sessionStorage.getItem('proxima-retry')) { sessionStorage.setItem('proxima-retry', '1'); return location.reload(); } } catch (x) { /* no storage */ }
+  var say = function () { var t = document.getElementById('bootline') || document.getElementById('loadwhat'); if (t) t.textContent = 'A file did not arrive. Reload the page.'; };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say); else say();
+}, true);
+addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
+</script>
+<script src="core/mobile.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<div id="boot">
+  <div class="card"><img src="assets/mark.png" alt=""><div class="who">ElVec1o's<small>GAME STUDIOS</small></div></div>
+  <h1>PROXIMA</h1>
+  <div class="verline" id="bootver"></div>
+  <div class="bar"><i id="bootbar"></i></div>
+  <div class="line" id="bootline">Starting</div>
+  <div class="go" id="bootgo" hidden>PRESS ANY KEY</div>
+  <div class="hint" id="boothint" hidden>Exodus · Passage · Landfall</div>
+</div>
+<script src="version.js?v=0.8"></script>
+
+<div id="intro" hidden>
+  <canvas></canvas>
+  <div class="flash"></div>
+  <div class="fade"></div>
+  <div class="barT"></div><div class="barB"><div class="cap"></div></div>
+  <div class="intro-title"><h1>PROXIMA</h1><small>Exodus · Passage · Landfall</small></div>
+  <div class="intro-skip">ANY KEY TO SKIP</div>
+</div>
+
+<div id="hub" hidden>
+  <canvas id="hubart"></canvas>
+  <div class="hubbox brackets">
+    <div class="kick">A game in three parts</div>
+    <div class="mast"><img class="emb" src="assets/proxima-emblem.svg" alt=""><h1>PROXIMA</h1></div>
+    <p class="pitch">The nearest star has a rocky world in its habitable zone. Earth has a few decades. Leave it, survive the dark between, and make a new home. Play the parts in a chain or each on its own.</p>
+    <div class="parts" id="parts">
+      <a class="part" href="parts/exodus/index.html"><div class="num">I</div><div><b>EXODUS</b><span>Race the doom clock. Make the discoveries, build the Ark, choose who boards.</span></div><em>Strategy</em></a>
+      <a class="part" href="parts/passage/index.html" id="p2"><div class="num">II</div><div><b>PASSAGE</b><span>Seventy years aboard. Keep order, advance science, find out what is wrong.</span></div><em id="p2s">Mystery + strategy</em></a>
+      <a class="part" href="parts/landfall/index.html" id="p3"><div class="num">III</div><div><b>LANDFALL</b><span>Make the air of a locked world, then settle all of it.</span></div><em id="p3s">City builder</em></a>
+    </div>
+    <div class="hubrow">
+      <button id="h-intro">Watch intro</button>
+      <button id="h-chain">The Ark Manifest</button>
+      <button id="h-credits">Credits</button>
+    </div>
+  </div>
+  <div class="hubfoot"><span class="verline" id="hubver"></span><span>&copy; 2026 ElVec1o's Game Studios</span><span>A work of fiction and simplified models, not a forecast</span></div>
+  <img class="studiomark corner" src="assets/mark.png" alt="">
+</div>
+
+<div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
+<div id="tip"></div>
+
+<script src="core/manifest.js"></script>
+<script src="core/gfx.js"></script>
+<script src="core/shell.js"></script>
+<script src="core/earth.js"></script>
+<script src="core/audio.js"></script>
+<script src="intro/ark.js"></script>
+<script src="intro/intro.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+/* Hub: intro film overlay and the three-part title. Uses the PROXIMA tokens from style.css (IDENTITY.md). */
+#intro { position: fixed; inset: 0; background: #000; z-index: 40; }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#intro .fade { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+#intro .flash { position: absolute; inset: 0; background: #fff4e0; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+#intro .barT, #intro .barB { position: absolute; left: 0; right: 0; background: #000; pointer-events: none; }
+#intro .barT { top: 0; height: 9.5%; }
+#intro .barB { bottom: 0; height: 13%; display: flex; align-items: center; justify-content: center; }
+#intro .cap { max-width: 62%; text-align: center; font: 400 calc(17 * var(--u)) / 1.4 var(--text); letter-spacing: .01em; color: #dfe5f2; opacity: 0; }
+.intro-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1.6s; pointer-events: none; }
+.intro-title.on { opacity: 1; }
+.intro-title h1 { font: 700 calc(92 * var(--u)) / 1 var(--sign); letter-spacing: .3em; margin: 0 0 0 .3em; color: var(--bone); text-shadow: 0 0 calc(30 * var(--u)) rgba(0,0,0,.8); }
+.intro-title small { font: 600 calc(13 * var(--u)) / 1 var(--mono); letter-spacing: .4em; color: var(--ember); margin-top: calc(14 * var(--u)); text-transform: uppercase; }
+.intro-skip { position: absolute; right: calc(18 * var(--u)); bottom: calc(10 * var(--u)); font: 400 calc(11 * var(--u)) / 1 var(--mono); letter-spacing: .25em; color: #6b7595; }
+
+#hub { position: fixed; inset: 0; }
+#hub canvas#hubart { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hubbox { position: absolute; left: calc(40 * var(--u)); top: 50%; translate: 0 -50%; width: min(calc(620 * var(--u)), calc(100vw - 20px)); max-height: calc(100vh - 20px); overflow-y: auto; background-color: var(--ink-glass); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--rule); padding: calc(24 * var(--u)) calc(28 * var(--u)) calc(26 * var(--u));
+  --bk: var(--ember); --bl: calc(16 * var(--u)); --bt: calc(2 * var(--u)); }
+.hubbox.brackets { background-color: var(--ink-glass); }
+.hubbox .kick { font: 600 calc(12 * var(--u)) / 1 var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--ember); }
+.hubbox .mast { display: flex; align-items: center; gap: calc(16 * var(--u)); margin: calc(10 * var(--u)) 0 calc(10 * var(--u)); }
+.hubbox .mast .emb { width: calc(66 * var(--u)); height: calc(66 * var(--u)); flex: none; }
+.hubbox h1 { font: 700 calc(64 * var(--u)) / 1 var(--sign); letter-spacing: .14em; color: var(--bone); }
+.hubbox .pitch { font: 400 calc(15 * var(--u)) / 1.5 var(--text); color: var(--bone-2); margin: 0 0 calc(16 * var(--u)); max-width: 54ch; }
+.parts { display: grid; gap: calc(6 * var(--u)); margin-bottom: calc(14 * var(--u)); }
+.part { display: grid; grid-template-columns: calc(46 * var(--u)) 1fr auto; align-items: center; gap: calc(12 * var(--u)); background: var(--steel-1) linear-gradient(var(--edge), var(--edge)) 0 0 / calc(4 * var(--u)) 100% no-repeat; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--rule); padding: calc(9 * var(--u)) calc(12 * var(--u)) calc(9 * var(--u)) calc(18 * var(--u)); text-decoration: none; color: inherit; }
+.part:hover, .part:focus-visible { background-color: var(--steel-2); background-image: linear-gradient(var(--ember), var(--ember)); outline: 0; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--ember); }
+.part .num { font: 700 calc(44 * var(--u)) / .8 var(--read); color: var(--ember); text-align: center; letter-spacing: .02em; padding-top: calc(6 * var(--u)); }
+.part b { display: block; font: 700 calc(19 * var(--u)) / 1 var(--sign); letter-spacing: .2em; color: var(--bone); }
+.part span { display: block; font: 400 calc(13 * var(--u)) / 1.35 var(--text); letter-spacing: .01em; color: var(--bone-2); margin-top: calc(4 * var(--u)); }
+.part em { font: 600 calc(10.5 * var(--u)) / 1 var(--mono); font-style: normal; letter-spacing: .14em; color: var(--galena); text-transform: uppercase; text-align: right; }
+.part em.chain { color: var(--green); }
+.hubrow { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); }
+.hubfoot { position: absolute; left: calc(40 * var(--u)); right: calc(90 * var(--u)); bottom: calc(12 * var(--u)); display: flex; gap: calc(18 * var(--u)); font: 400 calc(11 * var(--u)) / 1 var(--mono); letter-spacing: .1em; color: #8a94b3; text-transform: uppercase; align-items: center; }
+#hub .studiomark.corner { position: absolute; right: calc(18 * var(--u)); bottom: calc(12 * var(--u)); width: calc(46 * var(--u)); opacity: .9; }
+@media (max-height: 600px) { .hubbox { padding: calc(14 * var(--u)) calc(20 * var(--u)); } .hubbox .pitch { display: none; } .hubbox h1 { font-size: calc(46 * var(--u)); } .hubbox .mast .emb { width: calc(48 * var(--u)); height: calc(48 * var(--u)); } .part span { display: none; } .part { padding-top: calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); } }
+.hubfoot span { white-space: nowrap; }
+@media (max-width: 900px) { .hubfoot span:nth-child(3) { display: none; } }
