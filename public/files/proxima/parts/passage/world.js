@@ -6,6 +6,7 @@
   'use strict';
   const L = root.PassageLayout || require('./layout.js');
   const D = root.PassageData || require('./data.js');
+  const FOOT = root.PassageFootprints || (typeof require === 'function' ? (() => { try { return require('./footprints.js'); } catch (e) { return null; } })() : null);
   const R = root.PassageRules || require('./rules.js');
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const hyp = (a, b) => Math.sqrt(a * a + b * b);
@@ -56,7 +57,12 @@
     const r = L.ROOMS[id]; TARGETS[id] = [];
     r.props.forEach((p, n) => {
       const rc = rectOf(p);
-      if (rc && !p.nc) OBST.push(Object.assign({ room: id, id: p.id || p.t + n, t: p.t }, rc));
+      /* v0.81: the collision boxes are the footprints measured from the geometry the prop builders really draw (footprints.js, made by tools/footprints_run.js): a chair is a seat, a back
+         and four legs; the council table and its seven chairs are eight objects. The hand-kept table L.PT is the fallback for a prop the file does not know (or a stale entry) and the
+         rectangle used for pointing, reaching and the old tests. */
+      const fe = FOOT && FOOT.rooms[id] && FOOT.rooms[id][n], sig = p.t + '@' + p.x + ',' + p.z + ',' + (p.r || 0), fresh = !!(fe && fe[0] === sig);
+      if (fresh) { fe[1].forEach((q, k) => OBST.push({ room: id, id: (p.id || p.t + n) + (fe[1].length > 1 ? '.' + k : ''), t: p.t, x0: q[0], z0: q[1], x1: q[2], z1: q[3], h: q[4], gen: 1 })); }
+      else if (rc && !p.nc) OBST.push(Object.assign({ room: id, id: p.id || p.t + n, t: p.t }, rc));
       if (p.i) TARGETS[id].push({ kind: 'prop', iid: p.i.id, label: p.i.label, reach: p.i.reach || 1.2, x: p.x, z: p.z, rect: rc, prop: p, room: id, quiet: !!p.i.quiet });
     });
     for (const it of r.items) { const ob = OBST.find((o) => it.x > o.x0 - 0.05 && it.x < o.x1 + 0.05 && it.z > o.z0 - 0.05 && it.z < o.z1 + 0.05); TARGETS[id].push({ kind: 'item', iid: 'item:' + it.id, spawn: it, label: 'Take ' + (L.ITEMS[it.it] || { name: it.it }).name.toLowerCase(), reach: 1.0, x: it.x, z: it.z, rect: ob ? { x0: ob.x0, x1: ob.x1, z0: ob.z0, z1: ob.z1 } : null, room: id }); }
@@ -1072,13 +1078,22 @@
   }
 
   /* ---------- the main step ---------- */
+  /* which lens (v0.81, TUNING): the zone's own camera while it still sees the whole body (L.camMargin at least CAM_OK), otherwise the lens that sees it best. Before this the zone rectangle alone
+     decided, and in the corner of a room next to a lens, or under it, the body left the picture ("the player disappears at the bottom left"). Cameras added by tools/camfix.js have an empty zone and only
+     ever come in by this rule. */
+  const CAM_OK = 0.05, CAM_KEEP = 0.02;
   function camIndex(roomId, x, z) {
-    const r = L.ROOMS[roomId]; for (let i = 0; i < r.cams.length; i++) { const c = r.cams[i].zone; if (x >= c[0] && x <= c[2] && z >= c[1] && z <= c[3]) return i; } return 0;
+    const r = L.ROOMS[roomId]; let zi = -1;
+    for (let i = 0; i < r.cams.length; i++) { const c = r.cams[i].zone; if (x >= c[0] && x <= c[2] && z >= c[1] && z <= c[3]) { zi = i; break; } }
+    const zm = zi >= 0 ? L.camMargin(r.cams[zi], x, z) : -9; if (zm >= CAM_OK) return zi;
+    let best = zi >= 0 ? zi : 0, bm = zm; for (let i = 0; i < r.cams.length; i++) { if (i === zi) continue; const m = L.camMargin(r.cams[i], x, z); if (m > bm + 0.005) { bm = m; best = i; } }
+    return best;
   }
-  /* the camera cut with a margin: the current camera is kept while the body is within 0.45 m of its zone, so standing on a boundary does not flicker between two views */
+  /* the camera cut with a margin: the current camera is kept while it still sees the body (and, if it has a zone, the body is within 0.45 m of it), so standing on a boundary does not flicker between two views */
   function camIndexKeep(roomId, x, z, cur) {
     const r = L.ROOMS[roomId], c = camIndex(roomId, x, z); if (cur == null || cur === c || !r.cams[cur]) return c;
-    const q = r.cams[cur].zone, m = 0.45; return x >= q[0] - m && x <= q[2] + m && z >= q[1] - m && z <= q[3] + m ? cur : c;
+    const q = r.cams[cur].zone, m = 0.45, inZone = x >= q[0] - m && x <= q[2] + m && z >= q[1] - m && z <= q[3] + m, cm = L.camMargin(r.cams[cur], x, z);
+    return cm >= CAM_KEEP && (inZone || cm >= 0.25) && L.camMargin(r.cams[c], x, z) < cm + 0.3 ? cur : c;
   }
   /* a body that is inside furniture or off the floor (an old save, a teleport) is set on the nearest free spot */
   function unstick(W) {

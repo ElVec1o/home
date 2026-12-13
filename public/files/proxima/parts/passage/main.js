@@ -16,19 +16,11 @@
   function save() { try { if (S) store.set(SAVE_KEY, JSON.stringify({ S, mode, ctx: { tab: ctx.tab, approach: ctx.approach, concl: ctx.concl, card: ctx.card } })); } catch (e) { /* storage full or blocked */ } }
   function loadSave() { const j = store.get(SAVE_KEY); if (!j) return null; try { const o = JSON.parse(j); return o && o.S && o.S.v === 1 && o.S.crew && o.S.world ? o : null; } catch (e) { return null; } }
 
-  /* ---------- audio: a drone, footsteps, small tones. Optional; starts on the first key. ---------- */
-  const Au = { c: null, g: null, n: 0 };
-  function audio() {
-    if (Au.c || !(window.AudioContext || window.webkitAudioContext)) return; try {
-      const c = Au.c = new (window.AudioContext || window.webkitAudioContext)(), g = Au.g = c.createGain(); g.gain.value = 0.5; g.connect(c.destination);
-      const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), dg = c.createGain(); o1.type = 'sawtooth'; o2.type = 'sine'; o1.frequency.value = 43; o2.frequency.value = 64.5; f.type = 'lowpass'; f.frequency.value = 160; dg.gain.value = 0.05; o1.connect(f); o2.connect(f); f.connect(dg); dg.connect(g); o1.start(); o2.start(); Au.drone = dg; Au.f = f;
-    } catch (e) { Au.c = null; }
-  }
-  function tone(freq, dur, type, vol, slide) {
-    if (!Au.c) return; const c = Au.c, o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = freq; if (slide) o.frequency.linearRampToValueAtTime(freq * slide, c.currentTime + dur); g.gain.setValueAtTime(vol || 0.1, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur); o.connect(g); g.connect(Au.g); o.start(); o.stop(c.currentTime + dur + 0.02);
-  }
-  function noise(dur, vol, hp) { if (!Au.c) return; const c = Au.c, b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp || 400; g.gain.value = vol || 0.1; s.connect(f); f.connect(g); g.connect(Au.g); s.start(); }
-  const SFX = { door: () => { noise(0.4, 0.08, 120); tone(90, 0.35, 'sawtooth', 0.05, 0.6); }, pick: () => { tone(660, 0.1, 'triangle', 0.08); tone(990, 0.12, 'triangle', 0.06); }, deny: () => tone(140, 0.25, 'square', 0.06), hit: () => { noise(0.3, 0.2, 80); tone(70, 0.4, 'sawtooth', 0.12, 0.5); }, rod: () => { noise(0.25, 0.14, 2000); tone(1200, 0.2, 'sawtooth', 0.06, 0.4); }, lamp: () => tone(1800, 0.05, 'square', 0.04), sting: () => { tone(52, 1.2, 'sawtooth', 0.1, 0.8); noise(0.8, 0.05, 900); }, step: () => noise(0.06, 0.03, 300), key: () => tone(900, 0.05, 'square', 0.04) };
+  /* ---------- audio (v0.81: sfx.js, synthesised, behind the Sound switch and volume in the Menu; nothing plays before a first click or key) ---------- */
+  const PS = window.PassageSound || { unlock() { return Promise.resolve(false); }, play() {}, step() {}, duck() {}, mood() {}, ambient() {}, toggle() { return false; }, setVolume() {}, muted: true, volume: 0 };
+  let ambOn = false;
+  function audio() { PS.unlock().then((ok) => { if (ok) { ambOn = true; PS.ambient(true); } }); }
+  const SFX = { door: (open) => PS.play(open === false ? 'door_close' : 'door_open'), pick: () => PS.play('pick'), deny: () => PS.play('deny'), hit: () => PS.play('hit'), rod: () => PS.play('rod'), lamp: (on) => PS.play(on === false ? 'lamp_off' : 'lamp'), sting: () => PS.play('sting'), step: (o) => PS.step(o), key: () => PS.play('key'), click: () => PS.play('click'), ok: () => PS.play('ok'), hide: (on) => PS.play(on ? 'hide' : 'unhide'), bang: () => PS.play('bang'), phantom: () => PS.play('phantom'), chirp: () => PS.play('chirp') };
 
   /* ---------- the scene: built once, behind the title ---------- */
   function prebuild() {
@@ -53,7 +45,14 @@
      up, left/right turn the body. The stick (touch) is analog and works like 'cam'. Click or tap sends the body to a spot or an object (point and go). */
   const keys = {}; let ctl = store.get('proxima-passage-controls') === 'tank' ? 'tank' : 'cam';
   const latch = { on: false, fx: 0, fz: 1, cam: -1, room: null, sig: '' }, stk = { on: false, x: 0, y: 0 };
-  let stepT = 0;
+  const Tut = window.PassageTutorial || { begin() {}, event() {}, input() {}, tick() {}, target() { return null; }, arm() {}, skipAll() {}, active: false, shouldStart() { return false; }, setEnabled() {} };
+  let moodT = 0, lastLand = 0;
+  /* a footstep is played when a foot of the figure really lands (gait.js counts them), so the sound is in step with the legs on screen at any frame rate */
+  function footfalls(W) {
+    const P = view && view.player, G = P && P.gait; if (!G) return; const n = G.landed || 0; if (n === lastLand) return; const fresh = n > lastLand; lastLand = n;
+    if (fresh && mode === 'A' && !view.cine && !W.hide && !paused) PS.step({ run: G.run > 0.5, x: W.pos.x, z: W.pos.z, lv: G.spd > 0.5 ? 1 : 0.5 });
+  }
+
   const held = (a, b2) => (keys[a] || keys[b2]) ? 1 : 0;
   function moveInput() {
     const f = held('w', 'arrowup') - held('s', 'arrowdown'), r = held('d', 'arrowright') - held('a', 'arrowleft');
@@ -75,10 +74,12 @@
     const W = S.world;
     if (mode === 'A' && !paused && !view.cine && !S.over) {
       const mv = moveInput(); Wd.step(S, dt, mv || { x: 0, z: 0, run: false });
-      if (W.speedNow > 0.4) { stepT -= dt; if (stepT <= 0) { SFX.step(); const sp = W.speedNow; stepT = (0.7 + 0.5 * sp) / (2 * sp); } } else stepT = 0.05;
+      footfalls(W);
       for (const e of Wd.drain(S)) onEvent(e);
     } else { if (mode === 'A') { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; W.roll = 0; W.pitch = 0; W.moving = false; if (W.goal) Wd.cancelGoal(S, 'paused'); } for (const e of Wd.drain(S)) onEvent(e); }     // a panel, a cut or the council: the body stands still at once (it used to freeze mid-stride)
-    if (Au.c) { const d = W.dread / 100; Au.f.frequency.value = 120 + d * 280; Au.drone.gain.value = 0.04 + d * 0.09; }
+    if (mode === 'A') Tut.tick(dt, { S, mode, cine: !!view.cine, paused, panel: cur && cur.kind, room: W.room, lamp: W.lamp });
+    if (Tut.active && stk.on && mode === 'A') Tut.input('stick');
+    moodT -= dt; if (moodT <= 0) { moodT = 0.6; PS.mood({ dread: W.dread, lit: Wd.roomLit(S, W.room) }); }
     view.setGoalMark(mode === 'A' && W.goal && !view.cine ? { x: W.goal.x, z: W.goal.z, room: Wd.roomAt(W.goal.x, W.goal.z, W.room), path: W.goal.path, run: W.goal.run } : null);
     markObjective(dt); if (mode === 'A' && !paused && !view.cine) playT += dt;
     // HUD at 8 Hz
@@ -108,13 +109,13 @@
   }
   function markObjective(dt) {
     if (!view || !view.setMark) return; const W = S.world;
-    if (paused || view.cine || mode !== 'A' || !obj) { view.setMark(null); return; }
-    stillT += dt; const on = hintOn || stillT > 35; view.setMark(on ? obj : null);
-    const pr0 = obj.room === W.room ? Scene.project(view, obj.x, 0.8, obj.z) : null, offscreen = !!pr0 && !(pr0.on && pr0.x > 40 && pr0.x < view.st.w - 40 && pr0.y > 40 && pr0.y < view.st.h - 80);
+    const obj0 = obj; if (paused || view.cine || mode !== 'A' || (!obj0 && !(Tut.active && Tut.target(S)))) { view.setMark(null); const a0 = $('markarrow'); if (a0) a0.hidden = true; return; }
+    stillT += dt; const tg = Tut.active ? Tut.target(S) : null; const on = !!tg || hintOn || stillT > 35; const ob = tg || obj0; view.setMark(on ? ob : null); if (!ob) { const a1 = $('markarrow'); if (a1) a1.hidden = true; return; }
+    const pr0 = ob.room === W.room ? Scene.project(view, ob.x, 0.8, ob.z) : null, offscreen = !!pr0 && !(pr0.on && pr0.x > 40 && pr0.x < view.st.w - 40 && pr0.y > 40 && pr0.y < view.st.h - 80);
     // when the place is out of the picture, an arrow on the edge of the glass points toward it
     let ar = $('markarrow'); if (!ar) { ar = document.createElement('div'); ar.id = 'markarrow'; $('hudA').appendChild(ar); }
-    if (!(on || (offscreen && stillT > 2.5)) || obj.room !== W.room) { ar.hidden = true; return; }      // v0.5: a goal that is out of the picture gets its edge arrow after 2.5 s (the first lever was off to the side of the first camera), the floor ring only on H or after a long wait
-    const pr = Scene.project(view, obj.x, 0.8, obj.z), w = view.st.w, h = view.st.h, m = 46;
+    if (!(on || (offscreen && (tg || stillT > 2.5))) || ob.room !== W.room) { ar.hidden = true; return; }      // v0.5: a goal that is out of the picture gets its edge arrow after 2.5 s (the first lever was off to the side of the first camera), the floor ring only on H or after a long wait
+    const pr = Scene.project(view, ob.x, 0.8, ob.z), w = view.st.w, h = view.st.h, m = 46;
     if (pr.on && pr.x > m && pr.x < w - m && pr.y > m && pr.y < h - m * 1.6) { ar.hidden = true; return; }
     const cx = w / 2, cy = h / 2; let dx = pr.x - cx, dy = pr.y - cy; if (pr.behind) { dx = -dx; dy = -dy; } const k = Math.min((w / 2 - m) / Math.max(1e-3, Math.abs(dx)), (h / 2 - m * 1.6) / Math.max(1e-3, Math.abs(dy)));
     ar.hidden = false; ar.style.left = (cx + dx * k) + 'px'; ar.style.top = (cy + dy * k) + 'px'; ar.style.transform = 'translate(-50%,-50%) rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI + 90) + 'deg)';
@@ -124,25 +125,26 @@
 
   /* ---------- world events ---------- */
   function onEvent(e) {
+    Tut.event(e);
     switch (e.type) {
-      case 'sub': say(e.text, e.kind); if (e.kind === 'warden') SFX.sting(); break;
+      case 'sub': say(e.text, e.kind); if (e.kind === 'warden') SFX.sting(); else if (e.kind !== 'sys') PS.duck(2.4); break;
       case 'read': openPanel(HUD.reading(e)); if (e.kind === 'clue') SFX.pick(); save(); break;
       case 'panel': openByName(e); break;
       case 'pick': SFX.pick(); say('Taken: ' + (L.ITEMS[e.item] ? L.ITEMS[e.item].name : e.item) + '.', 'sys'); break;
-      case 'door': SFX.door(); break;
+      case 'door': SFX.door(e.open); break;
       case 'denied': SFX.deny(); break;
-      case 'lamp': SFX.lamp(); break;
+      case 'lamp': SFX.lamp(S.world.lamp); break;
       case 'rod': SFX.rod(); view.shake = 0.5; break;
       case 'hit': SFX.hit(); view.hurt = 1; view.shake = 1; break;
-      case 'bang': noise(0.5, 0.12, 80); view.shake = 0.6; break;
-      case 'phantom': case 'falsesound': tone(300 + Math.random() * 200, 0.3, 'sine', 0.05, 0.5); break;
+      case 'bang': SFX.bang(); view.shake = 0.6; break;
+      case 'phantom': case 'falsesound': SFX.phantom(); break;
       case 'down': say('Everything goes dark. You wake in the medbay.', 'sys'); break;
       case 'cut': playCine(e.id); break;
       case 'council': sitDown(); break;
       case 'talk': openPanel(HUD.talk(S, e, ctx), { kind: 'talk', cid: e.cid }); ctx.talkCid = e.cid; ctx.say = ''; break;
       case 'repair': SFX.pick(); break;
       case 'heal': SFX.pick(); break;
-      case 'hide': if (!e.on) closePanel(); SFX.door(); lastHud = {}; drawHud(); break;
+      case 'hide': if (!e.on) closePanel(); SFX.hide(e.on); lastHud = {}; drawHud(); break;
       case 'cam': break;
       case 'full': SFX.deny(); break;
       default: break;
@@ -301,13 +303,13 @@
     if (!resume && !S.world.seenCut.wake) { S.world.seenCut.wake = 1; playCine('wake'); }
   }
   function newGame(opts) {
-    const st = R.create(opts); Wd.init(st); store.set('proxima-passage-last', String(opts.seed)); begin(st, 'A');
+    const st = R.create(opts); Wd.init(st); store.set('proxima-passage-last', String(opts.seed)); if (Tut.shouldStart() && !opts.noTutorial) Tut.arm(); begin(st, 'A');
   }
   function toTitle() { if (view) view.active = false; save(); $('game').hidden = true; $('title').hidden = false; if (window.__titleStage) { window.__titleStage.start(); window.__titleStage.size(); } refreshTitle(); if (view) view.hold(null); }
 
   /* ---------- clicks ---------- */
   document.addEventListener('click', (ev) => {
-    const t = ev.target.closest && ev.target.closest('[data-act],[data-mode]'); if (!t || t.disabled || !S) return;
+    const t = ev.target.closest && ev.target.closest('[data-act],[data-mode]'); if (!t || t.disabled || !S) return; audio();
     if (t.dataset.mode) return setMode(t.dataset.mode);
     const a = t.dataset.act, id = t.dataset.id, W = S.world;
     switch (a) {
@@ -321,7 +323,13 @@
       case 'ltake': { if (Wd.lockerTake(S, id, t.dataset.item)) SFX.pick(); else SFX.deny(); cur.ev.contents = W.lockerC[id] || []; refreshPanel(); break; }
       case 'lstash': { Wd.lockerStash(S, id, t.dataset.item); refreshPanel(); break; }
       case 'hide': { Wd.hideIn(S, id); closePanel(); drain(); break; }
-      case 'ask': { const r = Wd.talk(S, +id, t.dataset.ap); ctx.say = r.msg || ''; if (r.clue) { say('A clue goes on the corkboard.', 'sys'); SFX.pick(); } refreshPanel(); drain(); save(); break; }
+      case 'ask': { const cc = S.crew.find((x) => x.id === +id), l0 = cc ? cc.loy : 0, ap = t.dataset.ap; const r = Wd.talk(S, +id, ap);
+        /* v0.81: every answer must look different from the last one and say what changed, or the buttons seem dead */
+        const lead = ap === 'press' ? 'You lean in and press. ' : ap === 'favour' ? 'You offer a favour (one spare part). ' : 'You ask, politely. ';
+        const dl = cc ? Math.round(cc.loy - l0) : 0, tail = r.clue ? '' : (dl < 0 ? ' They trust you less.' : dl > 0 ? ' They trust you more.' : '');
+        const n = cc ? (S.inv.talked[cc.id] || 0) : 0;
+        ctx.say = lead + (r.msg || 'They say nothing.') + tail + (!r.clue && !r.fail && n > 1 ? ' (You have talked ' + n + ' times; try another approach, or another person.)' : '');
+        Tut.event({ type: 'ask' }); PS.play('click'); if (r.clue) { say('A clue goes on the corkboard.', 'sys'); SFX.pick(); } refreshPanel(); drain(); save(); break; }
       case 'pin': { R.pinClue(S, id, t.dataset.t || null); S.myst.manual = true; refreshPanel(); save(); break; }
       case 'slot': { if (id === 'medkit' || id === 'cells') { Wd.useItem(S, id); } else if (id === 'lamp') Wd.toggleLamp(S); else if (id === 'rod') Wd.rod(S); drain(); break; }
       // --- council
@@ -365,9 +373,11 @@
   $('b-q').onclick = () => step('q'); $('b-y').onclick = () => step('y'); $('b-run').onclick = () => step('run');
   $('b-note').onclick = openNotebook; $('b-lamp').onclick = () => { if (S && !paused) Wd.toggleLamp(S); }; $('b-rod').onclick = () => { if (S && !paused) Wd.rod(S); }; $('b-leave').onclick = () => { if (S) { Wd.unhide(S); drain(); } };
   $('v-table').onclick = () => { ctx.view = 'table'; if (ctx.tab === 'shipview') ctx.tab = 'table'; render(); }; $('v-ship').onclick = () => { ctx.view = 'ship'; ctx.tab = 'shipview'; render(); }; $('v-chair').onclick = () => setMode('A');
-  const menu = () => Shell.sheet('Menu', '<p>Your game is saved as you go.</p><p style="color:#10121c">Walking: <b>' + (ctl === 'tank' ? 'tank (up and down walk, left and right turn)' : 'camera relative (up is up the screen)') + '</b></p><div class="opts"><button data-menu="ctl">Switch to ' + (ctl === 'tank' ? 'camera relative' : 'tank controls') + '</button><button data-menu="title">Back to the start screen</button><button data-menu="how">How to play</button></div>');
+  const menu = () => Shell.sheet('Menu', '<p>Your game is saved as you go.</p><p style="color:#10121c">Walking: <b>' + (ctl === 'tank' ? 'tank (up and down walk, left and right turn)' : 'camera relative (up is up the screen)') + '</b></p><p style="color:#10121c">Sound: <b>' + (PS.muted ? 'off' : 'on') + '</b> <input type="range" id="m-vol" min="0" max="100" value="' + Math.round(PS.volume * 100) + '" aria-label="Volume" style="vertical-align:middle;width:9em"></p><div class="opts"><button data-menu="snd">Sound ' + (PS.muted ? 'on' : 'off') + '</button><button data-menu="ctl">Switch to ' + (ctl === 'tank' ? 'camera relative' : 'tank controls') + '</button><button data-menu="tut">' + (Tut.active ? 'Skip all tutorial steps' : 'Replay tutorial') + '</button><button data-menu="title">Back to the start screen</button><button data-menu="how">How to play</button></div>');
   $('b-menu').onclick = menu;
-  document.addEventListener('click', (ev) => { const m = ev.target.closest && ev.target.closest('[data-menu]'); if (!m) return; Shell.closeSheet(); if (m.dataset.menu === 'title') toTitle(); else if (m.dataset.menu === 'ctl') { ctl = ctl === 'tank' ? 'cam' : 'tank'; latch.on = false; store.set('proxima-passage-controls', ctl); say('Walking: ' + (ctl === 'tank' ? 'tank controls.' : 'relative to the camera.'), 'sys'); } else how(); });
+  document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'm-vol') { PS.setVolume(ev.target.value / 100); audio(); } });
+  document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'm-vol') PS.play('click'); });
+  document.addEventListener('click', (ev) => { const m = ev.target.closest && ev.target.closest('[data-menu]'); if (!m) return; if (m.dataset.menu === 'tut') { Shell.closeSheet(); if (Tut.active) { Tut.skipAll(); say('Tutorial skipped. The Menu can replay it.', 'sys'); } else { Tut.arm(); say('The tutorial starts again.', 'sys'); } return; } if (m.dataset.menu === 'snd') { PS.toggle(); audio(); PS.play('click'); menu(); return; } Shell.closeSheet(); if (m.dataset.menu === 'title') toTitle(); else if (m.dataset.menu === 'ctl') { ctl = ctl === 'tank' ? 'cam' : 'tank'; latch.on = false; store.set('proxima-passage-controls', ctl); say('Walking: ' + (ctl === 'tank' ? 'tank controls.' : 'relative to the camera.'), 'sys'); } else how(); });
 
   /* ---------- the canvas: click to move, click the table ---------- */
   const cv = $('stage3d'); let lastTap = { t: 0, x: 0, y: 0 };
@@ -412,6 +422,7 @@
     return fp && Wd.roomAt(fp.x, fp.z, null) ? fp : null;
   }
   function walkTo(px, py, run) {
+    Tut.input('click');
     const W = S.world, pick = pickTarget(px, py); let r, at = null;
     if (pick) { r = Wd.setGoal(S, { target: pick, run }); }
     else { const fp = pickFloor(px, py); if (!fp) { view.clickPing(W.pos.x, W.pos.z, true); return; } at = fp; r = Wd.setGoal(S, { x: fp.x, z: fp.z, run });
@@ -445,7 +456,7 @@
     clearTimeout(tapTagT); tapTagT = setTimeout(() => { if (hoverTag) hoverTag.hidden = true; }, 1500);
   }
   cv.addEventListener('pointerdown', (ev) => {
-    if (!S || !view) return; const rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top; audio();
+    if (!S || !view) return; const rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top; audio(); if (ev.pointerType !== 'mouse') Tut.input('touch');
     if (mode === 'A' && ev.pointerType !== 'mouse' && !paused && !view.cine && !S.over && !S.world.hide) tapTag(px, py);
     if (mode === 'B') { const hit = C.pickAt(px, py); if (hit) { if (hit.kind === 'card') { ctx.card = hit.id; ctx.tab = hit.id.startsWith('law:') ? 'table' : 'table'; ctx.motion = null; ctx.stance = null; ctx.view = 'table'; render(); } else if (hit.kind === 'head') { ctx.focus = ctx.focus === hit.id ? null : hit.id; render(); } else if (hit.kind === 'room') { ctx.selRoom = hit.id; ctx.tab = 'shipview'; render(); } } else if (ctx.view === 'ship') { C.drag = { x: ev.clientX, y: ev.clientY, yaw: C.cam.yaw, pitch: C.cam.pitch }; cv.setPointerCapture(ev.pointerId); } return; }
     if (mode === 'A' && S.world.hide && !paused && !view.cine) { Wd.unhide(S); drain(); return; }          // v0.41: tap anywhere comes out of the locker
@@ -459,7 +470,7 @@
   });
   cv.addEventListener('pointerleave', () => { if (hoverTag) hoverTag.hidden = true; });
   cv.addEventListener('pointermove', (ev) => {
-    if (S && view && mode === 'A') { const rc0 = cv.getBoundingClientRect(); if (ev.pointerType === 'mouse') hover(ev.clientX - rc0.left, ev.clientY - rc0.top, ev); return; }
+    if (S && view && mode === 'A') { const rc0 = cv.getBoundingClientRect(); if (ev.pointerType === 'mouse') { hover(ev.clientX - rc0.left, ev.clientY - rc0.top, ev); Tut.input('mouse'); } else Tut.input('touch'); return; }
     if (!S || !view || mode !== 'B') return; const rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top;
     if (C.drag) { C.cam.yaw = C.drag.yaw - (ev.clientX - C.drag.x) * 0.006; C.cam.pitch = Math.max(0.35, Math.min(1.45, C.drag.pitch + (ev.clientY - C.drag.y) * 0.005)); return; }
     const hit = ctx.view === 'table' ? C.pickAt(px, py) : null; const h = hit && hit.kind === 'card' ? hit.id : null; cv.style.cursor = hit ? 'pointer' : ''; if (h !== ctx.hover) { ctx.hover = h; C.hover = h; }
@@ -497,7 +508,7 @@
     if (mode === 'A') {
       if (cur) { const n = parseInt(k, 10); if (cur.kind === 'talk' && n >= 1 && n <= 3) { const b = $('panel-body').querySelectorAll('.opts button')[n - 1]; if (b) b.click(); ev.preventDefault(); } if (k === 'n' && cur.kind === 'notebook') closePanel(); if (k === 'e' && (cur.kind === 'sheet')) closePanel(); return; }
       if (view && view.cine) { if (k === 'escape' || k === ' ' || k === 'enter') $('cine-skip').click(); return; }
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = true; ev.preventDefault(); return; }
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = true; Tut.input('key'); ev.preventDefault(); return; }
       if (k === 'shift') { keys.shift = true; return; }
       if (k === 'e' || k === 'enter') { ev.preventDefault(); doUse(); return; }
       if (k === 'f') { Wd.toggleLamp(S); drain(); return ev.preventDefault(); }
@@ -525,6 +536,8 @@
   function pkgButtons() { $('pkgs').innerHTML = Object.keys(D.PACKAGES).map((k) => '<button data-pkg="' + k + '" class="' + (k === pkg ? 'on' : '') + '">' + UI.esc(D.PACKAGES[k].name) + '<small>' + UI.esc(D.PACKAGES[k].blurb) + '</small></button>').join(''); }
   $('pkgs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-pkg]'); if (b) { pkg = b.dataset.pkg; pkgButtons(); } });
   const seedVal = () => Math.max(1, Math.min(999999, parseInt($('seed').value, 10) || 7));
+  const tutBtn = () => { $('m-tut').textContent = 'Tutorial: ' + (Tut.shouldStart() ? 'on' : 'off'); };
+  $('m-tut').onclick = () => { Tut.setEnabled(!Tut.shouldStart()); tutBtn(); }; tutBtn();
   $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; if (!$('newbox').hidden) setTimeout(() => $('m-go').scrollIntoView({ block: 'end', behavior: 'smooth' }), 30); };
   $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 999998); };
   $('m-go').onclick = () => { audio(); newGame({ seed: seedVal(), pkg, kind: D.PACKAGES[pkg].manifest }); };
@@ -533,6 +546,7 @@
   function how() {
     Shell.sheet('How to play', `
 <p>You wake in a cryo bay with the lids up and nobody about. Something is wrong aboard the Ark, and the council is yours to chair. The game has two halves that feed each other.</p>
+<p>A short guided tutorial runs on a new game: it asks you to look, walk, light the lamp, open a door, pick something up, read, talk, hide, open the corkboard and call the council, and moves on only when you do each. <b>Skip step</b> and <b>Skip all</b> are on its box; the Menu (in the game) or the start screen can switch it off or play it again.</p>
 <h3>Walk the ship</h3>
 <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys walk (hold <kbd>Shift</kbd> to run); or click or tap the floor, a door or an object to walk there on your own (double click to run; any key stops you; you use the object when you arrive). The camera is fixed in each room and cuts as you cross: the direction you hold stays the same through a cut. The Menu can switch to tank controls (up and down walk, left and right turn). <kbd>E</kbd> uses what the prompt names. <kbd>F</kbd> is the lamp (cells last four minutes), <kbd>Space</kbd> fires the stun rod, <kbd>N</kbd> opens the corkboard, <kbd>1</kbd> to <kbd>8</kbd> use an inventory slot.</p>
 <p>The ship has locked doors, a fuse board that takes one fuse too few, an air-lock that must be cycled in order, a code you assemble from two scraps of paper, and parts that must be tested before they are swapped. Dark and silence raise your <b>dread</b>; at 55 you hear things that are not there, at 68 you see them. Something else is aboard, and what it does depends on the truth of this voyage: you learn that by what it leaves behind.</p>

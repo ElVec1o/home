@@ -284,15 +284,6 @@ html.touch body.exodus .todo { padding-right: calc(46 * var(--u)); }
 html.touch body.exodus .todo .tx { min-width: var(--tapmin); min-height: var(--tapmin); top: 0; right: 0; }
 .todopill { position: absolute; top: calc(8 * var(--u)); left: 50%; translate: -50% 0; z-index: 5; padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)); font-size: calc(12 * var(--u)); letter-spacing: .1em; color: var(--ochre); background: rgba(16, 19, 31, .94); border: calc(1.5 * var(--u)) solid var(--ochre); }
 .todopill[hidden] { display: none; }
-.goals { display: flex; flex-wrap: wrap; gap: calc(3 * var(--u)) calc(12 * var(--u)); align-items: center; font: 600 calc(11.5 * var(--u))/1.2 var(--label); letter-spacing: .03em; color: var(--bone-2); border-top: calc(1 * var(--u)) solid var(--steel-3); padding-top: calc(5 * var(--u)); }
-.goals[hidden] { display: none; }
-.goals b { color: var(--galena); text-transform: uppercase; letter-spacing: .1em; font-size: calc(10.5 * var(--u)); }
-.goals span { display: inline-flex; align-items: center; gap: calc(5 * var(--u)); white-space: nowrap; }
-.goals i { width: calc(11 * var(--u)); height: calc(11 * var(--u)); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--galena); display: inline-block; position: relative; }
-.goals span.done { color: var(--green); text-decoration: line-through; text-decoration-color: rgba(120, 220, 160, .5); }
-.goals span.done i { background: var(--green); box-shadow: none; }
-.goals span.done i::after { content: ""; position: absolute; left: 28%; top: 8%; width: 28%; height: 56%; border: solid var(--coal); border-width: 0 calc(2 * var(--u)) calc(2 * var(--u)) 0; transform: rotate(40deg); }
-@media (max-height: 560px) { .goals { display: none; } }
 
 /* ---------- P2-20: the end sheets fill the screen: picture on one side, the record on the other ---------- */
 #sheet-end { padding: 0; background: var(--coal); }
@@ -314,3 +305,43 @@ body.exodus .titlebox:has(#newbox:not([hidden])) .pitch { display: none; }
 @media (max-width: 900px), (max-height: 560px) { .hexline { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.12; text-overflow: clip; } }
 /* the banner inside a paper sheet: style.css's ".paper .in div" (3u 0 padding, rule below) beat .banner, so its text sat on the left edge */
 .paper .in div.banner { padding: calc(8 * var(--u)) calc(12 * var(--u)); border-bottom: 0; }
+
+
+/* ---------- v0.81: the guide (tutorial.js): one card, top centre, under the rail (above the sheet when one is open); it replaces the Briefing sheet and the First steps card ---------- */
+#guide { position: fixed; z-index: 75; left: 50%; top: calc(var(--rail) + 6 * var(--u)); translate: -50% 0; width: min(calc(480 * var(--u)), calc(100vw - 16px)); display: flex; flex-direction: column; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 calc(2 * var(--u)) var(--coal), 0 calc(5 * var(--u)) 0 rgba(0, 0, 0, .45); overflow: hidden; }
+#guide[hidden] { display: none; }
+#guide .gtop { display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(5 * var(--u)) calc(12 * var(--u)) calc(6 * var(--u)); background: var(--ink); color: var(--paper); font: 700 calc(11 * var(--u))/1 var(--label); letter-spacing: .1em; text-transform: uppercase; }
+#guide .gprog { flex: 1; height: calc(3 * var(--u)); background: var(--ink-2); display: block; } #guide .gprog i { display: block; height: 100%; background: var(--ochre); }
+#guide .gmain { display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(8 * var(--u)) calc(12 * var(--u)) 0; }
+#guide .gtitle { flex: 1; font: 700 calc(17 * var(--u))/1.05 var(--sign); letter-spacing: .05em; text-transform: uppercase; }
+#guide .gchip { font: 700 calc(10.5 * var(--u))/1 var(--label); letter-spacing: .08em; text-transform: uppercase; padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)); background: var(--ochre); color: var(--ink); white-space: nowrap; }
+#guide .gchip.ok { background: var(--green-fill); color: #fff; } #guide .gchip.none { display: none; }
+#guide .gtext { margin: 0; padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(9 * var(--u)); font: 500 calc(14.5 * var(--u))/1.35 var(--text); }
+#guide .gtext b { font-weight: 700; } #guide .gtext kbd { font: 600 .9em var(--mono); background: var(--paper-2); padding: 0 .3em; }
+#guide .grow { display: flex; gap: calc(6 * var(--u)); justify-content: flex-end; padding: calc(7 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)); background: var(--steel-1); box-shadow: inset 0 calc(2 * var(--u)) 0 var(--coal); }
+#guide .grow button { font-size: calc(13 * var(--u)); padding: calc(5 * var(--u)) calc(11 * var(--u)) calc(8 * var(--u)); }
+#guide .grow button.skip { margin-right: auto; background: transparent; box-shadow: none; translate: none; color: var(--bone-2); font-weight: 500; text-transform: none; letter-spacing: 0; padding-left: calc(4 * var(--u)); }
+#guide .grow button.skip:hover { color: var(--bone); }
+html.touch body.exodus #guide .grow button { min-height: var(--tapmin); min-width: var(--tapmin); }
+body.guiding .todo, body.guiding .todopill { display: none !important; }
+body.guide-sheet #guide { top: calc(6 * var(--u)); }
+body.guiding.guide-sheet .ovl { padding-top: calc(var(--gh, 90px) + 12 * var(--u)); }
+@media (max-height: 560px) {
+  #guide .gtext { font-size: calc(13 * var(--u)); padding-bottom: calc(6 * var(--u)); line-height: 1.28; }
+  #guide .gtitle { font-size: calc(14.5 * var(--u)); } #guide .gmain { padding-top: calc(5 * var(--u)); }
+  #guide .grow { padding-top: calc(4 * var(--u)); padding-bottom: calc(4 * var(--u)); } #guide .grow button { padding-top: calc(3 * var(--u)); padding-bottom: calc(6 * var(--u)); }
+  body.guiding .qrep { top: calc(var(--rail) + var(--gh, 80px) + 14 * var(--u)); }
+}
+@media (max-width: 1000px) { body.guiding .qrep { top: calc(var(--rail) + var(--gh, 80px) + 14 * var(--u)); } }
+/* what the guide is talking about, and what Find Engineer or Find Envoy just revealed: an ember ring */
+.tut-glow { outline: max(2px, calc(3 * var(--u))) solid var(--ochre) !important; outline-offset: calc(2 * var(--u)); animation: tutglow 1.1s ease-in-out infinite !important; }
+@keyframes tutglow { 50% { outline-color: rgba(255, 138, 60, .25); } }
+.flash15 { outline: max(2px, calc(3 * var(--u))) solid transparent; outline-offset: calc(2 * var(--u)); animation: flash15 1.6s ease-in-out; }
+@keyframes flash15 { 0%, 100% { outline-color: transparent; } 15%, 55%, 85% { outline-color: var(--ochre); } 35%, 70% { outline-color: rgba(255, 138, 60, .25); } }
+.guiderow { display: flex; align-items: center; gap: calc(8 * var(--u)); font: 500 calc(13 * var(--u))/1 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--galena); cursor: pointer; }
+.guiderow input { width: calc(16 * var(--u)); height: calc(16 * var(--u)); accent-color: var(--ochre); }
+body.exodus #tip { z-index: 95; }     /* above the sheets (70), the guide (75) and the menu card (80): a tip on a sheet's button used to sit under the sheet */
+#modal .sheet .in p.guidep { background: var(--paper-2); padding: calc(8 * var(--u)) calc(10 * var(--u)); border-left: calc(4 * var(--u)) solid var(--ochre); } #modal .sheet .in p.guidep button { margin-right: calc(8 * var(--u)); }
+.tut-glow.primary, .tut-glow.on { outline-color: var(--bone) !important; animation-name: tutglowb !important; }      /* an ember button on an ember ring would not show */
+@keyframes tutglowb { 50% { outline-color: rgba(230, 235, 245, .3); } }
+#todo-list .more { background: transparent; box-shadow: none; translate: none; padding: 0; min-height: 0; min-width: 0; text-align: left; text-transform: none; letter-spacing: 0; font-weight: 600; text-decoration: underline; cursor: pointer; align-self: flex-start; } #todo-list .more:hover { color: var(--bone); }

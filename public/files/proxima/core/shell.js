@@ -106,18 +106,27 @@ Keyboard building: <kbd>Tab</kbd> to the map, <kbd>Arrows</kbd> move the cursor,
 
   /* ---------- the one tooltip: data-tip="text\nsecond line" ---------- */
   const tip = $('tip');
-  function showTip(text, x, y) {
+  function showTip(text, x, y, el) {
     tip.textContent = text; tip.style.display = 'block';
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = Math.max(4, Math.min(innerWidth - w - 4, x + 14)) + 'px';
-    tip.style.top = Math.max(4, Math.min(innerHeight - h - 4, y + 16)) + 'px';
+    const w = tip.offsetWidth, h = tip.offsetHeight, M = 4, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    let left = clamp(x + 14, M, innerWidth - w - M), top = y + 16;
+    /* v0.81: the tip must never sit on the thing it describes (it covered the End turn button): below the element if there is room, else above it, else beside it (a tall element), and always on screen */
+    if (el && el.getBoundingClientRect) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom + 8 + h <= innerHeight - M) top = r.bottom + 8;
+      else if (r.top - 8 - h >= M) top = r.top - h - 8;
+      else if (r.right + 8 + w <= innerWidth - M) { left = r.right + 8; top = clamp(y - h / 2, M, innerHeight - h - M); }
+      else if (r.left - 8 - w >= M) { left = r.left - w - 8; top = clamp(y - h / 2, M, innerHeight - h - M); }
+    }
+    tip.style.left = left + 'px';
+    tip.style.top = clamp(top, M, innerHeight - h - M) + 'px';
   }
   function hideTip() { tip.style.display = 'none'; }
   document.addEventListener('pointermove', (e) => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (el) showTip(el.getAttribute('data-tip'), e.clientX, e.clientY); else if (!e.target.closest || !e.target.closest('#map')) hideTip();
+    if (el) showTip(el.getAttribute('data-tip'), e.clientX, e.clientY, el); else if (!e.target.closest || !e.target.closest('#map')) hideTip();
   });
-  document.addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && document.body.classList.contains('keys')) { const r = el.getBoundingClientRect(); showTip(el.getAttribute('data-tip'), r.left, r.bottom); } });
+  document.addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && document.body.classList.contains('keys')) { const r = el.getBoundingClientRect(); showTip(el.getAttribute('data-tip'), r.left, r.bottom, el); } });
   document.addEventListener('focusout', hideTip);
   document.addEventListener('pointerdown', hideTip, true);
   addEventListener('keydown', (e) => { if (e.key === 'Tab') document.body.classList.add('keys'); }, true);

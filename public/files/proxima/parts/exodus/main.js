@@ -24,7 +24,7 @@
   function loadImg(url) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; }); }
   async function boot() {
     const note = $('loadnote');
-    wireTitle(); wireGame(); wireInput(); showTitle(); window.__exodusTitle = performance.now();
+    ExodusGuide.init(app); wireTitle(); wireGame(); wireInput(); showTitle(); window.__exodusTitle = performance.now();
     (window.Shell && Shell.fontsReady ? Shell.fontsReady : (document.fonts ? Promise.all(['700 20px "Source Serif Pro"', '700 16px "Source Sans Pro"', '400 16px "Source Sans Pro"'].map((f) => document.fonts.load(f))) : Promise.resolve())).then(() => { if (F.ready) { F.invalidate(); } }).catch(() => {});
     requestAnimationFrame(tick);
     note.textContent = 'Lighting the globe';
@@ -37,7 +37,7 @@
       if (app.S) G.sync(app.S, true);
       if (document.body.classList.contains('intro')) { setMode('globe'); }
       note.textContent = '';
-    } catch (e) { console.warn('3D unavailable', e); note.textContent = ''; document.querySelector('[data-view="globe"]').disabled = true; document.querySelector('[data-view="yard"]').disabled = true; }
+    } catch (e) { console.warn('3D unavailable', e); note.textContent = ''; for (const v of ['globe', 'yard']) { const b = document.querySelector('[data-view="' + v + '"]'); b.disabled = true; b.setAttribute('data-tip', 'The 3D views need WebGL, which this browser does not offer.'); } }
     window.__exodusReady = true;
     // the flat board's photograph, behind the title, so that Begin does not wait for it
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => boardImage().catch(() => {}));
@@ -76,10 +76,11 @@
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const wheelF = (e, gain) => { const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); return clampN(Math.exp(-dy * (e.ctrlKey ? gain * 7 : gain)), 0.8, 1.25); };   // by deltaY (P2-01): a trackpad's many small events and a wheel's few large ones give the same zoom per distance scrolled
   function sideInset() { const sd = $('side'); F.inset = (!sd || document.body.classList.contains('noside') || sd.offsetParent === null) ? 0 : Math.round(sd.offsetWidth + 8); }
-  function viewZoom(f) { if (app.mode === 'flat') F.zoomBy(F.w / 2, F.h / 2, f); else if (app.mode === 'globe') G.zoom(1 / f); else if (Y.ready) Y.zoom(1 / f); }
-  function viewFit() { if (app.mode === 'flat') F.fitWorld(); else if (app.mode === 'globe') G.fit(); else if (Y.ready && Y.fit) Y.fit(); }
+  const note = (f) => { if (window.ExodusGuide) window.ExodusGuide.note(f); };      // the guide (tutorial.js) is told what the player did
+  function viewZoom(f) { if (app.mode === 'flat') { F.zoomBy(F.w / 2, F.h / 2, f); note(f > 1 ? 'zoomIn' : 'zoomOut'); } else if (app.mode === 'globe') G.zoom(1 / f); else if (Y.ready) Y.zoom(1 / f); }
+  function viewFit() { if (app.mode === 'flat') { F.fitWorld(); note('fit'); } else if (app.mode === 'globe') G.fit(); else if (Y.ready && Y.fit) Y.fit(); }
   function viewCentre() {
-    if (app.mode === 'flat') { sideInset(); if (app.sel.hex >= 0) F.centerOn(app.sel.hex, Math.max(F.view.s, 14)); else F.fitWorld(); }
+    if (app.mode === 'flat') { if (app.sel.hex >= 0) { app.frame([app.sel.hex]); F.addAnim('ring', app.sel.hex, 1, 1.2); note('centre'); } else { F.fitWorld(); app.say('Nothing is selected, so the whole world is shown. Select a unit or a hex, then press Centre.'); } }
     else if (app.mode === 'globe') { if (app.sel.hex >= 0) G.focus(app.sel.hex, 2.2); else G.fit(); }
     else if (Y.ready && Y.fit) Y.fit();
   }
@@ -101,6 +102,7 @@
     if (K && !$('sheet-know').hidden) { K.dirty = true; kside(); }
     if (!$('sheet-edict').hidden) UI.edicts(S);
     F.drawMini($('mini'), S);
+    if (window.ExodusGuide) ExodusGuide.check();
   };
   function drawCtx() {
     const S = app.S; const ctx = $('ctx');
@@ -118,7 +120,7 @@
     return h('div', { class: 'plate' }, h('h2', null, 'Orbital yard'), h('div', { class: 'in' }, body));
   }
   function bar(S) {
-    const att = R.needsAttention(S).length, nx = $('b-next'); nx.innerHTML = 'Next unit' + (att ? '<span class="n">' + att + '</span>' : ''); nx.disabled = !att;
+    const att = R.needsAttention(S).length, nx = $('b-next'); nx.innerHTML = 'Next unit' + (att ? '<span class="n">' + att + '</span>' : ''); nx.disabled = !att; nx.dataset.tip = att ? 'Select the next unit that needs orders (N)' : 'Every unit has orders. Nothing to select.';
     const ready = R.readyToBoard(S); const be = $('b-end'); be.textContent = ready ? 'Board' : 'End turn'; be.classList.toggle('alert', !att && !ready); be.dataset.tip = ready ? 'Board the Ark now and leave (Space)' : 'End the quarter (Space or Enter)';
     $('b-select').innerHTML = 'Selection'; $('b-run').classList.toggle('on', app.running); $('b-run').textContent = app.running ? 'Stop' : 'Run';
     const hv = F.ui.hover >= 0 ? F.ui.hover : app.sel.hex; $('hexline').innerHTML = app.moveMode ? '<b>Move:</b> tap the hex to go to' : hv >= 0 ? hexText(S, hv) : '<span class="dim">' + (touchy() ? 'Tap a hex or a unit. Move orders the selected unit.' : 'Click a hex or a unit. Right click orders the selected unit.') + '</span>';
@@ -143,7 +145,7 @@
     const unfit = st.missing.filter((i) => !S.ark.want[i]), fittable = unfit.filter((i) => R.modInfo(S, i).ok), lockedU = unfit.filter((i) => !R.modInfo(S, i).ok);
     const free = S.blocs.filter((b) => b.status === 'free').length;
     if (S.over) { el.hidden = true; $('todo-pill').hidden = true; return; }
-    const findU = (type) => () => { const e = S.units.find((u) => u.type === type); if (e) app.focusHex(e.hex); };
+    const findU = (type) => () => { app.reveal(type); };
     if (S.pending.length) add('A decision is waiting. Read it and choose.', 'Open', () => openPending());
     if (R.readyToBoard(S)) add('The Ark can fly. Choose who boards in Selection, then press Board.', 'Selection', openSelect);
     if ((S.resIdle || 0) >= 3 && lockedU.length) add('Nothing is being researched, so Knowledge (' + Math.round(S.d.kp) + ' a quarter) is being wasted. Switch on up to three projects.', 'Knowledge Map', openKnow);
@@ -159,25 +161,16 @@
     if (fittable.length) add((wanted.length < 3 ? 'The Ark has no design yet. ' : '') + 'Fit ' + fittable.map((m) => D.MODULES[m].name.toLowerCase()).join(', ') + ' onto the truss.' + (lockedU.length ? ' ' + lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' need research first.' : ''), 'Ark design', openDesign);
     if (S.active.length === 0 && S.d.kp >= 100 && S.turn < 6 && !items.some((i) => i.lab === 'Knowledge Map')) add('Nothing is being researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
     if (states.some((x) => x === 'plan' || x === 'lifting') && !Object.values(S.imps).some((m) => m.type === 'pad' && m.done)) { const nm = Object.values(S.imps).filter((m) => m.type === 'mine' && m.done).length; add('The parts are planned but nothing can lift them yet: build a Launch pad (' + D.IMPROVEMENTS.pad.cost + ' Industry)' + (nm ? '' : ' and Mines for ore') + ' with an Engineer, near the equator if you can.', 'Find Engineer', findU('engineer')); }
-    else if (states.some((x) => x === 'plan' || x === 'lifting')) { const left = wanted.filter((i) => { const m = S.ark.mods[i]; return !m || m.stage === 'plan' || m.stage === 'lifting'; }).length; add(left + ' module' + (left > 1 ? 's' : '') + ' still to lift. Keep mines supplying pads (convoys) and end turns.', 'Yard', () => setMode('yard')); }
+    else if (states.some((x) => x === 'plan' || x === 'lifting')) { const left = wanted.filter((i) => { const m = S.ark.mods[i]; return !m || m.stage === 'plan' || m.stage === 'lifting'; }).length; add(left + ' module' + (left > 1 ? 's' : '') + ' still to lift. Keep mines supplying pads (convoys) and end turns.', 'Yard', () => { if (!app.stage) { app.say('The 3D yard needs WebGL, which this browser does not offer.'); return; } setMode('yard'); }); }
     if (wanted.some((i) => S.ark.mods[i] && S.ark.mods[i].stage === 'built' && !S.ark.mods[i].tested)) add('Parts are built. Testing them in orbit raises reliability.', 'Ark design', openDesign);
     if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + ' blocs are not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
     if (!items.length) add('Press End turn. The Ark is lifting.', '', null);
     const list = $('todo-list'); list.innerHTML = '';
-    goalList(S); if (S.pending.length) app.todoHidden = false;
-    items.slice(0, 2).forEach((it, i) => { const row = h('div', { class: 'ti' + (i ? ' second' : '') }, h('span', null, it.t)); if (it.go) row.appendChild(h('button', { onclick: it.go }, it.lab)); list.appendChild(row); });
-    if (items.length > 2) list.appendChild(h('div', { class: 'more' }, '+ ' + (items.length - 2) + ' more'));
+    if (S.pending.length) app.todoHidden = false;
+    const shownN = app.todoAll ? items.length : 2;
+    items.slice(0, shownN).forEach((it, i) => { const row = h('div', { class: 'ti' + (i ? ' second' : '') }, h('span', null, it.t)); if (it.go) row.appendChild(h('button', { onclick: it.go }, it.lab)); list.appendChild(row); });
+    if (items.length > 2) list.appendChild(h('button', { class: 'more', tip: app.todoAll ? 'Show only the two most urgent' : 'Show every open item', onclick: () => { app.todoAll = !app.todoAll; todo(app.S); } }, app.todoAll ? 'Show fewer' : '+ ' + (items.length - 2) + ' more'));
     el.hidden = !!app.todoHidden; $('todo-pill').hidden = !app.todoHidden;
-  }
-  /* P1-04: a short list of first goals with ticks (read from the state only); it goes away when all are done or after 120 quarters */
-  function goalList(S) {
-    const g = $('goals'); if (!g) return; const co = S.blocs.filter((b) => b.status === 'coalition').length;
-    const labDone = Object.values(S.imps).some((m) => m.type === 'lab' && m.done), depot = Object.values(S.imps).some((m) => m.type === 'depot' && m.done);
-    const goals = [['Win 3 blocs', Math.max(0, S.stat.joined || 0) >= 3, Math.min(3, S.stat.joined || 0) + '/3'], ['Build a laboratory', labDone, ''], ['Switch on 3 projects', S.active.length >= 3, S.active.length + '/3'], ['Queue every city', emptyCities(S).length === 0, ''], ['Build a Relief depot', depot, '']];
-    const left = goals.filter((x) => !x[1]).length;
-    if (!left || S.turn > 120) { g.hidden = true; g.innerHTML = ''; return; }
-    g.hidden = false; g.innerHTML = ''; g.appendChild(h('b', null, 'First steps'));
-    for (const [t, done, n] of goals) g.appendChild(h('span', { class: done ? 'done' : '' }, h('i', null), t + (!done && n ? ' ' + n : '')));
   }
   function hexText(S, hx) {
     const o = Wd.owner[hx], ci = Wd.cityAt[hx], m = S.imps[hx]; const parts = [];
@@ -187,10 +180,40 @@
     parts.push(Math.abs(Wd.lat(hx)).toFixed(0) + (Wd.lat(hx) >= 0 ? 'N ' : 'S ') + Math.abs(Wd.lon(hx)).toFixed(0) + (Wd.lon(hx) >= 0 ? 'E' : 'W'));
     return parts.join('<span class="dim"> - </span>');
   }
-  app.focusHex = function (hex) { const uh = app.S.units.find((x) => x.hex === hex); select(hex, uh ? uh.id : -1); if (app.mode === 'globe') G.focus(hex, 2.5); else { F.centerOn(hex, Math.max(F.view.s, 14)); } };
+  /* v0.81: "where is it?" must be seen. Centre on the hex (the side panel opens first, so the hex is clear of it and, on a phone, the panel is there at all), pulse a ring on it
+     for 1.5 s, and bring the panel to the top. A news line, a forecast row and the Find buttons in the Next strip all come through here. */
+  function openPanel() { document.body.classList.remove('noside'); sideInset(); }
+  function guideTop() { const g = $('guide'); return g && !g.hidden ? g.offsetHeight + 12 : 0; }
+  app.focusHex = function (hex) {
+    const uh = app.S.units.find((x) => x.hex === hex); openPanel(); select(hex, uh ? uh.id : -1);
+    if (app.mode === 'globe') G.focus(hex, 2.5); else { app.frame([hex]); F.addAnim('ring', hex, 1, 1.5); }
+    const sd = $('side'); if (sd) sd.scrollTop = 0;
+  };
+  /* frame one or more hexes: the board is centred on them (clear of the panel and the guide card) at a scale where all of them show */
+  app.frame = function (hexes) {
+    hexes = hexes.filter((h) => Number.isInteger(h) && h >= 0); if (!hexes.length || app.mode !== 'flat' || !F.ready) return; sideInset();
+    const a = hexes[0], x0 = Wd.cx(a), y0 = Wd.cy(a); let lx = 0, hx = 0, ly = 0, hy = 0;
+    for (const h of hexes) { let dx = Wd.cx(h) - x0; if (dx > Wd.W / 2) dx -= Wd.W; if (dx < -Wd.W / 2) dx += Wd.W; const dy = Wd.cy(h) - y0; lx = Math.min(lx, dx); hx = Math.max(hx, dx); ly = Math.min(ly, dy); hy = Math.max(hy, dy); }
+    const top = guideTop(), availW = Math.max(120, F.w - F.inset), availH = Math.max(120, F.h - top - 40), v = F.view;
+    const s = hexes.length === 1 ? Math.max(v.s, 14) : Math.max(F.minScale(), Math.min(30, availW / (hx - lx + 9), availH / (hy - ly + 6)));
+    F.zt = null; v.s = s; v.cx = x0 + (lx + hx) / 2 + F.inset / 2 / s; v.cy = y0 + (ly + hy) / 2 - top / 2 / s; F.clamp(); F.dirty = true;
+  };
+  /* Find Engineer, Find Envoy: select the next one of that type (idle ones first), centre on it, ring it, open the panel, and flash the buttons it offers */
+  function flashEl(sel) { const e = document.querySelector(sel); if (!e) return; e.classList.remove('flash15'); void e.offsetWidth; e.classList.add('flash15'); setTimeout(() => e.classList.remove('flash15'), 1700); }
+  app.reveal = function (type) {
+    const S = app.S, all = S.units.filter((u) => u.type === type);
+    if (!all.length) { app.say('You have no ' + type + ' left. Units come with new blocs and from the cities\' queues.'); return false; }
+    const list = all.filter((u) => !u.build).concat(all.filter((u) => u.build)), i = list.findIndex((u) => u.id === app.sel.unit), u = list[(i + 1) % list.length];
+    closeSheets(); $('sheet-edict').hidden = true; if (app.mode !== 'flat') setMode('flat');
+    app.focusHex(u.hex); select(u.hex, u.id);
+    setTimeout(() => { const bl = document.querySelector('#ctx .buildlist'); if (type === 'engineer' && bl) { bl.scrollIntoView({ block: 'nearest' }); flashEl('#ctx .buildlist'); } else flashEl('#ctx .plate.now .btnrow'); }, 30);
+    app.toast((type === 'engineer' ? u.name + ' selected. Choose what to build in the panel on the right.' : type === 'envoy' ? u.name + ' selected. Right click a capital to send it there, then press Negotiate.' : u.name + ' selected.') + (all.length > 1 ? ' Press again for the next one.' : ''), 5200);
+    return true;
+  };
+  app.select = select; app.closeSheets = closeSheets; app.persist = persist; app.kmap = () => K;
   app.beginRoute = function (uid) { app.routeMode = { uid, a: null }; app.say('Pick the mine, then the launch pad.'); drawCtx(); };
   app.nextUnit = function () {
-    const S = app.S, list = R.needsAttention(S); if (!list.length) { app.refresh(); return false; }
+    const S = app.S, list = R.needsAttention(S); if (!list.length) { app.refresh(); app.say('Every unit already has orders, so there is no next unit.'); return false; }
     const cur = list.findIndex((x) => x.id === app.sel.unit), nx = list[(cur + 1) % list.length]; const u = S.units.find((x) => x.id === nx.id); select(u.hex, u.id); app.focusHex(u.hex); select(u.hex, u.id); return true;
   };
   app.negotiate = function (uid) { const r = R.startNegotiation(app.S, uid); if (!r.ok) { app.say(r.why); return; } openPending(); };
@@ -237,7 +260,7 @@
   function openPending() {
     const S = app.S; if (!S.pending.length || app.over) return false; if (!$('sheet-event').hidden) return true;
     const ev = S.pending[0]; UI.showEvent(S, ev, (res, ev2) => {
-      if (res && ev2.kind === 'neg') { /* rules.js already logs the join or the refusal; a second line here printed it twice */ if (res.win) { F.addAnim('ping', Wd.BLOCS[res.bloc].capHex, 1, 1.5); } }
+      note('decided'); if (res && ev2.kind === 'neg') { /* rules.js already logs the join or the refusal; a second line here printed it twice */ if (res.win) { F.addAnim('ping', Wd.BLOCS[res.bloc].capHex, 1, 1.5); } }
       app.refresh(); if (!openPending()) { if (app.running) loopRun(); }
     }); return true;
   }
@@ -311,7 +334,7 @@
     const real = bl.filter((x) => x !== 'Mastered');
     if (real.length) b.appendChild(h('div', { class: 'banner warn' }, (on ? 'Paused: ' : 'Cannot start: ') + real.join('; ') + '.' + (on ? ' It takes no Knowledge until then and resumes by itself. Stop it to free the slot.' : '')));
     const use = D.USE && Object.entries(D.USE).filter(([imp, nodes]) => (Array.isArray(nodes) ? nodes : []).includes(id)).map(([imp]) => imp); if (use && use.length) b.appendChild(h('p', { class: 'hint' }, 'Rises with use: ' + use.join(', ') + ' in running order.'));
-    b.appendChild(h('div', { class: 'btnrow' }, h('button', { class: on ? '' : 'primary', disabled: k.lvl >= 4 || (!on && (bl.length || S.active.length >= 3)), onclick: () => { K.toggle(id); app.refresh(); } }, on ? 'Stop research' : S.active.length >= 3 ? 'Three already on' : 'Research')));
+    b.appendChild(h('div', { class: 'btnrow' }, h('button', { 'data-g': 'research', class: on ? '' : 'primary', disabled: k.lvl >= 4 || (!on && (bl.length || S.active.length >= 3)), tip: k.lvl >= 4 ? 'Already mastered.' : on ? 'Switch this project off and free its slot.' : bl.length ? 'Cannot start: ' + bl.join('; ') + '.' : S.active.length >= 3 ? 'Three projects are already on. Stop one first.' : 'Switch this project on: it takes Knowledge each quarter.', onclick: () => { K.toggle(id); app.refresh(); } }, on ? 'Stop research' : S.active.length >= 3 ? 'Three already on' : 'Research')));
     el.appendChild(h('div', { class: 'plate' }, h('h2', null, n.name, h('em', null, ({ done: 'Mastered', use: 'Waits for use', active: 'Researching', paused: 'Paused', blocked: 'Blocked', locked: 'Locked', ready: 'Ready' })[K.status(S, id)] || '')), h('div', { class: 'in' }, b)));
     const act = h('div', null); for (const a of S.active) act.appendChild(h('div', { class: 'rowline', style: 'cursor:pointer', onclick: () => K.select(a) }, h('div', { class: 'grow' }, h('b', null, D.NODE[a].name), UI.meter(S.know[a].kp / R.nodeCost(S, a), 'want')))); if (!S.active.length) act.appendChild(h('p', { class: 'hint' }, 'Nothing switched on.'));
     el.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Under way'), h('div', { class: 'in' }, act)));
@@ -337,7 +360,7 @@
     if (!res.cap) right.appendChild(h('div', { class: 'nob' }, 'The Ark has no berths yet, so nobody can be chosen. Build the hull and the spin ring in Ark design; this sheet fills in as modules are lifted. You can still read the candidates and pin up to 12 now.'));
     const mode = h('div', { class: 'seg' }); for (const [m, name, tip] of [['lottery', 'Lottery', 'Everyone has the same chance. Fair, and the best for diversity.'], ['mixed', 'Mixed', 'Half by lottery, half by merit.'], ['merit', 'Merit', 'Skills and health decide. The ship runs best, the people trust you less.']]) mode.appendChild(h('button', { class: sel.mode === m ? 'on' : '', tip, onclick: () => { R.setMode(S, m); drawSelect(); } }, name));
     right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Method'), h('div', { class: 'in' }, mode)));
-    const q = h('div', null); for (const b of R.coalitionBlocs(S)) { const n = sel.quota[b.i] || 0; q.appendChild(h('div', { class: 'rowline' }, h('div', { class: 'grow' }, h('b', null, Wd.BLOCS[b.i].name), h('small', null, Math.round(b.pop || Wd.BLOCS[b.i].pop) + ' million people')), h('button', { onclick: () => { R.setQuota(S, b.i, -Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '\u2212'), h('b', null, n.toLocaleString('en')), h('button', { onclick: () => { R.setQuota(S, b.i, Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '+'))); }
+    const q = h('div', null); for (const b of R.coalitionBlocs(S)) { const n = sel.quota[b.i] || 0; q.appendChild(h('div', { class: 'rowline' }, h('div', { class: 'grow' }, h('b', null, Wd.BLOCS[b.i].name), h('small', null, Math.round(b.pop || Wd.BLOCS[b.i].pop) + ' million people')), h('button', { disabled: !res.cap, tip: res.cap ? 'One percent of the berths fewer' : 'The Ark has no berths yet', onclick: () => { R.setQuota(S, b.i, -Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '\u2212'), h('b', null, n.toLocaleString('en')), h('button', { disabled: !res.cap, tip: res.cap ? 'One percent of the berths more' : 'The Ark has no berths yet', onclick: () => { R.setQuota(S, b.i, Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '+'))); }
     if (!R.coalitionBlocs(S).length) q.appendChild(h('p', { class: 'hint' }, 'No bloc stands with you yet.'));
     right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Seats by bloc'), h('div', { class: 'in' }, q)));
     const rs = h('div', null, UI.kv('Chosen', res.total.toLocaleString('en') + ' / ' + res.cap.toLocaleString('en'), res.total > res.cap ? 'bad' : ''), UI.kv('Diversity', Math.round(res.diversity * 100) + '%', res.diversity < 0.4 ? 'bad' : 'ok'), UI.kv('Skills', Math.round(res.skills * 100) + '%'), UI.kv('Blocs aboard', String(res.blocs)), UI.kv('Seats owed', res.owed.toLocaleString('en'), res.seatsOk ? 'ok' : 'bad'), UI.kv('Pinned', res.vip + ' of 12'));
@@ -422,7 +445,9 @@
     for (const id of Object.keys(D.PACKAGES)) { const p = D.PACKAGES[id]; const b = h('button', { class: id === pkgSel ? 'on' : '', 'data-id': id, onclick: () => { pkgSel = id; [...packs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); $('diffrow').hidden = !p.diffs; } }, p.name, h('small', null, p.blurb)); packs.appendChild(b); }
     const diffs = $('diffs'); diffs.innerHTML = ''; for (const id of Object.keys(D.DIFF)) { const d = D.DIFF[id]; diffs.appendChild(h('button', { class: id === diffSel ? 'on' : '', 'data-id': id, tip: d.years + ' years of warning', onclick: () => { diffSel = id; [...diffs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); } }, d.name)); }
     $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
+    $('g-guide').checked = ExodusGuide.wanted(); $('m-new').addEventListener('click', () => { $('g-guide').checked = ExodusGuide.wanted(); });
     $('m-go').onclick = () => {
+      app.wantGuide = $('g-guide').checked; ExodusGuide.setWanted(app.wantGuide);
       const go = () => { clearSave(); newGame({ pkg: pkgSel, difficulty: D.PACKAGES[pkgSel].diffs ? diffSel : undefined, seed: +$('seed').value || 7 }); }, sv = loadSave();
       if (!sv) return go();
       Shell.sheet('Replace the saved game?', '<p>A game is saved (' + R.dateStr(sv.turn) + '). Beginning a new one replaces it, and it cannot be brought back.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="ng-no" class="primary">Keep my saved game</button><button id="ng-go">Replace it and begin</button></div>');      // P2-16: Begin used to overwrite the save without a word
@@ -440,12 +465,15 @@
     const u = S.units[0]; const cap = Wd.BLOCS[S.blocs.findIndex((b) => b.status === 'coalition')].capHex;
     F.view.s = Math.max(F.minScale() * 2.6, 9); F.centerOn(u ? u.hex : cap, F.view.s); if (u) select(u.hex, u.id); else select(-1, -1);
     app.refresh(); F.dirty = true; persist(); if (F.ready) F.draw(S, performance.now() / 1000);      // P2-11: the first frame is painted now, not on the next animation frame
-    if (fresh) Shell.sheet('Briefing', '<p>' + D.INTRO + '</p><p>First moves: build a <b>Laboratory</b> with an Engineer, send an Envoy to a capital to <b>negotiate</b>, and queue a building in your cities (the <b>Queue for all</b> button in the Next strip does it in one press).</p><p>' + (touchy() ? 'Tap a unit, tap <b>Move</b>, then tap a destination. Drag with one finger to pan, pinch to zoom. <b>End turn</b> ends the quarter. The red cones are warnings.' : 'Select a unit and right click a destination (or press Move and click). Space ends the quarter. The red cones are warnings.') + '</p>', () => { openPending(); });
+    // v0.81: the Briefing sheet and the First steps card are one thing now, the guide (tutorial.js); it starts on a new game unless it was skipped before (the new-game box has a tick)
+    if (fresh) { delete S.tut; if (app.wantGuide !== false) ExodusGuide.start(); }
+    ExodusGuide.render(); if (!S.tut) openPending();
     else openPending();
   }
   function menu() {
-    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
-    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
+    const S0 = app.S;
+    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-guide">' + (S0 && S0.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
+    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-guide').onclick = () => { Shell.closeSheet(); if (S0 && S0.tut) ExodusGuide.skip(); else ExodusGuide.replay(); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
   }
 
   /* ---------- wiring ---------- */
@@ -479,7 +507,7 @@
       const r = cv.getBoundingClientRect();
       if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size >= 2 && pinch) {                       // two fingers: pinch zooms about their midpoint, the midpoint drags the board
-        const n = two(); F.pan(n.x - pinch.x, n.y - pinch.y); F.zt = null; F.zoomAt(n.x - r.left, n.y - r.top, n.d / pinch.d); pinch = n; return;
+        const n = two(); F.pan(n.x - pinch.x, n.y - pinch.y); F.zt = null; F.zoomAt(n.x - r.left, n.y - r.top, n.d / pinch.d); if (n.d / pinch.d > 1.005) note('zoomIn'); else if (n.d / pinch.d < 0.995) note('zoomOut'); pinch = n; return;
       }
       if (drag && drag.btn === 0) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > (drag.touch ? 10 : 5)) { F.pan(dx, dy); F.vel = null; cv.style.cursor = 'grabbing'; const now = performance.now(), dtm = Math.max(8, now - (drag.tl || now)); drag.tl = now; drag.vx = 0.7 * (drag.vx || 0) + 0.3 * (dx / dtm * 1000); drag.vy = 0.7 * (drag.vy || 0) + 0.3 * (dy / dtm * 1000); } return; }
       if (e.pointerType !== 'touch') { edge.x = e.clientX - r.left; edge.y = e.clientY - r.top; edge.on = !drag; }
@@ -491,7 +519,7 @@
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('pointerleave', (e) => { edge.on = false; if (!drag && e.pointerType !== 'touch') hover(-1); });
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); F.zoomBy(e.clientX - r.left, e.clientY - r.top, wheelF(e, 0.0016)); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), f = wheelF(e, 0.0016); F.zoomBy(e.clientX - r.left, e.clientY - r.top, f); if (f > 1.01) note('zoomIn'); else if (f < 0.99) note('zoomOut'); }, { passive: false });
     // globe and yard share the 3D canvas; the globe's own controls turn it by finger or mouse, the yard turns and zooms here
     const c3 = $('stage3d'); let d3 = null, pinch3 = null; const p3 = new Map();
     c3.addEventListener('pointerdown', (e) => { p3.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (p3.size === 1) d3 = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' }; else { if (d3) d3.moved = 999; const a = [...p3.values()]; pinch3 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; } });
@@ -506,9 +534,9 @@
     c3.addEventListener('wheel', (e) => { if (app.mode === 'yard') { e.preventDefault(); Y.zoom(1 / wheelF(e, 0.0016)); } }, { passive: false });
     // a finger has no hover: a press and hold on anything with a tip (rail read-outs, buttons) shows it, a tap on a read-out too
     let hold = null;
-    document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (!el) return; clearTimeout(hold); hold = setTimeout(() => { const r = el.getBoundingClientRect(); Shell.showTip(el.getAttribute('data-tip'), r.left, r.bottom - 8); setTimeout(Shell.hideTip, 3600); }, 450); }, true);
+    document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (!el) return; clearTimeout(hold); hold = setTimeout(() => { const r = el.getBoundingClientRect(); Shell.showTip(el.getAttribute('data-tip'), r.left, r.bottom - 8, el); setTimeout(Shell.hideTip, 3600); }, 450); }, true);
     document.addEventListener('pointerup', () => clearTimeout(hold), true); document.addEventListener('pointermove', () => {}, true);
-    document.addEventListener('click', (e) => { const el = e.target.closest && e.target.closest('.rail .read[data-tip]'); if (el && touchy()) { const r = el.getBoundingClientRect(); Shell.showTip(el.getAttribute('data-tip'), r.left, r.bottom); setTimeout(Shell.hideTip, 3600); } });
+    document.addEventListener('click', (e) => { const el = e.target.closest && e.target.closest('.rail .read[data-tip]'); if (el && touchy()) { const r = el.getBoundingClientRect(); Shell.showTip(el.getAttribute('data-tip'), r.left, r.bottom, el); setTimeout(Shell.hideTip, 3600); } });
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail > 0 && !Shell.isSheetOpen()) setTimeout(() => b.blur(), 0); }, true);   // ROUND3: after a mouse click on a strip or rail button Space ends the turn again, instead of pressing that button a second time
     addEventListener('keydown', onKey);
   }
@@ -524,13 +552,13 @@
       case ' ': case 'Enter': if (tag === 'button' && !(e.target.closest && e.target.closest('#todo'))) return; e.preventDefault(); if (e.repeat) break; endTurn(); break;      // a held key ends one quarter, not thirty
       case 'n': case 'N': app.nextUnit(); break; case 'r': case 'R': toggleRun(); break;
       case 'm': case 'M': setMode('flat'); break; case 'g': case 'G': setMode('globe'); break; case 'y': case 'Y': setMode('yard'); break;
-      case 'k': case 'K': openKnow(); break; case 's': case 'S': openDesign(); break; case 'b': case 'B': openSelect(); break; case 'e': case 'E': UI.edicts(app.S); break;
+      case 'k': case 'K': openKnow(); break; case 's': case 'S': openDesign(); break; case 'b': case 'B': openSelect(); break; case 'e': case 'E': if (!$('sheet-edict').hidden) $('sheet-edict').hidden = true; else UI.edicts(app.S); break;
       case 'p': case 'P': document.body.classList.toggle('noside'); sideInset(); break;
       case '+': case '=': viewZoom(1.25); break; case '-': case '_': viewZoom(0.8); break;
       case 'f': case 'F': case '0': viewFit(); break; case 'c': case 'C': viewCentre(); break;
       case 'ArrowLeft': case 'a': case 'A': viewPan(60 * fast, 0); e.preventDefault(); break; case 'ArrowRight': case 'd': case 'D': viewPan(-60 * fast, 0); e.preventDefault(); break;
       case 'ArrowUp': case 'w': case 'W': viewPan(0, 60 * fast); e.preventDefault(); break; case 'ArrowDown': viewPan(0, -60 * fast); e.preventDefault(); break;
-      case 'Home': if (app.sel.unit >= 0) app.focusHex(app.S.units.find((u) => u.id === app.sel.unit).hex); break;
+      case 'Home': if (app.sel.unit >= 0) app.focusHex(app.S.units.find((u) => u.id === app.sel.unit).hex); else app.say('Select a unit first: Home centres on it.'); break;
       default: break;
     }
   }

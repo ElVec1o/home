@@ -11,9 +11,9 @@
   const LEGS = { player: '#2c3035', saboteur: '#101214', keeper: '#161210' };
 
   const DREAD_PASS = {
-    uniforms: { tDiffuse: { value: null }, uD: { value: 0 }, uT: { value: 0 }, uFade: { value: 1 }, uHurt: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uD: { value: 0 }, uT: { value: 0 }, uFade: { value: 1 }, uHurt: { value: 0 }, uPl: { value: null }, uAsp: { value: 1.6 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uD,uT,uFade,uHurt; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uD,uT,uFade,uHurt,uAsp; uniform vec3 uPl; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       void main(){
         vec2 c=vUv-0.5; float r=dot(c,c); float d=smoothstep(0.35,1.0,uD);
@@ -21,7 +21,10 @@
         float ab=(0.0005+0.0035*d+0.004*uHurt)*(1.0+r*3.0);
         vec3 col=vec3(texture2D(tDiffuse,uv+vec2(ab,0.0)).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-vec2(ab,0.0)).b);
         float tear=step(0.995-0.01*d,h(vec2(floor(uT*14.0),floor(vUv.y*40.0))))*d*0.5; col=mix(col,texture2D(tDiffuse,vec2(fract(uv.x+0.03*d),uv.y)).rgb,tear);
-        float vig=smoothstep(0.85-0.45*uD,0.15,r*1.6); col*=mix(1.0,vig,0.35+0.5*uD);
+        float vig=1.0-smoothstep(0.15,0.85-0.45*uD,r*1.6);
+        /* v0.81: the vignette used to crush the picture's outer ring to 15% at full dread, and the body in a bottom corner went black ("the player disappears at the bottom left"). Now it takes at most 55% and not at all where the body stands. */
+        float near=1.0-smoothstep(0.07,0.2,length((vUv-uPl.xy)*vec2(uAsp,1.0))); vig=mix(vig,1.0,near*uPl.z);
+        col*=mix(1.0,vig,0.3+0.25*uD);
         col=mix(col,col*vec3(1.1,0.55,0.5),uHurt*0.5); col=mix(col,vec3(dot(col,vec3(0.3,0.59,0.11))),0.18*d);
         gl_FragColor=vec4(col*uFade,1.0); }`
   };
@@ -40,7 +43,7 @@
     { const clip = new T.Plane(new T.Vector3(0, -1, 0), 99); renderer.clippingPlanes = [clip]; st.clipPlane = clip; }
     const sky = K.skyTex(); sky.mapping = T.EquirectangularReflectionMapping; scene.background = sky; scene.fog = null;
     const dreadPass = new lib.ShaderPass(DREAD_PASS); composer.addPass(dreadPass);
-    const U = dreadPass.uniforms;
+    const U = dreadPass.uniforms; U.uPl.value = new T.Vector3(0.5, 0.5, 0);
     Object.assign(view, { clip: st.clipPlane, st, scene, camera, T, S, mode: 'A', cutFade: 0, customCam: null, lastRoom: null, lastCam: -1, shake: 0, hurt: 0, cine: null, people: {}, loadedPeople: false, aspect: 1 });
 
     /* ---- rooms: built when needed, a few at a time, never all at once ---- */
@@ -86,7 +89,7 @@
       });
     }
     /* v0.41: the player is never lost. A flat warm silhouette is drawn only where something stands in front of him (depth test GREATER, sharing his skeleton), and a faint cool light follows him so that a dark room is not black on black. */
-    const GHOST = new T.MeshBasicMaterial({ color: 0xffb27a, transparent: true, opacity: 0.36, depthFunc: T.GreaterDepth, depthWrite: false, toneMapped: false });
+    const GHOST = new T.MeshBasicMaterial({ color: new T.Color(1.9, 1.35, 0.85), transparent: true, opacity: 0.62, depthFunc: T.GreaterDepth, depthWrite: false, toneMapped: false });      // v0.81: brighter and firmer (it was 36% of a dim orange: in a dark room a black shape)
     const GHOST_NONE = new T.MeshBasicMaterial({ visible: false });
     function addGhost(P) {
       P.ghosts = []; P.model.traverse((n) => { if (!n.isSkinnedMesh) return; const ms = Array.isArray(n.material) ? n.material : [n.material];
@@ -196,7 +199,7 @@
       // ---- the player
       const P = view.player, X = W.pos.x, Z = W.pos.z;
       occT -= dt; if (occT <= 0 && P && P.ghosts) { occT = 0.1; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; let hid = false;
-        for (const o of Wd.OBST) { if (o.room !== W.room || !o.t) continue; const h = OCC_H[o.t]; if (!h) continue; let a = 0, b = 1; const ddx = X - cx, ddz = Z - cz;
+        for (const o of Wd.OBST) { if (o.room !== W.room || !o.t) continue; const h = o.h || OCC_H[o.t]; if (!h || h < 0.5) continue; let a = 0, b = 1; const ddx = X - cx, ddz = Z - cz;
           for (const [p0, d0, lo, hi] of [[cx, ddx, o.x0 - 0.05, o.x1 + 0.05], [cz, ddz, o.z0 - 0.05, o.z1 + 0.05]]) { if (Math.abs(d0) < 1e-6) { if (p0 < lo || p0 > hi) { a = 2; break; } } else { let t0 = (lo - p0) / d0, t1 = (hi - p0) / d0; if (t0 > t1) { const q = t0; t0 = t1; t1 = q; } a = Math.max(a, t0); b = Math.min(b, t1); } }
           if (a <= b && a < 0.98) { const yIn = cy + (1.2 - cy) * Math.min(1, Math.max(a, 0)); if (yIn < h && (X < o.x0 - 0.01 || X > o.x1 + 0.01 || Z < o.z0 - 0.01 || Z > o.z1 + 0.01)) { hid = true; break; } } }
         view.occluded = hid; }
@@ -268,6 +271,7 @@
         camFov = lerp(camFov, cam.fov, Math.min(1, dt * 6)); if (Math.abs(camera.fov - camFov) > 0.01) { camera.fov = camFov; camera.updateProjectionMatrix(); }
         const nr = cam.near || 0.06; if (Math.abs(camera.near - nr) > 0.001) { camera.near = nr; camera.updateProjectionMatrix(); }      // a camera hard against furniture clips what is nearer than this (layout cams: near)
       }
+      { camera.updateMatrixWorld(); const pv = v3.set(X, 1.0, Z).project(camera); U.uPl.value.set(pv.x * 0.5 + 0.5, pv.y * 0.5 + 0.5, view.cine || W.hide || pv.z > 1 ? 0 : 1); U.uAsp.value = camera.aspect || 1.6; }       // the vignette spares the body
       if (view.shake > 0) { camera.position.x += (Math.random() - 0.5) * view.shake * 0.06; camera.position.y += (Math.random() - 0.5) * view.shake * 0.06; view.shake = Math.max(0, view.shake - dt * 2.5); }
       view.cutFade = Math.max(0, view.cutFade - dt * 5); U.uFade.value = 1 - view.cutFade * 0.7 * (view.cine ? 0 : 1);        // v0.41: a real dip of about 0.2 s (it was one dim frame)
       U.uD.value = lerp(U.uD.value, clamp((W.dread - 35) / 65, 0, 1), Math.min(1, dt * 3)) + (W.panic ? 0.2 : 0);

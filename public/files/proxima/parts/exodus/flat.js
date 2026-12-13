@@ -340,7 +340,7 @@
     for (const u of S.units) if (u.path.length) drawRoute(c, u, s, u.id === ui.selUnit);
     for (const [u, x, y, n] of units) drawUnit(c, S, u, x, y, s, n);
     drawLabels(c, S, s, cities);
-    drawAnims(c, S, s);
+    drawAnims(c, S, s); drawMarks(c, s);
     mk('labels');
     // the board sits under a lamp: edges fall off a little
     if (!vig || vig.w !== F.w || vig.h !== F.h) { vig = { w: F.w, h: F.h, g: c.createRadialGradient(F.w / 2, F.h / 2, Math.min(F.w, F.h) * 0.5, F.w / 2, F.h / 2, Math.max(F.w, F.h) * 0.78) }; vig.g.addColorStop(0, 'rgba(0,0,0,0)'); vig.g.addColorStop(1, 'rgba(0,0,0,0.30)'); }
@@ -505,6 +505,7 @@
       if (!done && cap) { const dy = g + 2; c.lineWidth = 3.2; c.strokeStyle = 'rgba(6,7,13,0.85)'; c.strokeText(ct.name, x, y + dy); c.fillStyle = co ? COL.bone : COL.bone2; c.fillText(ct.name, x, y + dy); }      // P1-07: a capital's name is never dropped
     }
   }
+  const dur15 = 1.5;
   function drawAnims(c, S, s) {
     const now = F.t;
     F.anims = F.anims.filter((a) => now - a.t0 < a.dur);
@@ -520,10 +521,35 @@
           for (let j = 0; j < 14; j++) { const ang = j * 0.449 + a.size, rr = r * (0.5 + 0.5 * ((j * 37) % 10) / 10) * 1.05; c.fillStyle = 'rgba(255,170,90,' + (1 - k) * 0.8 + ')'; c.fillRect(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr, 2.5, 2.5); }
         } else if (a.type === 'launch') {
           const rise = k * s * 5; c.fillStyle = 'rgba(142,230,255,' + (1 - k) + ')'; c.fillRect(x - 1.5, y - rise - 6, 3, 10); c.strokeStyle = 'rgba(230,235,245,' + (0.5 * (1 - k)) + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - rise); c.stroke();
+        } else if (a.type === 'ring') {
+          // v0.81: "where is it?" pulse: a bright ring on a unit or hex for a moment (Find Engineer, Find Envoy, a news line)
+          const pul = 0.5 + 0.5 * Math.sin(k * dur15 * 2 * Math.PI * 1.6), fade = k > 0.8 ? (1 - k) / 0.2 : 1, r = s * (0.8 + 0.32 * pul);
+          c.strokeStyle = 'rgba(255,178,122,' + fade + ')'; c.lineWidth = Math.max(3, s * 0.13); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
+          c.strokeStyle = 'rgba(255,138,60,' + fade * (1 - k) + ')'; c.lineWidth = Math.max(2, s * 0.07); c.beginPath(); c.arc(x, y, s * (1.1 + k * 1.3), 0, 6.2832); c.stroke();
         } else if (a.type === 'ping') { c.strokeStyle = 'rgba(142,230,255,' + (1 - k) + ')'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, s * (0.5 + k * 1.6), 0, 6.2832); c.stroke(); }
       }
     }
     if (F.anims.length) F.dirty = true;
+  }
+  /* the guide's marks (tutorial.js sets F.marks = [{ hex }]): a pulsing ring and a bobbing arrow on the hex, or an arrow at the edge of the board pointing to it when it is off screen */
+  F.marks = [];
+  function drawMarks(c, s) {
+    if (!F.marks.length) return; const t = F.t, pul = 0.5 + 0.5 * Math.sin(t * 5), bob = Math.sin(t * 5) * 0.12;
+    for (const m of F.marks) {
+      const sc = visible(m.hex);
+      if (sc.length) {
+        for (let i = 0; i < sc.length; i += 2) {
+          const x = sc[i], y = sc[i + 1], r = s * (0.85 + 0.2 * pul), a = Math.max(9, s * 0.5), ty = y - s * 1.0 - a * (0.4 + bob);
+          c.strokeStyle = 'rgba(6,7,13,0.7)'; c.lineWidth = Math.max(5, s * 0.16); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
+          c.strokeStyle = COL.ochreHi; c.lineWidth = Math.max(3, s * 0.1); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
+          c.beginPath(); c.moveTo(x, ty + a); c.lineTo(x - a * 0.7, ty); c.lineTo(x + a * 0.7, ty); c.closePath(); c.fillStyle = COL.ochre; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(6,7,13,0.85)'; c.stroke();
+        }
+      } else {
+        const [px, py] = F.screenOf(m.hex), pad = 26, ex = Math.max(pad, Math.min(F.w - pad - F.inset, px)), ey = Math.max(pad + 40, Math.min(F.h - pad, py)), ang = Math.atan2(py - F.h / 2, px - F.w / 2);
+        c.save(); c.translate(ex, ey); c.rotate(ang); c.beginPath(); c.moveTo(14, 0); c.lineTo(-9, -11); c.lineTo(-9, 11); c.closePath(); c.fillStyle = COL.ochre; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(6,7,13,0.85)'; c.stroke(); c.restore();
+      }
+    }
+    F.dirty = true;
   }
   F.slides = {};
   F.slide = function (uid, from, to) { if (from === to) return; let dx = Wd.cx(from) - Wd.cx(to); if (dx > W / 2) dx -= W; if (dx < -W / 2) dx += W; const d = Math.hypot(dx, Wd.cy(from) - Wd.cy(to)); F.slides[uid] = { from, t0: F.t, dur: Math.max(0.3, Math.min(1.3, 0.16 * d)) }; F.dirty = true; };

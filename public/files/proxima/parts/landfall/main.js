@@ -5,6 +5,7 @@
   const M = window.PlanetModel, C = window.Colony, Sx = window.Settle, Shell = window.Shell, LS = window.LScene, Manifest = window.Manifest;
   const { NB, NS, DTH, THETA } = M;
   const $ = (id) => document.getElementById(id);
+  const TUT_PREF = 'proxima-landfall-tutorial';   // 'off' when the player asked at the title for no tutorial
   const SAVE_KEY = 'proxima-landfall-v1';   // CONTRACT key; a save from the old one-building-per-cell build has no 'sets' and is refused in unpack()
   const RATES = [0, 0.5, 3, 24];            // months per second at each speed
   const N = Sx.N;
@@ -221,7 +222,7 @@
     const o = LS.OVERLAYS[tover], g = o.stops.map((s) => `rgb(${s[1]},${s[2]},${s[3]}) ${Math.round(s[0] * 100)}%`).join(',');
     $('legend').innerHTML = `<span>${o.lo}</span><span style="display:inline-block;width:calc(120*var(--u));height:calc(10*var(--u));background:linear-gradient(90deg,${g});vertical-align:middle"></span><span>${o.hi}</span>`;
   }
-  function setTownOverlay(k) { tover = k; LS.town.setOverlay(k); LS.town.updateOverlay(); buildOverlays(); }
+  function setTownOverlay(k) { tover = k; LS.town.setOverlay(k); LS.town.updateOverlay(); buildOverlays(); Tut.note('map:' + k); }
   function buildModes() {
     const box = $('modes'); box.innerHTML = '';
     for (const [k, t] of [['planet', 'Planet'], ['town', 'Settlement']]) { const b = document.createElement('button'); b.textContent = t; b.className = k === mode ? 'on' : ''; b.dataset.tip = k === 'planet' ? 'The whole world: air, ice, programs, new settlements' : 'The town: roads, zones, buildings, people (Tab)'; b.onclick = () => setMode(k); box.appendChild(b); }
@@ -323,22 +324,24 @@
   }
 
   /* ---------- the town: tools ---------- */
+  const BC = window.BuildCheck, Tut = window.Tutorial;
   const TOOLS = [
-    { g: 'Streets and lines', items: [
-      { id: 'road', k: 'line', line: 'road', name: 'Road', tip: 'Drag a straight road. Zones, power and pipes follow roads. 3 cr per tile.' },
-      { id: 'pow', k: 'line', line: 'pow', name: 'Power line', tip: 'Drag a power line to join reactors and solar fields to the town. 1 cr per tile.' },
-      { id: 'pipe', k: 'line', line: 'pipe', name: 'Pipe', tip: 'Drag a pipe for water and air. Taps must touch a pipe. 1 cr per tile.' }] },
-    { g: 'Zones: drag a block beside a road', items: [
-      { id: 'z1', k: 'zone', z: 1, name: 'Housing', tip: 'Homes. Fill with buildings when road, power and water reach them (in a dome on a closed world).' },
+    { g: 'Roads, power lines, pipes', sub: 'Drag along the ground. Zones need a road within 2 tiles.', items: [
+      { id: 'road', k: 'line', line: 'road', name: 'Road', tip: 'Road (R). Drag a straight street. Zones, power lines and pipes follow roads. 3 cr per tile.' },
+      { id: 'pow', k: 'line', line: 'pow', name: 'Power line', tip: 'Power line (T). Drag it from a reactor or solar field to the town. 1 cr per tile.' },
+      { id: 'pipe', k: 'line', line: 'pipe', name: 'Pipe', tip: 'Pipe (P). Carries water and air from the plants. 1 cr per tile.' }] },
+    { g: 'Zones', sub: 'Drag a block beside a road. Builders fill it in.', items: [
+      { id: 'z1', k: 'zone', z: 1, name: 'Housing', tip: 'Homes. Built once road, power, water (and a dome on a closed world) reach them.' },
       { id: 'z2', k: 'zone', z: 2, name: 'Farms', tip: 'Glasshouses and growing racks. Food for everyone.' },
       { id: 'z3', k: 'zone', z: 3, name: 'Industry', tip: 'Foundries and plants. Make Industry for the whole planet. Smoke hurts nearby homes.' },
       { id: 'z4', k: 'zone', z: 4, name: 'Research', tip: 'Labs. Knowledge, and eventually survey results. Tall labs want a school nearby.' },
       { id: 'z5', k: 'zone', z: 5, name: 'Commerce', tip: 'Shops and offices: jobs and taxes.' }] },
-    { g: 'Utilities', items: ['reactor', 'solar', 'water', 'oxygen', 'dome'].map((t) => ({ id: t, k: 'struct', t })) },
-    { g: 'Services', items: ['clinic', 'school', 'rescue', 'shelter'].map((t) => ({ id: t, k: 'struct', t })) },
-    { g: 'Other', items: [{ id: 'dozer', k: 'dozer', name: 'Bulldoze', tip: 'Drag a block to clear it. A little of the cost comes back.' }, { id: 'look', k: 'look', name: 'Inspect', tip: 'Click a tile to read it. Downed buildings can be repaired here.' }] },
+    { g: 'Power, water, air', sub: 'Click once to place. Join them to lines and pipes.', items: ['reactor', 'solar', 'water', 'oxygen', 'dome'].map((t) => ({ id: t, k: 'struct', t })) },
+    { g: 'Services', sub: 'Each covers everyone inside its ring.', items: ['clinic', 'school', 'rescue', 'shelter'].map((t) => ({ id: t, k: 'struct', t })) },
+    { g: 'Clear and look', sub: '', items: [{ id: 'dozer', k: 'dozer', name: 'Bulldoze', tip: 'Bulldoze (B). Drag a block to clear it. A little of the cost comes back.' }, { id: 'look', k: 'look', name: 'Inspect', tip: 'Click a tile to read it. Downed buildings can be repaired here.' }] },
   ];
   const TOOL = {}; for (const g of TOOLS) for (const it of g.items) { TOOL[it.id] = it; if (it.t) it.name = Sx.STRUCT[it.t].name; }
+  const toolPrice = (it) => (it.k === 'line' ? Sx.COST[it.line === 'pow' ? 'power' : it.line] : it.k === 'zone' ? 1 : it.k === 'struct' ? Sx.structCost(W, it.t) : 0);
   function toolCost(it) {
     if (!W) return '';
     if (it.k === 'line') return Sx.COST[it.line === 'pow' ? 'power' : it.line] + ' cr/tile';
@@ -349,7 +352,7 @@
   function buildTools() {
     const box = $('tools'); box.innerHTML = '';
     for (const g of TOOLS) {
-      const d = document.createElement('div'); d.className = 'toolgroup'; d.innerHTML = `<small>${g.g}</small><div class="toolrow"></div>`; const row = d.querySelector('.toolrow');
+      const d = document.createElement('div'); d.className = 'toolgroup'; d.innerHTML = `<small>${g.g}</small>${g.sub ? `<em class="gsub">${g.sub}</em>` : ''}<div class="toolrow"></div>`; const row = d.querySelector('.toolrow');
       for (const it of g.items) {
         const b = document.createElement('button'); b.dataset.t = it.id; b.innerHTML = `<canvas width="56" height="48"></canvas>${it.name}<i data-cost></i>`;
         icon(b.querySelector('canvas').getContext('2d'), it.k === 'struct' ? it.t : it.id, 56, 48, '#e6ebf5');
@@ -358,12 +361,24 @@
       box.appendChild(d);
     }
   }
-  function refreshTools() {
-    document.querySelectorAll('#tools button').forEach((b) => { const it = TOOL[b.dataset.t]; b.classList.toggle('on', tool === it.id); const i = b.querySelector('[data-cost]'); if (i) i.textContent = toolCost(it); });
-    $('buildmode').textContent = tool ? TOOL[tool].name : '';
-    $('mapbox').classList.toggle('tool', !!tool && tool !== 'look');
+  function toolCard() {                         // what the held tool does, needs, costs and makes, in plain words
+    const box = $('toolcard'), it = tool && TOOL[tool];
+    $('buildinfo').hidden = !!it; box.hidden = !it; if (!it || !W) return;
+    const o = BC.info(W, it);
+    box.innerHTML = `<h3>${o.name}<i>${o.cost}</i></h3><dl><dt>Does</dt><dd>${o.does}</dd><dt>Needs</dt><dd>${o.needs}</dd><dt>Makes</dt><dd>${o.makes}</dd></dl><div class="key"><i class="g"></i>can be built <i class="a"></i>built, idle until fixed <i class="r"></i>blocked</div>`;
   }
-  function setTool(t) { if (pendingBuild) clearConfirm(); tool = t; foundMode = false; if ((!t || t === 'look') && townReady) LS.town.ghostClear(); refreshTools(); toastClear(); drag = null; }
+  function refreshTools() {
+    document.querySelectorAll('#tools button').forEach((b) => { const it = TOOL[b.dataset.t]; b.classList.toggle('on', tool === it.id); b.classList.toggle('poor', !!W && toolPrice(it) > W.bank.funds); const i = b.querySelector('[data-cost]'); if (i) i.textContent = toolCost(it); });
+    $('buildmode').textContent = tool ? TOOL[tool].name : '';
+    $('mapbox').classList.toggle('tool', !!tool && tool !== 'look'); toolCard(); stripTool();
+  }
+  function setTool(t) {
+    if (pendingBuild) clearConfirm(); tool = t; foundMode = false; if ((!t || t === 'look') && townReady) { LS.town.ghostClear(); whyClear(); } refreshTools(); toastClear(); drag = null;
+    if (t && t !== 'look' && townReady && mode === 'town') {          // show where it works at once, around the middle of the picture, before the pointer has moved
+      if (!hoverTile || !hoverTile.inside) { const r = tc.getBoundingClientRect(), p = LS.pick(r.left + r.width / 2, r.top + r.height / 2); if (p && p.inside) { hoverTile = p; ghostHold = true; } }
+      fieldKey = ''; previewTool();
+    }
+  }
   function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; toastT = 3.2; }
   function toastClear() { $('toast').hidden = true; toastT = 0; }
 
@@ -375,49 +390,146 @@
     return out;
   }
   function footOrigin(it, t) { const B = Sx.STRUCT[it.t]; return it.t === 'dome' ? { x: t.x, y: t.y } : { x: t.x - Math.floor(B.w / 2), y: t.y - Math.floor(B.h / 2) }; }
+  /* the status line under the picture: what the held tool would do on the tile under the pointer, and if not, why not (kind: ok, warn, bad, idle) */
+  let status = { kind: 'idle', text: '' };
+  function setStatus(kind, text) { status = { kind, text }; const w = $('ms-twhy'); if (w.textContent !== text || w.className !== kind) { w.textContent = text; w.className = kind; } }
+  function stripTool() {
+    const it = tool && TOOL[tool], row = $('ms-tool'), ms = $('mapstrip');
+    row.hidden = !it || it.k === 'look' || mode !== 'town';
+    if (!row.hidden) { $('ms-tname').textContent = it.name; const o = BC.info(W, it); $('ms-tinfo').textContent = o.cost; if (status.kind === 'idle' || !status.text) setStatus('idle', it.k === 'line' ? 'Drag on open ground to build. Ends that touch the network show a green ring.' : it.k === 'zone' ? 'Drag a block beside a road. Green is ready, amber waits for something.' : it.k === 'dozer' ? 'Drag over what you want cleared.' : 'Point at open ground: green means it can go there.'); }
+    document.documentElement.style.setProperty('--stripH', ms.hidden ? '0px' : ms.offsetHeight + 'px');
+  }
+  const short = (r) => r.replace(/:.*$/, '');
+  const tally = (m) => Object.keys(m).sort((x, y) => m[y] - m[x]).map((k) => `${m[k]} ${short(k)}`).join(', ');
+  const FIELD_R = 14;                              // TUNING: tiles around the pointer that are tinted while a tool is held
+  let fieldKey = '', buildVer = 0, ghostHold = false;
+  let whyDiv = [], whyData = [];
+  function whyClear() { whyData = []; for (const d of whyDiv) d.style.display = 'none'; fieldKey = ''; }
+  function buildField(it, t) {
+    const key = tool + ',' + t.x + ',' + t.y + ',' + W.month + ',' + buildVer;
+    if (key === fieldKey) return; fieldKey = key;
+    const list = [], why = new Map(); if (it.k === 'dozer') { LS.town.ghostField([]); whyData = []; return; }
+    for (let y = Math.max(0, t.y - FIELD_R); y <= Math.min(N - 1, t.y + FIELD_R); y++) for (let x = Math.max(0, t.x - FIELD_R); x <= Math.min(N - 1, t.x + FIELD_R); x++) {
+      if (Math.hypot(x - t.x, y - t.y) > FIELD_R) continue;
+      const r = it.k === 'line' ? BC.lineTile(W, it.line, x, y) : it.k === 'zone' ? BC.zoneTile(W, it.z, x, y) : BC.groundTile(W, x, y);
+      const soft = r.s === 0 && /stands here|is here/.test(r.why);                // something already stands there: a plain red wash, no hatching and no tag (it is plain to see)
+      list.push([x, y, soft ? 5 : r.s]); if (r.why && !soft && (r.s === 0 || r.s === 2)) why.set(y * N + x, { s: r.s, why: short(r.why) });
+    }
+    LS.town.ghostField(list);
+    // a short "why" for every cluster of blocked (or idle) tiles of the same reason
+    const seen = new Set(), out = [];
+    for (const [i, v] of why) {
+      if (seen.has(i)) continue; const q = [i], cl = []; seen.add(i);
+      while (q.length) { const c = q.pop(); cl.push(c); const cx = c % N, cy = (c / N) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = cx + dx, yy = cy + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const n = yy * N + xx, w = why.get(n); if (w && !seen.has(n) && w.s === v.s && w.why === v.why) { seen.add(n); q.push(n); } } }
+      if (cl.length >= 5) { let sx = 0, sy = 0; for (const c of cl) { sx += c % N; sy += (c / N) | 0; } let best = cl[0], bd = 1e9; const mx = sx / cl.length, my = sy / cl.length; for (const c of cl) { const d = Math.hypot((c % N) - mx, ((c / N) | 0) - my); if (d < bd) { bd = d; best = c; } } out.push({ x: best % N, y: (best / N) | 0, n: cl.length, text: v.why, s: v.s }); }
+    }
+    out.sort((a, b) => b.n - a.n); whyData = out.slice(0, 5);
+  }
+  function placeWhys() {                          // the "why" tags ride on the picture: one small label per cluster, moved every frame
+    const box = $('whys'); if (!whyData.length || mode !== 'town' || !tool || tool === 'look' || !townReady) { for (const d of whyDiv) d.style.display = 'none'; return; }
+    const r = $('town').getBoundingClientRect(), mb = $('mapbox').getBoundingClientRect();
+    while (whyDiv.length < whyData.length) { const d = document.createElement('div'); d.className = 'why'; box.appendChild(d); whyDiv.push(d); }
+    whyDiv.forEach((d, i) => {
+      const q = whyData[i]; if (!q) { d.style.display = 'none'; return; }
+      const p = LS.project(q.x + 0.5, q.y + 0.5);
+      if (!p.front || p.x < r.left + 6 || p.x > r.right - 6 || p.y < r.top + 6 || p.y > r.bottom - 6) { d.style.display = 'none'; return; }
+      if (d.textContent !== q.text) d.textContent = q.text; d.className = 'why' + (q.s === 2 ? ' warn' : ''); d.style.display = 'block'; d.style.transform = `translate(${Math.round(p.x - mb.left)}px, ${Math.round(p.y - mb.top)}px) translate(-50%, -50%)`;
+    });
+  }
+  const joinsAt = (kind, x, y) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy; if (!Sx.inb(xx, yy)) continue; const t = yy * N + xx;
+      if (kind === 'road') { if ((!dx || !dy) && W.road[t]) return true; }
+      else if (kind === 'pow') { if (W.pow[t] || (W.stc[t] && W.st[W.stc[t] - 1].type !== 'dome')) return true; }
+      else if (W.pipe[t]) return true;
+    }
+    return false;
+  };
   function previewTool() {
     if (!W || !LS.town) return;
     const T = LS.town, it = tool && TOOL[tool];
-    if (!it || it.k === 'look') { T.ghostClear(); return; }
-    const t = hoverTile; if (!t || !t.inside) { T.ghostClear(); return; }
+    if (!it || it.k === 'look') { T.ghostClear(); whyClear(); return; }
+    const t = hoverTile; if (!t || !t.inside) { T.ghostClear(); whyClear(); setStatus('idle', 'Move the pointer over the town.'); return; }
     if (it.k === 'struct' && placedKey === t.x + ',' + t.y) { T.ghostClear(); Shell.hideTip(); return; }
+    buildField(it, t);
+    const fundsNow = W.bank.funds; let lines;
     if (it.k === 'struct') {
-      const o = footOrigin(it, t), res = Sx.canPlace(W, it.t, o.x, o.y), B = Sx.STRUCT[it.t];
-      T.ghostTiles([]); T.ghostStruct(it.t === 'dome' ? null : it.t, o.x, o.y, res.ok);
-      T.ghostRange(o.x + (it.t === 'dome' ? 0 : B.w / 2), o.y + (it.t === 'dome' ? 0 : B.h / 2), it.t === 'dome' ? B.r : B.radius || 0, res.ok);
-      if (it.t === 'dome') { const list = [], r = B.r; for (let yy = Math.max(0, o.y - r); yy <= Math.min(N - 1, o.y + r); yy++) for (let xx = Math.max(0, o.x - r); xx <= Math.min(N - 1, o.x + r); xx++) if (Math.hypot(xx + 0.5 - o.x, yy + 0.5 - o.y) <= r) list.push([xx, yy, res.ok ? 2 : 0]); T.ghostTiles(list); }     // the real footprint: the tiles the glass will cover
-      const cost = Sx.structCost(W, it.t); Shell.showTip(`${B.name}, ${cost} cr${res.ok ? '' : '\n' + res.why}`, lastMouse.x, lastMouse.y);
+      const o = footOrigin(it, t), res = BC.structCheck(W, it.t, o.x, o.y), B = Sx.STRUCT[it.t], rc = BC.reach(it.t), st = !res.ok ? 0 : res.warns.length ? 2 : 1;
+      const tiles = res.tiles.map((q) => [q[0], q[1], res.ok ? st : q[2] === 1 ? 0 : q[2]]);
+      if (it.t === 'dome') { const list = [], r = B.r; for (let yy = Math.max(0, o.y - r); yy <= Math.min(N - 1, o.y + r); yy++) for (let xx = Math.max(0, o.x - r); xx <= Math.min(N - 1, o.x + r); xx++) if (Math.hypot(xx + 0.5 - o.x, yy + 0.5 - o.y) <= r) list.push([xx, yy, st]); T.ghostTiles(list); }
+      else T.ghostTiles(tiles);
+      T.ghostStruct(it.t === 'dome' ? null : it.t, o.x, o.y, st);
+      T.ghostRange(o.x + (it.t === 'dome' ? 0 : B.w / 2), o.y + (it.t === 'dome' ? 0 : B.h / 2), rc ? rc.r : 0, st);
+      T.ghostMarks([]);
+            if (!res.ok) setStatus('bad', 'Cannot build here: ' + res.why + '.');
+      else if (res.warns.length) setStatus('warn', 'Can be placed, but ' + res.warns.join('; ') + '.');
+      else setStatus('ok', 'Ready to build here' + (rc && rc.label ? ': ' + rc.label : '') + '.');
+      Shell.showTip(`${B.name}, ${res.cost} cr` + (!res.ok ? '\n' + res.why : res.warns.length ? '\n' + res.warns[0] : ''), lastMouse.x, lastMouse.y);
       return;
     }
     T.ghostStruct(null); T.ghostRange(0, 0, 0);
     const a = drag ? drag.a : t, tiles = tilesFor(it, a, t), list = [];
-    if (it.k === 'line') { let n = 0, c = 0; for (const [x, y] of tiles) { const ok = Sx.canLine(W, it.line, x, y).ok; list.push([x, y, ok]); if (ok) { n++; c += Sx.COST[it.line === 'pow' ? 'power' : it.line]; } } T.ghostTiles(list); if (n) Shell.showTip(`${n} ${n === 1 ? "tile" : "tiles"}, ${c} cr${c > W.bank.funds ? '\nNot enough funds' : ''}`, lastMouse.x, lastMouse.y); else Shell.hideTip(); }
-    else if (it.k === 'zone') {
-      let n = 0, dry = 0, dark = 0, noRoad = 0, outside = 0;                    // amber tiles can be zoned but nothing will be built there yet: no road, no power or no water right beside them
-      for (const [x, y] of tiles) { const t2 = y * N + x, ok = Sx.canZone(W, x, y) && !W.zb[t2], f = W.svc[t2]; const needsAir = it.z === 1 || it.z === 4 || it.z === 5, reach = ok && (f & 1) && (f & 2) && (f & 4) && (!needsAir || (f & 8)); list.push([x, y, ok ? (reach ? 1 : 2) : 0]); if (ok && W.zone[t2] !== it.z) { n++; if (!(f & 1)) noRoad++; else if (!(f & 2)) dark++; else if (!(f & 4)) dry++; else if (needsAir && !(f & 8)) outside++; } }
+    if (it.k === 'line') {
+      const per = Sx.COST[it.line === 'pow' ? 'power' : it.line], blocked = {}; let n = 0, spent = 0;
+      for (const [x, y] of tiles) {
+        const r = BC.lineTile(W, it.line, x, y); let s = r.s, why = r.why;
+        if (s === 1) { if (spent + per > fundsNow) { s = 0; why = 'not enough funds'; } else { spent += per; n++; } }
+        if (s === 0) blocked[why] = (blocked[why] || 0) + 1; list.push([x, y, s]);
+      }
       T.ghostTiles(list);
-      if (n) { const warn = noRoad + dark + dry + outside; Shell.showTip(`${n} ${n === 1 ? 'tile' : 'tiles'} of ${TOOL[tool].name.toLowerCase()}, ${n} cr` + (warn ? `\n${warn} amber ${warn === 1 ? 'tile is' : 'tiles are'} out of reach (${[noRoad ? noRoad + ' no road' : '', dark ? dark + ' no power line beside it' : '', dry ? dry + ' no pipe beside it' : '', outside ? outside + ' outside a live dome, nobody can live there' : ''].filter(Boolean).join(', ')}): nothing is built there until that is fixed` : ''), lastMouse.x, lastMouse.y); } else Shell.hideTip();
+      const ends = []; if (tiles.length) { const e0 = tiles[0], e1 = tiles[tiles.length - 1]; ends.push([e0[0], e0[1], joinsAt(it.line, e0[0], e0[1]) ? 1 : 2, 1]); if (tiles.length > 1) ends.push([e1[0], e1[1], joinsAt(it.line, e1[0], e1[1]) ? 1 : 2, 1]); }
+      T.ghostMarks(ends);
+      const nb = list.filter((q) => q[2] === 0).length, nm = it.name.toLowerCase(), j0 = ends[0] && ends[0][2] === 1, j1 = ends.length > 1 && ends[1][2] === 1;
+      if (!drag) { const r = BC.lineTile(W, it.line, t.x, t.y); lines = r.s === 0 ? ['bad', `Blocked here: ${r.why}.`] : r.s === 3 ? ['idle', `A ${nm} is already here. Drag from it to extend.`] : ['ok', `Drag to lay a ${nm}, ${per} cr per tile. ${j0 ? 'This tile touches the network (green ring): it will join.' : 'This tile touches no ' + nm + ' yet (amber ring).'}`]; }
+      else if (!n) lines = ['bad', `Nothing can be built along this run: ${tally(blocked) || 'no free tiles'}.`];
+      else lines = [nb ? 'warn' : 'ok', `${n} ${nm} ${n === 1 ? 'tile' : 'tiles'}, ${spent} cr. ` + (j0 ? 'Starts joined to the network. ' : 'The start touches nothing yet (amber ring). ') + (j1 ? 'Ends joined.' : '') + (nb ? ` ${nb} blocked: ${tally(blocked)}.` : '')];
+      setStatus(lines[0], lines[1]);
+      if (n) Shell.showTip(`${n} ${n === 1 ? 'tile' : 'tiles'}, ${spent} cr` + (nb ? `\n${nb} blocked: ${tally(blocked)}` : ''), lastMouse.x, lastMouse.y); else if (lines[0] === 'bad') Shell.showTip(lines[1], lastMouse.x, lastMouse.y); else Shell.hideTip();
+    } else if (it.k === 'zone') {
+      let g = 0, am = 0, same = 0; const red = {}, amb = {};
+      for (const [x, y] of tiles) { const r = BC.zoneTile(W, it.z, x, y); list.push([x, y, r.s]); if (r.s === 1) g++; else if (r.s === 2) { am++; amb[r.why] = (amb[r.why] || 0) + 1; } else if (r.s === 3) same++; else red[r.why] = (red[r.why] || 0) + 1; }
+      T.ghostTiles(list); T.ghostMarks([]);
+      const n = g + am, nr = tiles.length - n - same, nm = it.name.toLowerCase();
+      if (!drag) { const r = BC.zoneTile(W, it.z, t.x, t.y); lines = [r.s === 0 ? 'bad' : r.s === 2 ? 'warn' : r.s === 3 ? 'idle' : 'ok', r.s === 0 ? `Cannot zone here: ${r.why}.` : r.s === 3 ? `Already ${nm}.` : r.s === 2 ? `Can be zoned, but nothing is built until it ${r.why.replace(/^needs/, 'has').replace(/^outside the dome: has air/, 'is under a dome (air)')}.`.replace('it has', 'it has') : `Ready: drag a block of ${nm}. Builders come once road, power and water are here.`]; if (r.s === 2) lines[1] = `Idle if zoned here: ${r.why}.`; }
+      else if (!n) lines = ['bad', nr ? `Nothing can be zoned here: ${tally(red)}.` : 'Already zoned.'];
+      else { const cost = n; const why = []; if (am) why.push(`${am} idle (${short(Object.keys(amb).sort((x, y) => amb[y] - amb[x])[0])})`); if (nr) why.push(`${nr} blocked (${tally(red)})`); lines = [cost > fundsNow ? 'bad' : (am || nr) ? 'warn' : 'ok', cost > fundsNow ? `Not enough funds: ${cost} tiles cost ${cost} cr, you have ${Math.floor(fundsNow)} cr.` : `${n} tiles of ${nm}, ${cost} cr: ${g} ready${why.length ? ', ' + why.join(', ') : ''}.`]; }
+      setStatus(lines[0], lines[1]);
+      if (n) Shell.showTip(`${n} ${n === 1 ? 'tile' : 'tiles'} of ${nm}, ${n} cr` + (am ? `\n${am} amber: ${short(Object.keys(amb)[0])}` : '') + (nr ? `\n${nr} red: ${tally(red)}` : ''), lastMouse.x, lastMouse.y); else if (lines[0] === 'bad') Shell.showTip(lines[1], lastMouse.x, lastMouse.y); else Shell.hideTip();
+    } else if (it.k === 'dozer') {
+      let n = 0; T.ghostMarks([]);
+      for (const [x, y] of tiles) { const t2 = y * N + x, has = W.road[t2] || W.pow[t2] || W.pipe[t2] || W.zone[t2] || W.zb[t2] || W.stc[t2]; list.push([x, y, has ? 2 : 3]); if (has) n++; }
+      T.ghostTiles(list);
+      setStatus(n ? 'warn' : 'idle', n ? `Clear ${n} ${n === 1 ? 'tile' : 'tiles'}. A little of the cost comes back.` : 'Nothing here to clear. Drag over roads, lines, zones or buildings.');
+      if (n) Shell.showTip(`Clear ${n} ${n === 1 ? 'tile' : 'tiles'}`, lastMouse.x, lastMouse.y); else Shell.hideTip();
     }
-    else if (it.k === 'dozer') { let n = 0; for (const [x, y] of tiles) { const t2 = y * N + x, has = W.road[t2] || W.pow[t2] || W.pipe[t2] || W.zone[t2] || W.zb[t2] || W.stc[t2]; list.push([x, y, has ? 2 : 0]); if (has) n++; } T.ghostTiles(list); if (n) Shell.showTip(`Clear ${n} ${n === 1 ? 'tile' : 'tiles'}`, lastMouse.x, lastMouse.y); else Shell.hideTip(); }
+  }
+  /* what went wrong, in a sentence, when a drag builds nothing */
+  function whyNot(it, tiles) {
+    const bl = {}; let funds = false;
+    for (const [x, y] of tiles) { const r = it.k === 'line' ? BC.lineTile(W, it.line, x, y) : BC.zoneTile(W, it.z, x, y); if (r.s === 0) bl[r.why] = (bl[r.why] || 0) + 1; }
+    const per = it.k === 'line' ? Sx.COST[it.line === 'pow' ? 'power' : it.line] : 1; if (W.bank.funds < per) funds = true;
+    return funds ? `Not enough funds: ${per} cr per tile, you have ${Math.floor(W.bank.funds)} cr.` : Object.keys(bl).length ? `Nothing built: ${tally(bl)}.` : 'Nothing to build there.';
   }
   function commitTool() {
     const it = TOOL[tool]; if (!it || !drag || !hoverTile) return;
-    const a = drag.a, b = hoverTile.inside ? hoverTile : drag.last || a;
+    const a = drag.a, b = hoverTile.inside ? hoverTile : drag.last || a, tiles = tilesFor(it, a, b);
     if (it.k === 'line') {
-      const tiles = tilesFor(it, a, b), r = Sx.lineBuild(W, it.line, tiles);
-      if (r.n) toast(`Built ${r.n} ${it.name.toLowerCase()} tiles.`); else toast(r.why || 'Nothing to build there.', true);
+      const q = Sx.lineQuote(W, it.line, tiles), r = Sx.lineBuild(W, it.line, tiles);
+      if (r.n) toast(`Built ${r.n} ${it.name.toLowerCase()} ${r.n === 1 ? 'tile' : 'tiles'}.` + (r.n < q.n ? ` Stopped: not enough funds (${Math.floor(W.bank.funds)} cr left).` : ''), r.n < q.n); else toast(whyNot(it, tiles), true);
     } else if (it.k === 'zone') {
       const r = Sx.zoneRect(W, it.z, a.x, a.y, b.x, b.y);
-      if (r.n) toast(`Zoned ${r.n} tiles for ${it.name.toLowerCase()}.${roadHint(a, b)}`); else toast(r.why || 'Nothing could be zoned there. Zones need dry ground.', true);
+      if (r.n) toast(`Zoned ${r.n} tiles for ${it.name.toLowerCase()}.${roadHint(a, b)}`); else toast(whyNot(it, tiles), true);
     } else if (it.k === 'dozer') {
       const n = Sx.bulldozeRect(W, a.x, a.y, b.x, b.y); toast(n ? `Cleared ${n} tiles.` : 'Nothing to clear there.', !n);
     }
     afterAction();
   }
-  function roadHint(a, b) { const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Sx.inb(x, y) && W.road[y * N + x]) return ''; return ' No road touches it yet.'; }
+  function roadHint(a, b) { const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Sx.inb(x, y) && W.road[y * N + x]) return ''; return ' No road touches it yet: builders only come to land with a road within 2 tiles.'; }
   function placeAt(t) {
-    const it = TOOL[tool]; const o = footOrigin(it, t), r = Sx.place(W, it.t, o.x, o.y);
-    if (r.ok) { toast(`${Sx.STRUCT[it.t].name} built.${connectHint(it.t)}`); placedKey = t.x + ',' + t.y; Shell.hideTip(); afterAction(); followBuild(o, Sx.STRUCT[it.t]); } else toast(r.why, true);
+    const it = TOOL[tool]; const o = footOrigin(it, t), chk = BC.structCheck(W, it.t, o.x, o.y);
+    if (!chk.ok) { toast(`Cannot build the ${Sx.STRUCT[it.t].name.toLowerCase()} here: ${chk.why}.`, true); return; }
+    const r = Sx.place(W, it.t, o.x, o.y);
+    if (r.ok) { toast(`${Sx.STRUCT[it.t].name} built.` + (chk.warns.length ? ' But ' + chk.warns.join('; ') + '.' : ' It is connected.')); placedKey = t.x + ',' + t.y; Shell.hideTip(); afterAction(); followBuild(o, Sx.STRUCT[it.t]); } else toast(r.why, true);
   }
   /* P1-07: a big new structure (a dome, a plant, a field) that would land near the edge of the picture, or off it, eases the view towards it. Optional (Follow button, saved). Never while a pinch or drag is going on. */
   const FOLLOW_AREA = 6, FOLLOW_EDGE = 0.18;      // TUNING: footprint (tiles) from which a build counts as big; fraction of the view that is "near the edge"
@@ -428,8 +540,7 @@
     if (p.front && fx > FOLLOW_EDGE && fx < 1 - FOLLOW_EDGE && fy > FOLLOW_EDGE && fy < 1 - FOLLOW_EDGE) return;
     LS.cam.look(cx, cy);                         // the camera already eases to its goal
   }
-  function connectHint(t) { return t === 'reactor' || t === 'solar' ? ' Run a power line to it.' : t === 'water' || t === 'oxygen' ? ' Join it to a pipe and a power line.' : t === 'dome' ? ' It needs power, an oxygen plant and pipes.' : ' It needs power.'; }
-  function afterAction() { LS.town.dirty(); dirty = uiDirty = true; previewTool(); save(); }
+  function afterAction() { if (W && W.dirty) Sx.recompute(W); LS.town.dirty(); dirty = uiDirty = true; buildVer++; fieldKey = ''; previewTool(); save(); if (Tut) Tut.check(); }          // the rules re-read the town now, so lines, pipes and domes show their effect while the game is paused
 
   /* town hover, click, drag on the canvas */
   const tc = $('town');
@@ -503,7 +614,7 @@
     else if (e.button === 0 && it && hoverTile && hoverTile.inside) {
       if (it.k === 'struct') { if (isTouch(e)) { drag = { a: hoverTile, last: hoverTile, struct: true }; previewTool(); return; } placeAt(hoverTile); return; }
       drag = { a: hoverTile, last: hoverTile }; previewTool();
-    }
+    } else if (e.button === 0 && it && it.k !== 'look') toast('That ground is outside the settlement patch. Build inside the marked area.', true);
   });
   tc.addEventListener('pointermove', (e) => {
     if (isTouch(e) && touches.has(e.pointerId)) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size >= 2) { gestureMove(); return; } }
@@ -535,7 +646,7 @@
     }
   };
   tc.addEventListener('pointerup', endDrag); tc.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); if (touches.size < 2) gest = null; dragging = null; drag = null; $('mapbox').classList.remove('pan'); });
-  tc.addEventListener('pointerleave', (e) => { if (isTouch(e)) return; if (!dragging && !drag) { hoverTile = null; LS.town.ghostClear(); Shell.hideTip(); } });
+  tc.addEventListener('pointerleave', (e) => { if (isTouch(e)) return; if (!dragging && !drag) { hoverTile = null; LS.town.ghostClear(); whyClear(); Shell.hideTip(); } });
   /* wheel and trackpad pinch: the step follows the size of the event (a pinch sends ctrlKey and small deltas), the ground under the cursor stays put */
   const wheelDy = (e) => { let dy = e.deltaY; if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= 400; return Math.max(-120, Math.min(120, dy)); };
   tc.addEventListener('wheel', (e) => { e.preventDefault(); LS.cam.zoom(Math.exp(wheelDy(e) * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY); }, { passive: false });
@@ -664,7 +775,7 @@
       + (W.ration > 0 ? kv('Landing ration', Math.max(1, Math.round(W.ration / Math.max(1, W.pop))) + ' months', W.ration / Math.max(1, W.pop) < 3 ? 'want' : '') : '') + kv('Land value', Math.round(W.stats.lv * 100) + '%') + kv('Unrest', Math.round(W.stats.crime * 100) + '%', W.stats.crime > 0.45 ? 'bad' : '') + kv('Reach', W.reach.toFixed(1) + ' deg') + kv('Buildings', W.built.reduce((a, b) => a + b, 0));
     $('now').textContent = (advList[0] && advList[0].sev > 0 ? advList[0].text : C.now(S));
     $('nowplate').className = 'plate now' + (advList[0] && advList[0].sev >= 3 ? ' alarm' : '');
-    renderAdvisors(); renderBudget(); updateInspect();
+    renderAdvisors(); renderBudget(); updateInspect(); updateNext();
     const chips = chipsList(); const sig = chips.map((c) => c.txt).join('|');
     if (updateTownUI.sig !== sig) { updateTownUI.sig = sig; $('chips').innerHTML = ''; chips.forEach((c) => { const e = document.createElement('div'); e.className = 'chip ' + c.cls; e.textContent = c.txt; if (c.at) e.onclick = () => focusTile(c.at); $('chips').appendChild(e); }); }
     $('tlog').innerHTML = W.log.slice(-50).reverse().map((l) => `<div class="${l.kind}">${Math.floor(l.month / 12)}.${String(l.month % 12 + 1).padStart(2, '0')} ${l.msg}</div>`).join('');
@@ -685,49 +796,69 @@
   }
 
 
-  /* ---------- first steps: a short, skippable list, ticked off by what the town actually has ---------- */
-  const GUIDE_STALE_MONTHS = 36;               // TUNING: the first-steps card shrinks to one line after this many months of play
-  let guideOpen = false;
+  /* ---------- the guide: ONE tutorial (tutorial.js); this is its screen: the card, the lit buttons, the marker on the map ---------- */
   const SMALL = () => window.innerHeight <= 460 || (window.Mobile && Mobile.phone);
-  const cnt = (a) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i]) n++; return n; };
-  const cntZ = (w, z) => { let n = 0; for (let i = 0; i < w.zone.length; i++) if (w.zone[i] === z) n++; return n; };
-  const nShel = (w) => w.st.filter((q) => q.type === 'shelter' && !q.gone).length;
-  const guideBase = (w) => ({ road: cnt(w.road), pow: cnt(w.pow), pipe: cnt(w.pipe), z1: cntZ(w, 1), z2: cntZ(w, 2), shel: nShel(w), month: w.month });
-  const STEPS = [
-    { id: 'road', hl: '[data-t=road]', short: 'Road', sm: 'Pick <b>Road</b> and drag a street over open ground.', text: 'Pick <b>Road</b> (key R) and drag a straight street across open ground. Zones, power and pipes all follow roads.', done: (w, b) => cnt(w.road) >= b.road + 6 },
-    { id: 'pow', hl: '[data-t=pow]', short: 'Power', sm: 'Pick <b>Power line</b>, drag it along your new road.', text: 'Pick <b>Power line</b> (T) and drag it along your new road, joining the lines already there. Anything beside a line has power.', done: (w, b) => cnt(w.pow) >= b.pow + 4 },
-    { id: 'pipe', hl: '[data-t=pipe]', short: 'Water', sm: 'Pick <b>Pipe</b>, drag water along the same road.', text: 'Pick <b>Pipe</b> (P) and drag water along the same road, joining the pipes already there.', done: (w, b) => cnt(w.pipe) >= b.pipe + 4 },
-    { id: 'house', hl: '[data-t=z1]', short: 'Homes', sm: 'Pick <b>Housing</b>, drag a block beside a road under the dome.', text: 'Pick <b>Housing</b> and drag a block beside a road. Where the air is not breathable it must be under the glass of a dome: green tiles will be built, amber ones will not.', done: (w, b) => cntZ(w, 1) >= b.z1 + 8 },
-    { id: 'play', hl: '#speeds [data-sp="1"]', short: 'Time', sm: 'Press <b>play</b>. Buildings appear; NOW says what is missing.', text: 'Press <b>play</b> (space). Months pass and buildings appear. The NOW box says what is holding you back.', done: (w, b) => w.month >= b.month + 3 },
-    { id: 'farm', hl: '[data-t=z2]', short: 'Food', sm: 'Pick <b>Farms</b>, zone a block beside the road.', text: 'People eat. Pick <b>Farms</b> and zone a block beside the road. Watch the Food ring stay above 100%.', done: (w, b) => cntZ(w, 2) >= b.z2 + 8 },
-    { id: 'shel', hl: '[data-t=shelter]', short: 'Shelter', sm: 'Place a <b>Radiation shelter</b> near the homes (Services).', text: 'Flares will come. Place a <b>Radiation shelter</b> (Services) near the homes.', done: (w, b) => nShel(w) > b.shel },
-    { id: 'plan', hl: '#modes button:first-child', short: 'Planet', sm: 'Press <b>Planet</b>, <b>Found a settlement</b>, then click a place twice.', text: 'Press <b>Planet</b>, then <b>Found a settlement</b>: the globe turns to open ground; click or tap a place twice to land (drag turns the globe). A second town claims more of the world.', done: (w, b, S2) => S2.colony.settlements.length > 1 },
-  ];
-  function updateGuide() {
-    const el = $('guide'); if (!S || !S.colony || !S.colony.settlements.length) { el.hidden = true; return; }
-    const w0 = S.colony.settlements[0], g = S.guide || (S.guide = { on: S.year <= 1, base: guideBase(w0), done: {} });
-    document.querySelectorAll('.guided').forEach((b) => b.classList.remove('guided'));
-    if (!g.on) { el.hidden = true; return; }
-    for (const st2 of STEPS) if (!g.done[st2.id] && st2.done(w0, g.base, S)) g.done[st2.id] = 1;
-    const cur = STEPS.findIndex((q) => !g.done[q.id]);
-    if (cur < 0) { g.on = false; el.hidden = true; toast('First steps done. Now grow: more homes, food, services, then settle new ground.'); return; }
-    const inside = innerWidth < 900 || SMALL(), tgt0 = inside ? $('side') : $('mapbox');          // P1-04: on a narrow or low page the card is a row at the top of the side panel, never over the map
+  let litKey = '', markKey = '', tutMark = null, lastLit = [];
+  const coachHost = {
+    get touch() { return !!(window.Mobile && Mobile.touch); },
+    tut(create) { if (!S) return null; if (create && !S.tut) S.tut = {}; return S.tut || null; },
+    W: () => W, S: () => S, mode: () => mode, speed: () => speedIx, tover: () => tover, screen: () => !$('game').hidden,
+    cam: () => (townReady ? LS.cam.get() : { gdist: 58, gyaw: 0, dist: 58, yaw: 0 }),
+    setTool: (t) => setTool(t), sandbox: () => !!W && W.bank.funds >= 20000, setSpeed: (i) => setSpeed(i), setOverlay: (k) => setTownOverlay(k), setMode: (m) => (m === 'town' ? enterTown(W) : setMode(m)),
+    look: (x, y) => { if (townReady && mode === 'town') { LS.cam.look(x + 0.5, y + 0.5); if (LS.cam.get().gdist > 52) LS.cam.set({ gdist: 46 }); } },
+    toast: (m) => toast(m), save: () => save(), coach: () => $('coach'), sound: () => {},
+    layout: () => placeCoach(),
+    lights(list) {                                                // the buttons the step talks about glow; the first is scrolled into view once per step
+      const want = new Set(); for (const q of list) document.querySelectorAll(q).forEach((e) => want.add(e));
+      document.querySelectorAll('.guided').forEach((e) => { if (!want.has(e)) e.classList.remove('guided'); });
+      want.forEach((e) => e.classList.add('guided')); lastLit = [...want];
+      const key = Tut.step + mode + (SMALL() ? 's' : ''); if (want.size && litKey !== key) { litKey = key; const first = [...want][0]; if (first.closest('#side')) first.scrollIntoView({ block: 'nearest' }); }
+    },
+    draw(m, step) {
+      const key = m ? JSON.stringify([m.tiles && m.tiles.length, m.tiles && m.tiles[0], m.tiles && m.tiles[m.tiles.length - 1], m.rings, m.range, m.at && m.at.label]) : '';
+      if (key === markKey) return; markKey = key;
+      if (!townReady) return;
+      LS.town.hintTiles(m && m.tiles ? m.tiles : []); LS.town.hintMarks(m && m.rings ? m.rings : []); LS.town.hintRange(m && m.range ? m.range : null);
+      tutMark = m && m.at ? m.at : null; const el = $('tutmark'); if (tutMark) el.querySelector('span').textContent = tutMark.label; el.hidden = !tutMark;
+    },
+  };
+  function placeCoach() {
+    const el = $('coach'); if (el.hidden) { document.documentElement.style.setProperty('--coachH', '0px'); return; }
+    const inside = innerWidth < 900 || SMALL(), tgt0 = inside ? $('side') : $('mapbox');          // on a narrow or low page the card is a row at the top of the side panel, never over the map
     if (el.parentNode !== tgt0) { if (inside) tgt0.insertBefore(el, tgt0.firstChild); else tgt0.insertBefore(el, $('confirm')); }
     el.classList.toggle('inside', inside);
-    if (g.y0 == null) g.y0 = w0.month;
-    const min = inside ? !guideOpen : (g.min != null ? g.min : w0.month - g.y0 >= GUIDE_STALE_MONTHS);       // collapsed to one line: by hand, or by itself once the town is three years old
-    el.classList.toggle('min', min); $('g-min').textContent = min ? 'More' : 'Less';
-    el.hidden = false; $('g-n').textContent = (cur + 1) + ' of ' + STEPS.length; const offView = mode === 'planet' && STEPS[cur].id !== 'plan' && STEPS[cur].id !== 'play';
-    $('g-text').innerHTML = offView ? 'Building happens in the town. Press <b>Settlement</b> to carry on.' : SMALL() ? STEPS[cur].sm : STEPS[cur].text;
-    $('g-bar').innerHTML = STEPS.map((q, i) => `<i class="${g.done[q.id] ? 'ok' : i === cur ? 'now' : ''}" title="${q.short}"></i>`).join('');
-    const hl = offView ? document.querySelector('#modes button:last-child') : document.querySelector(STEPS[cur].hl); if (hl && !(STEPS[cur].id === 'plan' && mode === 'planet')) hl.classList.add('guided');
-    if (STEPS[cur].id === 'plan' && mode === 'planet') $('b-found').classList.add('guided');
-    const tgt = document.querySelector('.guided'), key = cur + mode;                    // bring the glowing button into view once per step and view
-    if (tgt && g.seen !== key) { g.seen = key; tgt.scrollIntoView({ block: 'nearest' }); }
+    document.documentElement.style.setProperty('--coachH', inside ? el.offsetHeight + 'px' : '0px');
   }
-  $('g-min').onclick = () => { const g = S && S.guide; if (!g) return; if (innerWidth < 900 || SMALL()) guideOpen = !guideOpen; else g.min = !$('guide').classList.contains('min'); updateGuide(); };
-  $('g-skip').onclick = () => { if (S && S.guide) { S.guide.on = false; updateGuide(); } };
-  $('b-guide').onclick = () => { if (!S) return; const g = S.guide; if (!g) return; if (g.on) { g.on = false; } else { g.on = true; if (STEPS.every((q) => g.done[q.id])) { g.done = {}; g.base = guideBase(S.colony.settlements[0]); } } updateGuide(); };
+  function placeTutMark() {                                       // the marker: a pulsing tag on the ground, or pinned to the edge of the picture with an arrow when the ground is out of view
+    const el = $('tutmark'); if (!tutMark || mode !== 'town' || !townReady) { if (!el.hidden && !tutMark) el.hidden = true; return; }
+    const r = $('town').getBoundingClientRect(), mb = $('mapbox').getBoundingClientRect(), p = LS.project(tutMark.x + 0.5, tutMark.y + 0.5);
+    let x = p.x, y = p.y, off = !p.front;
+    const pad = 22; if (off || x < r.left + pad || x > r.right - pad || y < r.top + pad || y > r.bottom - pad) { off = true; const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; let dx = p.front ? x - cx : cx - x, dy = p.front ? y - cy : cy - y; const k = Math.min((r.width / 2 - pad) / Math.max(1, Math.abs(dx)), (r.height / 2 - pad) / Math.max(1, Math.abs(dy))); x = cx + dx * k; y = cy + dy * k; el.dataset.ang = Math.atan2(y - cy, x - cx); }
+    el.classList.toggle('off', off); el.style.transform = `translate(${Math.round(x - mb.left)}px, ${Math.round(y - mb.top)}px)`;
+    el.querySelector('i').style.transform = off ? `rotate(${el.dataset.ang}rad)` : '';
+  }
+  Tut.init(coachHost);
+  function updateGuide() {                                        // the lesson's per-update tick: check progress, keep the card where it belongs, label the Tutorial button
+    const el = $('coach'); if (!S || !S.colony || !S.colony.settlements.length) { el.hidden = true; return; }
+    Tut.render(); Tut.check(); placeCoach();
+    const b = $('b-guide'), on = Tut.active; if (b.dataset.on !== String(on)) { b.dataset.on = String(on); b.textContent = on ? 'Skip tutorial' : 'Tutorial'; b.dataset.tip = on ? 'Stop the guided tutorial' : 'Play the guided tutorial from the start'; }
+    $('mapstrip').classList.toggle('tutoring', on);
+  }
+  function startTutorial() { if (!S || !W) return; const go = () => { if (mode !== 'town') setMode('town'); Tut.start(); updateUI(); }; if (townReady) go(); else enterTown(W, go); }
+  $('b-guide').onclick = () => { if (!S) return; if (Tut.active) { Tut.skipAll(); updateUI(); } else startTutorial(); };
+  /* "Next": what to do now, from the real state of the town, with a button that takes the view there and picks the tool */
+  let nextNow = null;
+  function updateNext() {
+    const ms = $('mapstrip'); ms.hidden = mode !== 'town' || !W; if (ms.hidden) return;
+    nextNow = BC.next(W, { spot: spotFor() });
+    $('ms-text').textContent = nextNow.text; $('ms-next').className = 'ms-row ms-next s' + nextNow.sev; $('ms-go').hidden = !(nextNow.at || nextNow.tool);
+    document.documentElement.style.setProperty('--stripH', ms.offsetHeight + 'px');
+  }
+  $('ms-go').onclick = () => {
+    const n = nextNow; if (!n) return;
+    if (n.at) focusTile(n.at);
+    if (n.tool && n.tool !== 'look') { setTool(n.tool); const b = document.querySelector(`#tools [data-t=${n.tool}]`); if (b) { b.classList.add('guided'); b.scrollIntoView({ block: 'nearest' }); setTimeout(() => { if (!lastLit.includes(b)) b.classList.remove('guided'); }, 5000); } }
+  };
 
   /* ---------- planet clicks ---------- */
   const TYPE = ['Land', 'Liquid water', 'Ice', 'Snow-covered land'];
@@ -804,10 +935,10 @@
       buildTools(); buildOverlays();
     });
   }
-  function enterTown(w) {
+  function enterTown(w, then) {
     if (w) W = w; if (!W) W = S.colony.settlements[0];
     if (!townReady) veilOn();
-    ensureTown().then(() => { setMode('town'); });
+    ensureTown().then(() => { setMode('town'); if (then) then(); });
   }
   function setMode(m) {
     if (m === 'town' && !W) W = S.colony.settlements[0];
@@ -827,13 +958,13 @@
   }
 
   /* ---------- controls ---------- */
-  function setSpeed(i) { speedIx = i; document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.sp === i)); }
+  function setSpeed(i) { speedIx = i; if (i >= 2) Tut.note('fast'); document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.sp === i)); }
   document.querySelectorAll('#speeds button').forEach((b) => { b.onclick = () => setSpeed(+b.dataset.sp); });
   $('b-step').onclick = () => { advance(true); dirty = uiDirty = true; };
   $('sh-btn').onclick = () => { S.buildingShield = !S.buildingShield; updateUI(); };
   $('survey').onclick = () => { M.buySurvey(S); updateUI(); save(); };
   $('b-menu').onclick = () => { setSpeed(0); save(); showTitle(); };
-  $('b-save').onclick = () => { save(); toast('Saved.'); };
+  $('b-save').onclick = () => { save(); toast('Saved.'); Tut.note('save'); };
   addEventListener('keydown', (e) => {
     if (Shell.isSheetOpen() || $('game').hidden) return;
     const tag = e.target.tagName; if (tag === 'INPUT' && e.target.type === 'number') return;
@@ -894,7 +1025,8 @@
     setMode('planet'); if (G && S.baseCell != null) G.lookAtCell(S.baseCell, true);
     renderBudget.force = true; updateUI(); dirty = true; gdirty = true; save();
     // the first thing a new player does is look at the town: go there
-    if (!fromSave) enterTown(W);
+    if (!fromSave) enterTown(W, () => { if (store.get(TUT_PREF) !== 'off') Tut.start(); else { S.tut = { on: false, skipped: true }; } updateUI(); });
+    else if (S.tut && S.tut.on) Tut.reset();
   }
 
   let tStage = null;
@@ -912,7 +1044,7 @@
   /* ---------- title ---------- */
   function showTitle() {
     $('game').hidden = true; $('title').hidden = false; if (LS.stage) LS.stage.stop(); if (G) G.stop();
-    $('m-continue').hidden = !store.get(SAVE_KEY);
+    $('m-continue').hidden = !store.get(SAVE_KEY); $('m-tut').hidden = !store.get(SAVE_KEY); $('tut-on').checked = store.get(TUT_PREF) !== 'off';
     $('newbox').hidden = true; document.body.classList.remove('newopen');
     manifest = Manifest.load(); $('m-chain').hidden = !manifest; $('chaininfo').hidden = !manifest; if (manifest) $('chaininfo').textContent = 'Ark Manifest: ' + Manifest.summary(manifest);
     if (!demo) { demo = M.create('sheltered', 11); C.init(demo); }
@@ -932,34 +1064,36 @@
   function opts(kind, extra) { const o = C.fromManifest(Manifest.defaults(kind)); o.kind = kind; return Object.assign(o, extra || {}); }
   $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; document.body.classList.toggle('newopen', !$('newbox').hidden); buildWorlds(); if (!$('newbox').hidden) requestAnimationFrame(() => requestAnimationFrame(() => $('m-go').scrollIntoView({ block: 'end' }))); };
   $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
-  $('m-go').onclick = () => { const P = PACKAGES[chosen]; store.del(SAVE_KEY); startGame(P.preset, Math.max(1, parseInt($('seed').value, 10) || 1), null, opts(P.kind, P.sandbox ? { funds: 250000, ip: 60000 } : {})); };
+  $('m-go').onclick = () => { const P = PACKAGES[chosen]; store.set(TUT_PREF, $('tut-on').checked ? 'on' : 'off'); store.del(SAVE_KEY); startGame(P.preset, Math.max(1, parseInt($('seed').value, 10) || 1), null, opts(P.kind, P.sandbox ? { funds: 250000, ip: 60000 } : {})); };
   $('m-continue').onclick = () => { const s = loadSave(); if (s) startGame(null, null, s); else { store.del(SAVE_KEY); showTitle(); } };
   $('m-chain').onclick = () => { if (!manifest) return; store.del(SAVE_KEY); const h = (JSON.stringify(manifest).length * 7919) % 99991 + 1; const o = C.fromManifest(manifest); o.kind = manifest.kind || 'standard'; startGame('random', h, null, o); };
+  $('m-tut').onclick = () => { const s = loadSave(); if (!s) { showTitle(); return; } startGame(null, null, s); enterTown(W, () => { Tut.start(); updateUI(); }); };
   $('m-how').onclick = () => howto();
   $('m-credits').onclick = () => Shell.credits(window.VERSION, 'PROXIMA III: LANDFALL');
   function howto() {
     Shell.sheet('How to play', `
 <p>You have landed on a world that always shows one face to its star. Your settlers live in sealed domes on the narrow ring where day meets night. You run two things at once: <b>towns</b>, and the <b>planet</b> that decides where towns can be.</p>
-<p>New here? The <b>First steps</b> card on the town shows what to do next and lights up the button. <b>Skip</b> hides it, <b>Guide</b> brings it back.</p>
-<h3>The town (Settlement view)</h3>
+<p><b>New here?</b> The <b>guided tutorial</b> starts with a new town: one short step at a time, the buttons it means glow, a gold marker shows where on the map, and it moves on only when you have really done the step. <b>Skip all</b> is on the card; <b>Tutorial</b> under the picture, or <b>Replay tutorial</b> on the title screen, plays it again.</p>
+<h3>Building in the town (Settlement view)</h3>
+<p>Pick a tool and point at the ground. The tiles around the pointer tell you at once:</p>
 <ul>
-<li><b>Roads first.</b> Pick <i>Road</i> and drag. Zones, power lines and pipes all follow roads.</li>
-<li><b>Power and water.</b> Place a <i>reactor</i> or <i>solar field</i> and a <i>water plant</i>, then drag <i>power lines</i> and <i>pipes</i> from them along the roads. Anything that touches a line has power; anything that touches a pipe has water.</li>
-<li><b>Zones.</b> Drag a block of <i>Housing, Farms, Industry, Research</i> or <i>Commerce</i> beside a road. Builders fill it with buildings once road, power and water arrive. Better land value and services make taller, richer buildings.</li>
-<li><b>Domes.</b> Where the air is not breathable, homes and labs must stand inside a <i>pressure dome</i> with an oxygen plant on the same pipes.</li>
-<li><b>Services.</b> Clinics, schools, rescue stations and radiation shelters cover a radius around them. Shelters save lives when a flare arrives.</li>
-<li><b>Advisors</b> tell you what is wrong and where. Click one and the view flies there. <b>Maps</b> show land value, power, water, smoke, unrest and happiness.</li>
+<li><b style="color:#3fe08f">Green</b>: it can be built here. <b style="color:#ff8a3c">Amber</b>: it can be built but will sit idle until something is fixed (a zone with no road, power, pipe or dome). <b style="color:#ff4d7d">Red, hatched</b>: blocked (water, too steep, something already there, not enough funds). A small tag and the line under the picture say <i>why</i>.</li>
+<li><b>Roads first.</b> Zones need a road within 2 tiles. A green ring at the end of a line means it joins the network; amber means it touches nothing yet.</li>
+<li><b>Power.</b> Place a <i>reactor</i> or <i>solar field</i> within 2 tiles of a <i>power line</i>. A zone has power when a line is right beside it.</li>
+<li><b>Water and air.</b> A <i>water plant</i> and an <i>oxygen plant</i> must sit within 2 tiles of a <i>pipe</i>. A zone gets water from a pipe within 2 tiles. Where the air is not breathable, homes, labs and shops must stand under a live <i>pressure dome</i> (power, pipes and an oxygen plant on the same pipes).</li>
+<li><b>Zones.</b> Drag a block of <i>Housing, Farms, Industry, Research</i> or <i>Commerce</i> beside a road. Builders fill it once road, power and water arrive. Land value and services make taller buildings.</li>
+<li><b>Services.</b> Clinics, schools and rescue stations cover the ring drawn round them; shelters hold people through a flare.</li>
+<li>The <b>Next</b> line under the picture says what the town needs most; <b>Show me</b> takes the view there and picks the tool. <b>Advisors</b> and the <b>NOW</b> card say what is wrong and where. <b>Maps</b> show land value, power, water, smoke, unrest and happiness.</li>
 </ul>
 <h3>The planet</h3>
 <p><i>Terraforming programs</i> change the air for as long as you pay in Industry. Build the <i>magnetic shield</i> or the star slowly strips the atmosphere. Life turns CO2 into oxygen, which also cools the planet. When the air is breathable, towns need no domes, and each town reaches further over the land. <b>Found a settlement</b> on the globe to claim new ground.</p>
 <p><i>Great works</i> are the late sink for credits (Planet view, panel below the settlements): reactors and a seed vault lift every town; orbital mirrors and a heat-pump grid warm the whole world. Each stage costs more than the last.</p>
 <h3>Winning and losing</h3>
 <p>Hold <b>30% of the land settled, 400,000 people, food and power in balance, morale 50 or more</b>, for 20 years. You lose if the colony dies out.</p>
-<h3>Touch</h3>
-<p>One finger with a tool drags out roads, zones and lines; anything dear asks <b>Build?</b> first, and buildings wait for you to confirm. With no tool held, one finger moves the view and a tap reads a tile. <b>Two fingers</b> move, turn and pinch-zoom the town; on the globe, one finger turns it and two pinch.</p>
-<h3>Keys and mouse</h3>
-<p>Drag with a tool to build. Right-drag turns the view, middle-drag or <kbd>Arrows</kbd> / <kbd>W A S D</kbd> move it, the wheel zooms, <kbd>Q</kbd> <kbd>E</kbd> turn. <kbd>R</kbd> road, <kbd>T</kbd> power line, <kbd>P</kbd> pipe, <kbd>B</kbd> bulldoze, <kbd>O</kbd> next map, <kbd>Esc</kbd> put the tool away.<br>
-<kbd>Space</kbd> pause, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed, <kbd>.</kbd> one month, <kbd>Tab</kbd> planet or town. The game saves every ten years and when you leave.</p>`);
+<h3>Controls</h3>
+<p><b>Mouse and keyboard:</b> drag with a tool to build. Right-drag turns the view, middle-drag or <kbd>Arrows</kbd> / <kbd>W A S D</kbd> move it, the wheel or <kbd>+</kbd> <kbd>-</kbd> zooms, <kbd>Q</kbd> <kbd>E</kbd> turn. <kbd>R</kbd> road, <kbd>T</kbd> power line, <kbd>P</kbd> pipe, <kbd>B</kbd> bulldoze, <kbd>O</kbd> next map, <kbd>Esc</kbd> put the tool away. <kbd>Space</kbd> pause, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed, <kbd>.</kbd> one month, <kbd>Tab</kbd> planet or town.<br>
+<b>Touch:</b> with a tool held, one finger drags out roads, zones and lines; anything dear asks <b>Build?</b> first, and buildings wait for you to confirm. With no tool held, one finger moves the view and a tap reads a tile. <b>Two fingers</b> move, turn and pinch-zoom the town; on the globe, one finger turns it and two pinch. The <b>+</b> <b>-</b> and turn buttons on the picture do the same.<br>
+The game saves every ten years and when you leave.</p>`);
   }
 
 
@@ -1002,7 +1136,7 @@
   $('h-light').onclick = () => { lightLock = LOCKS[(LOCKS.indexOf(lightLock) + 1) % LOCKS.length]; syncLockBtn(); };
   syncLockBtn();
 
-  $('now').addEventListener('click', () => $('now').classList.toggle('open'));
+  $('now').addEventListener('click', () => { $('now').classList.toggle('open'); Tut.note('now'); });
 
   /* ---------- loop ---------- */
   const keyMove = (dt) => {
@@ -1028,7 +1162,7 @@
       evToast -= dt; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
       if (adviceT > 0) { adviceT -= dt; if (adviceT <= 0) $('advice').hidden = true; }
       if (mode === 'planet' && G) { renderGlobeMarks(); dirty = false; }
-      else if (mode === 'town' && townReady) { LS.setClock(hour); if (Math.floor(now / 1000) !== frame.sec) { frame.sec = Math.floor(now / 1000); LS.refresh({ env: true }); } $('h-clock').textContent = clockText(); }
+      else if (mode === 'town' && townReady) { placeTutMark(); placeWhys(); LS.setClock(hour); if (Math.floor(now / 1000) !== frame.sec) { frame.sec = Math.floor(now / 1000); LS.refresh({ env: true }); } $('h-clock').textContent = clockText(); }
       if (uiDirty && now - lastUI > 150) { updateUI(); lastUI = now; uiDirty = false; }
       else if (mode === 'town' && now - lastUI > 700) { updateUI(); lastUI = now; }
     }

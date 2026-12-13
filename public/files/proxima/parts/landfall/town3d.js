@@ -5,7 +5,7 @@
   const LS = window.LScene, Sx = window.Settle, N = Sx.N, U = LS.U;
   let T, lib, st, scene, W = null, facade, glowTex, matBld, matGhost, group;
   const meshes = new Map();                // key -> {mesh, geo, cap}
-  let lightF = null, lightG = null, domeGroup, domeMat, poleMesh, wires, lampPoles, lampHeads, lampGlow, pipeMesh, pipeSup, pipeNode, lightTex, ghostQuads, ghostMesh, ghostRing, hoverRing, sigLast = '', sigTime = 0, over = { kind: 'off', tex: null, data: null, at: 0, ver: 0 };
+  let lightF = null, lightG = null, domeGroup, domeMat, poleMesh, wires, lampPoles, lampHeads, lampGlow, pipeMesh, pipeSup, pipeNode, lightTex, ghostQuads, fieldQuads, hatchQuads, hintQuads, ghostMesh, ghostRing, hoverRing, markPool = [], hintPool = [], sigLast = '', sigTime = 0, over = { kind: 'off', tex: null, data: null, at: 0, ver: 0 };
   const hash = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
   const OVERLAYS = {
@@ -116,6 +116,15 @@ void main(){
     const qg = new T.PlaneGeometry(1, 1); qg.rotateX(-Math.PI / 2);
     ghostQuads = new T.InstancedMesh(qg, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }), 4096); ghostQuads.count = 0; ghostQuads.frustumCulled = false; ghostQuads.renderOrder = 20;
     ghostQuads.instanceColor = new T.InstancedBufferAttribute(new Float32Array(4096 * 3), 3); scene.add(ghostQuads);
+    // build clarity: a faint field of tinted tiles around the pointer (green can be built, amber is built but idle, red hatched is blocked), the tiles of the thing being placed,
+    // and a pulsing gold layer the tutorial uses for "build here"
+    const mkQuads = (op, tex, order, cap) => { const m = new T.InstancedMesh(qg, new T.MeshBasicMaterial({ color: 0xffffff, map: tex || null, transparent: true, opacity: op, depthWrite: false, depthTest: false }), cap); m.count = 0; m.frustumCulled = false; m.renderOrder = order; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); scene.add(m); return m; };
+    const hc = document.createElement('canvas'); hc.width = hc.height = 32; { const x = hc.getContext('2d'); x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(0, 0, 32, 32); x.strokeStyle = '#fff'; x.lineWidth = 4; x.lineCap = 'butt'; for (const o of [-32, 0, 32]) { x.beginPath(); x.moveTo(o, 32); x.lineTo(o + 32, 0); x.stroke(); } x.beginPath(); x.moveTo(-8, 8); x.lineTo(8, -8); x.moveTo(24, 40); x.lineTo(40, 24); x.stroke(); }
+    const hatchTex = new T.CanvasTexture(hc); hatchTex.wrapS = hatchTex.wrapT = T.RepeatWrapping; hatchTex.colorSpace = T.SRGBColorSpace;
+    fieldQuads = mkQuads(0.24, null, 18, 4096); hatchQuads = mkQuads(0.8, hatchTex, 19, 4096); hintQuads = mkQuads(0.5, null, 23, 1024);
+    const ringG = new T.RingGeometry(0.62, 0.78, 40); ringG.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 6; i++) { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false })); m.visible = false; m.renderOrder = 24; scene.add(m); markPool.push(m); }
+    for (let i = 0; i < 4; i++) { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: 0xe3a52c, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false })); m.visible = false; m.renderOrder = 25; scene.add(m); hintPool.push(m); }
     ghostMesh = new T.Mesh(new T.BufferGeometry(), matGhost); ghostMesh.visible = false; ghostMesh.renderOrder = 21; scene.add(ghostMesh);
     ghostRing = new T.Mesh(new T.RingGeometry(0.97, 1, 72), new T.MeshBasicMaterial({ color: 0xff8a3c, transparent: true, opacity: 0.8, depthTest: false, side: T.DoubleSide })); ghostRing.rotation.x = -Math.PI / 2; ghostRing.visible = false; ghostRing.renderOrder = 22; scene.add(ghostRing);
     over.data = new Float32Array(N * N);
@@ -331,29 +340,55 @@ void main(){
   }
 
   /* ---------- ghosts for the tools ---------- */
-  function ghostTiles(list, color) {                         // list: [x,y,ok] -> flat tinted quads
-    const m = new T.Matrix4(), c = new T.Color(); const n = Math.min(4096, list.length);
+  const GCOL = { 1: 0x3fe08f, 0: 0xff4d7d, 2: 0xff8a3c, 3: 0x98a2bd, 4: 0xe3a52c, 5: 0xc0405f };     // green can be built, red is blocked (hatched: the ground refuses; plain: something already stands there), amber is built but idle, grey is already there, gold is the tutorial's mark
+  let SC = null;                                // a hair larger than a tile, so neighbours on uneven ground leave no seams (made on first use, once three.js is there)
+  function paint(mesh, list, skip, hatchToo) {
+    if (!SC) SC = new T.Vector3(1.04, 1, 1.04);
+    const m = new T.Matrix4(), c = new T.Color(); const n = Math.min(4096, list.length); let k = 0;
     for (let i = 0; i < n; i++) {
-      const [x, y, ok] = list[i]; m.makeTranslation(x - 48 + 0.5, Sx.hAt(W, x + 0.5, y + 0.5) + 0.06, y - 48 + 0.5); ghostQuads.setMatrixAt(i, m);
-      c.set(ok === 2 ? 0xff8a3c : ok ? 0x5fd8ff : 0xff4d7d); ghostQuads.instanceColor.setXYZ(i, c.r, c.g, c.b);
+      const [x, y, ok] = list[i]; if (skip && skip(ok)) continue;
+      m.makeTranslation(x - 48 + 0.5, Sx.hAt(W, x + 0.5, y + 0.5) + 0.06, y - 48 + 0.5); m.scale(SC); mesh.setMatrixAt(k, m);
+      c.set(GCOL[ok === true ? 1 : ok === false ? 0 : ok]); mesh.instanceColor.setXYZ(k, c.r, c.g, c.b); k++;
     }
-    ghostQuads.count = n; ghostQuads.instanceMatrix.needsUpdate = true; ghostQuads.instanceColor.needsUpdate = true;
+    mesh.count = k; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+  }
+  function paintHatch(lists) {
+    if (!SC) SC = new T.Vector3(1.04, 1, 1.04);
+    const m = new T.Matrix4(), c = new T.Color(GCOL[0]); let k = 0;
+    for (const list of lists) for (const q of list) { if (q[2] !== 0 && q[2] !== false) continue; if (k >= 4096) break; m.makeTranslation(q[0] - 48 + 0.5, Sx.hAt(W, q[0] + 0.5, q[1] + 0.5) + 0.075, q[1] - 48 + 0.5); m.scale(SC); hatchQuads.setMatrixAt(k, m); hatchQuads.instanceColor.setXYZ(k, c.r, c.g, c.b); k++; }
+    hatchQuads.count = k; hatchQuads.instanceMatrix.needsUpdate = true; hatchQuads.instanceColor.needsUpdate = true;
+  }
+  let focusList = [], fieldList = [];
+  function ghostTiles(list) { focusList = list; paint(ghostQuads, list); paintHatch([fieldList, focusList]); }          // list: [x, y, state] -> flat tinted quads (the tiles of what is being placed)
+  function ghostField(list) { fieldList = list; paint(fieldQuads, list, (s) => s === 0 || s === false || s === 3); paintHatch([fieldList, focusList]); }   // the faint map around the pointer; blocked tiles are hatched
+  function ghostMarks(list) {                                // list: [x, y, state, scale]: rings on tiles (line ends, where a line joins the network)
+    for (let i = 0; i < markPool.length; i++) { const m = markPool[i], q = list[i]; if (!q) { m.visible = false; continue; } m.visible = true; m.position.set(q[0] - 48 + 0.5, Sx.hAt(W, q[0] + 0.5, q[1] + 0.5) + 0.14, q[1] - 48 + 0.5); const sc = q[3] || 1; m.scale.set(sc, 1, sc); m.material.color.set(GCOL[q[2]]); }
+  }
+  function hintTiles(list) { paint(hintQuads, list.map((q) => [q[0], q[1], 4])); hintOn = list.length > 0; }
+  function hintMarks(list) { for (let i = 0; i < hintPool.length; i++) { const m = hintPool[i], q = list[i]; if (!q) { m.visible = false; m.userData.on = false; continue; } m.visible = true; m.userData.on = true; m.userData.sc = q[2] || 1; m.position.set(q[0] - 48 + 0.5, Sx.hAt(W, q[0] + 0.5, q[1] + 0.5) + 0.2, q[1] - 48 + 0.5); } }
+  let hintOn = false, hintBig = null;
+  function hintRange(r) { if (!hintBig) { hintBig = new T.Mesh(new T.RingGeometry(0.975, 1, 96), new T.MeshBasicMaterial({ color: 0xe3a52c, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: T.DoubleSide })); hintBig.rotation.x = -Math.PI / 2; hintBig.renderOrder = 23; scene.add(hintBig); } if (!r) { hintBig.visible = false; return; } hintBig.position.set(r.x - 48, Sx.hAt(W, r.x, r.y) + 0.16, r.y - 48); hintBig.scale.set(r.r, r.r, r.r); hintBig.visible = true; }
+  function pulse(t) {
+    const k = 0.5 + 0.5 * Math.sin(t * 4.2);
+    if (hintOn) hintQuads.material.opacity = 0.28 + 0.34 * k;
+    for (const m of hintPool) if (m.userData.on) { const s = (m.userData.sc || 1) * (1 + 0.35 * k); m.scale.set(s, 1, s); m.material.opacity = 0.5 + 0.5 * (1 - k); }
   }
   function ghostStruct(type, x, y, ok) {
     if (!type) { ghostMesh.visible = false; return; }
     const B = Sx.STRUCT[type], geo = window.Build.structGeo(type);
     if (ghostMesh.geometry !== geo) ghostMesh.geometry = geo;
-    ghostMesh.position.set(x + B.w / 2 - 48, Sx.hAt(W, x + B.w / 2, y + B.h / 2), y + B.h / 2 - 48); ghostMesh.material.color.set(ok ? 0x5fd8ff : 0xff4d7d); ghostMesh.visible = true;
+    ghostMesh.position.set(x + B.w / 2 - 48, Sx.hAt(W, x + B.w / 2, y + B.h / 2), y + B.h / 2 - 48); ghostMesh.material.color.set(ok === 2 ? 0xff8a3c : ok ? 0x3fe08f : 0xff4d7d); ghostMesh.visible = true;
   }
   function ghostRange(x, y, r, ok) {
     if (!r) { ghostRing.visible = false; return; }
-    ghostRing.position.set(x - 48, Sx.hAt(W, x, y) + 0.12, y - 48); ghostRing.scale.set(r, r, r); ghostRing.material.color.set(ok ? 0xff8a3c : 0xff4d7d); ghostRing.visible = true;
+    ghostRing.position.set(x - 48, Sx.hAt(W, x, y) + 0.12, y - 48); ghostRing.scale.set(r, r, r); ghostRing.material.color.set(ok === 2 ? 0xff8a3c : ok ? 0x3fe08f : 0xff4d7d); ghostRing.visible = true;
   }
-  function ghostClear() { ghostQuads.count = 0; ghostMesh.visible = false; ghostRing.visible = false; }
+  function ghostClear() { focusList = []; fieldList = []; ghostQuads.count = 0; fieldQuads.count = 0; hatchQuads.count = 0; ghostMesh.visible = false; ghostRing.visible = false; for (const m of markPool) m.visible = false; }
 
   let lastSig = 0;
   function tick(dt, t) {
     if (!W) return;
+    pulse(performance.now() / 1000);
     sigTime += dt || 0;
     if (sigTime > 0.3) {
       sigTime = 0; const s = signature(); if (s !== sigLast) { sigLast = s; sync(); }
@@ -364,5 +399,5 @@ void main(){
     domeMat.uniforms.uDown.value = down; domeMat.uniforms.uWear.value = wear;
     if (W.storm > 0) { /* dust: the haze is handled by fog */ }
   }
-  LS.town = { init, sync, setOverlay, updateOverlay, ghostTiles, ghostStruct, ghostRange, ghostClear, dirty() { sigLast = ''; sigTime = 1; }, get overlay() { return over.kind; } };
+  LS.town = { init, sync, setOverlay, updateOverlay, ghostTiles, ghostField, ghostMarks, hintTiles, hintMarks, hintRange, ghostStruct, ghostRange, ghostClear, dirty() { sigLast = ''; sigTime = 1; }, get overlay() { return over.kind; } };
 })();

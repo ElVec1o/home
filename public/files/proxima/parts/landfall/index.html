@@ -55,8 +55,10 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
       <div id="newbox" hidden>
         <div class="worlds" id="worlds"></div>
         <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" title="A new random seed">Roll</button></div>
+        <label class="tutopt"><input type="checkbox" id="tut-on" checked> Play the guided tutorial</label>
         <button class="primary" id="m-go">Land</button>
       </div>
+      <button id="m-tut" hidden>Replay tutorial</button>
       <button id="m-how">How to play</button>
       <button id="m-credits">Credits</button>
       <a class="backlink" href="../../index.html">Back to PROXIMA</a>
@@ -88,11 +90,9 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
           <div class="plaque" id="plaque"><b id="h-name">First Landing</b><span id="h-clock">08:00</span><i id="h-lamp" class="lamp"></i><button id="h-follow" class="mini" data-tip="When you build something big near the edge of the picture, the view eases over to it">Follow: on</button><button id="h-light" class="mini" data-tip="Daylight: follows the clock, or hold it at day, dusk or night">Light: auto</button></div>
           <div class="chips" id="chips"></div>
         </div>
-        <div class="guide" id="guide" hidden>
-          <div class="gh"><b>First steps</b><span id="g-n"></span><button id="g-min" class="mini" data-tip="Fold the card to one line, or unfold it">Less</button><button id="g-skip" class="mini" data-tip="Hide the step list. The Guide button brings it back.">Skip</button></div>
-          <p id="g-text"></p>
-          <div class="gbar" id="g-bar"></div>
-        </div>
+        <div class="coach" id="coach" hidden aria-live="polite"></div>
+        <div class="tutmark" id="tutmark" hidden><i></i><span></span></div>
+        <div class="whys" id="whys" aria-hidden="true"></div>
         <div class="confirm" id="confirm" hidden><span id="c-text"></span><button class="primary" id="c-ok">Build</button><button id="c-no">Cancel</button></div>
         <div class="camkeys" id="camkeys" hidden>
           <button id="ck-in" aria-label="Zoom in" data-tip="Zoom in (+ or wheel)"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
@@ -104,6 +104,10 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <div class="veil" id="veil" hidden><span>Landing</span><i></i></div>
         <div class="toast" id="toast" hidden></div>
         <div class="advice" id="advice" hidden></div>
+        <div class="mapstrip" id="mapstrip" hidden>
+          <div class="ms-row ms-tool" id="ms-tool" hidden><b id="ms-tname"></b><span id="ms-tinfo"></span><em id="ms-twhy"></em></div>
+          <div class="ms-row ms-next" id="ms-next"><b>Next</b><span id="ms-text"></span><button id="ms-go" class="mini" data-tip="Take the view to the problem and pick the tool that fixes it">Show me</button></div>
+        </div>
       </div>
       <div class="controls">
         <div class="seg" id="modes"></div>
@@ -118,7 +122,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
           <button data-sp="3" data-tip="Fastest: two years a second (3)"><i class="ic ic-faster"></i></button>
         </div>
         <button id="b-step" data-tip="One month (.)">+1 mo</button>
-        <button id="b-guide" data-tip="Show or hide the first-steps list">Guide</button>
+        <button id="b-guide" data-tip="Replay the guided tutorial from the start (or skip it)">Tutorial</button>
       </div>
       <div class="legend" id="legend"></div>
     </div>
@@ -127,8 +131,9 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
       <div class="plate now" id="nowplate"><h2>Now</h2><div class="in" id="now"></div></div>
       <div id="town-panels">
         <div class="plate"><h2>Build <em id="buildmode"></em></h2><div class="in">
+          <div class="toolcard" id="toolcard" hidden></div>
           <div id="tools"></div>
-          <div class="hint buildinfo" id="buildinfo">Pick a tool, then drag or click on the town. Right-drag turns the view, middle-drag or arrows move it, wheel zooms. Esc puts the tool away.</div>
+          <div class="hint buildinfo" id="buildinfo">Pick a tool, then point at the town: green ground is where it works, red hatched ground is blocked, amber is built but idle. Esc puts the tool away.</div>
         </div></div>
         <div class="plate"><h2>Town <em id="townrank"></em></h2><div class="in">
           <div class="gauges" id="tgauges"></div>
@@ -178,12 +183,13 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=0.8"></script>
+<script src="../../version.js?v=0.9"></script>
 <script src="../../core/manifest.js"></script>
 <script src="../../core/gfx.js"></script>
 <script src="../../core/shell.js"></script>
 <script src="model.js"></script>
 <script src="settle.js"></script>
+<script src="buildcheck.js"></script>
 <script src="colony.js"></script>
 <script src="tex.js"></script>
 <script src="build3d.js"></script>
@@ -192,6 +198,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script src="life3d.js"></script>
 <script src="people.js"></script>
 <script src="globe.js"></script>
+<script src="tutorial.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

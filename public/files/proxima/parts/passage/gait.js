@@ -183,8 +183,9 @@
         const tau = Math.max(0, (1 - f.u) * f.dur), pxs = px + G.vx * tau + 0.25 * G.ax * tau * tau, pzs = pz + G.vz * tau + 0.25 * G.az * tau * tau;
         const m = sm(0.2, 0.9, spd) * (moving ? 1 : 0), fa = lerpA(yaw + G.w * tau * 0.5, G.hd, m), fx = Math.sin(fa), fz = Math.cos(fa), lx2 = Math.cos(fa), lz2 = -Math.sin(fa);
         const tx = pxs + fx * a * m + lx2 * G.k.lat * f.side, tz = pzs + fz * a * m + lz2 * G.k.lat * f.side, tyaw = fa + f.side * 0.07;
-        const kf = Math.min(1, dt * 16); f.tx += (tx - f.tx) * kf; f.tz += (tz - f.tz) * kf; f.tyaw += angD(f.tyaw, tyaw) * kf;
-        if (f.u >= 1) { f.st = 'plant'; f.gx = f.tx; f.gz = f.tz; f.yaw = f.tyaw; f.age = 0; f.sp = 0; f.th = f.hsPitch; G.last = f.side; G.rest = false; if (G.ev) G.ev.push({ t: +G.t.toFixed(3), f: j, k: 'land', x: +f.gx.toFixed(3), z: +f.gz.toFixed(3), hx: +px.toFixed(3), hz: +pz.toFixed(3), v: +spd.toFixed(2) }); }
+        const kf = Math.min(1, dt * 16); let ex = (tx - f.tx) * kf, ez = (tz - f.tz) * kf; const em = hyp(ex, ez), emax = (spd + 3.5) * dt; if (em > emax) { ex *= emax / em; ez *= emax / em; }       // v0.82: the landing spot may move at most (body speed + 3.5) m/s: a turn-about or a long frame must not throw the swinging foot a metre in one frame
+        f.tx += ex; f.tz += ez; f.tyaw += angD(f.tyaw, tyaw) * kf;
+        if (f.u >= 1) { f.st = 'plant'; f.gx = f.tx; f.gz = f.tz; f.yaw = f.tyaw; f.age = 0; f.sp = 0; f.th = f.hsPitch; G.last = f.side; G.landed = (G.landed || 0) + 1; G.rest = false; if (G.ev) G.ev.push({ t: +G.t.toFixed(3), f: j, k: 'land', x: +f.gx.toFixed(3), z: +f.gz.toFixed(3), hx: +px.toFixed(3), hz: +pz.toFixed(3), v: +spd.toFixed(2) }); }
       }
     }
     for (const f of G.f) { if (f.st === 'plant') plantedPose(P, G, f, run); else swingPose(P, G, f, run); }
@@ -251,7 +252,7 @@
     const dS1 = qmul(qy(chestYaw * 0.45), qx(lean * 0.3 + 0.012 * breath), qz(bank * 0.25 - roll * 0.5 - 0.02 * G.wd * gw));
     const dS2 = qmul(qy(chestYaw * 0.55), qx(lean * 0.5 + 0.006 * breath), qz(bank * 0.4 - roll * 0.5));
     // ---- pelvis height and position: the highest the legs allow
-    const root0 = rig.b.Bip01.p0, drop = full ? -(pn.drop + 0.06) : 0;
+    const VH = 2.2 * k, OVER = 0.004 * k, root0 = rig.b.Bip01.p0, drop = full ? -(pn.drop + 0.06) : 0;
     const capF = lerp(G0.CAP_W, G0.CAP_R, run) * G.mv + G0.CAP_IDLE * (1 - G.mv), flight = feet[0].st === 'swing' && feet[1].st === 'swing';
     const rx = lat, rz = 0, hipOff = (s) => rig.hip[s].clone().applyQuaternion(dPel);
     const hipO = { L: hipOff('L'), R: hipOff('R') };
@@ -264,7 +265,9 @@
     Hmax = Math.max(Hmax, rig.hipY * 0.8);          // a stretched leg may pull its foot a little rather than drop the pelvis through the floor
     const Hgoal = Math.min(Hsoft - (still * 0.004), Hmax);
     // spring up (critically damped), hard stop down: a leg is never over-stretched
-    { const w0 = 24, a2 = w0 * w0 * (Hgoal - G.H) - 2 * w0 * G.Hv; G.Hv += a2 * dt; G.H += G.Hv * dt; if (G.H > Hmax) { G.H = Hmax; if (G.Hv > 0) G.Hv = 0; } }
+    { const w0 = 24, ns = Math.max(1, Math.ceil(dt / 0.008)), h = dt / ns;                         // v0.82: the spring is stepped in slices of 8 ms: with one big step (a 70 to 200 ms frame, w0 * dt over 2) the explicit integration diverged and the pelvis dropped or flew for a frame
+        for (let i = 0; i < ns; i++) { const a2 = w0 * w0 * (Hgoal - G.H) - 2 * w0 * G.Hv; G.Hv = clamp(G.Hv + a2 * h, -VH, VH); G.H += G.Hv * h; if (G.H > Hmax + OVER) { G.H = Hmax + OVER; if (G.Hv > 0) G.Hv = 0; } }       // the pelvis moves at most VH m/s (TUNING 2.2: the fastest the 60 fps walk moves it is about 1.7) and a leg may be over-extended by OVER (TUNING 4 mm: the foot is pulled that far, not the pelvis snapped)
+        const Hlo = rig.hipY * 0.8; if (!(G.H > Hlo)) { G.H = Hlo; if (G.Hv < 0) G.Hv = 0; } if (!Number.isFinite(G.H)) { G.H = Hgoal; G.Hv = 0; } }
     const Hfin = full ? rig.hipY + drop : G.H;
     // ---- write the spine
     const ry = Hfin - rig.hipY; rig.root.position.set(root0.x + rx * 100, root0.y + ry * 100, root0.z + rz * 100);
@@ -302,10 +305,11 @@
       const d0 = A.clone().sub(hip); let d = d0.length(); const maxd = rig.Llen * 0.9998; if (d > maxd) { G.slip = Math.max(G.slip * 0.9, d - maxd); } else G.slip *= 0.95;
       const dd = clamp(d, Math.abs(rig.l1 - rig.l2) + 0.02, maxd), dir = d0.multiplyScalar(1 / (d || 1));
       const a1 = (rig.l1 * rig.l1 - rig.l2 * rig.l2 + dd * dd) / (2 * dd), h1 = Math.sqrt(Math.max(0, rig.l1 * rig.l1 - a1 * a1));
-      const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)); if (pp.lengthSq() < 1e-6) pp.set(0, 0, 1); pp.normalize();
+      const pc = pole.dot(dir), pole2 = pole.clone(); pole2.y += 0.9 * Math.sign(pc || 1) * sm(0.62, 0.93, Math.abs(pc));                                                  // v0.82: with the foot raised straight ahead (a run, a swing) the leg line was parallel to the forward pole, the knee plane was undefined and the knee flipped 180 degrees in one frame; a tilt of the pole (up when the leg points ahead, down when it trails behind) only when the two are nearly parallel keeps the plane defined and continuous
+      const pp = pole2.addScaledVector(dir, -pole2.dot(dir)); if (pp.lengthSq() < 1e-6) pp.set(0, 0, 1); pp.normalize();
       const K = hip.clone().addScaledVector(dir, a1).addScaledVector(pp, h1), A2 = hip.clone().addScaledVector(dir, dd);
       const long1 = K.clone().sub(hip).normalize(), long2 = A2.clone().sub(K).normalize();
-      const Dt = frameQ(long1, pole).multiply(fr.thighI), Dc = frameQ(long2, pole).multiply(fr.calfI);
+      const Dt = frameQ(long1, pp).multiply(fr.thighI), Dc = frameQ(long2, pp).multiply(fr.calfI);       // v0.82: both bones take their twist from the knee plane (pp), not from the raw forward pole: a calf pointing along the pole (the heel kick of a run) had no defined twist and flipped
       setD(rig, s + '_Thigh', Dt); setD(rig, s + '_Calf', Dc);
       const fy = loc3[i].yaw, th = loc3[i].th; const Df = qmul(qy(fy), qx(th)); setD(rig, s + '_Foot', Df);
       const toeW = th < 0 ? th : (loc3[i].st === 'plant' ? 0 : th * 0.7); setD(rig, s + '_Toe0', qmul(qy(fy), qx(toeW)));
@@ -327,8 +331,9 @@
       const f0 = G.f; G.fullT = 0; reset(P, px, pz, yaw); void f0; G = P.gait; }
     P.t += 0; G.t += dt;
     const x0 = G.px, z0 = G.pz, y0 = G.yaw, n = Math.max(1, Math.ceil(dt / 0.034));
-    for (let i = 1; i <= n; i++) { const u = i / n; advance(P, G, dt / n, lerp(x0, px, u), lerp(z0, pz, u), y0 + angD(y0, yaw) * u, hold); }
-    G.sc = sc; solve(P, G, opts, G.t, dt);
+    // v0.82: a long frame is played as n short ones all the way through, the pose included (pelvis height, leans, weights follow the feet step by step), so a 70 or 200 ms frame shows
+    // the body where a 60 fps run would have it at that moment and never a one-frame collapse; only the last slice writes what is seen
+    for (let i = 1; i <= n; i++) { const u = i / n; advance(P, G, dt / n, lerp(x0, px, u), lerp(z0, pz, u), y0 + angD(y0, yaw) * u, hold); G.sc = sc; solve(P, G, opts, G.t - dt + dt * u, dt / n); }
   }
 
   root.PassageGait = { setup, attach, tick, reset, POSES, poseN, G0, sm, lerp };

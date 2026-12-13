@@ -304,7 +304,7 @@
   },
   {
     "id": "proxima",
-    "name": "Proxima v0.8",
+    "name": "Proxima v0.9",
     "type": "game",
     "description": "Three games and a film about leaving Earth: Exodus (strategy), Passage (a ship, a lamp, a council) and Landfall (build the first town). Best on a computer; phones play it held sideways. The first load fetches about 63 MB.",
     "filename": "proxima/index.html",
@@ -312,6 +312,6 @@
     "playable": true,
     "vibe": true,
     "size": "~63 MB",
-    "date": "2026-12-13"
+    "date": "2026-12-14"
   }
 ]

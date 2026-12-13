@@ -56,6 +56,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <button class="primary" id="m-go">Wake up</button>
       </div>
       <button id="m-how">How to play</button>
+      <button id="m-tut" data-tip="The guided tutorial runs on a new game: look, walk, lamp, door, pick up, read, talk, hide, corkboard, council. Skip it any time.">Tutorial: on</button>
       <button id="m-credits">Credits</button>
       <a class="backlink" href="../../index.html">Back to PROXIMA</a>
     </div>
@@ -118,25 +119,28 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=0.8"></script>
+<script src="../../version.js?v=0.9"></script>
 <script src="../../core/manifest.js"></script>
 <script src="../../core/gfx.js"></script>
 <script src="../../core/shell.js"></script>
 <script src="../../intro/ark.js"></script>
 <script src="data.js"></script>
 <script src="rules.js"></script>
-<script src="layout.js"></script>
-<script src="world.js"></script>
+<script src="layout.js?r=3"></script>
+<script src="footprints.js?r=2"></script>
+<script src="world.js?r=2"></script>
 <script src="bot.js"></script>
 <script src="kit.js"></script>
 <script src="props.js"></script>
 <script src="rooms3d.js"></script>
-<script src="gait.js?r=1"></script>
+<script src="gait.js?r=4"></script>
 <script src="people.js"></script>
 <script src="council3d.js"></script>
-<script src="scene.js"></script>
+<script src="scene.js?r=3"></script>
+<script src="sfx.js?r=1"></script>
 <script src="ui.js"></script>
 <script src="hud.js"></script>
-<script src="main.js"></script>
+<script src="tutorial.js?r=1"></script>
+<script src="main.js?r=4"></script>
 </body>
 </html>

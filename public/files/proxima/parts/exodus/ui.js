@@ -106,8 +106,8 @@
     const btns = h('div', { class: 'btnrow' });
     if (u.type === 'envoy') {
       const c = R.canNegotiate(S, u.id);
-      if (c.ok) btns.appendChild(h('button', { class: 'primary', onclick: () => app.negotiate(u.id) }, 'Negotiate'));
-      else { const b = h('button', { disabled: true, tip: c.why }, 'Negotiate'); btns.appendChild(b); if (c.why) body.appendChild(h('p', { class: 'hint' }, 'Cannot negotiate: ' + c.why + '.')); }
+      if (c.ok) btns.appendChild(h('button', { 'data-g': 'negotiate', class: 'primary', onclick: () => app.negotiate(u.id) }, 'Negotiate'));
+      else { const b = h('button', { 'data-g': 'negotiate', disabled: true, tip: c.why }, 'Negotiate'); btns.appendChild(b); if (c.why) body.appendChild(h('p', { class: 'hint' }, 'Cannot negotiate: ' + c.why + '.')); }
       if (here >= 0 && S.blocs[here].status !== 'coalition' && u.hex === Wd.BLOCS[here].capHex) btns.appendChild(h('button', { tip: 'Spend 25 Industry on relief. Trust rises by 5.', disabled: S.ind < 25 || S.blocs[here].aidAt > S.turn - 4, onclick: () => { R.aid(S, u.id); app.refresh(); } }, 'Aid 25'));
       if (u.hex === S.corp.hex && S.corp.seen && (S.corp.status === 'seen' || S.corp.status === 'hidden')) {
         btns.appendChild(h('button', { tip: 'Try to start a quiet fire in the corporate yard. Costs them a year, or costs you the envoy.', onclick: () => app.sabotage(u.id) }, 'Sabotage'));
@@ -128,7 +128,7 @@
         any = true;
         const I = D.IMPROVEMENTS[o.type], nm = I.name + (o.kind ? ': ' + D.LAB_KINDS[o.kind].name : '');
         const tip = I.blurb + '\n' + o.turns + ' quarters of work. ' + (o.ok ? '' : 'Not now: ' + o.why + '.');
-        lst.appendChild(h('div', { class: 'rowline' }, icon(o.type, 20, o.ok ? '#e6ebf5' : '#4a5578'), h('div', { class: 'grow' }, h('b', null, nm), h('small', null, o.cost + ' Industry, ' + o.turns + ' q' + (o.ok ? '' : ' - ' + o.why))), h('button', { disabled: !o.ok, tip, onclick: () => { R.build(S, u.id, o.type, o.kind); app.refresh(); } }, 'Build')));
+        lst.appendChild(h('div', { class: 'rowline', 'data-g': o.type === 'lab' && o.ok ? 'build-lab' : null }, icon(o.type, 20, o.ok ? '#e6ebf5' : '#4a5578'), h('div', { class: 'grow' }, h('b', null, nm), h('small', null, o.cost + ' Industry, ' + o.turns + ' q' + (o.ok ? '' : ' - ' + o.why))), h('button', { disabled: !o.ok, tip, onclick: () => { R.build(S, u.id, o.type, o.kind); app.refresh(); } }, 'Build')));
       }
       if (!any) lst.appendChild(h('p', { class: 'hint' }, 'Nothing can be built on this hex. Move onto land of a bloc that stands with you.'));
       body.appendChild(lst);
@@ -137,7 +137,7 @@
       btns.appendChild(h('button', { class: app.routeMode ? 'on' : '', tip: 'Pick a mine, then a launch pad. The convoy shuttles between them by itself.', onclick: () => app.beginRoute(u.id) }, app.routeMode ? 'Pick mine...' : 'Set route'));
       if (u.route) btns.appendChild(h('button', { onclick: () => { u.route = null; u.path = []; app.refresh(); } }, 'Stop'));
     }
-    if (!u.build) btns.appendChild(h('button', { class: app.moveMode ? 'on' : '', tip: 'Then tap or click the hex to go to. Right click does the same with the mouse.', onclick: () => app.toggleMove(u.id) }, app.moveMode ? 'Pick a hex...' : 'Move'));
+    if (!u.build) btns.appendChild(h('button', { 'data-g': 'move', class: app.moveMode ? 'on' : '', tip: 'Then tap or click the hex to go to. Right click does the same with the mouse.', onclick: () => app.toggleMove(u.id) }, app.moveMode ? 'Pick a hex...' : 'Move'));
     btns.appendChild(h('button', { class: u.auto ? 'on' : '', tip: 'The unit chooses its own work, as a sensible player would.', onclick: () => { u.auto = !u.auto; if (u.auto) { u.route = null; } app.refresh(); } }, 'Auto'));
     btns.appendChild(h('button', { tip: 'Do nothing this turn and do not ask again.', onclick: () => { u.mp = 0; app.nextUnit(); } }, 'Skip'));
     body.appendChild(btns);
@@ -160,7 +160,7 @@
           h('button', { onclick: () => { R.dequeueCity(S, ci, i); app.refresh(); }, tip: 'Remove' }, 'X')));
       });
       if (!cs.queue.length) body.appendChild(h('p', { class: 'hint' }, 'Empty. This city wastes most of its output until you queue something.'));
-      const add = h('div', { class: 'btnrow' });
+      const add = h('div', { class: 'btnrow', 'data-g': 'queue' });
       for (const o of R.cityOptions(S, ci)) add.appendChild(h('button', { disabled: !o.ok || cs.queue.length >= 5, tip: o.blurb + '\n' + o.cost + ' Industry' + (o.why ? '\n' + o.why : ''), onclick: () => { R.queueCity(S, ci, o.id); app.refresh(); } }, o.name + ' ' + o.cost));
       body.appendChild(add); body.appendChild(h('p', { class: 'hint' }, 'Number after a name: Industry it costs. ' + (touchy() ? 'Press and hold' : 'Hover') + ' for what it does.'));
     }
@@ -279,25 +279,33 @@
 
   /* ---------- how to play ---------- */
   UI.how = function () {
-    const T = window.Mobile && window.Mobile.touch;
-    const html = (T ? '<p><b>By finger:</b> tap a unit or a hex to select it. With a unit selected, tap <b>Move</b>, then tap where it should go (or tap a hex and press <b>Send here</b>). One finger drags the board, two fingers pinch to zoom. Touch and hold a read-out or a button to read its note.</p>' : '') + `
+    const T = window.Mobile && window.Mobile.touch, A = UI.app, inGame = !!(A && A.S && !$('game').hidden);
+    const html = `
 <p>You head the Exodus Authority. A dark object has been found; impacts begin on a known date. You win by lifting an Ark into orbit, filling it with people and leaving before <b>Boarding Day</b>. The map is the real Earth, drawn as hexes. One turn is one quarter-year.</p>
-<h3>On the board</h3>
+<p class="guidep">${inGame ? '<button id="how-guide">' + (A.S.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button> ' : ''}The guided tutorial walks through everything below, one step at a time (<b>Menu</b>, then <b>Replay tutorial</b>${inGame ? '' : '; tick <b>Guided tutorial</b> in the new-game box'}).</p>
+<h3>1. Select and move</h3>
 <ul>
-<li><b>Click</b> a unit or a hex to select it. <b>Right click</b> sends the selected unit there. <b>Drag</b> pans, the <b>wheel</b> zooms. Space ends the turn.</li>
-<li><b>Envoys</b> fly to a bloc's capital and <b>negotiate</b>: pick a concession, read the odds. Aid and relief raise trust first. A bloc that joins gives you its cities, ore, labs and people.</li>
-<li><b>Engineers</b> build on land of blocs that stand with you: <b>Mines</b> (the hex decides the ore), <b>Reactors</b>, <b>Laboratories</b>, <b>Bunkers</b>, <b>Farms</b>, <b>Launch pads</b> (better near the equator), <b>Seed vaults</b>, <b>Archives</b>.</li>
-<li><b>Convoys</b> carry ore from mines to pads. A pad can only lift what is on it. Lines can be cut: clear them or pay.</li>
-<li><b>Cities</b> keep a build queue (units, workshops, academies). They put 60 percent of what they make into the queue. What reaches the common pool (Industry) is small, about a tenth, and a shorter warning pushes it up. Industry is scarce: it pays for buildings, lifting, and buying out a queue, so spend it on what the Ark needs.</li>
+<li>${T ? '<b>Tap</b> a unit or a hex to select it. With a unit selected, press <b>Move</b> in the right-hand panel, then tap where it should go.' : '<b>Click</b> a unit or a hex to select it. <b>Right click</b> sends the selected unit there, or press <b>Move</b> in the right-hand panel and click.'} A ring on the board marks where a unit is when you press <b>Find Envoy</b> or <b>Find Engineer</b> in the Next strip.</li>
+<li><b>Auto</b> lets a unit choose its own work. <b>Skip</b> leaves it idle for the quarter. <b>Next unit</b>${T ? '' : ' (<kbd>N</kbd>)'} jumps to the next unit with no orders.</li>
 </ul>
-<h3>The sky and the ship</h3>
-<p>Red cones on the map are forecast impacts. The cone shrinks as Astronomy improves. Impacts wreck what stands in the zone, kill people and throw dust that dims the region for years. <b>Bunkers</b> and <b>deflection</b> help.</p>
-<p>Design the Ark on the drafting table (<kbd>S</kbd>), lift its parts from pads, assemble them in the Orbital Yard (<kbd>Y</kbd>), then decide who boards (<kbd>B</kbd>). Knowledge rises by <b>use</b>: building things raises Understanding, not only reading.</p>
+<h3>2. Zoom, fit and centre</h3>
+<p>${T ? 'Pinch with two fingers, or use' : 'Use the wheel, or'} the <b>+</b> and <b>&minus;</b> buttons at the left${T ? '' : ' (<kbd>+</kbd> <kbd>-</kbd>)'}. <b>Fit</b>${T ? '' : ' (<kbd>F</kbd>)'} shows the whole world; <b>Centre</b>${T ? '' : ' (<kbd>C</kbd>)'} returns to what is selected. ${T ? 'Drag with one finger to pan.' : 'Drag or the arrow keys pan (<kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> also pan; <kbd>S</kbd> is Ark design).'} The little world map at the top right jumps anywhere.</p>
+<h3>3. Envoys and negotiation</h3>
+<p><b>Envoys</b> go to a bloc's capital and press <b>Negotiate</b>. Read the offer, then choose: each choice shows its chance of success, and one Political Capital adds 12 points. <b>Aid</b> raises trust first. A bloc that joins gives you its cities, ore, labs and people. A refusal closes the door for five quarters.</p>
+<h3>4. Engineers: build</h3>
+<p>Select an <b>Engineer</b> on land of a bloc that stands with you, and its <b>Build</b> list appears in the panel: <b>Laboratory</b> (research, in four kinds), <b>Mines</b> (the hex decides the ore), <b>Reactors</b>, <b>Bunkers</b>, <b>Farms</b>, <b>Relief depots</b>, <b>Launch pads</b> (better near the equator), <b>Seed vaults</b>, <b>Archives</b>. <b>Convoys</b> carry ore from mines to pads; set a route with <b>Set route</b>.</p>
+<h3>5. Cities and the quarter</h3>
+<p>Click a city and queue buildings and units under <b>Build queue</b> (<b>Queue for all</b> in the Next strip does every empty city). Cities put 60 percent of their output into the queue; what reaches the common <b>Industry</b> is small, and it pays for buildings, lifting and buying a queue out. <b>End turn</b>${T ? '' : ' (<kbd>Space</kbd> or <kbd>Enter</kbd>)'} passes one quarter; <b>Run</b>${T ? '' : ' (<kbd>R</kbd>)'} passes quarters until something needs you.</p>
+<h3>6. Knowledge Map</h3>
+<p>Open <b>Knowledge</b>${T ? '' : ' (<kbd>K</kbd>)'}, select a project and press <b>Research</b>; up to three run at once, and each needs its kind of laboratory. Knowledge also rises by <b>use</b>: building things raises Understanding, not only reading.</p>
+<h3>7. The sky and the Ark</h3>
+<p>Red cones on the board are forecast impacts; the cone shrinks as Astronomy improves. Impacts wreck what stands in the zone, kill people and throw dust. <b>Bunkers</b> and <b>deflection</b> help. Draw the Ark in <b>Ark design</b>${T ? '' : ' (<kbd>S</kbd>)'}, lift its parts from pads, watch them join in the <b>Yard</b>${T ? '' : ' (<kbd>Y</kbd>)'}, and choose who boards in <b>Selection</b>${T ? '' : ' (<kbd>B</kbd>)'}. The <b>Globe</b>${T ? '' : ' (<kbd>G</kbd>)'} shows the same world as a sphere. <b>Edicts</b>${T ? '' : ' (<kbd>E</kbd>)'} spend Political Capital.</p>
 <h3>Rivals</h3>
-<p>A <b>Corporate consortium</b> builds a private ark on the equator of South America. Sabotage it, buy it, join it, or outrun it. The <b>Stayers</b> pour effort into bunkers and deflection; if they succeed you may not need the Ark at all.</p>
-<h3>Keys</h3>
-<p><kbd>Space</kbd> end turn - <kbd>N</kbd> next unit - <kbd>R</kbd> run until something happens - <kbd>M</kbd> <kbd>G</kbd> <kbd>Y</kbd> board, globe, yard - <kbd>K</kbd> knowledge - <kbd>S</kbd> ship - <kbd>B</kbd> selection - <kbd>E</kbd> edicts - arrows pan - <kbd>+</kbd> <kbd>-</kbd> zoom (the wheel and the buttons at the left too) - <kbd>F</kbd> fit the world - <kbd>C</kbd> centre on the selection - <kbd>P</kbd> side panel - <kbd>Esc</kbd> cancel a move. The arrows and <kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> pan the board, turn the globe or turn the yard, whichever is in front; hold <kbd>Shift</kbd> for faster.</p>`;
+<p>A <b>Corporate consortium</b> builds a private ark on the equator of South America: sabotage it, buy it, join it, or outrun it. The <b>Stayers</b> pour effort into bunkers and deflection; if they succeed you may not need the Ark at all.</p>
+${T ? '<p>Touch and hold a read-out or a button to read its note.</p>' : `<h3>Keys</h3>
+<p><kbd>Space</kbd> end turn - <kbd>N</kbd> next unit - <kbd>R</kbd> run - <kbd>M</kbd> <kbd>G</kbd> <kbd>Y</kbd> board, globe, yard - <kbd>K</kbd> knowledge - <kbd>S</kbd> ark design - <kbd>B</kbd> selection - <kbd>E</kbd> edicts - <kbd>+</kbd> <kbd>-</kbd> zoom - <kbd>F</kbd> fit - <kbd>C</kbd> centre - <kbd>P</kbd> side panel - <kbd>Esc</kbd> cancel a move or open the menu. Arrows pan the board, turn the globe or turn the yard, whichever is in front; hold <kbd>Shift</kbd> for faster.</p>`}`;
     Shell.sheet('How to play', T && window.Mobile.words ? window.Mobile.words(html) : html);
+    const g = document.getElementById('how-guide'); if (g) g.onclick = () => { Shell.closeSheet(); if (A.S.tut) window.ExodusGuide.skip(); else window.ExodusGuide.replay(); };
   };
   UI.credits = function (v) {
     Shell.sheet('Credits', `<div class="credits"><div class="studio"><img src="../../assets/mark.png" alt=""><div><b style="font:800 20px/1 var(--sign);letter-spacing:.12em">PROXIMA I: EXODUS</b><br><span>Version ${v} - &copy; 2026 ElVec1o's Game Studios</span></div></div>
