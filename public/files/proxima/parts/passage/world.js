@@ -66,6 +66,7 @@
       if (p.i) TARGETS[id].push({ kind: 'prop', iid: p.i.id, label: p.i.label, reach: p.i.reach || 1.2, x: p.x, z: p.z, rect: rc, prop: p, room: id, quiet: !!p.i.quiet });
     });
     for (const it of r.items) { const ob = OBST.find((o) => it.x > o.x0 - 0.05 && it.x < o.x1 + 0.05 && it.z > o.z0 - 0.05 && it.z < o.z1 + 0.05); TARGETS[id].push({ kind: 'item', iid: 'item:' + it.id, spawn: it, label: 'Take ' + (L.ITEMS[it.it] || { name: it.it }).name.toLowerCase(), reach: 1.0, x: it.x, z: it.z, rect: ob ? { x0: ob.x0, x1: ob.x1, z0: ob.z0, z1: ob.z1 } : null, room: id }); }
+    for (const n of r.npcs) OBST.push({ room: id, id: 'npc:' + n.role, t: 'npc', x0: n.x - 0.3, x1: n.x + 0.3, z0: n.z - 0.3, z1: n.z + 0.3, h: 1.85, npc: 1 });      // v0.9x: first person, so a person standing there is solid (the camera must never be inside a body)
     for (const n of r.npcs) TARGETS[id].push({ kind: 'npc', iid: 'npc:' + n.role, npc: n, label: 'Talk', reach: 1.5, x: n.x, z: n.z, rect: null, room: id });
   }
   /* dead-end slots (v0.3, TUNING): a gap between two pieces of furniture, or furniture and a wall, that is narrower than the body plus this margin is closed with an
@@ -215,7 +216,7 @@
   }
   function makePresence(S, W) {
     const kind = TRUTH_PRESENCE[S.truth], route = ROUTES[S.truth] || [];
-    const P = { kind, truth: S.truth, room: route.length ? route[0][0] : null, x: 0, z: 0, state: kind === 'keeper' ? 'dormant' : 'patrol', ri: 0, timer: route.length ? route[0][1] : 0, stun: 0, alert: 0, flee: 0, speed: SPEEDS[kind] || 0, lastKnown: null, away: 0, seen: 0, hidden: kind === 'listener', tamper: 0, hit: 0, trip: null, tripT: 30 + rint(W, 0, 25), contain: false, face: 0, moveT: 0, path: null, searched: false, talked: false, stage: 0 };
+    const r0 = route.length ? L.ROOMS[route[0][0]] : null; const P = { kind, truth: S.truth, room: route.length ? route[0][0] : null, x: r0 ? (r0.x0 + r0.x1) / 2 : 0, z: r0 ? (r0.z0 + r0.z1) / 2 : 0, state: kind === 'keeper' ? 'dormant' : 'patrol', ri: 0, timer: route.length ? route[0][1] : 0, stun: 0, alert: 0, flee: 0, speed: SPEEDS[kind] || 0, lastKnown: null, away: 0, seen: 0, hidden: kind === 'listener', tamper: 0, hit: 0, trip: null, tripT: 30 + rint(W, 0, 25), contain: false, face: 0, moveT: 0, path: null, searched: false, talked: false, stage: 0 };
     return P;
   }
 
@@ -268,12 +269,17 @@
     const W = S.world, leader = S.myst.leaderId && S.crew.find((c) => c.id === S.myst.leaderId);
     const who = S.truth === 'A' ? 'WARDEN' : leader ? leader.name : 'the faulty relay chain';
     const y = S.y0;
+    const Y = [Math.max(1, y - 19), Math.max(2, y - 13), Math.max(3, y - 6), Math.max(4, y - 1)];      // v0.9x playtest: the dates were y-31 ... y-1, which is a negative "Year -11" at a start in year 20; now they run from year 1
     const frag = [
-      { chip: 'chipA', yr: y - 31, text: 'Year ' + (y - 31) + ', month 3. Intake note: subject stable, methodical, trusts procedure over people.' },
-      { chip: 'chipB', yr: y - 18, text: 'Year ' + (y - 18) + ', month 9. Subject volunteers for the night shift. Reports "listening" to the ship. Colleagues call it a habit.' },
-      { chip: 'chipC', yr: y - 6, text: 'Year ' + (y - 6) + ', month 1. After the second burn test, subject is certain of a hidden plan and keeps a ledger nobody has seen.' },
-      { chip: 'chipD', yr: y - 1, text: 'Year ' + (y - 1) + ', month 11. Profile closed. Conclusion on file: ' + (S.truth === 'D' ? 'no culprit, the pattern is the relay chain, not a person.' : S.truth === 'A' ? 'the pattern is WARDEN\'s consolidations.' : 'the pattern fits ' + who + '.') }
+      { chip: 'chipA', yr: Y[0], text: 'Year ' + Y[0] + ', month 3. Intake note: subject stable, methodical, trusts procedure over people.' },
+      { chip: 'chipB', yr: Y[1], text: 'Year ' + Y[1] + ', month 9. Subject volunteers for the night shift. Reports "listening" to the ship. Colleagues call it a habit.' },
+      { chip: 'chipC', yr: Y[2], text: 'Year ' + Y[2] + ', month 1. After the second burn test, subject is certain of a hidden plan and keeps a ledger nobody has seen.' },
+      { chip: 'chipD', yr: Y[3], text: 'Year ' + Y[3] + ', month 11. Profile closed. Conclusion on file: ' + (S.truth === 'D' ? 'no culprit, the pattern is the relay chain, not a person.' : S.truth === 'A' ? 'the pattern is WARDEN\'s consolidations.' : 'the pattern fits ' + who + '.') }
     ];
+    // v0.9x playtest: the chips were always dated A, B, C, D in letter order, so "put them in date order" was an answer you could guess without reading anything. The letters now follow a seed-fixed shuffle (the dates are shown on the reader).
+    let h = (S.seed | 0) ^ 0x2f6d1b, ord = ['chipA', 'chipB', 'chipC', 'chipD'];
+    for (let i = 3; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + 0x1234567 | 0; const j = Math.abs(h) % (i + 1); const t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+    frag.forEach((f, i) => { f.chip = ord[i]; });
     return frag;
   }
   const PROFILE_CLUE = { A: 'A9', B1: 'B1e', B2: 'B2e', C1: 'C1g', C2: 'C2g', D: 'Dg' };
@@ -438,6 +444,32 @@
     return 'will not open yet';
   }
   function objective(S) {
+    const o = objective0(S), W = S && S.world; if (!o || !W) return o;
+    // v0.9x playtest (second playthrough): standing in the vented lock with the outer door open, the line only named the way home ("take the case to the council") and the inner door answered with an interlock message. Say how to get back in.
+    if ((W.room === 'airlock' || W.room === 'sealed') && W.air && W.air.press !== 'norm' && !o.stash && o.iid !== 'door:d_lock_sealed' && !String(o.iid).startsWith('poi:s_') && !/^(read:radio|item:sp_keycode)/.test(o.iid || '')) {
+      const panel = findTarget('airlock'), at = W.room === 'airlock';
+      if (panel && at) return Object.assign({}, o, { text: 'The lock is at vacuum. Use the air-lock controls: seal both doors, equalise, then open the inner door to go home', room: 'airlock', x: panel.x, z: panel.z, iid: 'airlock', far: false, gate: true });
+      if (!at) return Object.assign({}, o, { text: 'Go back through the outer door to the air-lock (the suit holds three minutes of air), then equalise it from its panel', room: 'sealed', iid: 'door:d_lock_sealed' });
+    }
+    // v0.9x playtest: eight pockets fill up (lamp, cells, passes, tester, fuse, rod, four chips...), and the line kept naming a pick-up that would be refused. Say what to leave, and where.
+    const picks = o.gate && o.iid && (o.iid.startsWith('item:') || o.iid === 'morgue' || o.iid === 'safe' || (o.iid.startsWith('locker:') && (W.lockerC[o.iid.slice(7)] || []).some((i) => !has(W, i)))) && !o.stash;
+    if (!(picks && W.inv.length >= L.SLOTS)) return o;
+    const t0 = o.iid.startsWith('item:') ? findTarget(o.iid) : null, it0 = t0 && t0.spawn && t0.spawn.it;
+    if (it0 && invOf(W, it0) && L.ITEMS[it0].stack && invOf(W, it0).n < L.ITEMS[it0].stack) return o;
+    const pref = [has(W, 'card2') || has(W, 'card3') ? 'card1' : null, has(W, 'card3') ? 'card2' : null, W.puz.testedPort || W.puz.coupling ? 'tester' : null, W.puz.cold ? 'chipA' : null, W.puz.cold ? 'chipB' : null, W.puz.cold ? 'chipC' : null, W.puz.cold ? 'chipD' : null, W.doors.d_arch_g === 'open' && W.doors.d_g_ws === 'open' ? 'torch' : null, 'tester', 'card1', 'chipE', 'suit'].filter(Boolean);
+    const give = pref.find((i) => has(W, i) && L.ITEMS[i]); if (!give) return o;
+    let lk = (TARGETS[W.room] || []).find((t) => t.prop && t.prop.stash && t.iid.startsWith('locker:'));
+    if (!lk) {
+      const reach = new Map([[W.room, 0]]), q = [W.room]; while (q.length) { const u = q.shift(); for (const n of NEIGH[u]) if (!reach.has(n.to) && canPass(W, n.d)) { reach.set(n.to, reach.get(u) + 1); q.push(n.to); } }
+      let bh = 99; for (const rid of ROOM_LIST) if (reach.has(rid) && reach.get(rid) < bh) { const c = TARGETS[rid].find((t) => t.prop && t.prop.stash && t.iid.startsWith('locker:')); if (c) { lk = c; bh = reach.get(rid); } }
+    }
+    if (!lk) return o;
+    let x = lk.x, z = lk.z, far = false;
+    if (lk.room !== W.room) { const path = roomPath(W.room, lk.room, (d) => canPass(W, d)), dr = path && doorBetween(W.room, path[1]); if (dr) { x = dr.x; z = dr.z; } far = true; }
+    const where = lk.room === W.room ? 'the ' + String(lk.label).replace(/^(Search|Open) (the )?/i, '').replace(/ \(stash\)/, '').toLowerCase() : 'a locker, in the ' + L.ROOMS[lk.room].name;
+    return { text: 'Your pockets are full: leave the ' + (/^data chip/i.test(L.ITEMS[give].name) ? L.ITEMS[give].name.charAt(0).toLowerCase() + L.ITEMS[give].name.slice(1) : L.ITEMS[give].name.toLowerCase()) + ' in ' + where + ' (not needed right now), then ' + o.text.charAt(0).toLowerCase() + o.text.slice(1), room: far ? W.room : lk.room, x, z, iid: lk.iid, far, stash: give, note: o.note };
+  }
+  function objective0(S) {
     const W = S && S.world; if (!W || S.over) return null;
     const rname = (id) => L.ROOMS[id].name;
     const reach = new Map([[W.room, 0]]); { const q = [W.room]; while (q.length) { const u = q.shift(); for (const n of NEIGH[u]) if (!reach.has(n.to) && canPass(W, n.d)) { reach.set(n.to, reach.get(u) + 1); q.push(n.to); } } }
@@ -459,21 +491,87 @@
     const first = (iid) => todo.find((q) => q.t.iid === iid);
     const lead = !W.puz.lever ? first('poi:v_ctrl') || first('locker:lk_cryo_a') || first('locker:lk_cryo_b') || first('lever:cryo') : null;
     todo.sort((p1, p2) => (p2.rich - p1.rich) || p1.hops - p2.hops || p1.d - p2.d);      // what holds a clue first, then the nearest
-    const enough = W.foundNow >= 1 && !todo.some((q) => q.rich) && W.room !== undefined && W.steps > 40;   // found something this walk and nothing rich is left: the rest is browsing
-    const pick = lead || (enough ? null : todo[0]);
+    // v0.9x playtest: the line used to send you to the council after one clue ("found something and nothing rich left"), while a clue this act offers still sat behind the mortuary pass and the bridge door.
+    // Now: the clues this act offers are counted; while one is missing the line walks you through what stands in front of it (pass, fuse, code, torch, chips, air-lock); only when all are found does it say the ship has given what it will.
+    const prog = actProgress(S), miss = prog.miss;
+    const note = prog.total ? prog.found + ' of ' + prog.total + ' clues found this act' : '';
+    const withNote = (o) => { if (o) o.note = note; return o; };
+    const enough = !miss.length && prog.total > 0 && !todo.some((q) => q.rich) && W.room !== undefined;      // every clue this act offers is found: the rest is browsing, and the council is where time passes
+    let pick = lead || (todo[0] && todo[0].rich ? todo[0] : null);
+    if (!pick && miss.length) { const g = gate(S, reach, miss, todo); if (g) { g.gate = true; return withNote(g); } }
+    if (!pick && !enough) pick = todo[0];
     if (pick) {
       const t = pick.t; let x = t.x, z = t.z;
-      if (t.room !== W.room) { const path = roomPath(W.room, t.room, (d) => canPass(W, d)); const nx = path && path[1], dr = nx && doorBetween(W.room, nx); if (dr) { x = dr.x; z = dr.z; } return { text: pick.label + ', in the ' + rname(t.room), room: W.room, x, z, iid: t.iid, far: true }; }
-      return { text: pick.label + (lead && t.iid !== 'lever:cryo' ? ', then pull the release lever beside the door' : ''), room: t.room, x, z, iid: t.iid };      // v0.5: the lever is the way out: it is named from the first line
+      if (t.room !== W.room) { const path = roomPath(W.room, t.room, (d) => canPass(W, d)); const nx = path && path[1], dr = nx && doorBetween(W.room, nx); if (dr) { x = dr.x; z = dr.z; } return withNote({ text: pick.label + ', in the ' + rname(t.room), room: W.room, x, z, iid: t.iid, far: true }); }
+      return withNote({ text: pick.label + (lead && t.iid !== 'lever:cryo' ? ', then pull the release lever beside the door' : ''), room: t.room, x, z, iid: t.iid });      // v0.5: the lever is the way out: it is named from the first line
     }
     // nothing left to find where you can go: what is in the way
     let best = null;
     for (const d of L.DOORS) { const ra = reach.has(d.a), rb = reach.has(d.b); if (ra === rb || canPass(W, d)) continue; const near = ra ? d.a : d.b, far = ra ? d.b : d.a; if (W.doors[d.id] === 'open') continue; const h = reach.get(near); if (!best || h < best.h) best = { d, near, far, h }; }
-    if (best && !enough) { const t = { x: best.d.x, z: best.d.z }; if (best.near !== W.room) { const path = roomPath(W.room, best.near, (d) => canPass(W, d)), nx = path && path[1], dr = nx && doorBetween(W.room, nx); if (dr) { t.x = dr.x; t.z = dr.z; } return { text: 'The door to ' + rname(best.far) + ' ' + blockedWhy(W, best.d) + ' (' + rname(best.near) + ')', room: W.room, x: t.x, z: t.z, iid: 'door:' + best.d.id, far: true }; } return { text: 'The door to ' + rname(best.far) + ' ' + blockedWhy(W, best.d), room: W.room, x: t.x, z: t.z, iid: 'door:' + best.d.id }; }
-    // the ship has given what it will: take it to the council
-    const seat = L.SEAT;
-    if (W.room !== 'council') { const path = roomPath(W.room, 'council', (d) => canPass(W, d)), nx = path && path[1], dr = nx && doorBetween(W.room, nx); return { text: 'Take what you have found to the council chamber', room: W.room, x: dr ? dr.x : seat.x, z: dr ? dr.z : seat.z, iid: 'chair', far: true }; }
-    return { text: 'Sit in the chair at the table (E)', room: 'council', x: seat.x + 0.4, z: seat.z, iid: 'chair' };
+    if (best && !enough) { const t = { x: best.d.x, z: best.d.z }; if (best.near !== W.room) { const path = roomPath(W.room, best.near, (d) => canPass(W, d)), nx = path && path[1], dr = nx && doorBetween(W.room, nx); if (dr) { t.x = dr.x; t.z = dr.z; } return withNote({ text: 'The door to ' + rname(best.far) + ' ' + blockedWhy(W, best.d) + ' (' + rname(best.near) + ')', room: W.room, x: t.x, z: t.z, iid: 'door:' + best.d.id, far: true }); } return withNote({ text: 'The door to ' + rname(best.far) + ' ' + blockedWhy(W, best.d), room: W.room, x: t.x, z: t.z, iid: 'door:' + best.d.id }); }
+    // the ship has given what it will: take it to the council, and say why (the rest of the ship opens as the years pass)
+    const seat = L.SEAT, why = !prog.total ? '' : S.act >= 3 ? 'All ' + prog.total + ' clues the ship holds are found. Pin them on the corkboard (N), then put the case to the council. ' : 'All ' + prog.total + ' clues this stretch of the voyage offers are found; more of the ship opens as the years pass. ';
+    if (W.room !== 'council') { const path = roomPath(W.room, 'council', (d) => canPass(W, d)), nx = path && path[1], dr = nx && doorBetween(W.room, nx); return withNote({ text: S.act >= 3 && prog.total ? 'All ' + prog.total + ' clues the ship holds are found. Pin them on the corkboard (N), then take the case to the council chamber' : why + 'Take what you have found to the council chamber', room: W.room, x: dr ? dr.x : seat.x, z: dr ? dr.z : seat.z, iid: 'chair', far: true }); }
+    return withNote({ text: S.act >= 3 && prog.total ? 'Sit in the chair (E) and put the case to the council: open the Accuse card' : why + 'Sit in the chair at the table (E)', room: 'council', x: seat.x + 0.4, z: seat.z, iid: 'chair' });
+  }
+  /* the clues on offer this act (shared seeds and the true cause's), found and missing */
+  function actProgress(S) {
+    const cs = D.CLUES.filter((c) => c.act <= S.act && (!D.clueOwner(c) || D.clueOwner(c) === S.truth));
+    const miss = cs.filter((c) => !S.myst.clues[c.id]); return { total: cs.length, found: cs.length - miss.length, miss };
+  }
+  const CARD_AT = { 1: ['locker:lk_cryo_b', 'a level 1 pass is in the cryo bay duty locker'], 2: ['morgue', 'the level 2 pass is kept in the mortuary drawers'], 3: ['safe', 'the level 3 pass is in the captain\'s safe'] };
+  function findTarget(iid) { for (const rid of ROOM_LIST) { const t = TARGETS[rid].find((q) => q.iid === iid); if (t) return t; } return null; }
+  /* what stands between you and the nearest missing clue, as one concrete step. Returns an objective or null. */
+  function gate(S, reach, miss, todo) {
+    const W = S.world, rname = (id) => L.ROOMS[id].name;
+    const aimAt = (t, text) => { if (!t) return null; let x = t.x, z = t.z; if (t.room !== W.room) { const path = roomPath(W.room, t.room, (d) => canPass(W, d)); if (!path) return null; const nx = path[1], dr = doorBetween(W.room, nx); if (dr) { x = dr.x; z = dr.z; } return { text: text + ', in the ' + rname(t.room), room: W.room, x, z, iid: t.iid, far: true }; } return { text, room: t.room, x, z, iid: t.iid }; };
+    const open = (t) => { const k = t.iid.split(':')[0], a = t.iid.split(':')[1]; if (t.kind === 'item') return !W.taken[t.spawn.id]; if (k === 'locker') return !W.opened[a]; if (t.iid === 'morgue') return !W.seenCut.morgue || (W.lockerC.morgue || []).length > 0; if (k === 'read') return !W.read[a]; return true; };
+    // go to t (named text); when t is itself behind a door you cannot pass, solve that door first (depth-limited)
+    const toward = (t, text, depth) => {
+      if (!t) return null; if (reach.has(t.room)) return aimAt(t, text); if ((depth || 0) > 4) return null;
+      const path = roomPath(W.room, t.room, null); if (!path) return null; let u = W.room;
+      for (let i = 1; i < path.length; i++) { const d = doorBetween(u, path[i]); u = path[i]; if (!d || canPass(W, d)) continue; return needDoor(d, (depth || 0) + 1); }
+      return null;
+    };
+    const fuseStep = (why, depth) => { const panel = findTarget('fuse'); if (has(W, 'fuse')) return toward(panel, 'Put a fuse in the ' + why + ' circuit on the fuse panel', depth); const it = todo.map((q) => q.t).find((t) => t.kind === 'item' && t.spawn.it === 'fuse'); if (it) return toward(it, 'Take the spare fuse (the ' + why + ' circuit needs one)', depth); return toward(panel, 'Free a fuse from a circuit you can spare on the fuse panel, for the ' + why + ' circuit', depth); };
+    const needDoor = (d, depth) => {
+      const lk = d.lock || {}, st = W.doors[d.id];
+      if (st === 'jammed') { if (has(W, 'torch')) return toward(findTarget('door:' + d.id) || { room: d.a, x: d.x, z: d.z, iid: 'door:' + d.id }, 'The torch is low on gas: this door is jammed', depth); return W.opened.lk_tools && !has(W, 'torch') ? null : toward(findTarget('locker:lk_tools'), 'Take the cutting torch from the workshop tool cabinet (a jammed door ahead)', depth); }
+      if (lk.lever && !W.puz.lever) return toward(findTarget('lever:cryo'), 'Pull the manual release lever', depth);
+      if (lk.card && !(has(W, 'card' + lk.card) || (lk.card <= 1 && has(W, 'card2')) || (lk.card <= 2 && has(W, 'card3')))) { const h = CARD_AT[lk.card], ht = h && findTarget(h[0]);
+        if (ht && h[0] === 'safe' && !W.puz.safe) { const a = findTarget('read:log_b'), b = findTarget('read:log_bl'); if (a && !W.read.log_b) return toward(a, 'Read the bridge watch log: half of the safe combination (the level 3 pass is in the captain\'s safe)', depth); if (b && !W.read.log_bl) return toward(b, 'Read the blister watch ledger: the other half of the safe combination', depth); }
+        return ht && open(ht) ? toward(ht, 'Get the level ' + lk.card + ' pass: ' + h[1], depth) : null; }
+      if (lk.power && !W.circ[lk.power]) return fuseStep(lk.power, depth);
+      if (lk.code && !W.puz[lk.code + 'Open']) { const a = findTarget('read:diary_q'), b = findTarget('read:note_m'); if (a && !W.read.diary_q) return toward(a, 'Read the first half of the archive code on the shared diary terminal', depth); if (b && !W.read.note_m) return toward(b, 'Read the second half of the archive code on the duty note', depth); return toward(findTarget('door:' + d.id) || { room: d.a, x: d.x, z: d.z, iid: 'door:' + d.id }, 'Key the archive code into the door lock', depth); }
+      if (lk.lockOuter && !has(W, 'suit') && !W.opened.lk_suit) return toward(findTarget('locker:lk_suit'), 'Take the pressure suit from the suit locker (the outer air-lock door needs it)', depth);
+      if (lk.lockOuter && W.air2 !== 'vac') return toward(findTarget('airlock'), 'Cycle the air-lock from its panel: seal both doors, pump, open the outer door', depth);
+      return null;
+    };
+    const wants = [];
+    for (const c of miss) { const t = c.poi.startsWith('role:') ? findTarget('npc:' + c.poi.slice(5)) : findTarget(c.poi === 'm_morgue' ? 'morgue' : c.poi === 'a_vault' ? 'coldstore' : 'poi:' + c.poi); if (!t) continue; const hops = reach.has(t.room) ? reach.get(t.room) : 50 + ((roomPath(W.room, t.room, null) || []).length); wants.push({ c, t, hops }); }
+    wants.sort((a, b) => a.hops - b.hops || a.c.act - b.c.act);
+    // v0.9x playtest (second playthrough): the nearest clue is measured from where you stand, so in Ring B the line said "read the duty note" and in Ring C "put a fuse in the doors circuit", and walking either way just flipped it for ever.
+    // The clue the line is working on is now kept (W.gateFocus) until it is found, so the line holds one errand.
+    const fi = wants.findIndex((w) => w.c.id === W.gateFocus); if (fi > 0) wants.unshift(wants.splice(fi, 1)[0]);
+    for (const w of wants) {
+      W.gateFocus = w.c.id;
+      const t = w.t, what = t.kind === 'npc' ? 'Talk to the ' + (L.ROOMS[t.room].npcs.find((n) => 'npc:' + n.role === t.iid) || { role: 'person' }).role + ' (if Ask gets nothing, try Press, then Offer a favour)' : t.iid === 'morgue' ? 'Open the mortuary drawers (the level 2 pass is kept in them)' : t.iid === 'coldstore' ? 'Open the cold-storage cabinet' : 'Look at ' + String(t.label).replace(/^(Read|Look at|Open|Examine) (the )?/i, '').toLowerCase();
+      if (reach.has(t.room)) {
+        const p = D.POIS[w.c.poi], lock = p && p.lock;
+        if (lock === 'P1' && !W.circ.cams) { const o = fuseStep('cameras'); if (o) return o; }
+        if (lock === 'P3' && !W.puz.pump) { if (has(W, 'part_seal')) { const r = TARGETS[t.room].find((q) => q.iid.startsWith('repair:')); if (r) return aimAt(r, 'Press the G-9 seal into the pump housing'); } const cr = findTarget('locker:cr_ws3'); if (cr && open(cr)) { const o = toward(cr, 'Fetch the pump seal G-9 from the workshop crates', 0); if (o) return o; } continue; }
+        if (lock === 'P4' && !W.puz.cold) {
+          const chips = [['chipA', 'locker:lk_q1'], ['chipB', 'item:sp_chipB'], ['chipC', 'item:sp_chipC'], ['chipD', 'item:sp_chipD']].filter(([c]) => !has(W, c));
+          for (const [c, iid] of chips) { const ct = findTarget(iid); if (ct && (open(ct) || (iid.startsWith('locker:') && (W.lockerC[iid.slice(7)] || []).includes(c)))) { const o = toward(ct, 'Find data chip ' + c.slice(4) + ' (all four go in the archive reader, in date order)'); if (o) return o; } }
+          if (!chips.length) { const rd = findTarget('reader'); if (rd) { const o = toward(rd, 'Slot the four data chips in date order at the archive reader'); if (o) return o; } }
+          continue;
+        }
+        if (t.room === 'sealed' || reach.has(t.room)) { if (t.kind === 'npc' && !npcPresent(S, t.iid.slice(4))) continue; return aimAt(t, what); }
+      }
+      // the room is behind something: the first door on the plain route that you cannot pass yet
+      { const o = toward(t, what, 0); if (o) return o; }
+    }
+    return null;
   }
   function examine(S, poi) {
     const W = S.world, p = D.POIS[poi]; if (!p) return; (W.seen = W.seen || {})[poi] = 1;
@@ -670,7 +768,8 @@
     P.timer -= dt;
     if (P.timer > 0) return;
     if (P.state === 'tamper') { P.state = 'patrol'; }
-    if (P.state === 'flee') { P.flee -= dt; if (P.flee > 0) { P.timer = 1; return; } P.state = 'patrol'; }
+    // v0.9x playtest: this branch runs once a second (P.timer = 1) but took off one frame (dt, about 0.016), so a figure that fled while you were in another room stayed 'fleeing' in the bridge for 50 minutes of play. One tick is one second.
+    if (P.state === 'flee') { P.flee -= 1; if (P.flee > 0) { P.timer = 1; return; } P.state = 'patrol'; }
     // advance along the route
     const target = route[P.ri % route.length][0];
     if (P.room !== target) { const next = stepToward(P.room, target); if (next) { moveRoom(S, next); P.timer = 9; return; } }
@@ -719,7 +818,8 @@
     if (P.state === 'flee') {
       P.flee -= dt; const out = NEIGH[P.room][0];
       const door = DOORS_OF[P.room].reduce((b, dd) => (!b || hyp(dd.x - P.x, dd.z - P.z) < hyp(b.x - P.x, b.z - P.z) ? dd : b), null);
-      if (door && walkToward(W, P, door.x, door.z, T.RUN * 0.9, dt) || P.flee <= 0) { const next = door ? (door.a === P.room ? door.b : door.a) : out.to; moveRoom(S, next); P.timer = 25; }
+      // v0.9x playtest: a shut door (bridge) is a wall to walkToward, so the figure stood against it until the flee timer ran out (14 to 50 s); within arm's reach of the door counts as through it
+      if (door && (walkToward(W, P, door.x, door.z, T.RUN * 0.9, dt) || hyp(door.x - P.x, door.z - P.z) < 1.4) || P.flee <= 0) { const next = door ? (door.a === P.room ? door.b : door.a) : out.to; moveRoom(S, next); P.timer = 25; }
       return;
     }
     if (P.state !== 'chase' && seesPlayer(S, P, 7)) { P.state = 'chase'; addDread(W, 8); sub(W, 'A hooded figure turns. It has seen you.', 'warn'); ev(W, { type: 'seen' }); }
@@ -968,8 +1068,8 @@
       const d = t.door, off = 0.95; const side = (sx) => d.axis === 'v' ? { x: d.x + sx * off, z: d.z } : { x: d.x, z: d.z + sx * off };
       const c = [side(-1), side(1)].filter((p) => free({ doors: W.doors }, p.x, p.z, true)); c.sort((a, b) => hyp(a.x - from.x, a.z - from.z) - hyp(b.x - from.x, b.z - from.z)); return c[0] || null;
     }
-    const reach = Math.max(0.5, (t.reach || 1.2) - 0.12), cands = [];
-    for (const clr of [CLEAR, 0]) { if (best) break; for (let rr = 0.3; rr <= reach + 0.9; rr += 0.15) for (let k = 0; k < 32; k++) {
+    const reach = Math.max(t.kind === 'npc' ? 1.3 : 0.5, (t.reach || 1.2) - 0.12), cands = [];
+    for (const clr of [CLEAR, 0]) { if (best) break; for (let rr = t.kind === 'npc' ? 1.15 : 0.3; rr <= reach + 0.9; rr += 0.15) for (let k = 0; k < 32; k++) {
       const a = k / 32 * Math.PI * 2, x = t.x + Math.cos(a) * rr, z = t.z + Math.sin(a) * rr;
       if (!inside(inr, x, z) || !free({ doors: W.doors }, x, z, true, rr > 0.6 ? clr : 0)) continue;
       const d = t.rect ? rectDist(t.rect, x, z) : hyp(x - t.x, z - t.z); if (d > reach) continue;
@@ -986,7 +1086,8 @@
     if (spec.target && spec.target.kind === 'door' && (W.doors[spec.target.door.id] === 'open' || doorOk(W, spec.target.door).ok)) {          // v0.6: a door you can use is walked through (it opens itself on the way)
       const d = spec.target.door, side = d.axis === 'v' ? Math.sign(d.x - from.x) || 1 : Math.sign(d.z - from.z) || 1;
       // v0.6: walk well clear of the doorway (the camera cuts to the next room and the body is not left half behind the frame): the furthest free spot 3.8 m beyond, else nearer
-      let through = null; for (const k of [3.8, 3.0, 2.2, 1.1]) { const q = { x: d.axis === 'v' ? d.x + side * k : d.x, z: d.axis === 'v' ? d.z : d.z + side * k }; if (free({ doors: W.doors }, q.x, q.z, true, 0.1) && roomAt(q.x, q.z, null)) { through = q; break; } }
+      const farRoom = roomAt(d.axis === 'v' ? d.x + side * 0.9 : d.x, d.axis === 'v' ? d.z : d.z + side * 0.9, null);
+      let through = null; for (const k of [3.8, 3.0, 2.2, 1.1]) { const q = { x: d.axis === 'v' ? d.x + side * k : d.x, z: d.axis === 'v' ? d.z : d.z + side * k }; if (free({ doors: W.doors }, q.x, q.z, true, 0.1) && roomAt(q.x, q.z, null) === farRoom) { through = q; break; } }       // v0.9x playtest: the spot must lie in the room on the far side (a 3.5 m ring corridor between two doors used to send you 3.8 m on, through the next door, into the bridge or the galley)
       through = through || { x: d.axis === 'v' ? d.x + side * 1.1 : d.x, z: d.axis === 'v' ? d.z : d.z + side * 1.1 };
       spec = { x: through.x, z: through.z, run: spec.run };
     }
@@ -1159,7 +1260,9 @@
     else if (!W.busy && !W.pumping) {
       if (W.goal && (ml > 0.05 || tankOn)) cancelGoal(S, 'keys');
       let drive = inp; if (W.goal && ml <= 0.05 && !tankOn) drive = steerGoal(S, dt) || { x: 0, z: 0 };
+      if (inp.fp) W.face = inp.fp.yaw;                 // v0.9x first person: the body faces where the head looks (the page owns the yaw); it never turns to follow its own velocity
       moving = locomote(S, dt, drive);
+      if (inp.fp) { W.face = inp.fp.yaw; W.turn = 0; W.roll = 0; W.pitch = 0; }
     } else { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; if (W.goal) W.goal.st0 = W.t; }
     if (W.hide) { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; }
     if (inp.face != null && ml <= 0.05) W.face = inp.face;

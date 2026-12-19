@@ -29,8 +29,8 @@
   function tabTable(S, ctx) {
     const mot = ctx.motion, stance = ctx.stance;
     let h = '<div class="plate"><h2>The table<em>' + esc(D.ACT_NAMES[S.act]) + '</em></h2><div class="in">';
-    h += '<div class="hint">Click a card on the table (or pick one here) to put a motion. The heads show how they lean before you call the vote. You chair: a tie is yours, and overruling the table costs order.</div>';
-    h += '<div class="seg wrapseg">' + [['law:ration', 'Rations'], ['law:shifts', 'Shifts'], ['law:births', 'Births'], ['law:law', 'Law'], ['law:rites', 'Rites']].map((c) => '<button class="sm' + (ctx.card === c[0] ? ' on' : '') + '" data-act="card" data-id="' + c[0] + '">' + c[1] + '</button>').join('') + '</div></div></div>';
+    h += '<div class="hint">Click a card on the table (or pick one here) to put a motion. The Accusation card is where you name the cause once your corkboard points at it. The heads show how they lean before you call the vote. You chair: a tie is yours, and overruling the table costs order.</div>';
+    h += '<div class="seg wrapseg">' + [['law:ration', 'Rations'], ['law:shifts', 'Shifts'], ['law:births', 'Births'], ['law:law', 'Law'], ['law:rites', 'Rites'], ['accuse', 'Accusation'], ['labour', 'Labour'], ['research', 'Research'], ['burn', 'Burn plan']].map((c) => '<button class="sm' + (ctx.card === c[0] ? ' on' : '') + '" data-act="card" data-id="' + c[0] + '">' + c[1] + '</button>').join('') + '</div></div></div>';
     if (ctx.card && ctx.card.startsWith('law:')) {
       const k = ctx.card.slice(4), p = D.POLICIES[k];
       h += '<div class="plate"><h2>Motion: ' + esc(p.name) + '<em>now ' + esc(p.opts[S.policy[k]]) + '</em></h2><div class="in">';

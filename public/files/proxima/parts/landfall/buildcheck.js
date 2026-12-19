@@ -147,6 +147,7 @@
     for (const s of W.st) if (!s.gone && s.off > 0) return out(STRUCT[s.type].name + ' is down. Pay 80 cr for a crew, or add power elsewhere.', { x: Math.floor(s.cx), y: Math.floor(s.cy) }, 'look', 3, 'down');
     if (!W.st.some((s) => !s.gone && s.type === 'water')) return out('No water plant. Place one beside the lake or ice and pipe it.', hub, 'water', 3, 'nowater');
     if (W.power.dem > 0 && W.power.ratio < 0.95) return out('Power is ' + Math.round(W.power.ratio * 100) + '% of demand. Place a reactor or solar field and join it with a power line.', find((t) => W.zb[t] && W.pwr[t] < 90) || hub, 'reactor', W.power.ratio < 0.6 ? 3 : 2, 'power');
+    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95) return out('Water is ' + Math.round(W.waterN.ratio * 100) + '% of demand. Place another water plant beside the lake or ice and join it with a pipe.', hub, 'water', W.waterN.ratio < 0.6 ? 3 : 2, 'waterlow');   // playtest: a town at 63% water said nothing
     const zonedIdle = (fn) => find((t) => W.zone[t] && !W.zb[t] && !W.road[t] && fn(t, W.svc[t]));
     const noRoad = zonedIdle((t, f) => !(f & 1)); if (noRoad) return out('Some zoned land has no road within ' + REACH_ROAD + ' tiles. Lay a road beside it.', noRoad, 'road', 2, 'noroad');
     const outside = !open && zonedIdle((t, f) => (W.zone[t] === 1 || W.zone[t] === 4 || W.zone[t] === 5) && !(f & 8)); if (outside) return out('Homes, labs or shops are zoned outside the dome: no air there. Place a pressure dome over them.', outside, 'dome', 2, 'nodome');

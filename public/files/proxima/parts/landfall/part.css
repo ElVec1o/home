@@ -126,10 +126,11 @@ html.touch #mapbox canvas#town, html.touch #mapbox canvas#map { touch-action: no
   #overlays select { min-height: var(--tap); font: 700 calc(11.5 * var(--u))/1 var(--label); letter-spacing: .05em; text-transform: uppercase; background: var(--steel-2); color: var(--bone); border: 0; padding: 0 calc(10 * var(--u)); box-shadow: inset 0 calc(1 * var(--u)) 0 var(--steel-3), 0 calc(2 * var(--u)) 0 #000; }
   .legend { font-size: calc(10 * var(--u)); }
 }
-@media (max-height: 460px) { #b-found { position: sticky; bottom: calc(6 * var(--u)); z-index: 3; box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, .7); } }   /* the main planet action stays in reach when the panel scrolls */
+/* the Found button sits above the list now (it was a sticky bar over the first entry on short screens) */
+#b-found { margin: calc(8 * var(--u)) 0 calc(4 * var(--u)); } #setlist { margin-top: calc(6 * var(--u)); }
 
 /* the same small-window rules for a phone, whose page is laid out 900 wide and shrunk (so max-height never matches) */
-html.phone #b-found { position: sticky; bottom: calc(6 * var(--u)); z-index: 3; box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, .7); }
+
 html.phone .controls { flex-wrap: wrap; }
 html.phone #overlays select { min-height: var(--tap); font: 700 calc(11.5 * var(--u))/1 var(--label); letter-spacing: .05em; text-transform: uppercase; background: var(--steel-2); color: var(--bone); border: 0; padding: 0 calc(10 * var(--u)); box-shadow: inset 0 calc(1 * var(--u)) 0 var(--steel-3), 0 calc(2 * var(--u)) 0 #000; }
 html.phone #b-found.guided { box-shadow: 0 0 0 calc(2 * var(--u)) rgba(227, 165, 44, .9), 0 0 calc(14 * var(--u)) calc(2 * var(--u)) rgba(227, 165, 44, .55); }
@@ -164,7 +165,7 @@ html.touch .plaque .mini { min-height: calc(30 * var(--u)); }
 }
 /* small screens: the NOW message is a two-line ticker (tap to read it all), so the build palette starts where the thumb is */
 @media (max-height: 560px) {
-  #now:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; }
+  #now:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; cursor: pointer; }
 }
 html.phone #now:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; }
 /* the first-steps card must not eat the little map: one short line and no bar on small screens */
@@ -306,3 +307,25 @@ html.phone .ms-row { font-size: calc(12 * var(--u)); } html.phone .mapstrip { pa
 
 /* the Save button is hidden on small screens; while the tutorial asks for it, it shows */
 .rail #b-save.guided { display: inline-block; }
+
+/* playtest: on short windows the core sheet hides every world's one-line description, so a first-time player cannot tell Thin Air from Lost Ocean. Show it for the chosen world only. */
+@media (max-height: 760px) { #newbox .worlds button.on small { display: block; font-size: calc(11.5 * var(--u)); line-height: 1.25; } }
+
+/* the end sheet */
+.endtab { width: 100%; border-collapse: collapse; margin: calc(10 * var(--u)) 0; font-size: calc(14 * var(--u)); }
+.endtab td { padding: calc(4 * var(--u)) calc(6 * var(--u)); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.endtab td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.endrow { display: flex; gap: calc(10 * var(--u)); flex-wrap: wrap; margin-top: calc(12 * var(--u)); }
+
+/* phone held sideways (about 375 px high): five camera buttons at the full tap size ran into the Show me button; 38 px is still a finger */
+@media (max-height: 460px) { html.touch .camkeys { top: calc(46% - 8px); } html.touch .camkeys button { width: 38px; height: 38px; } }
+
+/* the Next line is one sentence: two lines at most (an advisor's sentence can be long) */
+#ms-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.setlist button.trouble { color: #ffb347; } .setlist button.trouble.bad { color: #ff7a9a; }
+/* a clamped NOW card must not show the next line through its own padding (playtest: a half line under the ellipsis at 720 x 420); the Next line under the map repeats the full sentence */
+#now:not(.open) { padding-bottom: 0; }
+.plate.now { padding-bottom: calc(8 * var(--u)); }
+@media (max-height: 460px) { #now:not(.open) { -webkit-line-clamp: 2; line-clamp: 2; } }
+.buildinfo:empty { display: none; }   /* an empty hint under the Found button left a gap before the list */
+@media (max-height: 460px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }   /* two columns of figures overflowed the narrow panel at 720 x 420 ("Land settled 3%" cut): one column, the panel scrolls anyway */

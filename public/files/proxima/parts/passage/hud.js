@@ -26,7 +26,7 @@
     return h + '</div>';
   }
   function prompt(S) {
-    const W = S.world, t = W.near; if (W.busy) return '<div class="prompt busy"><span>' + esc(W.busy.k === 'torch' ? 'Cutting the door' : W.busy.k === 'dock' ? 'Charging the rod' : 'Working') + '</span>' + bar(100 - W.busy.t / W.busy.total * 100, 'mid') + '</div>';
+    const W = S.world, t = W.near; if (W.pumping) return '<div class="prompt busy"><span>' + (W.pumping.to === 'vac' ? 'Pumping the lock down to vacuum' : 'Letting air back into the lock') + '</span>' + bar(100 - W.pumping.t / 7 * 100, 'mid') + '</div>'; if (W.busy) return '<div class="prompt busy"><span>' + esc(W.busy.k === 'torch' ? 'Cutting the door' : W.busy.k === 'dock' ? 'Charging the rod' : 'Working') + '</span>' + bar(100 - W.busy.t / W.busy.total * 100, 'mid') + '</div>';
     const touch = document.documentElement.classList.contains('ptouch'), key = touch ? '' : '<kbd>E</kbd> ';
     if (W.hide) return '';                                  // the veil (index.html #hideveil) has the Come out button
     const p = W.pres;
@@ -34,21 +34,21 @@
     { const n = W.need && W.t - W.need.t < 5 ? W.need : null; if (n && !W.goal) return '<div class="prompt hot">The door ' + esc(n.why) + '</div>'; }
     if (W.goal && W.goal.target) return '<div class="prompt go"><span>Going: ' + esc(W.goal.target.label || (W.goal.target.kind === 'door' ? 'the door' : 'there')) + '</span><small>any key stops</small></div>';
     if (!t) { const n = W.need && W.t - W.need.t < 5 ? W.need : null; return n ? '<div class="prompt hot">The door ' + esc(n.why) + '</div>' : ''; }
-    return '<div class="prompt">' + key + esc(t.label || 'Use') + '</div>';
+    return root.PassageFPS ? '' : '<div class="prompt">' + key + esc(t.label || 'Use') + '</div>';       // v0.9x: the centred aim label (main.js) names what the crosshair points at
   }
   function subs(list) { return list.map((s) => '<div class="sub ' + esc(s.kind || 'say') + '">' + esc(s.text) + '</div>').join(''); }
 
   /* ---------- panels ---------- */
-  const CKT = [['lights', 'Lights', 'Ring and rooms lights.'], ['doors', 'Doors', 'The power doors (the bridge door needs this).'], ['cams', 'Cameras', 'The camera wall. Off, nothing watches. On, it may be watching you.'], ['pumps', 'Pumps', 'Water and air pumps. Off, life support suffers each quarter.'], ['cool', 'Cooling', 'Reactor cooling. Off, power falls (the coupling repair holds it up).']];
+  const CKT = [['lights', 'Lights', 'Ring and rooms lights.', 'Ring lights. Off: rooms go dark, order and rumour suffer.'], ['doors', 'Doors', 'The power doors (the bridge door needs this).', 'Powered doors. The bridge door will not open without it.'], ['cams', 'Cameras', 'The camera wall. Off, nothing watches. On, it may be watching you.', 'Camera nodes and the camera wall. One clue sits behind it.'], ['pumps', 'Pumps', 'Water and air pumps. Off, life support suffers each quarter.', 'Air and water. Off: life support falls every quarter.'], ['cool', 'Cooling', 'Reactor cooling. Off, power falls (the coupling repair holds it up).', 'Reactor cooling. Off: power falls and the reactor hall is hot.']];
   function fuse(S) {
     const W = S.world, n = W.inv.find((s) => s.id === 'fuse'), used = CKT.filter((c) => W.circ[c[0]]).length;
     let h = '<div class="hint">Five slots, and you carry ' + (n ? n.n : 0) + ' spare fuse' + (n && n.n === 1 ? '' : 's') + '. A circuit is on only while it holds a fuse. Take a fuse out to use it elsewhere.</div><div class="fuses">';
-    for (const c of CKT) h += '<button class="fz ' + (W.circ[c[0]] ? 'on' : '') + '" data-act="fuse" data-id="' + c[0] + '" data-on="' + (W.circ[c[0]] ? 0 : 1) + '"' + tip(c[1] + ': ' + c[2]) + '><i></i><b>' + c[1].toUpperCase() + '</b><small>' + (W.circ[c[0]] ? 'FUSED' : 'EMPTY') + '</small></button>';
+    for (const c of CKT) h += '<button class="fz ' + (W.circ[c[0]] ? 'on' : '') + '" data-act="fuse" data-id="' + c[0] + '" data-on="' + (W.circ[c[0]] ? 0 : 1) + '"' + tip(c[1] + ': ' + c[2]) + '><i></i><b>' + c[1].toUpperCase() + '</b><small>' + (W.circ[c[0]] ? 'FUSED' : 'EMPTY') + '</small><em>' + c[3] + '</em></button>';
     return { title: 'Fuse panel B', body: h + '</div><div class="hint">' + used + ' of 5 circuits live.</div>' };
   }
   function keypad(S, ctx) {
     const d = ctx.digits || '';
-    let h = '<div class="hint">' + (ctx.which === 'safe' ? 'The captain\'s safe. Four digits.' : 'Archive door lock. Four digits.') + '</div><div class="kdisp">' + (d + '____').slice(0, 4).split('').join(' ') + '</div><div class="kpad">';
+    let h = '<div class="hint">' + (ctx.which === 'safe' ? 'The captain\'s safe. Four digits: two pairs, written in two places (the bridge log and the blister ledger).' : 'Archive door lock. Four digits: two pairs, written in two places (the quarters diary and the medbay duty note).') + '</div><div class="kdisp">' + (d + '____').slice(0, 4).split('').join(' ') + '</div><div class="kpad">';
     for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK']) h += '<button data-act="key" data-id="' + k + '"' + (k === 'OK' ? ' class="primary"' : '') + '>' + k + '</button>';
     return { title: ctx.which === 'safe' ? 'Safe' : 'Door lock', body: h + '</div>' + (ctx.msg ? '<div class="hint bad">' + esc(ctx.msg) + '</div>' : '') };
   }
@@ -63,7 +63,7 @@
     const W = S.world, have = ['chipA', 'chipB', 'chipC', 'chipD'].filter((c) => W.inv.some((s) => s.id === c)), slots = ctx.order || [];
     let h = '<div class="hint">Four fragments of one personnel profile, each stamped with a date. Slot the chips in the order they happened. You hold ' + have.length + ' of 4.</div><div class="chips4">';
     for (let i = 0; i < 4; i++) h += '<div class="cs">' + (slots[i] ? '<b>' + slots[i].slice(-1) + '</b>' : '<small>SLOT ' + 'ABCD'[i] + '</small>') + '</div>';
-    h += '</div><div class="opts">' + have.map((c) => '<button data-act="chip" data-id="' + c + '"' + (slots.includes(c) ? ' disabled' : '') + '>Slot chip ' + c.slice(-1) + '</button>').join('') + '</div>';
+    h += '</div><div class="opts">' + have.map((c) => { const f = Wd.profileOf(S).find((q) => q.chip === c); return '<button data-act="chip" data-id="' + c + '"' + (slots.includes(c) ? ' disabled' : '') + '>Slot chip ' + c.slice(-1) + (f ? ' <small>stamped ' + esc(f.text.slice(0, f.text.indexOf('.'))) + '</small>' : '') + '</button>'; }).join('') + '</div>';
     h += '<div class="row"><button data-act="chipclear">Clear</button><button class="primary" data-act="chiprun"' + (slots.length === 4 ? '' : ' disabled') + '>Read profile</button></div>';
     if (ctx.msg) h += '<div class="hint ' + (ctx.ok ? '' : 'bad') + '">' + esc(ctx.msg) + '</div>';
     if (ctx.show && ctx.show.length) h += '<div class="paper small">' + ctx.show.map((t) => '<p>' + esc(t) + '</p>').join('') + '</div>';

@@ -83,11 +83,12 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="deck">
     <div class="stagecol">
       <div class="stagebox" id="stagebox">
-        <canvas id="stage3d" aria-label="The ship, seen through fixed cameras" tabindex="0"></canvas>
+        <canvas id="stage3d" aria-label="The ship, seen through your own eyes" tabindex="0"></canvas>
         <div id="hudA">
           <div class="hudtl" id="vitals"></div>
+          <div id="cross" hidden></div><div id="aimlabel" hidden></div><button id="lockhint" hidden type="button">Click to look around</button>
           <div class="hudtr"><button id="b-note" data-tip="The corkboard (N)"><i class="ic ic-keys"></i> Corkboard</button><button id="b-lamp" data-tip="Lamp (F)">Lamp</button><button id="b-rod" data-tip="Stun rod (Space)">Rod</button></div>
-          <div id="hideveil" hidden><div class="slats"></div><div class="hidemsg"><b>Hidden</b><span>Tap anywhere or press E to come out</span></div><button id="b-leave" type="button">Come out of the locker</button></div>
+          <div id="hideveil" hidden><div class="slats"></div><div class="hidemsg"><b>Hidden</b><span>Press E or Esc, or tap, to come out</span></div><button id="b-leave" type="button">Come out of the locker</button></div>
           <div class="subs" id="subs"></div>
           <div class="hudbot"><div id="prompt"></div><div id="inv"></div></div>
           <div class="goalline" id="goalline"></div>
@@ -119,7 +120,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=0.9"></script>
+<script src="../../version.js?v=1.0"></script>
 <script src="../../core/manifest.js"></script>
 <script src="../../core/gfx.js"></script>
 <script src="../../core/shell.js"></script>
@@ -128,19 +129,20 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script src="rules.js"></script>
 <script src="layout.js?r=3"></script>
 <script src="footprints.js?r=2"></script>
-<script src="world.js?r=2"></script>
+<script src="world.js?r=3"></script>
 <script src="bot.js"></script>
 <script src="kit.js"></script>
 <script src="props.js"></script>
 <script src="rooms3d.js"></script>
+<script src="fps.js?r=1"></script>
 <script src="gait.js?r=4"></script>
-<script src="people.js"></script>
-<script src="council3d.js"></script>
-<script src="scene.js?r=3"></script>
+<script src="people.js?r=2"></script>
+<script src="council3d.js?r=2"></script>
+<script src="scene.js?r=4"></script>
 <script src="sfx.js?r=1"></script>
 <script src="ui.js"></script>
-<script src="hud.js"></script>
-<script src="tutorial.js?r=1"></script>
-<script src="main.js?r=4"></script>
+<script src="hud.js?r=2"></script>
+<script src="tutorial.js?r=2"></script>
+<script src="main.js?r=5"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   const R = root.ExodusRules || require('./rules.js'), D = root.ExodusData || require('./data.js'), W = root.ExodusWorld || require('./world.js');
   const A = {};
   const PRIORITY = {
-    sensible: ['chem', 'alloy', 'hydro', 'rv', 'robot', 'reactor', 'launch', 'composite', 'loop', 'assembly', 'transit', 'crisis', 'gene', 'dust', 'spin', 'bunker', 'ntr', 'rad', 'pulse', 'mag', 'ao', 'embryo', 'govern', 'moon', 'he3', 'nozzle', 'fusion', 'ai', 'coron', 'select', 'repair', 'algae', 'spectro'],
+    sensible: ['reactor', 'dust', 'spin', 'assembly', 'launch', 'chem', 'alloy', 'composite', 'hydro', 'loop', 'robot', 'rv', 'transit', 'crisis', 'gene', 'bunker', 'ntr', 'rad', 'pulse', 'mag', 'ao', 'embryo', 'govern', 'moon', 'he3', 'nozzle', 'fusion', 'ai', 'coron', 'select', 'repair', 'algae', 'spectro'],
     reckless: ['chem', 'launch', 'alloy', 'assembly', 'chem', 'reactor'],
     stayer: ['bunker', 'crisis', 'rv', 'transit', 'alloy', 'chem', 'launch', 'weather', 'ao', 'deflect', 'coron', 'robot', 'reactor', 'hydro', 'govern', 'moon', 'spectro']
   };
@@ -42,11 +42,12 @@
     const homes = W.CITIES.filter((c) => S.blocs[c.bloc].status === 'coalition').sort((a, b) => b.cls - a.cls);
     for (const t of ['engineer', 'envoy', 'convoy']) {
       if (S.units.filter((u) => u.type === t).length + queued[t] >= want[t]) continue;
-      const c = homes.find((c) => S.cities[c.k].queue.length === 0) || homes[0]; if (!c) break;
+      let c = homes.find((c) => S.cities[c.k].queue.length === 0) || homes[0]; if (!c) break;
+      if (style === 'sensible' && t !== 'envoy') { const hub = R.planAnchor(S); const nc = hub != null ? R.nearCity(S, hub) : null; if (nc && S.cities[nc.k].queue.length < 3) c = nc; }     // v0.84: engineers and convoys start beside the ore, not across the world
       if (R.queueCity(S, c.k, t)) queued[t]++;
     }
     if (style !== 'idle') for (const c of homes.slice(0, 14)) { const cs = S.cities[c.k]; if (!cs.queue.length) for (const b of ['workshop', 'academy', 'clinic', 'granary']) { if (R.queueCity(S, c.k, b)) break; } }
-    if (style !== 'idle') { for (const c of homes) { const q = S.cities[c.k].queue[0]; if (q && q.kind === 'unit' && S.ind > 300 + (q.cost - q.prog) * 2) R.buyCity(S, c.k); } }
+    if (style !== 'idle') { for (const c of homes) { const q = S.cities[c.k].queue[0]; if (q && q.kind === 'unit' && S.ind > (style === 'sensible' ? 140 : 300) + (q.cost - q.prog) * 2) R.buyCity(S, c.k); } }
     // edicts
     if (style !== 'idle') { if (S.pc >= 9 && !(S.edicts.crash_kp > S.turn)) R.edict(S, 'crash_kp'); else if (S.pc >= 9 && !(S.edicts.crash_ind > S.turn)) R.edict(S, 'crash_ind'); if (S.d.stab < 35 && S.pc >= 5) R.edict(S, 'order'); }
   };
@@ -70,9 +71,10 @@
     if (S.corp.hex === u.hex && (S.corp.status === 'seen' || S.corp.status === 'hidden')) { if (style === 'sensible' && S.fac.corporates >= 25 && S.turn > 60 && R.corpJoin(S, u.id)) return; if (S.corp.prog > 50) { R.corpSabotage(S, u.id); return; } }
     // choose the next bloc: nearest free one that is not on cooldown, preferring the friendlier
     let best = null, bs = -1e9;
+    const lack = style === 'sensible' ? R.arkSteps(S).filter((x) => x.act === 'win').map((x) => x.res) : [];       // v0.84: win the blocs that hold an ore no coalition land has
     for (const sb of S.blocs) {
       if (sb.status !== 'free' || sb.cd > S.turn + 2) continue;
-      const b = W.BLOCS[sb.i]; const d = W.dist(u.hex, b.capHex);
+      const b = W.BLOCS[sb.i]; const d = W.dist(u.hex, b.capHex) - (lack.some((r) => W.blocHexes[sb.i].some((h) => W.res[h] === r)) ? 22 : 0);
       const taken = S.units.some((o) => o !== u && o.type === 'envoy' && o.goal === b.capHex);
       const sc = -d * 1.0 + sb.trust * 0.25 - (taken ? 40 : 0) + b.pop * 0.01;
       if (sc > bs) { bs = sc; best = b; }
@@ -95,10 +97,25 @@
     const m = S.imps[here];
     if (m && m.damaged && R.repair(S, u.id)) return;
     // what to build next
-    const task = nextBuild(S, style, cl);
+    const task = style === 'sensible' ? (planBuild(S, u, cl) || (padPending(S) ? null : nextBuild(S, style, cl))) : nextBuild(S, style, cl);
     if (!task) return;
     if (task.hex === here) { const r = R.build(S, u.id, task.type, task.kind); if (!r.ok) { u.goal = null; } return; }
     u.goal = task.hex; R.orderMove(S, u.id, task.hex);
+  }
+  /* v0.84: the engineer follows R.arkSteps (the same list the Next strip shows). Labs go where the engineer stands; pad and mines go where the plan says. A near job
+     beats a far one of nearly the same rank (an Engineer walks 2 hexes a quarter). */
+  function padPending(S) { return R.uOf(S, 'chem') >= 2 && !Object.values(S.imps).some((m) => m.type === 'pad') && R.arkSteps(S).some((s) => s.type === 'pad'); }
+  function planBuild(S, me, cl) {
+    const steps = R.arkSteps(S).filter((s) => s.act === 'build'); let best = null, bs = 1e9;
+    const pi = steps.findIndex((s) => s.type === 'pad'), reserve = pi >= 0 && !Object.values(S.imps).some((m) => m.type === 'pad') ? R.costOf(S, 'pad') : 0;      // the first pad is saved for: nothing ranked after it spends the money it needs
+    for (let i = 0; i < Math.min(6, steps.length); i++) {
+      const s = steps[i]; let hex = s.hex;
+      if (reserve && i > pi && S.ind - R.costOf(S, s.type) < reserve) continue;
+      if (s.type === 'lab') { hex = null; const here = R.buildOptions(S, me.hex).find((o) => o.type === 'lab' && o.kind === s.kind); if (here && !/not your|taken|city|no ground/.test(here.why)) hex = me.hex; else { let bd = 1e9; for (const h of ownLand(S)) { if (cl.has(h) || W.res[h]) continue; const d = W.dist(h, me.hex); if (d < bd) { bd = d; hex = h; } } } }
+      if (hex == null || cl.has(hex)) continue;
+      const sc = i * 2 + W.dist(me.hex, hex) / 2; if (sc < bs) { bs = sc; best = { type: s.type, kind: s.kind || null, hex }; }
+    }
+    return best;
   }
   function nextBuild(S, style, cl) {
     const co = R.counts(S), inProg = {}; for (const h in S.imps) { const m = S.imps[h]; if (!m.done) inProg[m.type + (m.kind || '')] = (inProg[m.type + (m.kind || '')] || 0) + 1; }
@@ -109,7 +126,7 @@
     const want = [];
     const mines = count(S, 'mine'), pads = count(S, 'pad'), reactors = count(S, 'reactor');
     const ok = (t) => R.buildOptions(S, free[0] != null ? free[0] : 0).find((o) => o.type === t && !/needs \d|not your|taken/.test(o.why) && !/needs [A-Z]/.test(o.why));
-    const home = W.BLOCS[S.blocs.findIndex((b) => b.status === 'coalition')]; const homeHex = home ? home.capHex : 0;
+    const home = W.BLOCS[S.blocs.findIndex((b) => b.status === 'coalition')]; let homeHex = home ? home.capHex : 0; if (style === 'sensible') { const an = R.planAnchor(S); if (an != null) homeHex = an; }
     const lab = (k) => ({ type: 'lab', kind: k, hex: nearTo(() => true, homeHex) });
     if (!labs.astro && style !== 'reckless') want.push(lab('astro'));
     if (!labs.eng) want.push(lab('eng'));

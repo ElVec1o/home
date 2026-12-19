@@ -216,7 +216,7 @@
     b.box(2.0, 0.06, 0.9, steel(), 0, 0.46, 0); b.box(1.9, 0.12, 0.8, K.solid('#d9dcd6', 0.85, 0, 'matt'), 0, 0.52, 0); b.box(0.5, 0.08, 0.5, K.solid('#e8e6dc', 0.9, 0, 'pill2'), 0.7, 0.64, 0);
     for (const sx of [-0.9, 0.9]) for (const sz of [-0.38, 0.38]) b.cyl(0.03, 0.03, 0.46, steel(), sx, 0.23, sz, { seg: 8 });
     for (const sz of [-0.46, 0.46]) b.box(1.5, 0.03, 0.03, steel(), 0.1, 0.78, sz);
-    b.cyl(0.015, 0.015, 1.7, steel(), -1.05, 0.85, -0.3, { seg: 6 }); b.box(0.3, 0.2, 0.04, K.solid('#d6d9d3', 0.6, 0, 'bag'), -1.05, 1.5, -0.3);
+    b.cyl(0.015, 0.015, 1.7, steel(), -1.05, 0.85, -0.3, { seg: 6 }); b.box(0.26, 0.2, 0.05, new T.MeshStandardMaterial({ color: 0xbcd6e0, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.6, emissive: 0x20323a, emissiveIntensity: 0.6 }), -1.05, 1.55, -0.3); b.box(0.02, 0.5, 0.02, K.solid('#c8d4d8', 0.4, 0, 'iv_tube'), -1.05, 1.0, -0.3);
     if (p.dead) b.box(1.6, 0.14, 0.5, K.solid('#c9d2cf', 0.9, 0, 'sheet'), -0.0, 0.6, 0);
   };
   P.drawers = (b, p) => {
@@ -279,9 +279,17 @@
     const drip = b.mesh(new T.CylinderGeometry(0.012, 0.012, 0.3, 6), new T.MeshBasicMaterial({ color: new T.Color(0.5, 0.65, 0.7), transparent: true, opacity: 0.6, toneMapped: false }), 0.14, 0.7, 0.0, { cast: false, dyn: true }); drip.userData.drip = p.id; drip.visible = false;
     b.plane(0.3, 0.12, stencilMat(String(p.id || '').slice(-1).toUpperCase() ? 'LOOP ' + String(p.id).slice(-1).toUpperCase() : 'LOOP', { size: 120 }), 0, 0.5, 0.26);
   };
-  P.shield = (b, p) => { b.box(1.4, 2.2, 1.0, K.rock('#6a6a68', 'shield'), 0, 0, 0); b.box(1.46, 0.06, 1.06, steelD(), 0, 2.2, 0); b.plane(0.5, 0.5, stencilMat('!', { col: 'rgba(230,170,40,0.95)', size: 220 }), 0, 1.4, 0.505); };
+  P.shield = (b, p) => {        // v0.9x playtest: this block used the orange rock photograph and, under the lamp, read as a boulder in a steel hall; now a dark poured-lead slab with steel collars and hazard bands
+    const lead = K.plate('#33383c', { dark: true, wear: 0.25, seams: false }), band = K.solid('#b8902a', 0.7, 0.2, 'hazard_band');
+    b.box(1.4, 2.2, 1.0, lead, 0, 0, 0); b.box(1.46, 0.06, 1.06, steelD(), 0, 2.2, 0); b.box(1.46, 0.14, 1.06, steelD(), 0, 0, 0);
+    for (const y of [0.55, 0.85, 1.15]) { b.box(1.42, 0.07, 1.02, band, 0, y, 0); } b.plane(0.5, 0.5, stencilMat('!', { col: 'rgba(230,170,40,0.95)', size: 220 }), 0, 1.4, 0.505); };
   P.cart = (b, p) => { b.box(1.2, 0.05, 0.7, steel(), 0, 0.4, 0); for (const sx of [-0.5, 0.5]) for (const sz of [-0.28, 0.28]) b.cyl(0.07, 0.07, 0.05, rubber(), sx, 0.07, sz, { rx: Math.PI / 2, seg: 10 }); b.box(0.04, 0.8, 0.7, steel(), -0.58, 0.4, 0); b.box(0.5, 0.4, 0.4, K.plate('#6e7458', { wear: 1.4 }), 0.1, 0.45, 0); };
-  P.pillar = (b, p) => { b.box(0.6, 4.0, 0.6, K.plate('#4a4540', { wear: 0.6 }), 0, 0, 0); b.box(0.64, 0.12, 0.64, steelD(), 0, 0.3, 0); b.box(0.64, 0.12, 0.64, steelD(), 0, 3.0, 0); };
+  P.pillar = (b, p) => {        // v0.9x playtest: the old '#4a4540' plate let the orange rust photograph through and a lamp turned it into sandstone; now dark painted steel with collars and a base
+    const col = K.plate('#2f3438', { dark: true, wear: 0.3, seams: false });
+    b.box(0.6, 4.0, 0.6, col, 0, 0, 0);
+    for (const y of [0.3, 1.2, 2.1, 3.0, 3.85]) b.box(0.68, 0.1, 0.68, steelD(), 0, y, 0);
+    b.box(0.86, 0.14, 0.86, steelD(), 0, 0, 0);
+  };
   P.dock = (b, p) => { b.box(0.7, 0.5, 0.2, steelD(), 0, 1.0, 0); b.box(0.12, 0.34, 0.1, K.solid('#ff8a3c', 0.5, 0.2, 'dockslot'), 0, 1.08, 0.12); for (let i = 0; i < 3; i++) b.box(0.05, 0.05, 0.02, led('#6bd39a', 1.3), -0.2 + i * 0.07, 1.4, 0.11, { cast: false }); b.plane(0.5, 0.14, stencilMat('CHARGE'), 0, 0.86, 0.11); };
   P.suitlocker = (b, p) => { b.box(1.2, 2.0, 0.52, steelD(), 0, 0, 0); b.box(1.12, 1.9, 0.04, K.plate('#7a8288', { wear: 0.5 }), 0, 0.04, 0.27); b.plane(0.7, 1.2, glassMat(), 0, 1.0, 0.3, {}); const suit = K.solid('#d6d9d6', 0.6, 0.1, 'suit'); b.sph(0.14, suit, 0, 1.75, 0.1, { sy: 1.15 }); b.box(0.46, 0.7, 0.22, suit, 0, 0.95, 0.08); b.box(0.14, 0.7, 0.14, suit, -0.3, 0.95, 0.08); b.box(0.14, 0.7, 0.14, suit, 0.3, 0.95, 0.08); b.box(0.16, 0.8, 0.16, suit, -0.1, 0.1, 0.08); b.box(0.16, 0.8, 0.16, suit, 0.1, 0.1, 0.08); };
   P.safe = (b, p) => { b.box(0.6, 0.6, 0.52, K.plate('#454a4e', { wear: 0.6, dark: true }), 0, 0.9, 0); b.box(0.54, 0.54, 0.04, K.plate('#5a6066', { wear: 0.5 }), 0, 0.93, 0.28); b.cyl(0.09, 0.09, 0.04, K.solid('#c9cbc4', 0.3, 0.9, 'dial'), -0.1, 1.1, 0.32, { rx: Math.PI / 2, seg: 18 }); b.box(0.16, 0.06, 0.02, led('#e8402a', 1.2), 0.15, 1.1, 0.31, { cast: false }); b.box(0.18, 0.04, 0.05, K.solid('#c9cbc4', 0.3, 0.9, 'dial'), 0.1, 0.8, 0.32); b.box(0.9, 0.9, 0.5, K.plate('#38404a', { dark: true }), 0, 0, 0); };

@@ -95,7 +95,7 @@
     for (const dr of L.DOORS) {
       if (dr.a !== room.id) continue;                       // each door is built once, by its first room
       const horiz = dr.axis === 'h', c = horiz ? dr.z : dr.x, mid = horiz ? dr.x : dr.z, half = dr.w / 2, fr = K.plate('#3a3e42', { dark: true, wear: 0.6 }), sg = new T.Group(); sg.position.set(horiz ? mid : c, 0, horiz ? c : mid);
-      const bx = (ww, hh, dd, a, yy, g2) => { const g = new T.BoxGeometry(horiz ? ww : dd, hh, horiz ? dd : ww); K.boxUV(g, horiz ? ww : dd, hh, horiz ? dd : ww, 1.5); const m = new T.Mesh(g, g2 || fr); m.position.set(horiz ? a : 0, yy, horiz ? 0 : a); m.castShadow = m.receiveShadow = true; sg.add(m); return m; };
+      const bx = (ww, hh, dd, a, yy, g2) => { const g = new T.BoxGeometry(horiz ? ww : dd, hh, horiz ? dd : ww); K.boxUV(g, horiz ? ww : dd, hh, horiz ? dd : ww, 1.5); const m = new T.Mesh(g, g2 || fr); m.position.set(horiz ? a : 0, yy, horiz ? 0 : a); m.castShadow = m.receiveShadow = true; m.userData.keep = true; sg.add(m); return m; };      // v0.9x: the whole door stays its own group (scene.js shows it when either room is drawn)
       bx(0.16, DH, 0.34, -half - 0.05, DH / 2); bx(0.16, DH, 0.34, half + 0.05, DH / 2); bx(dr.w + 0.34, 0.2, 0.34, 0, DH + 0.06);
       // hazard chevrons on the frame head
       const hz = K.signTex('', '', {}); void hz;
@@ -108,8 +108,8 @@
       }
       // status lamp above the door, both faces
       const lamp = new T.Mesh(new T.BoxGeometry(horiz ? 0.22 : 0.05, 0.1, horiz ? 0.05 : 0.22), new T.MeshBasicMaterial({ color: 0x66ff99, toneMapped: false })); lamp.position.set(0, DH + 0.06, 0); lamp.userData.keep = true; lamp.userData.dyn = true; sg.add(lamp);
-      const sign = new T.Mesh(new T.PlaneGeometry(0.9, 0.22), new T.MeshStandardMaterial({ map: K.signTex(L.ROOMS[dr.b].name.toUpperCase().slice(0, 22), null, { bg: '#cfc9b2' }), roughness: 0.6 })); sign.position.set(horiz ? 0 : -0.175, DH + 0.28, horiz ? -0.175 : 0); sign.rotation.y = horiz ? Math.PI : -Math.PI / 2; sg.add(sign);
-      const sign2 = new T.Mesh(new T.PlaneGeometry(0.9, 0.22), new T.MeshStandardMaterial({ map: K.signTex(L.ROOMS[dr.a].name.toUpperCase().slice(0, 22), null, { bg: '#cfc9b2' }), roughness: 0.6 })); sign2.position.set(horiz ? 0 : 0.175, DH + 0.28, horiz ? 0.175 : 0); sign2.rotation.y = horiz ? 0 : Math.PI / 2; sg.add(sign2);
+      const sign = new T.Mesh(new T.PlaneGeometry(0.9, 0.22), new T.MeshStandardMaterial({ map: K.signTex(L.ROOMS[dr.b].name.toUpperCase().slice(0, 22), null, { bg: '#cfc9b2' }), roughness: 0.6 })); sign.position.set(horiz ? 0 : -0.175, DH + 0.28, horiz ? -0.175 : 0); sign.rotation.y = horiz ? Math.PI : -Math.PI / 2; sign.userData.keep = true; sg.add(sign);
+      const sign2 = new T.Mesh(new T.PlaneGeometry(0.9, 0.22), new T.MeshStandardMaterial({ map: K.signTex(L.ROOMS[dr.a].name.toUpperCase().slice(0, 22), null, { bg: '#cfc9b2' }), roughness: 0.6 })); sign2.position.set(horiz ? 0 : 0.175, DH + 0.28, horiz ? 0.175 : 0); sign2.rotation.y = horiz ? 0 : Math.PI / 2; sign2.userData.keep = true; sg.add(sign2);
       doorRefs[dr.id] = { halves, lamp, g: sg, dr, open: dr.state === 'open' ? 1 : 0 };
       group.add(sg);
     }
@@ -132,10 +132,11 @@
     // light shafts: from the window into the room, and a faint cone under the key light
     const shafts = [];
     for (const { p, edge } of wins) { const wl0 = room.lights.find((l) => l.win); if (wl0 && ((wl0.c >> 16) & 255) < (wl0.c & 255)) continue; const horiz = edge === 'n' || edge === 's', sgn = edge === 'n' || edge === 'w' ? 1 : -1, len = 4.6; const wl = room.lights.find((l) => l.win), sh = shaft(p.w * 0.85, p.h * 0.8, len, wl ? wl.c : 0xff8a58, 0.032); sh.position.set(horiz ? p.x : p.x + sgn * len / 2 * 0.0, p.y + p.h / 2, horiz ? p.z : p.z); sh.userData.edge = edge; orientShaft(sh, edge, len, p); group.add(sh); shafts.push(sh); }
-    // dust motes
+    // dust motes and steam (v0.9x: vents breathe, and the ring corridors leak a little overhead)
     const dust = dustPoints(room); group.add(dust);
+    const steam = steamPoints(room); if (steam) group.add(steam);
     const out = mergeStatic(group);
-    return { id: room.id, group, doors: doorRefs, refs, shafts, dust, room, merged: out };
+    return { id: room.id, group, doors: doorRefs, refs, shafts, dust, steam, room, merged: out };
   }
   function shaft(w, hgt, len, col, op) {
     const g = new T.BoxGeometry(w, hgt, len, 1, 1, 1), c = K.cv(4, 64), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
@@ -148,6 +149,21 @@
     sh.rotation.y = Math.atan2(dv[0], dv[2]); sh.position.x += dv[0] * len / 2; sh.position.z += dv[2] * len / 2; sh.rotation.x = 0; sh.position.y = Math.max(0.6, p.y + p.h * 0.35);
     sh.userData.tilt = 1;
   }
+  /* steam: soft puffs that rise from each vent and from a few leaking joints under the ceiling, all moved in the vertex shader (no per-frame cost but one uniform). MODEL: looks only. */
+  let STEAMU = { value: 0 };
+  function steamPoints(room) {
+    const em = [], R = K.rng(room.x0 * 7 + room.z0 * 3 + 5);
+    for (const p of room.props) if (p.t === 'vent') { const a = (p.r || 0) * RAD; em.push([p.x + Math.sin(a) * 0.12, p.kind === 'duct' ? 0.9 : 0.3, p.z + Math.cos(a) * 0.12, Math.sin(a) * 0.3, Math.cos(a) * 0.3, 0.55]); }
+    if (room.id.startsWith('ring') || room.id === 'airlock' || room.id === 'workshop') { const n = room.id.startsWith('ring') ? 2 : 1; for (let i = 0; i < n; i++) { const x = room.x0 + (room.x1 - room.x0) * (0.25 + 0.5 * R() + i * 0.0), z = room.z0 + 0.5 + R() * (room.z1 - room.z0 - 1); em.push([x, room.h - 0.35, z, 0, 0, 1.0]); } }
+    if (!em.length) return null; const per = 14, n = em.length * per, pos = new Float32Array(n * 3), dir = new Float32Array(n * 4), seed = new Float32Array(n);
+    let k = 0; for (const e of em) for (let i = 0; i < per; i++) { pos[k * 3] = e[0]; pos[k * 3 + 1] = e[1]; pos[k * 3 + 2] = e[2]; dir[k * 4] = e[3]; dir[k * 4 + 1] = e[4]; dir[k * 4 + 2] = e[5]; dir[k * 4 + 3] = e[1] > room.h - 0.5 ? -1 : 1; seed[k] = i / per + R() * 0.05; k++; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aDir', new T.BufferAttribute(dir, 4)); g.setAttribute('aSeed', new T.BufferAttribute(seed, 1));
+    const m = new T.ShaderMaterial({ uniforms: { uT: STEAMU, uCol: { value: new T.Color(0x7d858c) } }, transparent: true, depthWrite: false, fog: false,
+      vertexShader: 'uniform float uT; attribute vec4 aDir; attribute float aSeed; varying float vA; void main(){ float ph=fract(uT*0.11*aDir.z+aSeed+aDir.x*3.1+position.x*0.37); float up=aDir.w; vec3 p=position+vec3(aDir.x*ph*1.6+sin(uT*0.7+aSeed*40.0)*0.15*ph, up*(ph*1.3-(up<0.0?0.0:0.0)), aDir.y*ph*1.6+cos(uT*0.6+aSeed*31.0)*0.15*ph); if(up<0.0) p.y-=ph*ph*0.9; vec4 mv=modelViewMatrix*vec4(p,1.0); gl_Position=projectionMatrix*mv; float sz=(0.35+ph*1.5); gl_PointSize=min(110.0, sz*projectionMatrix[1][1]*0.5*3.0*500.0/max(0.2,-mv.z)); vA=sin(3.14159*ph)*0.15*smoothstep(0.5,1.6,-mv.z); }',
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ vec2 c=gl_PointCoord-0.5; float d=length(c)*2.0; float a=smoothstep(1.0,0.0,d); a*=a; gl_FragColor=vec4(uCol,a*vA); }' });
+    const pts = new T.Points(g, m); pts.frustumCulled = false; pts.userData.keep = true; pts.userData.dyn = true; pts.renderOrder = 5; pts.userData.steam = true; return pts;
+  }
+  const steamTick = (t) => { STEAMU.value = t; };
   function dustPoints(room) {
     const n = Math.round((room.x1 - room.x0) * (room.z1 - room.z0) * 0.55 + 20), pos = new Float32Array(n * 3), R = K.rng(room.x0 * 17 + room.z0 * 5 + 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = room.x0 + 0.3 + R() * (room.x1 - room.x0 - 0.6); pos[i * 3 + 1] = 0.3 + R() * (room.h - 0.5); pos[i * 3 + 2] = room.z0 + 0.3 + R() * (room.z1 - room.z0 - 0.6); }
@@ -181,5 +197,5 @@
     g.traverse((o) => { if (o.isMesh) o.userData.keep = true; }); return g;
   }
 
-  root.PassageRooms3D = { setup, buildRoom, itemMesh, mergeStatic, DH };
+  root.PassageRooms3D = { setup, buildRoom, itemMesh, mergeStatic, DH, steamTick };
 })(window);

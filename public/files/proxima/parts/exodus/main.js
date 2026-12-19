@@ -106,6 +106,8 @@
   };
   function drawCtx() {
     const S = app.S; const ctx = $('ctx');
+    { const su = app.sel.unit >= 0 ? S.units.find((x) => x.id === app.sel.unit) : null; if (su && su.hex !== app.sel.hex) app.sel.hex = su.hex; }       // the selected hex follows its unit (an Auto unit walks off; the outline used to stay behind on open sea)
+    const selKey = app.mode + ':' + app.sel.hex + ':' + app.sel.unit; if (selKey !== app.lastSelKey) { app.lastSelKey = selKey; $('side').scrollTop = 0; }       // a new selection shows its plate from the top, not wherever the last one was scrolled to
     if (app.mode === 'yard') { ctx.innerHTML = ''; ctx.appendChild(yardPlate(S)); return; }
     UI.ctx(S, app.sel);
   }
@@ -125,18 +127,50 @@
     $('b-select').innerHTML = 'Selection'; $('b-run').classList.toggle('on', app.running); $('b-run').textContent = app.running ? 'Stop' : 'Run';
     const hv = F.ui.hover >= 0 ? F.ui.hover : app.sel.hex; $('hexline').innerHTML = app.moveMode ? '<b>Move:</b> tap the hex to go to' : hv >= 0 ? hexText(S, hv) : '<span class="dim">' + (touchy() ? 'Tap a hex or a unit. Move orders the selected unit.' : 'Click a hex or a unit. Right click orders the selected unit.') + '</span>';
     todo(S);
-    const live = R.forecast(S).length; $('b-know').innerHTML = 'Knowledge' + (S.active.length < 3 && S.d.kp > 0 ? '<span class="n">' + (3 - S.active.length) + '</span>' : '');
+    const live = R.forecast(S).length; $('b-know').innerHTML = 'Knowledge' + (R.slotsUsed(S) < 3 && S.d.kp > 0 ? '<span class="n">' + (3 - R.slotsUsed(S)) + '</span>' : '');
     $('mm-sub').textContent = live ? live + ' threat' + (live > 1 ? 's' : '') : '';
   }
   /* "What to do next" (P1-02): every open item is listed in order of urgency (decision, laboratory, idle research, full Capital, empty city queues, idle units, then the Ark
      and the rest); the two most urgent are shown. Read from the state only (never changes it), except through the buttons. */
   function emptyCities(S) { const out = []; Wd.CITIES.forEach((c, i) => { if (S.blocs[c.bloc].status === 'coalition' && S.cities[i] && S.cities[i].queue.length === 0) out.push(i); }); return out; }
-  function queueAll() {
-    const S = app.S; let n = 0;
+  function queueEmpty(S) {
+    let n = 0;
     for (const i of emptyCities(S)) { const opts = R.cityOptions(S, i); for (const id of ['workshop', 'academy', 'granary', 'clinic']) { const o = opts.find((x) => x.id === id); if (o && o.ok && R.queueCity(S, i, id)) { n++; break; } } }
-    app.refresh(); app.say(n ? 'Queued a building in ' + n + ' cit' + (n > 1 ? 'ies' : 'y') + '. Open a city to change its queue.' : 'No city could take a building.');
+    return n;
+  }
+  // Playtest fix: queues ran dry every few quarters (idle cities waste 75 percent of their share), a chore on every long Run. "Keep queues full" is a page-level
+  // habit like Auto units (S.autoQueue): before each quarter every empty city of yours gets the next building. The rules are not touched.
+  function queueAll() {
+    const S = app.S, n = queueEmpty(S); S.autoQueue = true;
+    app.refresh(); app.say(n ? 'Queued a building in ' + n + ' cit' + (n > 1 ? 'ies' : 'y') + ', and every empty city will get the next one by itself. Switch this off in the Menu.' : 'No city could take a building. Open a city to queue a unit.');
   }
   app.queueAll = queueAll;
+  /* v0.84: a name for a hex a player can find: the nearest city and its bloc */
+  function siteName(hex) { let b = null, bd = 99; for (const c of Wd.CITIES) { const d = Wd.dist(c.hex, hex); if (d < bd) { bd = d; b = c; } } const o = Wd.owner[hex]; return b ? (bd === 0 ? b.name : bd + ' hex' + (bd > 1 ? 'es' : '') + ' from ' + b.name) + (o >= 0 ? ', ' + Wd.BLOCS[o].name : '') : 'the coast'; }
+  function sendEngineer(hex, why) {
+    const S = app.S, es = S.units.filter((u) => u.type === 'engineer' && !u.build); if (!es.length) { app.say('Every Engineer is busy building. Queue another in a city near the site.'); app.focusHex(hex); return; }
+    es.sort((a, b) => Wd.dist(a.hex, hex) - Wd.dist(b.hex, hex)); const u = es[0]; u.auto = false; R.orderMove(S, u.id, hex); app.refresh(); app.focusHex(hex); select(hex, u.id);
+    app.say(u.name + ' is on its way to ' + siteName(hex) + ' (' + Math.max(1, Math.ceil(Wd.dist(u.hex, hex) / 2)) + ' quarters). When it stands there, choose ' + why + ' in the Build list.');
+  }
+  function addStepFn(S, add) {
+    return (sp) => {
+      if (sp.act === 'build' && sp.hex != null && sp.type !== 'lab') add(sp.text + ' Site: ' + siteName(sp.hex) + '.', 'Send Engineer', () => sendEngineer(sp.hex, sp.type === 'pad' ? 'Launch pad' : 'Mine'));
+      else if (sp.act === 'build') add(sp.text, 'Find Engineer', () => app.reveal('engineer'));
+      else if (sp.act === 'queue') add(sp.text, 'Queue it', () => { if (sp.city < 0) { app.say('No city of yours can queue it.'); return; } if (R.queueCity(S, sp.city, sp.unit)) { const cs = S.cities[sp.city], q = cs.queue[cs.queue.length - 1]; const price = Math.ceil((q.cost - q.prog) * 2); if (cs.queue.length === 1 && S.ind >= price + 40) { R.buyCity(S, sp.city); app.say('Queued and bought: ' + price + ' Industry. It joins next quarter.'); } else app.say('Queued in ' + Wd.CITIES[sp.city].name + '. Open the city and press Buy to hurry it (' + price + ' Industry).'); } else app.say('That city queue is full.'); app.refresh(); });
+      else if (sp.act === 'win') add(sp.text, 'Find Envoy', () => app.reveal('envoy'));
+    };
+  }
+  /* v0.84: Boarding Day warning, 40 quarters out: what the Ark still lacks and what to do about it. Read from state only. */
+  function boardWarn(S, rep, st, wanted) {
+    const left = S.deadline - S.turn; if (left > 40 || left < 0 || R.readyToBoard(S)) return '';
+    const parts = [];
+    for (const m of st.missing) if (m !== 'yardcore') { if (!S.ark.want[m]) parts.push(D.MODULES[m].name.split(' and ')[0] + ' not designed' + (R.modInfo(S, m).ok ? ' (fit it in Ark design)' : ' (needs ' + R.modInfo(S, m).miss.join(', ') + ')')); }
+    for (const p of rep.parts) if (p.stage === 'plan' || p.stage === 'lifting') parts.push(p.name.split(' and ')[0] + ' ' + Math.round(p.lifted) + ' of ' + Math.round(p.mass) + ' kt lifted'); else if (p.stage === 'orbit' || p.stage === 'assembly') parts.push(p.name.split(' and ')[0] + ' being assembled');
+    const ore = rep.short.slice(0, 3).map((x) => x.text);
+    const act = rep.etaWhy === 'industry' ? 'Industry is the limit: cast Emergency production and spend nothing on buildings.' : rep.etaWhy === 'pads' ? 'Build another launch pad.' : 'Ore is the limit: more Mines on the missing ore, more Convoys.';
+    return 'Boarding Day in ' + left + ' quarters. Still missing: ' + (parts.slice(0, 5).join('; ') || 'nothing but testing') + '.' + (ore.length ? ' Ore: ' + ore.join('; ') + '.' : '') + (rep.eta != null ? ' About ' + rep.eta + ' quarters to go. ' : ' ') + act;
+  }
+  app.boardWarn = () => { const S = app.S; return boardWarn(S, R.arkReport(S), R.shipStats(S), R.wanted(S)); };
   function todo(S) {
     const el = $('todo'); if (!el) return; const items = [];
     const add = (t, lab, go) => items.push({ t, lab, go });
@@ -146,30 +180,51 @@
     const free = S.blocs.filter((b) => b.status === 'free').length;
     if (S.over) { el.hidden = true; $('todo-pill').hidden = true; return; }
     const findU = (type) => () => { app.reveal(type); };
+    const addStep = addStepFn(S, add);
     if (S.pending.length) add('A decision is waiting. Read it and choose.', 'Open', () => openPending());
+    const rnx = (lockedU.length && S.d.labs > 0 && R.slotsUsed(S) < 3) ? R.researchNext(S, lockedU).slice(0, 3 - R.slotsUsed(S)) : [];
     if (R.readyToBoard(S)) add('The Ark can fly. Choose who boards in Selection, then press Board.', 'Selection', openSelect);
-    if ((S.resIdle || 0) >= 3 && lockedU.length) add('Nothing is being researched, so Knowledge (' + Math.round(S.d.kp) + ' a quarter) is being wasted. Switch on up to three projects.', 'Knowledge Map', openKnow);
-    if (lockedU.length && S.d.labs === 0 && S.active.length === 0) {
+    if ((S.resIdle || 0) >= 3 && lockedU.length && !rnx.length && R.researchNext(S, lockedU).length) add('Nothing is being researched, so Knowledge (' + Math.round(S.d.kp) + ' a quarter) is being wasted. Switch on up to three projects.', 'Knowledge Map', openKnow);
+    if (lockedU.length && S.d.labs === 0 && S.active.length === 0 && !Object.values(S.imps).some((m) => m.type === 'lab')) {
       const lc = R.costOf(S, 'lab');
       if (S.ind < lc) add('Research needs a laboratory (' + lc + ' Industry, you have ' + Math.floor(S.ind) + '). Send an Envoy to a capital and negotiate: blocs that join raise Industry.', 'Find Envoy', findU('envoy'));
-      else add('Build a laboratory (' + lc + ' Industry): select an Engineer on land you hold. Without one nothing can be researched.', 'Find Engineer', findU('engineer'));
-    } else if (lockedU.length && S.active.length === 0 && S.d.labs > 0) add(lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' cannot be fitted until researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
-    if (S.pc >= 36) add('Political Capital is nearly full (' + Math.round(S.pc) + ' of 40) and the surplus is wasted. Spend it on an Edict.', 'Edicts', () => UI.edicts(S));
-    const ec = emptyCities(S); if (ec.length) add(ec.length + ' of your cities have nothing queued, so most of their output is wasted. Queue something.', 'Queue for all', queueAll);
-    if (S.turn < 90 && S.ind >= 30 && !Object.values(S.imps).some((m) => m.type === 'depot') && S.units.some((u) => u.type === 'engineer')) add('Spare Industry? A Relief depot costs only ' + D.IMPROVEMENTS.depot.cost + ' and one quarter of an Engineer. It calms a bloc, and a calm bloc produces more.', 'Find Engineer', findU('engineer'));
-    if (att) add(att + ' unit' + (att > 1 ? 's' : '') + ' without orders. Order each one, or set them to Auto.', 'Auto all', () => { S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.say('Idle and new units now choose their own work. Open a unit and untick Auto to take it back.'); });
-    if (fittable.length) add((wanted.length < 3 ? 'The Ark has no design yet. ' : '') + 'Fit ' + fittable.map((m) => D.MODULES[m].name.toLowerCase()).join(', ') + ' onto the truss.' + (lockedU.length ? ' ' + lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' need research first.' : ''), 'Ark design', openDesign);
+      else add('Build an Engineering lab (' + lc + ' Industry): select an Engineer on land you hold and pick it in the Build list. Ark parts (reactor, shield, drive) are researched there; without a lab nothing is.', 'Find Engineer', findU('engineer'));
+    } else if (lockedU.length && S.active.length === 0 && S.d.labs > 0 && !rnx.length && R.researchNext(S, lockedU).length) add(lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' cannot be fitted until researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
+    if (rnx.length) {      // v0.84 playtest: a first-time player switched on three nodes that were all paused behind a prerequisite and wasted 15 quarters of Knowledge
+      const nx = rnx;
+      if (nx.length) add('Research next, for the ' + lockedU.map((m) => D.MODULES[m].name.split(' and ')[0].toLowerCase()).join(', ') + ': ' + nx.map((id) => D.NODE[id].name).join(', ') + '. Each is the first step of a chain the Ark needs.', 'Switch on', () => { for (const id of nx) R.setResearch(S, id, true); app.say('Researching ' + nx.map((id) => D.NODE[id].name).join(', ') + '.'); app.refresh(); });
+    }
+    /* v0.84 (playtest): the Ark plan. The same list the Auto engineers follow (R.arkSteps), in order, each with a button: where the first pad goes (near the ore), which mine
+       is missing, which city to queue Engineers and Convoys in, which bloc to win for an ore nobody of yours holds. Then how far the Ark is and how long it will take. */
+    const rep = R.arkReport(S), steps = R.arkSteps(S);
+    const bw = boardWarn(S, rep, st, wanted); if (bw) items.splice(S.pending.length ? 1 : 0, 0, { t: bw, lab: 'Ark design', go: openDesign });
+    const lifting = states.some((x) => x === 'plan' || x === 'lifting') || !S.ark.yard || rep.pct < 1;      // playtest: with no part designed yet nothing was 'planned', so the whole plan vanished from the strip
+    if (S.pc >= 30 && !(S.edicts.crash_ind > S.turn && S.edicts.crash_kp > S.turn)) { const e = !(S.edicts.crash_ind > S.turn) ? 'crash_ind' : 'crash_kp'; add('Political Capital ' + Math.round(S.pc) + ' of 40, and it is wasted at 40. ' + (e === 'crash_ind' ? 'Emergency production (4 Capital) gives Industry +35% for 6 quarters: Industry is what lifts the Ark.' : 'Crash research (4 Capital) gives Knowledge +40% for 6 quarters.') + ' Both can run together.', 'Cast it', () => { R.edict(S, e); app.refresh(); app.say(D.EDICTS[e].name + ' is on for ' + D.EDICTS[e].turns + ' quarters.'); }); }
+    if (lifting && steps.length) for (const sp of steps.filter((x) => !(x.type === 'lab' && items.some((i) => /laborator|engineering lab/i.test(i.t)))).slice(0, 3)) addStep(sp);
+    if (lifting && S.turn > 10 && (S.ark.yard || rep.eta != null)) {
+      const left = S.deadline - S.turn;
+      if (rep.pct < 1 && rep.eta != null && rep.eta > left - 8) add('Pace: the Ark is ' + Math.round(100 * rep.pct) + '% lifted and needs about ' + rep.eta + ' more quarters (held back by ' + ({ ore: 'ore at the pads', pads: 'launch pad capacity: build another pad', industry: 'Industry: cast Emergency production, spend less on buildings' })[rep.etaWhy] + '), but Boarding Day is in ' + left + '.', 'Yard', () => { if (app.stage) setMode('yard'); else openDesign(); });
+    }
+    if (states.some((x) => x === 'plan' || x === 'lifting')) {
+      const left = wanted.filter((i) => { const m = S.ark.mods[i]; return !m || m.stage === 'plan' || m.stage === 'lifting'; }).length; add(left + ' module' + (left > 1 ? 's' : '') + ' still to lift (' + Math.round(100 * rep.pct) + '% of ' + Math.round(rep.total) + ' kt). Convoys haul ore to the pads, pads lift it: keep both busy and end turns.', 'Yard', () => { if (!app.stage) { app.say('The 3D yard needs WebGL, which this browser does not offer.'); return; } setMode('yard'); }); }
+    const ec = emptyCities(S);
+    if (ec.length && !S.autoQueue) {      // v0.84 playtest: a Story run never found this item (it sat ninth) and earned a quarter of the Industry; with many idle cities it goes first
+      const it = { t: ec.length + ' of your cities have nothing queued, so their output is wasted (a city that is building pays far more into Industry, and grows). Queue something, or keep them all filled by themselves.', lab: 'Keep queues full', go: queueAll };
+      if (ec.length >= 6) items.splice(S.pending.length ? 1 : 0, 0, it); else items.push(it);
+    }
+    if (S.turn < 90 && S.ind >= 30 && Object.values(S.imps).some((m) => m.type === 'pad') && !Object.values(S.imps).some((m) => m.type === 'depot') && S.units.some((u) => u.type === 'engineer')) add('Spare Industry? A Relief depot costs only ' + D.IMPROVEMENTS.depot.cost + ' and one quarter of an Engineer. It calms a bloc, and a calm bloc produces more.', 'Find Engineer', findU('engineer'));
+    if (att) add(att + ' unit' + (att > 1 ? 's' : '') + ' without orders. Order each one, or set them to Auto: Auto Engineers build what this list asks for (labs, pad, mines), Auto Convoys haul the ore, Auto Envoys win blocs.', 'Auto all', () => { S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.say('Idle and new units now choose their own work. Open a unit and untick Auto to take it back.'); });
+    if (fittable.length) add((wanted.length < 3 ? 'The Ark has no design yet. ' : '') + 'Fit ' + fittable.map((m) => D.MODULES[m].name.toLowerCase()).join(', ') + ' onto the truss.' + (lockedU.length ? ' ' + lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + (lockedU.length > 1 ? ' need' : ' needs') + ' research first.' : ''), 'Ark design', openDesign);
     if (S.active.length === 0 && S.d.kp >= 100 && S.turn < 6 && !items.some((i) => i.lab === 'Knowledge Map')) add('Nothing is being researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
-    if (states.some((x) => x === 'plan' || x === 'lifting') && !Object.values(S.imps).some((m) => m.type === 'pad' && m.done)) { const nm = Object.values(S.imps).filter((m) => m.type === 'mine' && m.done).length; add('The parts are planned but nothing can lift them yet: build a Launch pad (' + D.IMPROVEMENTS.pad.cost + ' Industry)' + (nm ? '' : ' and Mines for ore') + ' with an Engineer, near the equator if you can.', 'Find Engineer', findU('engineer')); }
-    else if (states.some((x) => x === 'plan' || x === 'lifting')) { const left = wanted.filter((i) => { const m = S.ark.mods[i]; return !m || m.stage === 'plan' || m.stage === 'lifting'; }).length; add(left + ' module' + (left > 1 ? 's' : '') + ' still to lift. Keep mines supplying pads (convoys) and end turns.', 'Yard', () => { if (!app.stage) { app.say('The 3D yard needs WebGL, which this browser does not offer.'); return; } setMode('yard'); }); }
     if (wanted.some((i) => S.ark.mods[i] && S.ark.mods[i].stage === 'built' && !S.ark.mods[i].tested)) add('Parts are built. Testing them in orbit raises reliability.', 'Ark design', openDesign);
-    if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + ' blocs are not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
+    if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + (free > 1 ? ' blocs are' : ' bloc is') + ' not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
+    if (fittable.length) { const fi = items.findIndex((i) => /^(Fit |The Ark has no design yet)/.test(i.t)), at = S.pending.length ? 1 : 0; if (fi > at) items.splice(at, 0, items.splice(fi, 1)[0]); }      // playtest: a finished research left the part unfitted for 80 quarters, the item sat fifth; nothing lifts until it is on the truss
     if (!items.length) add('Press End turn. The Ark is lifting.', '', null);
     const list = $('todo-list'); list.innerHTML = '';
     if (S.pending.length) app.todoHidden = false;
-    const shownN = app.todoAll ? items.length : 2;
+    const small = window.matchMedia && window.matchMedia('(max-height: 560px)').matches, baseN = small ? 1 : 2, shownN = app.todoAll ? items.length : baseN;      // phones and small windows show one line, the rest is one tap away (the plan was invisible there)
     items.slice(0, shownN).forEach((it, i) => { const row = h('div', { class: 'ti' + (i ? ' second' : '') }, h('span', null, it.t)); if (it.go) row.appendChild(h('button', { onclick: it.go }, it.lab)); list.appendChild(row); });
-    if (items.length > 2) list.appendChild(h('button', { class: 'more', tip: app.todoAll ? 'Show only the two most urgent' : 'Show every open item', onclick: () => { app.todoAll = !app.todoAll; todo(app.S); } }, app.todoAll ? 'Show fewer' : '+ ' + (items.length - 2) + ' more'));
+    if (items.length > baseN) list.appendChild(h('button', { class: 'more', tip: app.todoAll ? 'Show only the most urgent' : 'Show every open item', onclick: () => { app.todoAll = !app.todoAll; todo(app.S); } }, app.todoAll ? 'Show fewer' : '+ ' + (items.length - baseN) + ' more'));
     el.hidden = !!app.todoHidden; $('todo-pill').hidden = !app.todoHidden;
   }
   function hexText(S, hx) {
@@ -195,7 +250,7 @@
     const a = hexes[0], x0 = Wd.cx(a), y0 = Wd.cy(a); let lx = 0, hx = 0, ly = 0, hy = 0;
     for (const h of hexes) { let dx = Wd.cx(h) - x0; if (dx > Wd.W / 2) dx -= Wd.W; if (dx < -Wd.W / 2) dx += Wd.W; const dy = Wd.cy(h) - y0; lx = Math.min(lx, dx); hx = Math.max(hx, dx); ly = Math.min(ly, dy); hy = Math.max(hy, dy); }
     const top = guideTop(), availW = Math.max(120, F.w - F.inset), availH = Math.max(120, F.h - top - 40), v = F.view;
-    const s = hexes.length === 1 ? Math.max(v.s, 14) : Math.max(F.minScale(), Math.min(30, availW / (hx - lx + 9), availH / (hy - ly + 6)));
+    const s = hexes.length === 1 ? Math.max(v.s, 28) : Math.max(F.minScale(), Math.min(30, availW / (hx - lx + 9), availH / (hy - ly + 6)));
     F.zt = null; v.s = s; v.cx = x0 + (lx + hx) / 2 + F.inset / 2 / s; v.cy = y0 + (ly + hy) / 2 - top / 2 / s; F.clamp(); F.dirty = true;
   };
   /* Find Engineer, Find Envoy: select the next one of that type (idle ones first), centre on it, ring it, open the panel, and flash the buttons it offers */
@@ -256,7 +311,7 @@
   }
 
   /* ---------- the turn ---------- */
-  function autoUnits() { const S = app.S; if (S.autoNew) for (const u of S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true; for (const u of S.units) if (u.auto && window.ExodusBots) { try { ExodusBots.unit(S, u, 'sensible'); u.auto = true; } catch (e) { u.auto = false; } } }
+  function autoUnits() { const S = app.S; if (S.autoQueue) queueEmpty(S); if (S.autoNew) for (const u of S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true; for (const u of S.units) if (u.auto && window.ExodusBots) { try { ExodusBots.unit(S, u, 'sensible'); u.auto = true; } catch (e) { u.auto = false; } } }
   function openPending() {
     const S = app.S; if (!S.pending.length || app.over) return false; if (!$('sheet-event').hidden) return true;
     const ev = S.pending[0]; UI.showEvent(S, ev, (res, ev2) => {
@@ -276,6 +331,15 @@
     const news = S.log.slice(b.log).filter((l) => l.k !== 'note' && l.k !== 'impact').map((l) => l.m); let t = parts[0] + ' ' + parts.slice(1).join(', ') + '.'; if (news.length) t += ' ' + news[0] + (news.length > 1 ? ' (+' + (news.length - 1) + ' more)' : '');
     toast(t.length > 190 ? t.slice(0, 187) + '...' : t, 4200);
   }
+  /* v0.84: Boarding Day warnings at 40, 20 and 10 quarters: a sheet with the concrete shortfall and what to do. Once each (S.warned), Run stops for it. */
+  function boardSheet() {
+    const S = app.S; if (S.over || R.readyToBoard(S)) return; const left = S.deadline - S.turn; S.warned = S.warned || {}; let hit = 0;
+    for (const w of [40, 20, 10]) if (left <= w && left > 0 && !S.warned[w]) { S.warned[w] = 1; hit = w; }
+    if (!hit) return; app.running = false; bar(S);
+    const txt = app.boardWarn(); if (!txt) return;
+    Shell.sheet('Boarding Day in ' + left + ' quarters', '<p>' + txt.replace(/^Boarding Day in \d+ quarters\. /, '') + '</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bw-design">Ark design</button><button id="bw-yard">Yard</button><button id="bw-ok">Keep playing</button></div>');
+    $('bw-design').onclick = () => { Shell.closeSheet(); openDesign(); }; $('bw-yard').onclick = () => { Shell.closeSheet(); if (app.stage) setMode('yard'); }; $('bw-ok').onclick = () => Shell.closeSheet();
+  }
   function afterStep() {
     const S = app.S;
     for (let i = app.seenLog; i < S.log.length; i++) { const l = S.log[i]; if (l.k === 'impact' && l.hex >= 0) { F.addAnim('impact', l.hex, 3, 3); if (G.ready) G.addAnim('impact', l.hex, 3); } }
@@ -283,7 +347,7 @@
     app.seenLog = S.log.length; app.seenLaunch = S.launches.length;
     if (app.sel.unit >= 0 && !S.units.find((u) => u.id === app.sel.unit)) { app.sel.unit = -1; F.ui.selUnit = -1; }
     select(app.sel.hex, app.sel.unit); app.refresh(); persist();
-    if (S.over) return finish(); openPending();
+    if (S.over) return finish(); if (!S.pending.length) boardSheet(); openPending();
   }
   function endTurn() {
     const S = app.S; if (!S || S.over) return;
@@ -298,11 +362,23 @@
     return true;
   }
   function flashNext() { const n = $('b-next'); n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 1800); }
+  /* Playtest fix: a long Run used to roll past idle laboratories and finished research (Knowledge wasted for dozens of quarters). It now stops, once, when
+     research has sat idle for 3 quarters with something ready to start, or when research makes a new Ark part fittable. TUNING: 3 quarters (same as the Next strip). */
+  function runWhy(S) {
+    const lockedParts = R.shipStats(S).missing.some((m) => !S.ark.want[m] && !R.modInfo(S, m).ok);        // only nag while some Ark part still waits for research
+    const freeNode = lockedParts && R.slotsUsed(S) < 3 && S.d.labs > 0 && D.NODE_IDS.some((id) => S.know[id].lvl < 4 && S.active.indexOf(id) < 0 && !R.nodeBlockers(S, id).length);
+    app.slotIdle = freeNode ? (app.slotIdle || 0) + 1 : 0;           // quarters a research slot has sat empty with something ready to start
+    if (app.slotIdle >= (R.slotsUsed(S) === 0 ? 3 : 5)) { app.slotIdle = 0; return 'Run stopped: ' + (3 - R.slotsUsed(S)) + ' research slot' + (R.slotsUsed(S) === 2 ? ' is' : 's are') + ' empty and Knowledge is being wasted. Open the Knowledge Map.'; }
+    app.fitSeen = app.fitSeen || {}; const st = R.shipStats(S);
+    for (const m of st.missing) if (!S.ark.want[m] && R.modInfo(S, m).ok && !app.fitSeen[m]) { app.fitSeen[m] = 1; if (S.turn > 2) return 'Run stopped: ' + D.MODULES[m].name.toLowerCase() + ' can now be fitted. Open Ark design.'; }
+    return '';
+  }
   function loopRun() {
     if (!app.running) return; if (app.S.autoNew) for (const u of app.S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true;
-    if (R.needsAttention(app.S).length || app.S.over || app.S.pending.length || R.readyToBoard(app.S)) {
+    const why = app.S.over ? '' : runWhy(app.S);
+    if (R.needsAttention(app.S).length || app.S.over || app.S.pending.length || R.readyToBoard(app.S) || why) {
       app.running = false; const S = app.S, n = R.needsAttention(S).length; bar(S);
-      if (!S.over) { if (S.pending.length) app.say('Run stopped: a decision is waiting.'); else if (R.readyToBoard(S)) app.say('Run stopped: the Ark is ready. Press Board.'); else runPrompt(n); }
+      if (!S.over) { if (S.pending.length) app.say('Run stopped: a decision is waiting.'); else if (R.readyToBoard(S)) app.say('Run stopped: the Ark is ready. Press Board.'); else if (why && !n) { app.say(why); app.todoHidden = false; bar(S); } else runPrompt(n); }
       return;
     }
     setTimeout(() => { if (!app.running) return; advance(); loopRun(); bar(app.S); }, 140);
@@ -322,19 +398,19 @@
   function closeSheets() { for (const id of SHEETS) $(id).hidden = true; app.sheet = null; document.body.classList.remove('sheeted'); F.dirty = true; }
   async function openKnow() {
     closeSheets(); $('sheet-know').hidden = false; app.sheet = 'know';
-    if (!K) { $('k-sub').textContent = 'Opening the map'; $('kside').innerHTML = '<div class="plate"><h2>Knowledge Map</h2><div class="in"><p class="hint">Drawing the map. This only takes a moment the first time.</p></div></div>'; try { await need('kmap.js'); } catch (e) { console.warn(e); $('kside').innerHTML = '<div class="plate"><h2>Knowledge Map</h2><div class="in"><div class="banner warn">The map file did not load. Close this and try again.</div></div></div>'; return; } K = window.KMap; K.init($('kcv')); K.onChange = () => kside(); }
+    if (!K) { $('k-sub').textContent = 'Opening the map'; $('kside').innerHTML = '<div class="plate"><h2>Knowledge Map</h2><div class="in"><p class="hint">Drawing the map. This only takes a moment the first time.</p></div></div>'; try { await need('kmap.js'); } catch (e) { console.warn(e); $('kside').innerHTML = '<div class="plate"><h2>Knowledge Map</h2><div class="in"><div class="banner warn">The map file did not load. Close this and try again.</div></div></div>'; return; } K = window.KMap; K.init($('kcv')); K.onChange = () => { kside(); app.refresh(true); }; }
     K.S = app.S; K.resize(); if (!K.sel) K.sel = app.S.active[0] || 'chem'; K.fit(true); K.focusDomain(D.NODE[K.sel].domain); kside(); K.draw(app.S, performance.now() / 1000); $('kcv').focus();
   }
   function kside() {
     const S = app.S, el = $('kside'); el.innerHTML = ''; const id = K.sel; if (!id) return; const n = D.NODE[id], k = S.know[id], cost = R.nodeCost(S, id), bl = R.nodeBlockers(S, id), on = S.active.indexOf(id) >= 0, need = R.USE_NEED[Math.min(3, k.lvl)];
-    $('k-sub').textContent = Math.round(S.d.kp) + ' KP per quarter, ' + S.active.length + ' of 3 nodes on';
+    $('k-sub').textContent = Math.round(S.d.kp) + ' KP per quarter, ' + R.slotsUsed(S) + ' of 3 nodes on' + (S.active.length > R.slotsUsed(S) ? ' (' + (S.active.length - R.slotsUsed(S)) + ' waiting for use)' : '');
     const b = h('div', null, h('p', null, n.note), UI.kv('Domain', n.domain), UI.kv('Understanding', D.UNDERSTANDING[k.lvl] + (k.lvl < 4 ? ' (next: ' + D.UNDERSTANDING[k.lvl + 1] + ')' : '')), k.lvl < 4 ? UI.kv('Knowledge', Math.floor(k.kp) + ' / ' + cost) : null, k.lvl < 4 ? UI.meter(k.kp / cost, 'want') : null,
       k.lvl < 4 && need ? UI.kv('Use', Math.min(Math.floor(k.use), need) + ' / ' + need + ' quarters', k.use >= need ? 'ok' : 'want') : null, n.req.length ? UI.kv('Needs', n.req.map((r) => D.NODE[r].name + ' ' + (S.know[r].lvl >= (k.lvl >= 2 ? 2 : 1) ? '' : '(missing)')).join(', ')) : null);
     // P1-10: say what the block means. A node that is switched on but blocked is PAUSED: it takes no Knowledge and resumes by itself when the missing thing exists.
     const real = bl.filter((x) => x !== 'Mastered');
     if (real.length) b.appendChild(h('div', { class: 'banner warn' }, (on ? 'Paused: ' : 'Cannot start: ') + real.join('; ') + '.' + (on ? ' It takes no Knowledge until then and resumes by itself. Stop it to free the slot.' : '')));
     const use = D.USE && Object.entries(D.USE).filter(([imp, nodes]) => (Array.isArray(nodes) ? nodes : []).includes(id)).map(([imp]) => imp); if (use && use.length) b.appendChild(h('p', { class: 'hint' }, 'Rises with use: ' + use.join(', ') + ' in running order.'));
-    b.appendChild(h('div', { class: 'btnrow' }, h('button', { 'data-g': 'research', class: on ? '' : 'primary', disabled: k.lvl >= 4 || (!on && (bl.length || S.active.length >= 3)), tip: k.lvl >= 4 ? 'Already mastered.' : on ? 'Switch this project off and free its slot.' : bl.length ? 'Cannot start: ' + bl.join('; ') + '.' : S.active.length >= 3 ? 'Three projects are already on. Stop one first.' : 'Switch this project on: it takes Knowledge each quarter.', onclick: () => { K.toggle(id); app.refresh(); } }, on ? 'Stop research' : S.active.length >= 3 ? 'Three already on' : 'Research')));
+    b.appendChild(h('div', { class: 'btnrow' }, h('button', { 'data-g': 'research', class: on ? '' : 'primary', disabled: k.lvl >= 4 || (!on && (bl.length || R.slotsUsed(S) >= 3)), tip: k.lvl >= 4 ? 'Already mastered.' : on ? 'Switch this project off and free its slot.' : bl.length ? 'Cannot start: ' + bl.join('; ') + '.' : R.slotsUsed(S) >= 3 ? 'Three projects are already on. Stop one first.' : 'Switch this project on: it takes Knowledge each quarter.', onclick: () => { K.toggle(id); app.refresh(); } }, on ? 'Stop research' : R.slotsUsed(S) >= 3 ? 'Three already on' : 'Research')));
     el.appendChild(h('div', { class: 'plate' }, h('h2', null, n.name, h('em', null, ({ done: 'Mastered', use: 'Waits for use', active: 'Researching', paused: 'Paused', blocked: 'Blocked', locked: 'Locked', ready: 'Ready' })[K.status(S, id)] || '')), h('div', { class: 'in' }, b)));
     const act = h('div', null); for (const a of S.active) act.appendChild(h('div', { class: 'rowline', style: 'cursor:pointer', onclick: () => K.select(a) }, h('div', { class: 'grow' }, h('b', null, D.NODE[a].name), UI.meter(S.know[a].kp / R.nodeCost(S, a), 'want')))); if (!S.active.length) act.appendChild(h('p', { class: 'hint' }, 'Nothing switched on.'));
     el.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Under way'), h('div', { class: 'in' }, act)));
@@ -390,7 +466,20 @@
         body.appendChild(h('p', { class: 'hint' }, 'Saved in this browser. Part II, The Passage, starts from exactly this ship and these people.'));
         body.appendChild(h('details', null, h('summary', { class: 'hint' }, 'Show the saved record (for the curious)'), h('pre', null, Manifest.toText(m))));
       }
-      else body.appendChild(h('p', null, 'No Ark flies. Nothing is carried on to Part II.'));
+      else {
+        body.appendChild(h('p', null, 'No Ark flies. Nothing is carried on to Part II.'));
+        /* Playtest fix: a lost game used to say only "not ready". It now says what was missing, so the next try knows where the time went. */
+        if (/Boarding Day/.test(S.overText || '')) {
+          const st = R.shipStats(S), names = (ids) => ids.map((m) => D.MODULES[m].name.toLowerCase()).join(', ');
+          const notFit = st.missing.filter((m) => !S.ark.want[m]), notBuilt = st.missing.filter((m) => S.ark.want[m] && !(S.ark.mods[m] && S.ark.mods[m].stage === 'built'));
+          const why = [];
+          if (notFit.length) why.push('Never fitted in Ark design: ' + names(notFit) + '.');
+          if (notBuilt.length) why.push('Fitted but not finished in orbit: ' + names(notBuilt) + '. Ore did not reach the pads fast enough: more convoys, earlier.');
+          if (!why.length) why.push('The Ark was complete but not safe enough to board (reliability ' + Math.round(st.rel * 100) + ' percent).');
+          body.appendChild(h('h3', { style: 'margin:10px 0 4px;font:700 15px var(--sign);letter-spacing:.08em' }, 'WHY IT WAS NOT READY'));
+          for (const w of why) body.appendChild(h('p', null, w));
+        }
+      }
       const foot = $('end-foot'); foot.innerHTML = '';
       if (S.manifest) foot.appendChild(h('button', { class: 'primary', onclick: () => { location.href = '../passage/index.html'; } }, 'On to Part II: The Passage'));
       foot.appendChild(h('button', { onclick: () => { clearSave(); location.reload(); } }, 'Play again')); foot.appendChild(h('button', { onclick: () => { location.href = '../../index.html'; } }, 'Back to PROXIMA'));
@@ -436,7 +525,8 @@
   /* ---------- title and menus ---------- */
   function showTitle() {
     document.body.classList.add('intro'); $('title').hidden = false; $('game').hidden = true; closeSheets(); $('sheet-end').hidden = true; $('sheet-event').hidden = true; setModeSafe('globe');
-    const sv = loadSave(); { const sn = $('savenote'); sn.hidden = !app.lostSave; sn.textContent = app.lostSave ? 'An older or unreadable saved game was found and could not be opened. Quick start begins a new one.' : ''; } $('m-continue').hidden = !sv; if (sv) $('m-continue').textContent = 'Continue, ' + R.dateStr(sv.turn); $('m-new').hidden = false; $('newbox').hidden = true;
+    const sv = loadSave(); { const sn = $('savenote'); sn.hidden = !app.lostSave; sn.textContent = app.lostSave ? 'An older or unreadable saved game was found and could not be opened. Quick start begins a new one.' : ''; } $('m-continue').hidden = !sv; if (sv) $('m-continue').textContent = 'Continue, ' + R.dateStr(sv.turn); $('m-new').hidden = false; $('m-new').classList.toggle('primary', !sv);       // one orange button: Continue when there is a save, else Quick start
+    $('newbox').hidden = true;
   }
   function setModeSafe(m) { if (app.stage) setMode(m); else { document.body.classList.add('mode-flat'); } }
   function wireTitle() {
@@ -472,8 +562,8 @@
   }
   function menu() {
     const S0 = app.S;
-    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-guide">' + (S0 && S0.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
-    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-guide').onclick = () => { Shell.closeSheet(); if (S0 && S0.tut) ExodusGuide.skip(); else ExodusGuide.replay(); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
+    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-aq">Keeping city queues full: ' + (S0 && S0.autoQueue ? 'on' : 'off') + '</button><button id="mn-guide">' + (S0 && S0.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
+    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-aq').onclick = () => { if (S0) { S0.autoQueue = !S0.autoQueue; if (S0.autoQueue) queueEmpty(S0); } Shell.closeSheet(); app.refresh(); app.say(S0 && S0.autoQueue ? 'Empty cities will queue the next building by themselves.' : 'City queues are yours to fill again.'); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-guide').onclick = () => { Shell.closeSheet(); if (S0 && S0.tut) ExodusGuide.skip(); else ExodusGuide.replay(); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
   }
 
   /* ---------- wiring ---------- */
@@ -482,6 +572,7 @@
   function wireGame() {
     document.querySelectorAll('#views button').forEach((b) => { b.onclick = () => setMode(b.dataset.view); });
     $('b-end').onclick = endTurn; $('b-next').onclick = () => app.nextUnit(); $('b-run').onclick = toggleRun; $('b-menu').onclick = menu;
+    $('rd-ark').onclick = () => openDesign(); $('rd-ark').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); openDesign(); } };
     $('b-know').onclick = openKnow; $('b-design').onclick = openDesign; $('b-select').onclick = openSelect; $('b-edict').onclick = () => UI.edicts(app.S);
     $('k-close').onclick = closeSheets; $('d-close').onclick = closeSheets; $('s-close').onclick = closeSheets; $('ed-close').onclick = () => { $('sheet-edict').hidden = true; };
     $('todo-x').onclick = () => { app.todoHidden = true; $('todo').hidden = true; $('todo-pill').hidden = false; }; $('todo-pill').onclick = () => { app.todoHidden = false; todo(app.S); };

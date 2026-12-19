@@ -1,0 +1,11 @@
+y38 pop 9876 cr 35535 beds 9757 jobs 4856/4456 food 1.72 pwr 1 happy 0.8 R2 :: grid to 3 (15 cr)
+y44 pop 10913 cr 39335 beds 10491 jobs 8142/4926 food 1.27 pwr 1 happy 0.87 R4 :: grid to 5 (15 cr) ADVICE MARA QUISPE | The dome is breached. Dispatch a crew from the structure panel, and keep a rescue station nearby.
+y44 pop 10879 cr 37941 beds 10482 jobs 8186/4911 food 1.27 pwr 1 happy 0.87 R5 :: zones 1:0.63 4:-0.13 3:-0.17 2:-0.27 5:-0.35
+y44 pop 10847 cr 37974 beds 10482 jobs 8186/4911 food 1.27 pwr 1 happy 0.86 R5 :: zones 1:0.63 4:-0.13 3:-0.17 2:-0.27 5:-0.35
+y44 pop 10800 cr 38004 beds 10482 jobs 8186/4911 food 1.27 pwr 1 happy 0.84 R5 :: zones 1:0.63 4:-0.13 3:-0.17 2:-0.27 5:-0.35
+y49 pop 12290 cr 42742 beds 12290 jobs 8588/5527 food 1.19 pwr 1 happy 0.85 R5 :: zones 1:0.54 4:0.04 3:-0.10 2:-0.13 5:-0.24 ADVICE TOMAS REYES | Beds are 103% full. The landing camp loses about 2% of its beds a year. Zone more housing inside a dome before people are left out.
+y50 pop 12339 cr 43152 beds 12339 jobs 8948/5531 food 1.17 pwr 1 happy 0.85 R5 :: zones 1:0.54 4:0.02 2:-0.09 3:-0.14 5:-0.24 ADVICE MARA QUISPE | The dome is breached. Dispatch a crew from the structure panel, and keep a rescue station nearby.
+y50 pop 12370 cr 43235 beds 12404 jobs 8918/5553 food 1.17 pwr 1 happy 0.85 R5 :: utilities ADVICE MARA QUISPE | The dome is breached. Dispatch a crew from the structure panel, and keep a rescue station nearby.
+y50 pop 12401 cr 42719 beds 12404 jobs 8918/5553 food 1.17 pwr 1 happy 0.85 R5 :: zones 1:0.54 4:0.02 2:-0.09 3:-0.13 5:-0.24
+y50 pop 12400 cr 42798 beds 12388 jobs 8948/5580 food 1.16 pwr 1 happy 0.85 R5 :: zones 1:0.55 4:0.03 2:-0.08 3:-0.13 5:-0.23
+y51 pop 12436 cr 43435 beds 12408 jobs 8962/5597 food 1.17 pwr 1 happy 0.85 R5 :: zones 1:0.55 4:0.03 2:-0.09 3:-0.13 5:-0.23 ADVICE TOMAS REYES | Beds are 100% full. The landing camp loses about 2% of its beds a year. Zone more housing inside a dome before people are left out.

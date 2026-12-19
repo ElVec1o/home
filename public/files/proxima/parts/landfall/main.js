@@ -27,7 +27,7 @@
     const o = {}, K = S.colony;
     for (const k in S) { if (typeof S[k] === 'function' || k === 'elev' || k === 'rankFrac' || k === 'colony' || k[0] === '_') continue; o[k] = S[k]; }
     if (K) { o.colony = Object.assign({}, K, { settlements: undefined, claim: Array.from(K.claim) }); o.sets = K.settlements.map((w) => Sx.serialize(w)); }
-    o.ui = { monthIx, hour, lock: lightLock, follow: camFollow, cur: W ? S.colony.settlements.indexOf(W) : 0 };
+    o.ui = { monthIx, hour, lock: lightLock, follow: camFollow, mode, cur: W ? S.colony.settlements.indexOf(W) : 0 };
     return JSON.stringify(o, (k, v) => (ArrayBuffer.isView(v) ? { __ta: Array.from(v) } : v));
   }
   function unpack(json) {
@@ -167,6 +167,7 @@
       for (const w of S.colony.settlements) {
         const p = cellScreen(w.cell); if (p.front < 0.04) continue;
         ctx.globalAlpha = Math.min(1, p.front * 1.5); markGlyph(ctx, p.x, p.y, sz * 0.62, w, w === W);
+        { const tr = trouble(w); if (tr) { const pu = 0.5 + 0.5 * Math.sin(performance.now() / 260); ctx.strokeStyle = tr.sev >= 3 ? '#ff4d7d' : '#ffb347'; ctx.lineWidth = 2.2 * k; ctx.globalAlpha = Math.min(1, p.front * 1.5) * (0.55 + 0.45 * pu); ctx.beginPath(); ctx.arc(p.x, p.y, sz * (1.5 + 0.6 * pu), 0, 7); ctx.stroke(); ctx.globalAlpha = Math.min(1, p.front * 1.5); } }
         if (G.dist < 4.6) {
           const txt = w.name.toUpperCase(), tw = ctx.measureText(txt).width; let ly = p.y - sz * 1.2;
           const hit = (yy) => placed.some((q) => Math.abs(q.x - p.x) < (q.w + tw) / 2 + 4 && Math.abs(q.y - yy) < 14 * k);
@@ -299,7 +300,7 @@
         + ring(K.morale / 100, Math.round(K.morale), 'Morale', st(K.morale, 50, 25)) + ring(K.colonised / C.GOAL.colonised, (K.colonised * 100).toFixed(0) + '%', 'Land', K.colonised >= C.GOAL.colonised ? 'ok' : 'want');
       $('colkv').innerHTML = kv('People', fmt(K.pop)) + kv('Land settled', (K.colonised * 100).toFixed(0) + '%', K.colonised >= C.GOAL.colonised ? 'ok' : '') + kv('Settlements', K.settlements.filter((w) => !w.lost).length)
         + kv('Industry per year', '+' + Math.round(S.income)) + kv('Funds', fmt(K.bank.funds) + ' cr') + kv('Goal needs', fmt(C.GOAL.pop) + ' people', K.pop >= C.GOAL.pop ? 'ok' : '');
-      $('setlist').innerHTML = K.settlements.map((w, i) => `<button data-i="${i}" class="${w.lost ? 'lost' : ''}">${w.name}<span>${fmt(w.pop)} people</span><span>${w.env.open ? 'open air' : 'domes'}</span></button>`).join('');
+      $('setlist').innerHTML = K.settlements.map((w, i) => (() => { const tr = trouble(w); return `<button data-i="${i}" class="${w.lost ? 'lost' : tr ? 'trouble' + (tr.sev >= 3 ? ' bad' : '') : ''}">${w.name}<span>${w.lost ? 'died out' : tr ? tr.short : fmt(w.pop) + ' people'}</span><span>${w.env.open ? 'open air' : 'domes'}</span></button>`; })()).join('');
       $('setlist').querySelectorAll('button').forEach((b) => { b.onclick = () => { enterTown(K.settlements[+b.dataset.i]); }; });
     }
     renderWorks();
@@ -379,7 +380,7 @@
       fieldKey = ''; previewTool();
     }
   }
-  function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; toastT = 3.2; }
+  function toast(msg, bad, secs) { if (bad && window.LSfx) LSfx.play('nope'); const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; toastT = secs || Math.max(3.2, Math.min(7, msg.length / 18)); }   // longer sentences stay longer (3.2 s was too short to read two lines)
   function toastClear() { $('toast').hidden = true; toastT = 0; }
 
   /* the drag preview and the commit, for each kind of tool */
@@ -540,7 +541,7 @@
     if (p.front && fx > FOLLOW_EDGE && fx < 1 - FOLLOW_EDGE && fy > FOLLOW_EDGE && fy < 1 - FOLLOW_EDGE) return;
     LS.cam.look(cx, cy);                         // the camera already eases to its goal
   }
-  function afterAction() { if (W && W.dirty) Sx.recompute(W); LS.town.dirty(); dirty = uiDirty = true; buildVer++; fieldKey = ''; previewTool(); save(); if (Tut) Tut.check(); }          // the rules re-read the town now, so lines, pipes and domes show their effect while the game is paused
+  function afterAction() { if (window.LSfx) LSfx.play('build'); if (W && W.dirty) Sx.recompute(W); LS.town.dirty(); dirty = uiDirty = true; buildVer++; fieldKey = ''; previewTool(); save(); if (Tut) Tut.check(); }          // the rules re-read the town now, so lines, pipes and domes show their effect while the game is paused
 
   /* town hover, click, drag on the canvas */
   const tc = $('town');
@@ -758,6 +759,7 @@
     for (const s of W.st) if (!s.gone && s.off > 0) { A(Sx.STRUCT[s.type].name + ' down', 'bad', { x: Math.floor(s.cx), y: Math.floor(s.cy) }); break; }
     if (W.foodRatio < 0.95) A(W.ration > 0 ? 'Ration ' + Math.round(W.ration / Math.max(1, W.pop)) + ' mo' : 'Food short', W.ration > 0 && W.foodRatio > 0.5 ? '' : 'bad', null);
     if (W.power.dem > 0 && W.power.ratio < 0.95) A('Power short', 'bad', null);
+    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95 && W.st.some((q) => !q.gone && q.type === 'water')) A('Water short', 'bad', null);
     if (W.bank.funds < 100) A('Funds low', '', null);
     if (W.env.open && !W.openFlag) { /* air is breathable here */ }
     return out.slice(0, 5);
@@ -773,9 +775,11 @@
     $('demand').innerHTML = [1, 2, 3, 4, 5].map((z) => { const v = Math.max(-1, Math.min(1, W.demand[z] || 0)); return `<div><div class="bar"><i class="${v < 0 ? 'neg' : ''}" style="${v >= 0 ? `bottom:50%;height:${v * 50}%` : `top:50%;height:${-v * 50}%`}"></i></div>${names[z]}</div>`; }).join('');
     $('tkv').innerHTML = kv('People', fmt(W.pop)) + kv('Beds', fmt(W.beds), W.pop > W.beds * 1.02 ? 'bad' : '') + kv('Jobs / workers', fmt(W.jobs) + ' / ' + fmt(W.workers), W.stats.unemployment > 0.25 ? 'want' : '') + kv('Funds', fmt(W.bank.funds) + ' cr', W.bank.funds < 150 ? 'bad' : '')
       + (W.ration > 0 ? kv('Landing ration', Math.max(1, Math.round(W.ration / Math.max(1, W.pop))) + ' months', W.ration / Math.max(1, W.pop) < 3 ? 'want' : '') : '') + kv('Land value', Math.round(W.stats.lv * 100) + '%') + kv('Unrest', Math.round(W.stats.crime * 100) + '%', W.stats.crime > 0.45 ? 'bad' : '') + kv('Reach', W.reach.toFixed(1) + ' deg') + kv('Buildings', W.built.reduce((a, b) => a + b, 0));
-    $('now').textContent = (advList[0] && advList[0].sev > 0 ? advList[0].text : C.now(S));
-    $('nowplate').className = 'plate now' + (advList[0] && advList[0].sev >= 3 ? ' alarm' : '');
-    renderAdvisors(); renderBudget(); updateInspect(); updateNext();
+    updateNext();                                                  // one priority: NOW and the Next line say the same thing (see updateNext)
+    const pri = Tut.active ? { text: 'The lesson card on the map says what to do. The town\'s own advice comes back when the lesson ends.', sev: 0 } : priority;
+    $('now').textContent = Tut.active ? pri.text : pri && pri.sev > 0 ? pri.text : C.now(S);
+    $('nowplate').className = 'plate now' + (pri && pri.sev >= 3 ? ' alarm' : '');
+    renderAdvisors(); renderBudget(); updateInspect();
     const chips = chipsList(); const sig = chips.map((c) => c.txt).join('|');
     if (updateTownUI.sig !== sig) { updateTownUI.sig = sig; $('chips').innerHTML = ''; chips.forEach((c) => { const e = document.createElement('div'); e.className = 'chip ' + c.cls; e.textContent = c.txt; if (c.at) e.onclick = () => focusTile(c.at); $('chips').appendChild(e); }); }
     $('tlog').innerHTML = W.log.slice(-50).reverse().map((l) => `<div class="${l.kind}">${Math.floor(l.month / 12)}.${String(l.month % 12 + 1).padStart(2, '0')} ${l.msg}</div>`).join('');
@@ -791,6 +795,7 @@
     else if (S.won) { ban.className = 'banner win'; ban.textContent = 'Landfall complete. The settlements hold. Keep playing if you like.'; }
     else if (S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) { ban.className = 'banner warn'; ban.textContent = 'Flare warning: a superflare is expected within two years.'; }
     else { ban.className = 'banner'; ban.textContent = ''; }
+    if (mode !== 'town') $('mapstrip').hidden = true;                      // the Next line is about one town: it stayed on the planet view with the last town's advice
     if (mode === 'planet') { $('now').textContent = K ? C.now(S) : ''; $('nowplate').className = 'plate now' + (K && (K.lost || K.foodRatio < 0.95 || K.powerRatio < 0.9) ? ' alarm' : '') + (S.won ? ' done' : ''); updatePlanetUI(); drawCharts(); }
     else if (W) { refreshTools(); updateTownUI(); updateHint(); }
   }
@@ -805,8 +810,14 @@
     W: () => W, S: () => S, mode: () => mode, speed: () => speedIx, tover: () => tover, screen: () => !$('game').hidden,
     cam: () => (townReady ? LS.cam.get() : { gdist: 58, gyaw: 0, dist: 58, yaw: 0 }),
     setTool: (t) => setTool(t), sandbox: () => !!W && W.bank.funds >= 20000, setSpeed: (i) => setSpeed(i), setOverlay: (k) => setTownOverlay(k), setMode: (m) => (m === 'town' ? enterTown(W) : setMode(m)),
-    look: (x, y) => { if (townReady && mode === 'town') { LS.cam.look(x + 0.5, y + 0.5); if (LS.cam.get().gdist > 52) LS.cam.set({ gdist: 46 }); } },
-    toast: (m) => toast(m), save: () => save(), coach: () => $('coach'), sound: () => {},
+    look: (x, y) => {
+      if (!(townReady && mode === 'town')) return;
+      LS.cam.look(x + 0.5, y + 0.5); if (LS.cam.get().gdist > 52) LS.cam.set({ gdist: 46 });
+      /* the lesson card sits over the left of the picture: put the spot in the free part, to the right of it (the card used to hide the squares it asked for) */
+      const cc = $('coach'), mb = $('town').getBoundingClientRect();
+      if (cc && !cc.hidden && !cc.classList.contains('inside') && mb.width > 0) { const cw = cc.getBoundingClientRect(); const shift = Math.min(cw.right - mb.left, mb.width * 0.6) / 2; const cm = LS.cam.get(); LS.cam.pan(shift * cm.gdist / Math.max(1, cm.dist), 0); }
+    },
+    toast: (m) => toast(m), save: () => save(), coach: () => $('coach'), sound: (k) => { if (window.LSfx) LSfx.play(k === 'good' ? 'good' : 'click'); },
     layout: () => placeCoach(),
     lights(list) {                                                // the buttons the step talks about glow; the first is scrolled into view once per step
       const want = new Set(); for (const q of list) document.querySelectorAll(q).forEach((e) => want.add(e));
@@ -847,10 +858,14 @@
   function startTutorial() { if (!S || !W) return; const go = () => { if (mode !== 'town') setMode('town'); Tut.start(); updateUI(); }; if (townReady) go(); else enterTown(W, go); }
   $('b-guide').onclick = () => { if (!S) return; if (Tut.active) { Tut.skipAll(); updateUI(); } else startTutorial(); };
   /* "Next": what to do now, from the real state of the town, with a button that takes the view there and picks the tool */
-  let nextNow = null;
+  let nextNow = null, priority = null;
   function updateNext() {
     const ms = $('mapstrip'); ms.hidden = mode !== 'town' || !W; if (ms.hidden) return;
     nextNow = BC.next(W, { spot: spotFor() });
+    // ONE priority for NOW and Next: the more serious of the build check and the advisors; on a tie the build check wins (it has a tool and a place)
+    const adv = advList.find((q) => q.sev > 0);
+    if (adv && adv.sev > nextNow.sev) nextNow = { text: adv.text, at: adv.at || null, tool: null, sev: adv.sev, key: adv.key };
+    priority = nextNow;
     $('ms-text').textContent = nextNow.text; $('ms-next').className = 'ms-row ms-next s' + nextNow.sev; $('ms-go').hidden = !(nextNow.at || nextNow.tool);
     document.documentElement.style.setProperty('--stripH', ms.offsetHeight + 'px');
   }
@@ -887,7 +902,7 @@
   function planetAct(c) {
     if (!S || !S.colony || c < 0) return;
     if (foundMode) {
-      if (pending === c) { const r = C.found(S, c); if (r.ok) { setSpeed(0); toast('Landing craft down at ' + r.W.name + '. Time is paused: open it and zone farms before you press play.'); pending = -1; setFound(false); dirty = uiDirty = gdirty = true; save(); } else Shell.showTip(r.why, lastMouse.x, lastMouse.y); }
+      if (pending === c) { const r = C.found(S, c); if (r.ok) { setSpeed(0); if (window.LSfx) LSfx.play('found'); toast('Landing craft down at ' + r.W.name + '. Time is paused: open it and zone farms before you press play.'); pending = -1; setFound(false); dirty = uiDirty = gdirty = true; save(); } else Shell.showTip(r.why, lastMouse.x, lastMouse.y); }
       else { const r = C.canFound(S, c); if (r.ok) { pending = c; $('foundinfo').textContent = `Click the same place again to land ${fmt(C.FOUND.people)} settlers here. They arrive with a reactor, water, a street grid and a landing ration of ${Sx.RATION_MONTHS} months of food, but no farms: zone farms in the first months or the ration runs out and they go hungry.`; } else { pending = -1; Shell.showTip(r.why, lastMouse.x, lastMouse.y); } }
       dirty = true; return;
     }
@@ -964,6 +979,8 @@
   $('sh-btn').onclick = () => { S.buildingShield = !S.buildingShield; updateUI(); };
   $('survey').onclick = () => { M.buySurvey(S); updateUI(); save(); };
   $('b-menu').onclick = () => { setSpeed(0); save(); showTitle(); };
+  const soundLabel = () => { const b = $('b-sound'); if (b && window.LSfx) { const on = LSfx.on; b.textContent = on ? 'Sound' : 'Muted'; b.classList.toggle('on', !on); } };
+  if ($('b-sound')) { $('b-sound').onclick = () => { if (window.LSfx) LSfx.toggle(); soundLabel(); }; soundLabel(); addEventListener('proxima-sound', soundLabel); }
   $('b-save').onclick = () => { save(); toast('Saved.'); Tut.note('save'); };
   addEventListener('keydown', (e) => {
     if (Shell.isSheetOpen() || $('game').hidden) return;
@@ -991,25 +1008,81 @@
     if (monthIx === 0) { M.step(S); C.begin(S); }
     C.month(S, monthIx, { live: single || speedIx < 3 });
     monthIx++;
-    if (monthIx >= 12) { monthIx = 0; C.end(S); if (S.year - lastSave >= 10) save(); if (S.colony.lost || (S.won && !S._wonSaved)) { if (S.won) S._wonSaved = true; save(); if (S.colony.lost) setSpeed(0); } gdirty = true; }
-    drainEvents(); autoSlow();
+    if (monthIx >= 12) { monthIx = 0; C.end(S); if (S.year - lastSave >= 10) { save(); yearReview(); } if (S.colony.lost || (S.won && !S._wonSaved)) { const first = S.colony.lost ? !S._lostShown : true; if (S.won) S._wonSaved = true; save(); if (S.colony.lost) setSpeed(0); if (first) { if (S.won) setSpeed(0); S.colony.lost ? (S._lostShown = true) : 0; endScreen(S.colony.lost ? 'lose' : 'win'); } } gdirty = true; }
+    drainEvents(); autoSlow(); watchFar();
+  }
+  /* a plain summary every ten years, so a long run at fast speed still tells the player how it is going (TUNING: every 10 years, with the autosave) */
+  /* the end of a game, said once in a sheet and not only in a banner (playtest: the win was one line in the side panel and the loss a red strip) */
+  function endScreen(kind) {
+    const K = S.colony, w = K.settlements, alive = w.filter((x) => !x.lost), pop = Math.round(K.pop), land = Math.round((K.colonised || 0) * 100);
+    const rows = [['Year', S.year], ['People', pop.toLocaleString('en-US')], ['Peak population', Math.round(K.popPeak).toLocaleString('en-US')], ['Settlements standing', alive.length + ' of ' + w.length], ['Land settled', land + '%'], ['Morale', Math.round(K.morale)], ['Lives lost over the years', Math.round(K.deaths).toLocaleString('en-US')], ['Great works', Object.values(S.works || {}).reduce((a, n) => a + n, 0) + ' of 12 stages']];
+    const table = '<table class="endtab">' + rows.map((r) => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('') + '</table>';
+    const win = kind === 'win';
+    Shell.sheet(win ? 'Landfall complete' : 'The colony is lost',
+      (win ? `<p>Year ${S.year}. ${alive.length} settlements hold ${pop.toLocaleString('en-US')} people, fed and powered, across ${land}% of the land, and they have held it for ${GOAL_YEARS} years. The world that always faces its star is a home.</p>`
+        : `<p>${K.lostWhy || 'The settlers are gone.'} The last autosave is the lost town, so a new landing starts from the title.</p>`) + table +
+      '<p class="endrow"><button class="primary" id="end-keep">' + (win ? 'Keep playing' : 'Look around') + '</button> <button id="end-menu">Back to the title</button></p>');
+    $('end-keep').onclick = () => Shell.closeSheet(); $('end-menu').onclick = () => { Shell.closeSheet(); setSpeed(0); save(); showTitle(); };
+    if (window.LSfx) LSfx.play(win ? 'found' : 'alarm');
+  }
+  const GOAL_YEARS = 20;                           // the goal's holding time (colony.js GOAL.years), said in the end sheet
+  let lastRev = null;
+  function yearReview() {
+    const K = S.colony, pop = Math.round(K.pop), w = K.settlements;
+    if (lastRev && lastRev.s === S) {
+      const d = pop - lastRev.pop, worst = w.reduce((m, x) => (x.foodRatio < m.foodRatio ? x : m), w[0]);
+      const bad = w.filter((x) => x.foodRatio < 0.9 || x.power.ratio < 0.9 || x.happy < 0.4);
+      const msg = `Year ${S.year}, saved. ${pop.toLocaleString('en-US')} people (${d >= 0 ? '+' : ''}${d.toLocaleString('en-US')} in ten years), ${w.length} ${w.length === 1 ? 'settlement' : 'settlements'}, ${Math.round(K.bank.funds).toLocaleString('en-US')} cr.` + (bad.length ? ` Trouble in ${bad.slice(0, 2).map((x) => x.name).join(' and ')}: see the NOW card.` : ' All towns are fed and powered.');
+      toast(msg, bad.length > 0, 7); S.log.push({ year: S.year, msg, kind: bad.length ? 'warn' : 'info' });
+    }
+    lastRev = { s: S, pop };
   }
   /* fast time must never outrun a decision: a flare, a dome breach or a starving town stops or slows it, once per cause, and says why */
   const slowed = {};
+  const MANY_TOWNS = 6;
+  let slowBack = null;                           // set when the clock was slowed (not paused) for an alert: { to, at } so a flare no longer leaves the whole game at 1x for good (playtest: it did, for 20 minutes)
   function autoSlow() {
+    if (slowBack && S && S.colony) {
+      if (speedIx !== 1) slowBack = null;                                  // the player took the clock: leave it
+      else if (S.year * 12 + monthIx >= slowBack.at && !S.colony.settlements.some((w) => w.alert)) { const to = slowBack.to; slowBack = null; setSpeed(to); toast('The alert is over. Back to ' + (to >= 3 ? 'fastest' : 'fast') + ' speed.'); }
+    }
     if (speedIx < 2 || !S || !S.colony) return;
-    const stop = (key, text, pause) => { if (slowed[key]) return; slowed[key] = 1; setSpeed(pause ? 0 : 1); toast(text + (pause ? ' Time is paused.' : ' Speed lowered to 1x.'), true); };
+    const stop = (key, text, pause, note) => { if (slowed[key]) return; slowed[key] = 1; if (note) { toast(text + ' Open it from the Planet list.', true); return; } if (!pause) slowBack = { to: speedIx, at: S.year * 12 + monthIx + 2 }; setSpeed(pause ? 0 : 1); if (window.LSfx) LSfx.play('alarm'); toast(text + (pause ? ' Time is paused.' : ' Speed lowered to 1x until it has passed.'), true); };
     if (S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) stop('f' + Math.round(S.nextFlare), 'Flare warning: a superflare is expected within two years. Place radiation shelters.', true);
     for (const w of S.colony.settlements) {
-      if (w.alert && w.alert.type === 'flare') stop('a' + S.year, 'Radiation alert at ' + w.name + ': a flare arrives next month.', false);
-      for (const d of w.domes) if (d.breach) stop('b' + w.name + w.month, 'Dome breach at ' + w.name + '.', true);
+      if (w.lost) continue;                                  // a town that has died raises no alarms
+      /* a flare slows the clock only where the player can still do something (shelters hold less than nine tenths of the people who would be exposed), and once per town per eight years.
+         It used to slow every alert in every town: with ten towns that was nearly every year, and the fast speeds ran at 1x for good. TUNING: 0.9, 8 years. */
+      if (w.alert && w.alert.type === 'flare' && w.shelterCap < 0.9 * w.pop * (w.env.open ? 1 : 0.18)) stop('a' + w.name + Math.floor(S.year / 8), 'Radiation alert at ' + w.name + ': a flare arrives next month and its shelters would hold only ' + Math.round(100 * w.shelterCap / Math.max(1, w.pop * (w.env.open ? 1 : 0.18))) + '% of the people outside. Build radiation shelters now.', false);
+      for (const d of w.domes) if (d.breach) stop('b' + w.name + ':' + Math.round(d.x) + ',' + Math.round(d.y) + ':' + Math.floor(w.month / 12), 'Dome breach at ' + w.name + '.', true, S.colony.settlements.length >= MANY_TOWNS);   /* TUNING MANY_TOWNS: from six towns a breach is a message, not a stop: somewhere is always breached, and the clock paused so often that the fast speeds were unusable */   // one pause per dome per year (the key used to carry the month, so a breach that lasted five months paused the clock five times)
       if (w.pop > 300 && w.ration === 0 && w.fed < 0.5 && w.foodRatio < 0.5) stop('h' + w.name + Math.floor(w.month / 24), w.name + ' is starving.', true);
+    }
+  }
+  /* a town in trouble, seen from anywhere: short reason for the list, long one for the toast. TUNING: 4 months of ration, power under 50%, food under 50% */
+  function trouble(w) {
+    if (!w || w.lost) return null;
+    const mo = w.ration > 0 ? w.ration / Math.max(1, (1 - Math.min(1, w.foodRatio)) * w.pop) : 0;   // months the ration lasts at today's shortfall
+    if (w.pop > 20 && w.ration === 0 && w.foodRatio < 0.5) return { sev: 3, key: 'starve', short: 'starving', long: w.name + ' is starving: its farms make ' + Math.round(w.foodRatio * 100) + '% of the food.' };
+    if (w.foodRatio < 0.95 && w.ration > 0 && mo <= 4) return { sev: 3, key: 'ration', short: 'food in ~' + Math.max(1, Math.round(mo)) + ' mo', long: w.name + ' will run out of food in about ' + Math.max(1, Math.round(mo)) + ' months. Zone farms there.' };
+    if (w.domes.some((d) => d.breach)) return { sev: 3, key: 'breach', short: 'dome breach', long: 'A dome at ' + w.name + ' is breached.' };
+    if (w.power && w.power.dem > 0 && w.power.ratio < 0.5) return { sev: 2, key: 'power', short: 'no power', long: w.name + ' has ' + Math.round(w.power.ratio * 100) + '% of the power it needs.' };
+    return null;
+  }
+  const told = {};                                // once per town and cause, again after 5 years: a far town used to die with nobody told (playtest: 4 of 10)
+  function watchFar() {
+    if (!S || !S.colony) return;
+    for (const w of S.colony.settlements) {
+      if (w.lost) { if (!told['x' + w.name]) { told['x' + w.name] = 1; toast(w.name + ' has died out. The settlers are gone.', true, 8); S.log.push({ year: S.year, msg: w.name + ' has died out.', kind: 'bad' }); } continue; }
+      const tr = trouble(w); if (!tr || (w === W && mode === 'town')) continue;
+      const k = w.name + tr.key + Math.floor(S.year / 5); if (told[k]) continue; told[k] = 1;
+      toast(tr.long + ' Open it from the Planet list.', true, 7); S.log.push({ year: S.year, msg: tr.long, kind: 'bad' });
+      // no speed change: with many towns in trouble that would pull the clock down for good (the same pacing bug as the flare alerts)
     }
   }
   let evToast = 0;
   function drainEvents() {
     if (!W) return;
-    for (const w of S.colony.settlements) { const ev = w.events.splice(0); if (w === W && mode === 'town') for (const e of ev) if (e.msg && (e.kind === 'bad' || e.kind === 'warn' || e.kind === 'good') && evToast <= 0) { toast(e.msg, e.kind === 'bad'); evToast = 1.5; } }
+    for (const w of S.colony.settlements) { const ev = w.events.splice(0); if (w === W && mode === 'town') for (const e of ev) if (e.msg && (e.kind === 'bad' || e.kind === 'warn' || e.kind === 'good') && evToast <= 0) { toast(e.msg, e.kind === 'bad'); if (window.LSfx && e.kind !== 'bad') LSfx.play(e.kind); evToast = 1.5; } }
     if (W && W.dirty === false) { /* the picture notices through its own signature */ }
   }
   function startGame(preset, seed, fromSave, opts) {
@@ -1018,7 +1091,7 @@
     tool = null; hover = -1; kbd = false; acc = 0; lastSave = S.year; foundMode = false; pending = -1; inspected = null;
     const ui = S._ui || {}; monthIx = ui.monthIx || 0; hour = ui.hour == null ? 8 : ui.hour; lightLock = ui.lock || 'auto'; camFollow = ui.follow !== false; syncLockBtn();
     W = S.colony.settlements[ui.cur >= 0 && S.colony.settlements[ui.cur] ? ui.cur : 0];
-    $('title').hidden = true; $('game').hidden = false;
+    $('title').hidden = true; $('game').hidden = false; if (window.LSfx) LSfx.theme('landfall');
     buildPrograms(); buildModes(); setSpeed(0);
     if (S.baseCell != null) cur = { b: (S.baseCell / NS) | 0, s: S.baseCell % NS };
     mode = 'planet'; townReady && LS.W && (LS.W = null);
@@ -1027,6 +1100,7 @@
     // the first thing a new player does is look at the town: go there
     if (!fromSave) enterTown(W, () => { if (store.get(TUT_PREF) !== 'off') Tut.start(); else { S.tut = { on: false, skipped: true }; } updateUI(); });
     else if (S.tut && S.tut.on) Tut.reset();
+    if (fromSave && ui.mode === 'town') enterTown(W);              // Continue opens the view the player left (it always opened the planet)
   }
 
   let tStage = null;
@@ -1043,6 +1117,8 @@
   }
   /* ---------- title ---------- */
   function showTitle() {
+    { const bl = document.getElementById('bootland'); if (bl) bl.remove(); }
+    if (window.LSfx) LSfx.theme('title');
     $('game').hidden = true; $('title').hidden = false; if (LS.stage) LS.stage.stop(); if (G) G.stop();
     $('m-continue').hidden = !store.get(SAVE_KEY); $('m-tut').hidden = !store.get(SAVE_KEY); $('tut-on').checked = store.get(TUT_PREF) !== 'off';
     $('newbox').hidden = true; document.body.classList.remove('newopen');
@@ -1112,11 +1188,13 @@ The game saves every ten years and when you leave.</p>`);
   (function () {
     const spec = { 'ck-in': () => (mode === 'town' ? LS.cam.zoom(0.94) : G && G.zoom(0.95)), 'ck-out': () => (mode === 'town' ? LS.cam.zoom(1.065) : G && G.zoom(1.05)),
       'ck-rl': () => LS.cam.rotate(-0.045), 'ck-rr': () => LS.cam.rotate(0.045) };
+    /* playtest: one tap did almost nothing (a turn of 2.6 degrees, a zoom of 6%), so the button felt dead and the tutorial's Turn step needed a hold. A tap now makes a clear step (TUNING: 15 degrees, 16% zoom); holding goes on in the small steps after 0.3 s. */
+    const tap = { 'ck-in': () => (mode === 'town' ? LS.cam.zoom(0.84) : G && G.zoom(0.86)), 'ck-out': () => (mode === 'town' ? LS.cam.zoom(1.19) : G && G.zoom(1.16)), 'ck-rl': () => LS.cam.rotate(-0.26), 'ck-rr': () => LS.cam.rotate(0.26) };
     for (const id in spec) {
-      const b = $(id); let iv = 0; const stop = () => { clearInterval(iv); iv = 0; };
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (b.disabled) return; spec[id](); stop(); iv = setInterval(spec[id], 55); try { b.setPointerCapture(e.pointerId); } catch (x) { /* none */ } });
+      const b = $(id); let iv = 0, to = 0; const stop = () => { clearInterval(iv); clearTimeout(to); iv = to = 0; };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (b.disabled) return; tap[id](); stop(); to = setTimeout(() => { iv = setInterval(spec[id], 55); }, 300); try { b.setPointerCapture(e.pointerId); } catch (x) { /* none */ } });
       for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) b.addEventListener(ev, stop);
-      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spec[id](); } });
+      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap[id](); } });
     }
     $('ck-fit').onclick = () => LS.cam.fit();
     camKeysUpdate = () => {
@@ -1177,7 +1255,11 @@ The game saves every ten years and when you leave.</p>`);
   /* ---------- start ---------- */
   $('verline').textContent = 'v' + (window.VERSION || '0.2');
   demo = M.create('sheltered', 11); C.init(demo);
-  Gfx.ready().then(() => { G = window.LandfallGlobe.init($('globe')); G.stop(); showTitle(); warmGlobe(); }).catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 10px 10px;color:#ff4d7d">The 3D library did not load (it needs the network for Three.js).</p>'); showTitle(); });
+  Gfx.ready().then(() => { G = window.LandfallGlobe.init($('globe')); G.stop(); showTitle(); warmGlobe(); }).catch((e) => {
+    console.error(e);
+    if (window.proximaLibFailed && window.proximaLibFailed()) return;                // first failure: reload once with the second host for the 3D library
+    if (window.proximaStatus) window.proximaStatus('The 3D library did not arrive (it comes from the internet: cdn.jsdelivr.net or unpkg.com). Check the connection and press Reload.', true);
+  });
   window.__landfall = { get S() { return S; }, get W() { return W; }, setMode, setTool, enterTown, advance, get mode() { return mode; }, setSpeed, setTownOverlay, startGame, PACKAGES, opts, hover: () => hoverTile, setHour: (h) => { hour = h; }, get hour() { return hour; } };
   requestAnimationFrame(frame);
 })();

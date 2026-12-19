@@ -24,12 +24,12 @@
   }
   const neighbors = (i) => NB[i];
   function cube(i) { const q = i % W, r = (i / W) | 0, x = q - (r - (r & 1)) / 2; return [x, -x - r, r]; }
-  function dist(a, b) {                              // hex distance, with wrap round the globe
+  function dist(a, b) {                              // hex distance, with wrap round the globe (v0.84: unrolled, no allocation; same result)
     const qa = a % W, ra = (a / W) | 0, qb = b % W, rb = (b / W) | 0;
+    const x1 = qa - (ra - (ra & 1)) / 2, x0 = qb - (rb - (rb & 1)) / 2, dz = Math.abs(ra - rb), s1 = -x1 - ra;
     let best = 1e9;
-    for (const sh of [-W, 0, W]) {
-      const x1 = qa - (ra - (ra & 1)) / 2, z1 = ra, x2 = qb + sh - (rb - (rb & 1)) / 2, z2 = rb;
-      const d = Math.max(Math.abs(x1 - x2), Math.abs(z1 - z2), Math.abs((-x1 - z1) - (-x2 - z2)));
+    for (let k = -1; k <= 1; k++) {
+      const x2 = x0 + k * W, d = Math.max(Math.abs(x1 - x2), dz, Math.abs(s1 - (-x2 - rb)));
       if (d < best) best = d;
     }
     return best;

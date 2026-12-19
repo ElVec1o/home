@@ -9,11 +9,11 @@
   D.TPY = 4;                    // MODEL: one turn is one quarter-year
   D.START_YEAR = 2027;          // MODEL: the object is found in 2027; the first dangerous impact falls after the warning time
   D.PROXIMA_LY = 4.25;          // SOURCE: distance to Proxima Centauri in light-years
-  D.DIFF = {                    // years = SOURCE (GAME_DESIGN 2.1); push = how much of the world's output reaches the common Industry pool: the shorter the warning the harder it is pushed (MODEL, TUNING ROUND3: retuned with POOL_SCALE in rules.js so the sensible bot wins Story 80-90 percent, Standard 40-60, Hard 15-35, Cruel 0), stay = Stayer programme speed (TUNING), ev = event pressure, kp = research cost, defl = deflection difficulty (TUNING)
-    story:    { id: 'story',    name: 'Story',    years: 80, push: 0.72, stay: 0.55, ev: 0.70, kp: 0.90, defl: 0.80, blurb: '80 years of warning. Generous research time.' },
-    standard: { id: 'standard', name: 'Standard', years: 55, push: 1.0, stay: 1.12, ev: 1.00, kp: 1.00, defl: 1.00, blurb: '55 years. Tight but fair.' },
-    hard:     { id: 'hard',     name: 'Hard',     years: 40, push: 1.44, stay: 1.9, ev: 1.15, kp: 0.95, defl: 1.20, blurb: '40 years. Needs early focus.' },
-    cruel:    { id: 'cruel',    name: 'Cruel',    years: 28, push: 1.65, stay: 1.9, ev: 1.30, kp: 1.0, defl: 1.45, blurb: '28 years. One mistake is fatal.' }
+  D.DIFF = {                    // years = SOURCE (GAME_DESIGN 2.1); push = how much of the world's output reaches the common Industry pool: the shorter the warning the harder it is pushed (MODEL, TUNING ROUND3: retuned with POOL_SCALE in rules.js so the sensible bot wins Story 80-90 percent, Standard 40-60, Hard 15-35, Cruel 0). v0.84 RETUNE (TUNING): the Ark advisor, near-site Engineers and the engineering-lab-first order lifted every band, so push was cut to Story 0.41, Standard 0.575, Hard 0.80, Cruel 1.12 to hold Story ~89, Standard ~60, Hard ~40, Cruel under 10 (bands are a knife edge: 3 percent of push moves a band by 20 points; see DELEGATED_CHOICES), stay = Stayer programme speed (TUNING), ev = event pressure, kp = research cost, defl = deflection difficulty (TUNING)
+    story:    { id: 'story',    name: 'Story',    years: 80, push: 0.41, stay: 0.55, ev: 0.70, kp: 0.90, defl: 0.80, blurb: '80 years of warning. Generous research time.' },
+    standard: { id: 'standard', name: 'Standard', years: 55, push: 0.575, stay: 1.3, ev: 1.00, kp: 1.00, defl: 1.00, blurb: '55 years. Tight but fair.' },
+    hard:     { id: 'hard',     name: 'Hard',     years: 40, push: 0.80, stay: 1.9, ev: 1.15, kp: 0.95, defl: 1.20, blurb: '40 years. Needs early focus.' },
+    cruel:    { id: 'cruel',    name: 'Cruel',    years: 28, push: 1.12, stay: 1.9, ev: 1.30, kp: 1.0, defl: 1.45, blurb: '28 years. One mistake is fatal.' }
   };
   D.DIFF_ORDER = ['story', 'standard', 'hard', 'cruel'];
 

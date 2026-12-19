@@ -124,9 +124,9 @@
   }
 
   function show(C, on) {
-    const v = C.view; v.setMode(on ? 'B' : 'A'); if (!on && v.clip) v.clip.constant = 99; C.grp.visible = on; C.ship.visible = on && C.cam.mode === 'ship';
-    for (const id in v.rooms) v.rooms[id].group.visible = on ? (id === 'council') : v.visibleSet.has(id);
-    v.player.group.visible = !on; v.npcs.forEach((n) => { n.group.visible = !on && v.visibleSet.has(n.room); }); for (const k in v.pres) v.pres[k].group.visible = false;
+    const v = C.view; v.setMode(on ? 'B' : 'A'); if (v.scene.fog) { if (on) v.scene.fog.density = 0; }       // v0.9x: the haze of the corridors belongs to walking if (!on && v.clip) v.clip.constant = 99; C.grp.visible = on; C.ship.visible = on && C.cam.mode === 'ship';
+    for (const id in v.rooms) { v.rooms[id].group.visible = on ? (id === 'council') : v.visibleSet.has(id); for (const dd of Object.values(v.rooms[id].doors)) dd.g.visible = on ? (dd.dr.a === 'council' || dd.dr.b === 'council') : false; }
+    if (v.player) v.player.group.visible = !on; v.npcs.forEach((n) => { n.group.visible = !on && v.visibleSet.has(n.room); }); for (const k in v.pres) v.pres[k].group.visible = false;
     for (const k in v.items) v.items[k].mesh.visible = false; v.spark.visible = false; v.lamp.intensity = 0; v.lamp.visible = false;
     if (on) { v.rooms.council.group.visible = true; const l = L.ROOMS.council.lights[0]; v.key.visible = true; v.key.position.set(CX, 4.05, CZ); v.key.target.position.set(CX, 0, CZ); v.key.color.setHex(0xffd6a0); v.key.intensity = 190; v.key.distance = 20; v.key.angle = 1.0; v.key.penumbra = 0.8; void l; v.amb.intensity = 0.55; v.hemi.intensity = 0.4; v.pts.forEach((p, i) => { p.visible = i < 2; p.intensity = i === 0 ? 14 : 8; p.color.setHex(i === 0 ? 0xffb86a : 0x7f9bff); p.position.set(i === 0 ? 38 : 46.8, i === 0 ? 2.4 : 1.8, i === 0 ? 6.8 : 1.75); p.distance = 12; }); v.emerg.intensity = 0; }
   }
@@ -168,7 +168,7 @@
     for (const k of Object.keys(FLOWS)) C.flows[k].g.visible = !!(ctx.flows ? ctx.flows[k] : C.flowOn[k]);
     if (ctx.view && ctx.view !== C.cam.mode) C.cam.mode = ctx.view; C.cam.focus = ctx.focus || null;
     C.ship.visible = C.cam.mode === 'ship'; C.grp.visible = true;
-    const shipMode = C.cam.mode === 'ship'; for (const id of L.ROOM_IDS) { const rb = C.view.rooms[id] || (shipMode ? C.view.buildRoom(id) : null); if (rb) rb.group.visible = shipMode || id === 'council'; }
+    const shipMode = C.cam.mode === 'ship'; for (const id of L.ROOM_IDS) { const rb = C.view.rooms[id] || (shipMode ? C.view.buildRoom(id) : null); if (rb) { rb.group.visible = shipMode || id === 'council'; for (const dd of Object.values(rb.doors)) dd.g.visible = shipMode || dd.dr.a === 'council' || dd.dr.b === 'council'; } }
     if (C.view.clip) C.view.clip.constant = shipMode ? 1.45 : 99;
     C.view.scene.background = K.skyTex();
   }

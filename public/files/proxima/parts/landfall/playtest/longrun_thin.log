@@ -1,0 +1,465 @@
+== year 0 pop 10000 towns 1 funds 2557 won false lost false
+   First Landing: utilities reactor,water
+   First Landing: utilities water
+   First Landing: utilities water
+   program co2: 0 -> 2
+   program n2: 0 -> 1
+   shield: START BUILDING
+== year 7 pop 11802 towns 1 funds 9794 won false lost false
+   repair dome at 48,48 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: utilities reactor,water
+   First Landing: utilities water
+   First Landing: utilities water
+   program co2: 2 -> 0
+   program n2: 1 -> 0
+== year 13 pop 12062 towns 1 funds 17261 won false lost false
+   First Landing: utilities water
+   First Landing: utilities water
+   First Landing: utilities water
+== year 19 pop 11769 towns 1 funds 26417 won false lost false
+   First Landing: zones 5:1.00 3:0.57 1:0.19 4:-0.13 2:-0.30 dome,z3
+   First Landing: zones 5:1.00 3:0.57 1:0.19 4:-0.13 2:-0.30 z5,z3
+   First Landing: zones 5:1.00 3:0.57 1:0.19 4:-0.13 2:-0.30 z5,z3
+== year 25 pop 11026 towns 1 funds 32719 won false lost false
+   First Landing: utilities reactor
+   First Landing: zones 5:1.00 3:0.45 1:0.31 4:-0.19 2:-0.30 z5,z3
+   First Landing: zones 5:1.00 3:0.45 1:0.31 4:-0.19 2:-0.30 z5,z3
+== year 32 pop 10346 towns 1 funds 40456 won false lost false
+   First Landing: zones 5:1.00 1:0.40 3:0.37 4:-0.24 2:-0.30 z5,z1
+   First Landing: zones 5:1.00 1:0.40 3:0.37 4:-0.24 2:-0.30 z5,dome
+   First Landing: zones 5:1.00 1:0.40 3:0.37 4:-0.24 2:-0.30 z5,z1
+   program co2: 0 -> 2
+   program n2: 0 -> 1
+== year 38 pop 9797 towns 1 funds 46860 won false lost false
+   First Landing: zones 5:1.00 1:0.44 3:0.31 4:-0.28 2:-0.30 z5,z1
+   First Landing: zones 5:1.00 1:0.44 3:0.31 4:-0.28 2:-0.30 z5,z1
+   First Landing: zones 5:1.00 1:0.44 3:0.31 4:-0.28 2:-0.30 z5,dome
+== year 43 pop 9215 towns 1 funds 49743 won false lost false
+   First Landing: zones 5:1.00 1:0.46 3:0.27 4:-0.30 2:-0.30 z5,z1
+   First Landing: zones 5:1.00 1:0.46 3:0.27 4:-0.30 2:-0.30 z5,z1
+   First Landing: zones 5:1.00 1:0.46 3:0.27 4:-0.30 2:-0.30 z5,z1
+   works vault 11000 -> clicked BUILD STAGE 1: 11,000 CR
+== year 49 pop 8595 towns 1 funds 43958 won false lost false
+   First Landing: zones 5:1.00 1:0.49 3:0.22 2:-0.30 4:-0.33 z5,dome
+   First Landing: zones 5:1.00 1:0.49 3:0.22 2:-0.30 4:-0.33 z5,z1
+   First Landing: zones 5:1.00 1:0.49 3:0.22 2:-0.30 4:-0.33 z5,z1
+   works vault 23100 -> clicked BUILD STAGE 2: 23,100 CR
+== year 56 pop 7956 towns 1 funds 23910 won false lost false
+   First Landing: zones 5:1.00 1:0.51 3:0.16 2:-0.30 4:-0.36 z5,z1
+   First Landing: zones 5:1.00 1:0.51 3:0.16 2:-0.30 4:-0.36 z5,dome
+   First Landing: zones 5:1.00 1:0.51 3:0.16 2:-0.30 4:-0.36 z5,z1
+== year 62 pop 7406 towns 1 funds 25662 won false lost false
+   First Landing: zones 5:1.00 1:0.53 3:0.11 2:-0.30 4:-0.39 z5,z1
+   First Landing: zones 5:1.00 1:0.53 3:0.11 2:-0.30 4:-0.39 z5,z1
+   First Landing: zones 5:1.00 1:0.53 3:0.11 2:-0.30 4:-0.39 dome,dome
+   program seed: 0 -> 2
+   program co2: 2 -> 0
+== year 69 pop 6996 towns 1 funds 26383 won false lost false
+   repair dome at 65,31 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: utilities reactor
+   First Landing: zones 5:1.00 1:0.54 3:0.06 2:-0.30 4:-0.40 z5,z1
+   First Landing: zones 5:1.00 1:0.54 3:0.06 2:-0.30 4:-0.40 z5,z1
+   FOUND at cell 1237: settlements 1 -> 1
+== year 75 pop 6637 towns 1 funds 26674 won false lost false
+   First Landing: zones 5:0.97 1:0.56 3:0.01 2:-0.30 4:-0.40 z5,z1
+   First Landing: zones 5:0.97 1:0.56 3:0.01 2:-0.30 4:-0.40 dome,dome
+   First Landing: zones 5:0.97 1:0.56 3:0.01 2:-0.30 4:-0.40 z5,z1
+   FOUND at cell 1147: settlements 1 -> 1
+== year 81 pop 6314 towns 1 funds 25852 won false lost false
+   First Landing: zones 1:0.57 5:0.41 3:-0.05 2:-0.30 4:-0.40 z1,z5
+   First Landing: zones 1:0.57 5:0.41 3:-0.05 2:-0.30 4:-0.40 z1,z5
+   First Landing: zones 1:0.57 5:0.41 3:-0.05 2:-0.30 4:-0.40 z1,dome
+   FOUND at cell 1289: settlements 1 -> 1
+== year 86 pop 6087 towns 1 funds 24449 won false lost false
+   repair dome at 67,61 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: zones 1:0.58 5:0.35 3:-0.09 2:-0.30 4:-0.40 z1,z5
+   First Landing: zones 1:0.58 5:0.35 3:-0.09 2:-0.30 4:-0.40 z1,z5
+   First Landing: zones 1:0.58 5:0.35 3:-0.09 2:-0.30 4:-0.40 z1,z5
+== year 89 pop 5958 towns 1 funds 23980 won false lost false
+   repair dome at 51,27 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: zones 1:0.59 5:0.32 3:-0.11 2:-0.30 4:-0.40 dome,dome
+   First Landing: zones 1:0.59 5:0.32 3:-0.11 2:-0.30 4:-0.40 z1,z5
+   First Landing: no room for a dome: grid 6 grid
+== year 96 pop 7153 towns 1 funds 11768 won false lost false
+   First Landing: utilities reactor
+   First Landing: utilities reactor
+   First Landing: utilities reactor
+   FOUND at cell 1248: settlements 1 -> 1
+== year 102 pop 8545 towns 1 funds 8017 won false lost false
+   First Landing: utilities reactor
+   First Landing: utilities reactor
+   First Landing: utilities reactor
+   program ghg: 0 -> 1
+   FOUND at cell 1391: settlements 1 -> 2
+   Marrow Creek: grid to 2 (720 cr) grid
+   Marrow Creek: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Marrow Creek: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 109 pop 10378 towns 2 funds 3140 won false lost false
+   repair reactor at 30,40 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: utilities reactor
+   First Landing: zones 4:0.05 1:-0.18 3:-0.26 2:-0.30 5:-0.36
+   Marrow Creek: utilities reactor,water
+   Marrow Creek: no room for a dome: grid 3 grid
+   Marrow Creek: no room for a dome: grid 4 grid
+   program n2: 1 -> 0
+== year 115 pop 11454 towns 2 funds -2000 won false lost false
+   repair dome at 51,27 -> clicked SEND A REPAIR CREW (80 CR)
+   repair reactor at 30,40 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: poor
+   Marrow Creek: poor
+== year 121 pop 12863 towns 2 funds -2000 won false lost false
+   First Landing: poor
+   Marrow Creek: poor
+== year 128 pop 14645 towns 2 funds -1495 won false lost false
+   First Landing: poor
+   Marrow Creek: poor
+== year 132 pop 16067 towns 2 funds 246 won false lost false
+   repair dome at 51,67 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: zones 4:0.31 3:0.12 1:0.03 5:-0.13 2:-0.30 z4
+   First Landing: zones 4:0.31 3:0.12 1:0.03 5:-0.13 2:-0.30 z4
+   First Landing: zones 4:0.31 3:0.12 1:0.03 5:-0.13 2:-0.30 z4
+   Marrow Creek: no room for a dome: grid 5 grid
+   Marrow Creek: poor
+== year 138 pop 18907 towns 2 funds 5282 won false lost false
+   First Landing: utilities reactor,oxygen
+   First Landing: zones 4:0.22 1:0.22 3:0.16 2:-0.09 5:-0.15 z4,z1
+   First Landing: zones 4:0.22 1:0.22 3:0.16 2:-0.09 5:-0.15 z4,z1
+   Marrow Creek: zones 1:0.44 3:0.23 4:-0.10 2:-0.30 5:-0.40 dome,z3
+   Marrow Creek: zones 1:0.44 3:0.23 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   Marrow Creek: zones 1:0.44 3:0.23 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   FOUND at cell 1291: settlements 2 -> 3
+   Kestrel Bay: grid to 2 (720 cr) grid
+   Kestrel Bay: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Kestrel Bay: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 145 pop 21915 towns 3 funds 8342 won false lost false
+   First Landing: utilities reactor
+   First Landing: zones 1:0.19 3:0.12 4:0.12 2:-0.05 5:-0.11 z1
+   First Landing: zones 1:0.19 3:0.12 4:0.12 2:-0.05 5:-0.11 dome
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Kestrel Bay: utilities reactor,water
+   Kestrel Bay: no room for a dome: grid 3 grid
+   Kestrel Bay: zones 3:0.46 1:0.22 4:-0.10 5:-0.24 2:-0.25 z3,dome
+   program co2: 0 -> 2
+   FOUND at cell 1216: settlements 3 -> 4
+   Ostrava: grid to 2 (720 cr) grid
+   Ostrava: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Ostrava: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 151 pop 24751 towns 4 funds 8089 won false lost false
+   repair dome at 65,31 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: zones 1:0.15 3:0.10 4:0.10 2:-0.09 5:-0.10 z1
+   First Landing: zones 1:0.15 3:0.10 4:0.10 2:-0.09 5:-0.10 z1
+   First Landing: zones 1:0.15 3:0.10 4:0.10 2:-0.09 5:-0.10 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Kestrel Bay: zones 1:0.46 3:0.21 4:-0.10 2:-0.30 5:-0.33 z1,z3
+   Kestrel Bay: zones 1:0.46 3:0.21 4:-0.10 2:-0.30 5:-0.33 z1,z3
+   Kestrel Bay: zones 1:0.46 3:0.21 4:-0.10 2:-0.30 5:-0.33 z1,z3
+   Ostrava: utilities reactor,water
+   Ostrava: no room for a dome: grid 3 grid
+   Ostrava: zones 3:0.46 1:0.20 4:-0.10 2:-0.14 5:-0.23 z3,dome
+   program co2: 2 -> 0
+   FOUND at cell 2217: settlements 4 -> 5
+   Valle Luz: grid to 2 (720 cr) grid
+   Valle Luz: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Valle Luz: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 157 pop 28154 towns 5 funds 10494 won false lost false
+   First Landing: utilities reactor
+   First Landing: zones 1:0.14 4:0.10 3:0.09 2:-0.01 5:-0.25 clinic,shelter,z1
+   First Landing: zones 1:0.14 4:0.10 3:0.09 2:-0.01 5:-0.25 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.11 2:-0.30 5:-0.40 dome
+   Marrow Creek: utilities reactor
+   Kestrel Bay: utilities reactor
+   Kestrel Bay: zones 1:0.14 3:-0.10 4:-0.10 2:-0.12 5:-0.19 z1
+   Kestrel Bay: zones 1:0.14 3:-0.10 4:-0.10 2:-0.12 5:-0.19 z1
+   Ostrava: zones 1:0.46 3:0.22 4:-0.10 2:-0.29 5:-0.33 z1,z3
+   Ostrava: zones 1:0.46 3:0.22 4:-0.10 2:-0.29 5:-0.33 z1,z3
+   Ostrava: zones 1:0.46 3:0.22 4:-0.10 2:-0.29 5:-0.33 z1,z3
+   Valle Luz: utilities reactor,water
+   Valle Luz: no room for a dome: grid 3 grid
+   Valle Luz: zones 3:0.43 1:0.25 4:-0.10 2:-0.15 5:-0.40 z3,dome
+   FOUND at cell 2010: settlements 5 -> 6
+   Nkosi Ridge: grid to 2 (720 cr) grid
+   Nkosi Ridge: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Nkosi Ridge: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 159 pop 29402 towns 6 funds 5169 won false lost false
+   First Landing: zones 1:0.14 4:0.06 3:0.02 2:-0.10 5:-0.33 z1
+   First Landing: zones 1:0.14 4:0.06 3:0.02 2:-0.10 5:-0.33 z1
+   First Landing: zones 1:0.14 4:0.06 3:0.02 2:-0.10 5:-0.33 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.13 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.13 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.53 4:-0.10 3:-0.13 2:-0.30 5:-0.40 z1
+   Kestrel Bay: zones 1:0.13 3:-0.09 4:-0.10 5:-0.12 2:-0.14 z1
+   Kestrel Bay: zones 1:0.13 3:-0.09 4:-0.10 5:-0.12 2:-0.14 dome
+   Kestrel Bay: zones 1:0.13 3:-0.09 4:-0.10 5:-0.12 2:-0.14 z1
+   Ostrava: utilities reactor
+   Ostrava: zones 1:0.13 3:0.05 4:-0.10 2:-0.18 5:-0.29 z1
+   Ostrava: zones 1:0.13 3:0.05 4:-0.10 2:-0.18 5:-0.29 z1
+   Valle Luz: zones 1:0.44 3:0.24 4:-0.10 2:-0.19 5:-0.40 z1,z3
+   Valle Luz: zones 1:0.44 3:0.24 4:-0.10 2:-0.19 5:-0.40 z1,z3
+   Valle Luz: zones 1:0.44 3:0.24 4:-0.10 2:-0.19 5:-0.40 z1,z3
+   Nkosi Ridge: utilities reactor,water
+   Nkosi Ridge: zones 3:0.45 1:-0.05 4:-0.10 2:-0.22 5:-0.25 z3
+   Nkosi Ridge: zones 3:0.45 1:-0.05 4:-0.10 2:-0.22 5:-0.25 z3
+== year 166 pop 35030 towns 6 funds 11425 won false lost false
+   First Landing: utilities water
+   First Landing: zones 2:0.50 4:0.16 3:0.16 1:0.13 5:-0.16 z2,z4
+   First Landing: zones 2:0.50 4:0.16 3:0.16 1:0.13 5:-0.16 z2,dome
+   Marrow Creek: zones 1:0.15 4:-0.10 3:-0.17 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.15 4:-0.10 3:-0.17 2:-0.30 5:-0.40 z1
+   Marrow Creek: zones 1:0.15 4:-0.10 3:-0.17 2:-0.30 5:-0.40 z1
+   Kestrel Bay: utilities reactor,water
+   Kestrel Bay: zones 2:0.50 1:0.11 3:-0.08 4:-0.10 5:-0.15 z2
+   Kestrel Bay: zones 2:0.50 1:0.11 3:-0.08 4:-0.10 5:-0.15 z2
+   Ostrava: zones 1:0.13 2:-0.05 3:-0.09 4:-0.10 5:-0.11 z1
+   Ostrava: zones 1:0.13 2:-0.05 3:-0.09 4:-0.10 5:-0.11 dome
+   Ostrava: zones 1:0.13 2:-0.05 3:-0.09 4:-0.10 5:-0.11 z1
+   Valle Luz: utilities reactor
+   Valle Luz: zones 1:0.20 3:-0.10 4:-0.10 2:-0.19 5:-0.28 z1
+   Valle Luz: zones 1:0.20 3:-0.10 4:-0.10 2:-0.19 5:-0.28 z1
+   Nkosi Ridge: no room for a dome: grid 3 grid
+   Nkosi Ridge: zones 1:0.43 3:0.25 4:-0.10 5:-0.19 2:-0.30 dome,z3
+   Nkosi Ridge: zones 1:0.43 3:0.25 4:-0.10 5:-0.19 2:-0.30 z1,z3
+   FOUND at cell 2535: settlements 6 -> 7
+   Hanok: grid to 2 (720 cr) grid
+   Hanok: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Hanok: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 171 pop 40130 towns 7 funds 12120 won false lost false
+   repair dome at 26,20 -> clicked SEND A REPAIR CREW (80 CR)
+   First Landing: zones 3:0.13 1:0.13 4:0.12 2:-0.06 5:-0.15 z3,z1
+   First Landing: zones 3:0.13 1:0.13 4:0.12 2:-0.06 5:-0.15 z3,z1
+   First Landing: zones 3:0.13 1:0.13 4:0.12 2:-0.06 5:-0.15 z3,z1
+   Marrow Creek: zones 1:0.12 3:-0.09 4:-0.10 2:-0.26 5:-0.40 z1
+   Marrow Creek: zones 1:0.12 3:-0.09 4:-0.10 2:-0.26 5:-0.40 z1
+   Marrow Creek: zones 1:0.12 3:-0.09 4:-0.10 2:-0.26 5:-0.40 z1
+   Kestrel Bay: zones 4:0.28 1:0.25 3:-0.06 2:-0.07 5:-0.18 z4,z1
+   Kestrel Bay: zones 4:0.28 1:0.25 3:-0.06 2:-0.07 5:-0.18 z4,dome
+   Kestrel Bay: zones 4:0.28 1:0.25 3:-0.06 2:-0.07 5:-0.18 z4,z1
+   Ostrava: utilities reactor,water
+   Ostrava: zones 1:0.08 2:-0.04 3:-0.09 4:-0.10 5:-0.17
+   Valle Luz: utilities water
+   Valle Luz: zones 1:0.25 2:0.03 3:-0.07 4:-0.10 5:-0.16 z1
+   Valle Luz: zones 1:0.25 2:0.03 3:-0.07 4:-0.10 5:-0.16 dome
+   Nkosi Ridge: utilities reactor
+   Nkosi Ridge: zones 1:0.53 3:-0.03 4:-0.10 2:-0.15 5:-0.17 z1
+   Nkosi Ridge: zones 1:0.53 3:-0.03 4:-0.10 2:-0.15 5:-0.17 z1
+   Hanok: utilities reactor,water
+   Hanok: no room for a dome: grid 3 grid
+   Hanok: zones 3:0.45 1:0.15 4:-0.10 5:-0.25 2:-0.28 z3,dome
+   FOUND at cell 1094: settlements 7 -> 8
+   Tern Point: grid to 2 (720 cr) grid
+   Tern Point: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Tern Point: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 176 pop 45586 towns 8 funds 13238 won false lost false
+   First Landing: utilities reactor
+   First Landing: utilities water
+   First Landing: zones 1:0.13 4:0.08 3:0.07 2:0.00 5:-0.13 z1
+   Marrow Creek: zones 1:0.10 2:-0.05 4:-0.10 3:-0.11 5:-0.33
+   Kestrel Bay: utilities reactor
+   Kestrel Bay: zones 1:0.26 4:-0.12 2:-0.13 3:-0.15 5:-0.18 z1
+   Kestrel Bay: zones 1:0.26 4:-0.12 2:-0.13 3:-0.15 5:-0.18 z1
+   Ostrava: zones 2:0.50 4:0.28 1:0.22 3:-0.05 5:-0.14 z2,z4
+   Ostrava: zones 2:0.50 4:0.28 1:0.22 3:-0.05 5:-0.14 z2,z4
+   Ostrava: zones 2:0.50 4:0.28 1:0.22 3:-0.05 5:-0.14 z2,z4
+   repair reactor at 55,45 -> clicked SEND A REPAIR CREW (80 CR)
+   Valle Luz: utilities reactor
+   Valle Luz: utilities reactor
+   Valle Luz: utilities reactor
+   Nkosi Ridge: zones 1:0.51 3:-0.03 2:-0.10 4:-0.10 5:-0.14 z1
+   Nkosi Ridge: zones 1:0.51 3:-0.03 2:-0.10 4:-0.10 5:-0.14 z1
+   Nkosi Ridge: zones 1:0.51 3:-0.03 2:-0.10 4:-0.10 5:-0.14 z1
+   Hanok: zones 1:0.45 3:0.23 4:-0.10 5:-0.29 2:-0.30 z1,z3
+   Hanok: zones 1:0.45 3:0.23 4:-0.10 5:-0.29 2:-0.30 z1,z3
+   Hanok: zones 1:0.45 3:0.23 4:-0.10 5:-0.29 2:-0.30 z1,z3
+   Tern Point: utilities reactor,water
+   Tern Point: no room for a dome: grid 3 grid
+== year 176 pop 45586 towns 8 funds 8686 won false lost false
+   First Landing: grid to 6 (95 cr) grid
+   Marrow Creek: grid to 2 (13 cr) grid
+   Kestrel Bay: grid to 2 (0 cr) grid
+   Ostrava: grid to 2 (0 cr) grid
+   repair reactor at 55,45 -> clicked SEND A REPAIR CREW (80 CR)
+   Valle Luz: grid to 2 (0 cr) grid
+   Nkosi Ridge: grid to 2 (0 cr) grid
+   Hanok: grid to 2 (0 cr) grid
+   Tern Point: grid to 2 (0 cr) grid
+== year 197 pop 58017 towns 8 funds 88530 won false lost false
+   First Landing: utilities reactor
+   Marrow Creek: grid to 3 (26 cr) grid
+   repair reactor at 50,35 -> clicked SEND A REPAIR CREW (80 CR)
+   Kestrel Bay: grid to 3 (0 cr) grid
+   Ostrava: grid to 3 (0 cr) grid
+   Valle Luz: grid to 3 (0 cr) grid
+   Nkosi Ridge: grid to 3 (0 cr) grid
+   Hanok: grid to 3 (14 cr) grid
+   Tern Point: no room for a dome: grid 3 grid
+   program ghg: 1 -> 0
+   works reactor 17900 -> clicked BUILD STAGE 1: 17,900 CR
+== year 220 pop 57076 towns 8 funds 175671 won false lost false
+   First Landing: utilities water
+   Marrow Creek: zones 1:0.50 3:0.00 4:-0.10 5:-0.12 2:-0.19 dome
+   Kestrel Bay: utilities water
+   Ostrava: zones 1:0.33 4:-0.25 3:-0.26 5:-0.29 2:-0.30 dome
+   repair dome at 48,48 -> clicked SEND A REPAIR CREW (80 CR)
+   Valle Luz: zones 2:0.50 1:0.50 4:0.28 3:-0.05 5:-0.28 z2,z1
+   Nkosi Ridge: zones 1:0.48 4:0.33 3:0.04 2:-0.07 5:-0.22 z1,dome
+   Hanok: utilities reactor
+   Tern Point: zones 1:0.40 3:0.20 4:-0.10 2:-0.30 5:-0.40 dome,z3
+   works vault 62100 -> clicked BUILD STAGE 3: 62,100 CR
+   FOUND at cell 1482: settlements 8 -> 9
+   Salt Cairn: grid to 2 (720 cr) grid
+   Salt Cairn: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Salt Cairn: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 246 pop 61528 towns 9 funds 225285 won false lost false
+   First Landing: zones 1:0.41 3:0.20 4:0.18 2:-0.04 5:-0.14 school,rescue,shelter,dome,z3
+   Marrow Creek: zones 1:0.50 3:0.00 4:-0.10 5:-0.12 2:-0.30 z1
+   Kestrel Bay: zones 1:0.50 2:0.50 3:-0.00 5:-0.10 4:-0.13 clinic,z1,z2
+   Ostrava: zones 1:0.54 3:-0.12 5:-0.14 4:-0.17 2:-0.30 z1
+   Valle Luz: zones 1:0.49 4:0.32 3:0.02 5:-0.14 2:-0.20 z1,z4
+   repair dome at 48,48 -> clicked SEND A REPAIR CREW (80 CR)
+   Nkosi Ridge: utilities water
+   Hanok: zones 1:0.56 4:-0.10 3:-0.22 2:-0.30 5:-0.40 z1
+   Tern Point: zones 1:0.51 3:-0.07 4:-0.10 2:-0.30 5:-0.40 z1
+   Salt Cairn: zones 1:0.39 3:0.32 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   works reactor 42500 -> clicked BUILD STAGE 2: 42,500 CR
+   FOUND at cell 2183: settlements 9 -> 10
+   Ayla: grid to 2 (720 cr) grid
+   Ayla: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Ayla: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 270 pop 70300 towns 10 funds 312654 won false lost false
+   First Landing: zones 2:0.50 1:0.39 3:0.22 4:0.19 5:-0.12 z2,z1
+   Marrow Creek: zones 1:0.46 4:0.36 3:0.08 5:-0.14 2:-0.17 z1,z4
+   Kestrel Bay: grid to 4 (1545 cr) grid
+   Ostrava: zones 1:0.52 3:-0.06 5:-0.11 4:-0.12 2:-0.15 z1
+   Valle Luz: zones 1:0.50 4:0.07 3:-0.00 5:-0.11 2:-0.13 dome
+   Nkosi Ridge: zones 1:0.45 4:0.37 3:0.11 2:-0.05 5:-0.22 z1,z4
+   Hanok: utilities water
+   Tern Point: zones 1:0.44 3:0.12 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   Salt Cairn: utilities water
+   Ayla: zones 3:0.36 1:0.36 4:-0.10 2:-0.30 5:-0.40 z3,z1
+   works reactor 100700 -> clicked BUILD STAGE 3: 100,700 CR
+   FOUND at cell 1152: settlements 10 -> 11
+   Brightwater: grid to 2 (720 cr) grid
+   Brightwater: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Brightwater: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 290 pop 75216 towns 11 funds 326381 won false lost false
+   First Landing: utilities water
+   Marrow Creek: utilities water
+   Kestrel Bay: zones 1:0.50 3:0.01 5:-0.08 2:-0.10 4:-0.12 z1
+   Ostrava: zones 1:0.50 3:-0.04 2:-0.11 4:-0.13 5:-0.14 z1
+   Valle Luz: zones 1:0.42 4:0.05 3:-0.05 5:-0.17 2:-0.19 z1
+   Nkosi Ridge: zones 2:0.50 1:0.47 4:0.08 3:0.08 5:-0.19 z2,z1
+   Hanok: zones 1:0.47 4:-0.10 3:-0.14 2:-0.14 5:-0.31 z1
+   Tern Point: zones 1:0.47 3:0.06 4:-0.10 2:-0.25 5:-0.27 z1
+   Salt Cairn: no room for a dome: grid 3 grid
+   Ayla: utilities water
+   Brightwater: utilities water
+   works mirror 30800 -> clicked BUILD STAGE 1: 30,800 CR
+== year 310 pop 77329 towns 11 funds 427575 won false lost false
+   First Landing: zones 1:0.38 3:0.20 4:0.19 2:0.00 5:-0.18 z1,z3
+   Marrow Creek: zones 2:0.50 1:0.48 3:0.06 4:0.05 5:-0.11 z2,z1
+   Kestrel Bay: zones 1:0.48 3:0.04 5:0.01 4:-0.11 2:-0.12 z1
+   Ostrava: utilities water
+   Valle Luz: zones 1:0.48 4:0.13 3:0.04 2:-0.11 5:-0.16 z1,z4
+   Nkosi Ridge: zones 1:0.42 4:0.14 3:0.11 5:-0.13 2:-0.17 dome,dome
+   Hanok: zones 1:0.28 4:-0.10 2:-0.10 3:-0.13 5:-0.29 dome
+   Tern Point: zones 1:0.43 3:0.15 4:-0.10 5:-0.20 2:-0.24 z1,z3
+   Salt Cairn: zones 1:0.46 3:0.09 4:-0.10 2:-0.30 5:-0.40 dome
+   Ayla: no room for a dome: grid 3 grid
+   Brightwater: zones 1:0.40 3:0.23 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   works mirror 77000 -> clicked BUILD STAGE 2: 77,000 CR
+   FOUND at cell 1236: settlements 11 -> 12
+   Coldharbour: grid to 2 (720 cr) grid
+   Coldharbour: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Coldharbour: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 333 pop 84058 towns 12 funds 514702 won false lost false
+   First Landing: zones 2:0.50 1:0.40 3:0.21 4:0.19 5:-0.15 z2,z1
+   Marrow Creek: zones 1:0.46 4:0.11 3:0.10 2:-0.12 5:-0.13 z1
+   Kestrel Bay: zones 1:0.47 3:0.08 5:0.07 4:-0.06 2:-0.12 z1
+   Ostrava: grid to 4 (1520 cr) grid
+   Valle Luz: utilities water
+   Nkosi Ridge: zones 1:0.40 4:0.13 3:0.10 5:-0.15 2:-0.18 z1,z4
+   Hanok: zones 1:0.50 2:0.50 4:0.30 3:-0.00 5:-0.13 z1,z2
+   Tern Point: zones 1:0.47 4:0.34 3:0.06 2:-0.15 5:-0.17 z1,dome
+   Salt Cairn: utilities reactor
+   Ayla: zones 1:0.45 3:0.10 4:-0.10 2:-0.30 5:-0.40 dome
+   Brightwater: no room for a dome: grid 3 grid
+   Coldharbour: utilities water
+   works mirror 198000 -> clicked BUILD STAGE 3: 198,000 CR
+   FOUND at cell 1075: settlements 12 -> 13
+   New Dunmore: grid to 2 (720 cr) grid
+   New Dunmore: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   New Dunmore: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 351 pop 89754 towns 13 funds 437988 won false lost false
+   First Landing: zones 1:0.40 3:0.21 4:0.20 2:-0.05 5:-0.13 z1,z3
+   Marrow Creek: zones 1:0.44 4:0.17 3:0.14 2:-0.11 5:-0.18 dome,dome
+   Kestrel Bay: zones 1:0.45 5:0.14 3:0.12 4:-0.01 2:-0.06 school,shelter,dome,dome
+   Ostrava: zones 1:0.50 3:-0.01 5:-0.10 4:-0.12 2:-0.14 clinic,z1
+   Valle Luz: zones 2:0.50 1:0.49 3:0.03 4:-0.04 5:-0.11 clinic,z2,z1
+   Nkosi Ridge: zones 1:0.46 3:0.07 4:-0.05 2:-0.11 5:-0.13 z1
+   Hanok: zones 1:0.48 4:0.34 3:0.05 2:0.03 5:-0.14 z1,z4
+   Tern Point: utilities water
+   Salt Cairn: zones 1:0.45 3:0.10 4:-0.10 2:-0.30 5:-0.40 z1
+   Ayla: utilities reactor
+   Brightwater: zones 1:0.46 3:0.08 4:-0.10 2:-0.30 5:-0.40 dome
+   Coldharbour: zones 1:0.40 3:0.21 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   New Dunmore: utilities water
+   works heat 44400 -> clicked BUILD STAGE 1: 44,400 CR
+   FOUND at cell 2230: settlements 13 -> 14
+   Pilar: grid to 2 (720 cr) grid
+   Pilar: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+   Pilar: zones 2:1.00 5:1.00 3:0.76 4:-0.10 1:-0.58 z2,z5
+== year 370 pop 95377 towns 14 funds 538247 won false lost false
+   First Landing: zones 1:0.41 4:0.20 3:0.20 2:-0.02 5:-0.11 z1,dome
+   Marrow Creek: zones 1:0.44 4:0.17 3:0.13 2:-0.11 5:-0.18 z1,z4
+   Kestrel Bay: zones 1:0.45 5:0.15 3:0.12 4:-0.01 2:-0.05 z1,z5
+   Ostrava: zones 1:0.49 3:0.02 5:-0.08 4:-0.10 2:-0.11 z1
+   Valle Luz: grid to 4 (1536 cr) grid
+   Nkosi Ridge: zones 1:0.44 3:0.13 4:0.02 2:-0.04 5:-0.10 clinic,z1,z3
+   Hanok: zones 2:0.50 1:0.49 4:0.09 3:0.03 5:-0.16 z2,z1
+   Tern Point: zones 1:0.45 4:0.37 3:0.11 2:-0.05 5:-0.27 z1,z4
+   Salt Cairn: zones 1:0.38 3:0.23 4:-0.10 2:-0.30 5:-0.31 z1,z3
+   Ayla: zones 1:0.46 3:0.09 4:-0.10 2:-0.30 5:-0.40 z1
+   Brightwater: utilities reactor
+   Coldharbour: no room for a dome: grid 3 grid
+   New Dunmore: zones 1:0.43 3:0.24 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   Pilar: utilities water
+   program co2: 0 -> 2
+   works heat 114000 -> clicked BUILD STAGE 2: 114,000 CR
+== year 389 pop 100105 towns 14 funds 579569 won false lost false
+   First Landing: utilities water,oxygen
+   Marrow Creek: zones 1:0.63 3:0.09 4:-0.08 5:-0.10 2:-0.13 z1
+   Kestrel Bay: utilities water
+   Ostrava: zones 1:0.49 3:0.04 5:-0.02 4:-0.11 2:-0.12 z1
+   Valle Luz: zones 1:0.48 3:0.06 4:0.02 5:-0.08 2:-0.12 z1
+   Nkosi Ridge: utilities water
+   Hanok: zones 1:0.48 4:0.14 3:0.05 2:-0.14 5:-0.15 dome,dome
+   repair dome at 48,48 -> clicked SEND A REPAIR CREW (80 CR)
+   Tern Point: zones 2:0.50 1:0.46 3:0.09 4:0.09 5:-0.14 z2,z1
+   Salt Cairn: zones 1:0.43 3:0.14 4:-0.10 2:-0.13 5:-0.17 z1,z3
+   Ayla: zones 1:0.39 3:0.23 4:-0.10 5:-0.28 2:-0.30 z1,z3
+   Brightwater: zones 1:0.47 3:0.07 4:-0.10 2:-0.30 5:-0.40 z1
+   Coldharbour: zones 1:0.47 3:0.07 4:-0.10 2:-0.30 5:-0.40 dome
+   New Dunmore: no room for a dome: grid 3 grid
+   Pilar: zones 1:0.40 3:0.24 4:-0.10 2:-0.30 5:-0.40 z1,z3
+   program co2: 2 -> 0
+   works heat 285000 -> clicked BUILD STAGE 3: 285,000 CR
+== year 405 pop 105081 towns 14 funds 437569 won false lost false
+   First Landing: zones 1:0.41 4:0.20 3:0.20 2:0.02 5:-0.17 z1,z4
+   Marrow Creek: zones 1:0.42 3:0.16 4:0.05 5:0.01 2:-0.03 clinic,z1,z3
+   Kestrel Bay: zones 2:0.50 1:0.45 3:0.12 4:0.02 5:-0.11 z2,z1
+   Ostrava: zones 1:0.47 3:0.09 5:0.07 4:-0.05 2:-0.13 z1
+   Valle Luz: zones 1:0.45 3:0.11 4:0.08 5:-0.00 2:-0.11 z1
+   Nkosi Ridge: zones 2:0.50 1:0.47 3:0.09 4:0.03 5:-0.12 z2,dome
+   Hanok: zones 1:0.48 4:0.13 3:0.05 2:-0.14 5:-0.15 z1,z4
+   repair reactor at 55,45 -> clicked SEND A REPAIR CREW (80 CR)
+   Tern Point: utilities reactor
+   Salt Cairn: zones 1:0.48 3:0.05 4:-0.10 2:-0.11 5:-0.19 z1
+   Ayla: zones 1:0.44 3:0.13 4:-0.10 5:-0.14 2:-0.18 z1,z3
+   Brightwater: zones 1:0.40 3:0.21 4:-0.10 2:-0.30 5:-0.35 z1,z3
+   Coldharbour: utilities reactor
+   New Dunmore: zones 1:0.14 3:-0.03 4:-0.10 2:-0.30 5:-0.40 dome
+   Pilar: no room for a dome: grid 3 grid

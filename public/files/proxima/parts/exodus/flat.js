@@ -339,7 +339,7 @@
     if (ui.path && ui.path.length) drawPath(c, ui.path, ui.pathFrom, s);
     for (const u of S.units) if (u.path.length) drawRoute(c, u, s, u.id === ui.selUnit);
     for (const [u, x, y, n] of units) drawUnit(c, S, u, x, y, s, n);
-    drawLabels(c, S, s, cities);
+    drawLabels(c, S, s, cities); labelBloc(c, S, s, true);
     drawAnims(c, S, s); drawMarks(c, s);
     mk('labels');
     // the board sits under a lamp: edges fall off a little
@@ -473,8 +473,10 @@
     const last = path[path.length - 1], [lx, ly] = F.screenOf(last); c.fillStyle = COL.lamp; c.beginPath(); c.arc(lx, ly, Math.max(3, s * 0.12), 0, 6.2832); c.fill();
     c.restore();
   }
-  function labelBloc(c, S, s) {                              // bloc names across the land, under the tokens, when the map is wide
-    if (s >= 15) return; c.textAlign = 'center'; c.textBaseline = 'middle';
+  /* v0.84: with city names on (s >= 8) the bloc names are placed in the dynamic pass, AFTER the tokens and city labels, and must find clear space (centre, then up and down);
+     they used to be painted into the static layer first, so a bloc name ran straight through the city names (world-fit labels collided). */
+  function labelBloc(c, S, s, dyn) {                         // bloc names across the land, under the tokens, when the map is wide
+    if (s >= 15 || (s >= 8) !== !!dyn) return; c.textAlign = 'center'; c.textBaseline = 'middle';
     const base = Math.max(9, Math.min(26, s * 1.7)), placed = [];
     const order = Wd.BLOCS.slice().sort((a, b) => Wd.blocHexes[b.i].length - Wd.blocHexes[a.i].length);   // big blocs claim their label first; a label that would overlap one placed is dropped
     for (const b of order) {
@@ -484,9 +486,14 @@
       const sc = visible(cx); for (let k = 0; k < sc.length; k += 2) {
         c.font = '700 ' + base + 'px "Source Serif Pro", Georgia, serif'; c.letterSpacing = Math.round(base * 0.08) + 'px';
         let size = base, w = c.measureText(name).width; if (w > reach) { size = Math.max(8, base * reach / w); c.font = '700 ' + size + 'px "Source Serif Pro", Georgia, serif'; c.letterSpacing = '0px'; w = c.measureText(name).width; }
-        const x = sc[k], y = sc[k + 1], bx = [x - w / 2, y - size * 0.6, x + w / 2, y + size * 0.6];
-        if (bx[0] < 2 || bx[2] > F.w - 2 || bx[1] < 2 || bx[3] > F.h - 2 || placed.some((p) => bx[0] < p[2] && bx[2] > p[0] && bx[1] < p[3] && bx[3] > p[1])) { c.letterSpacing = '0px'; continue; }
-        placed.push(bx);
+        let x = sc[k], y = sc[k + 1], bx = null;
+        for (const dy of dyn ? [0, -size * 1.1, size * 1.1, -size * 2.2, size * 2.2] : [0]) {
+          const t = [x - w / 2, y + dy - size * 0.6, x + w / 2, y + dy + size * 0.6];
+          if (t[0] < 2 || t[2] > F.w - 2 || t[1] < 2 || t[3] > F.h - 2 || placed.some((p) => t[0] < p[2] && t[2] > p[0] && t[1] < p[3] && t[3] > p[1]) || (dyn && hit(t))) continue;
+          bx = t; y += dy; break;
+        }
+        if (!bx) { c.letterSpacing = '0px'; continue; }
+        placed.push(bx); if (dyn) occ.push(bx);
         c.lineWidth = 3; c.strokeStyle = 'rgba(6,7,13,0.7)'; c.strokeText(name, x, y);
         c.fillStyle = sb.status === 'coalition' ? COL.bone : 'rgba(215,219,213,0.62)'; c.fillText(name, x, y); c.letterSpacing = '0px';
       }

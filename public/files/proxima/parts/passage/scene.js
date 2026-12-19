@@ -37,13 +37,16 @@
     if (progress) progress(0.04, 'Surfaces');
     if (phone) await K.load('surf512/'); else { await K.load('../../assets/surf/', ['rust', 'floor', 'cloth', 'wood']); view.rockP = K.load('../../assets/surf/', ['rock'], true).then(() => { view.rockReady = true; }); }
     view.rockReady = phone || view.rockReady;
-    const st = window.Gfx.stage(canvas, { bloom: phone ? 0.22 : 0.32, radius: 0.5, thresh: 0.95, exposure: 1.18, fov: 52, samples: phone ? 0 : 2, pixels: phone ? 0.9e6 : 2.6e6 });
+    const st = window.Gfx.stage(canvas, { bloom: phone ? 0.22 : 0.32, radius: 0.5, thresh: 0.95, exposure: 1.18, fov: 70, samples: phone ? 0 : 2, pixels: phone ? 0.9e6 : 2.6e6 });
     const { scene, camera, renderer, composer } = st;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     { const clip = new T.Plane(new T.Vector3(0, -1, 0), 99); renderer.clippingPlanes = [clip]; st.clipPlane = clip; }
-    const sky = K.skyTex(); sky.mapping = T.EquirectangularReflectionMapping; scene.background = sky; scene.fog = null;
+    const sky = K.skyTex(); sky.mapping = T.EquirectangularReflectionMapping; scene.background = sky; scene.fog = new T.FogExp2(0x12151b, 0.03);
     const dreadPass = new lib.ShaderPass(DREAD_PASS); composer.addPass(dreadPass);
     const U = dreadPass.uniforms; U.uPl.value = new T.Vector3(0.5, 0.5, 0);
+    const fpS = (k, d) => { try { const v = localStorage.getItem('proxima-passage-' + k); return v == null ? d : v; } catch (e) { return d; } };
+    _v1 = new T.Vector3(); _v2 = new T.Vector3(); _up = new T.Vector3(0, 1, 0); _fc = new T.Color(); _fb = new T.Color(0x12151b);
+    view.fp = { yaw: null, pitch: 0, fov: +fpS('fov', 70), bobOn: fpS('bob', 'on') !== 'off', bobA: 0, ph: 0, steps: 0, hideK: 0, eye: 1.65, sens: +fpS('sens', 1), lampDir: null };
     Object.assign(view, { clip: st.clipPlane, st, scene, camera, T, S, mode: 'A', cutFade: 0, customCam: null, lastRoom: null, lastCam: -1, shake: 0, hurt: 0, cine: null, people: {}, loadedPeople: false, aspect: 1 });
 
     /* ---- rooms: built when needed, a few at a time, never all at once ---- */
@@ -53,7 +56,7 @@
       if (view.rooms[id]) return view.rooms[id];
       if ((id === 'garden' || id === 'reactor' || id === 'sealed') && !view.rockReady) return null;       // planters and shields need the rock photograph
       const t0 = performance.now(); const b = RM.buildRoom(L.ROOMS[id]); scene.add(b.group); b.group.visible = false; view.rooms[id] = b; view.nbuilt++;
-      for (const dd of Object.values(b.doors)) dd.t = dd.open;
+      for (const dd of Object.values(b.doors)) { dd.t = dd.open; scene.add(dd.g); dd.g.visible = false; }      // v0.9x: a door is its own group, drawn when either of its rooms is
       view.buildLog.push([id, Math.round(performance.now() - t0)]);
       populate(id);
       // warm the shaders now, off the walking path: compileAsync reads the visible set, so show the room for that one call
@@ -97,11 +100,12 @@
         const g = new T.SkinnedMesh(n.geometry, gm); g.bind(n.skeleton, n.bindMatrix); g.frustumCulled = false; g.renderOrder = 12; g.visible = false; n.parent.add(g); P.ghosts.push(g); });
     }
     view.fill = new T.PointLight(0xaec4ff, 0, 3.4, 2); scene.add(view.fill);
-    view.needPlayer = () => view.need(['player']).then(() => { if (!view.player) { view.player = mk('player', { pose: 'stand' }); if (view.player) addGhost(view.player); } return view.player; });
+    view.needPlayer = () => Promise.resolve(null);       // v0.9x: first person. The player's body is never drawn, so no figure is made for it
+    void addGhost; void GHOST_NONE;
     /* the Presence of this run: only the one figure the truth calls for */
     view.needPres = (kind) => {
       if (!kind || view.pres[kind]) return Promise.resolve(view.pres[kind] || null);
-      return view.need([kind]).then(() => { if (!view.pres[kind]) view.pres[kind] = mk(kind, kind === 'saboteur' ? { hood: true } : kind === 'keeper' ? { scale: 1.16 } : {}); return view.pres[kind]; });
+      return view.need([kind]).then(() => { if (!view.pres[kind]) view.pres[kind] = mk(kind, kind === 'saboteur' ? { hood: true, eyes: true, dark: 0.07, scale: 1.06 } : kind === 'keeper' ? { scale: 1.16, eyes: 'red', dark: 0.1 } : kind === 'listener' ? { eyes: true, dark: 0.3, scale: 1.04 } : {}); return view.pres[kind]; });
     };
     // pickups: small meshes, all at once
     view.items = {};
@@ -133,7 +137,7 @@
     // sparkle marker for what can be picked up
     const spr = new T.Sprite(new T.SpriteMaterial({ map: K.softTex(), color: 0xffe0a0, transparent: true, opacity: 0.0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); spr.scale.set(0.35, 0.35, 1); spr.visible = false; scene.add(spr); view.spark = spr;
 
-    camera.near = 0.06; camera.far = 120; camera.updateProjectionMatrix();
+    camera.near = 0.05; camera.far = 120; camera.updateProjectionMatrix();
     const yieldUI = () => new Promise((r) => setTimeout(r, 0));
     if (progress) progress(0.45, 'The first rooms'); await yieldUI(); view.buildRoom('cryo'); await yieldUI(); view.buildRoom('ringA');
     if (progress) progress(0.8, 'Waking you'); await view.needPlayer();
@@ -146,13 +150,13 @@
       if (room === 'council' || nb.includes('council')) view.need(HEADS);
       if (room === 'airlock' || room === 'sealed' || nb.includes('airlock')) view.needPres('saboteur');
     };
-    attach(view);
+    attach(view); if (root.PassageFPS) root.PassageFPS.makeMarker(view);
     /* v0.41: every room and every figure is made BEFORE play, one at a time with a breath between, behind the title (idle) or a short loading bar; nothing is built while the player walks.
        (Before: rooms of 24 to 340 ms and figures of 85 to 100 ms were made on the walking frames.) */
     view.allFrac = 0; view.allDone = false;
     view.buildAll = () => view.allP || (view.allP = (async () => {
       const breath = () => new Promise((r) => setTimeout(r, 20)), W0 = view.S && view.S.world, order = view.bq.order((W0 && W0.room) || 'cryo');
-      const roles = new Set(['player']); for (const id of ids) for (const nc of L.ROOMS[id].npcs) roles.add(nc.role); for (const r of HEADS) roles.add(r);
+      const roles = new Set(); for (const id of ids) for (const nc of L.ROOMS[id].npcs) roles.add(nc.role); for (const r of HEADS) roles.add(r);
       const total = order.length + roles.size; let n = 0;
       for (const id of order) {
         if (!view.rooms[id]) { if ((id === 'garden' || id === 'reactor' || id === 'sealed') && !view.rockReady && view.rockP) await view.rockP.catch(() => {}); try { view.buildRoom(id); } catch (e) { console.warn('room failed', id, e); } await breath(); }
@@ -168,12 +172,21 @@
   function attach(view) {
     WHITE = new T.Color(0xffffff);
     const { scene, camera, st, U } = view; const v3 = new T.Vector3(), cp = new T.Vector3(), ct = new T.Vector3(), tmpc = new T.Color();
-    let prev = null, lastX = 0, lastZ = 0, camNow = null, camFov = 52, occT = 0;
+    let prev = null;
     const OCC_H = { rack: 2.0, locker: 2.0, lockers: 2.0, shelf: 1.8, stack: 2.2, pillar: 2.4, cage: 2.4, reactor: 3.0, tank: 2.6, rackplant: 2.8, shield: 2.2, console: 1.5, console2: 1.5, crates: 1.4, crate: 1.0, suitlocker: 2.0, planter: 1.2, scope: 1.5, radio: 1.6, bunk: 1.6, dock: 1.6, safe: 1.0, pod: 1.3, drawers: 1.0, vdoor: 0 };
     // the build queue: rooms by distance (in doors) from where the player stands
     const bq = { t: 0.5, order(from) { const d = { [from]: 0 }, q = [from]; while (q.length) { const u = q.shift(); for (const nb of Wd.NEIGH[u] || []) if (!(nb.to in d)) { d[nb.to] = d[u] + 1; q.push(nb.to); } } return L.ROOM_IDS.slice().sort((a, b) => (d[a] == null ? 99 : d[a]) - (d[b] == null ? 99 : d[b])); } };
     view.bq = bq;
-    const roomsVisible = (W) => { const s = new Set([W.room]); for (const nb of Wd.NEIGH[W.room] || []) s.add(nb.to); return s; };
+    /* v0.9x first person: the whole ship is one space. A room is drawn when it is the one you are in, or when a door of it is open (or sliding) in a room that is drawn, up to two doors deep
+       (a long run of open doors); a shut door hides what is behind it, so a far room costs nothing. (Before: every neighbour was drawn all the time for the fixed cameras.) */
+    const doorAmt = (id) => { let m = 0; for (const rid in view.rooms) { const dd = view.rooms[rid].doors[id]; if (dd && dd.open > m) m = dd.open; } return m; };
+    const doorSeen = (W, id) => W.doors[id] === 'open' || doorAmt(id) > 0.01;
+    const roomsVisible = (W) => {
+      const s = new Set([W.room]), seen = new Set();
+      for (let hop = 0, front = [W.room]; hop < 2 && front.length; hop++) { const nx = []; for (const r of front) for (const nb of Wd.NEIGH[r] || []) { if (s.has(nb.to) || !doorSeen(W, nb.d.id)) continue; s.add(nb.to); nx.push(nb.to); seen.add(nb.d.id); } front = nx; }
+      for (const r of s) for (const nb of Wd.NEIGH[r] || []) seen.add(nb.d.id);
+      view.doorsSeen = seen; return s;
+    };
     view.roomsVisible = roomsVisible;
 
     view.setMode = (m) => { view.mode = m; };
@@ -191,45 +204,42 @@
       bq.t -= dt;
       if (bq.t <= 0 && dt < 0.04 && !built && view.active && !view.allP) { const want = bq.order(W.room); const nx = want.find((id) => !view.rooms[id] && (view.rockReady || !(id === 'garden' || id === 'reactor' || id === 'sealed'))); if (nx) { view.buildRoom(nx); bq.t = 0.45; } else bq.t = 1; }
       for (const id in view.rooms) view.rooms[id].group.visible = vis.has(id);
-      // ---- doors
-      for (const id of vis) { const rb = view.rooms[id]; if (!rb) continue; for (const dId in rb.doors) { const d = rb.doors[dId], st2 = W.doors[dId], tgt = st2 === 'open' ? 1 : 0; d.open += Math.max(-dt / 0.55, Math.min(dt / 0.55, tgt - d.open)); const eo = d.open * d.open * (3 - 2 * d.open); const horiz = d.dr.axis === 'h'; for (const h of d.halves) { const off = h.userData.sgn * eo * (d.dr.w / 2 - 0.02); if (horiz) h.position.x = off; else h.position.z = off; }
+      // ---- doors (each door is its own group, drawn when one of its rooms is; one that nobody sees just takes its state)
+      for (const rid in view.rooms) { const rb = view.rooms[rid]; for (const dId in rb.doors) { const d = rb.doors[dId], st2 = W.doors[dId], tgt = st2 === 'open' ? 1 : 0, seen = view.doorsSeen.has(dId); d.g.visible = seen;
+        if (!seen) { if (d.open !== tgt) { d.open = tgt; slideDoor(d); } continue; }
+        d.open += Math.max(-dt / 0.55, Math.min(dt / 0.55, tgt - d.open)); slideDoor(d);
         const col = (W.need && W.need.id === dId && W.t - W.need.t < 5) ? (Math.sin(t * 14) > 0 ? 0xff2a1a : 0xffffff) : st2 === 'open' ? 0x66ff99 : st2 === 'closed' ? 0xffc255 : (st2 === 'jammed' ? (Math.sin(t * 7) > 0 ? 0xff3b2a : 0x331008) : 0xff3b2a); d.lamp.material.color.setHex(col); } }
       // ---- live screens of this room (and the next one when it is a door away is not drawn: only here)
       { /* v0.5b: every monitor kind in the room animates (radio, cage, lock panel and pod heads included) */ const rr = L.ROOMS[W.room]; if (!rr._sk) { rr._sk = new Set(); for (const q of rr.props) { if (q.screen) rr._sk.add(q.screen); if (q.t === 'console' || q.t === 'console2') rr._sk.add(q.screen2 || (q.t === 'console2' ? 'boot' : 'log')); if (!q.screen && q.t === 'console') rr._sk.add('boot'); if (!q.screen && (q.t === 'term' || q.t === 'screen')) rr._sk.add('boot'); if (q.t === 'pod') rr._sk.add(q.dead ? 'cold' : 'boot'); if (q.t === 'radio' || q.t === 'cage') rr._sk.add('cold'); if (q.t === 'panel' && q.kind !== 'fuse') rr._sk.add('lock'); }} K.tickScreens(t, rr._sk); }
-      // ---- the player
-      const P = view.player, X = W.pos.x, Z = W.pos.z;
-      occT -= dt; if (occT <= 0 && P && P.ghosts) { occT = 0.1; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; let hid = false;
-        for (const o of Wd.OBST) { if (o.room !== W.room || !o.t) continue; const h = o.h || OCC_H[o.t]; if (!h || h < 0.5) continue; let a = 0, b = 1; const ddx = X - cx, ddz = Z - cz;
-          for (const [p0, d0, lo, hi] of [[cx, ddx, o.x0 - 0.05, o.x1 + 0.05], [cz, ddz, o.z0 - 0.05, o.z1 + 0.05]]) { if (Math.abs(d0) < 1e-6) { if (p0 < lo || p0 > hi) { a = 2; break; } } else { let t0 = (lo - p0) / d0, t1 = (hi - p0) / d0; if (t0 > t1) { const q = t0; t0 = t1; t1 = q; } a = Math.max(a, t0); b = Math.min(b, t1); } }
-          if (a <= b && a < 0.98) { const yIn = cy + (1.2 - cy) * Math.min(1, Math.max(a, 0)); if (yIn < h && (X < o.x0 - 0.01 || X > o.x1 + 0.01 || Z < o.z0 - 0.01 || Z > o.z1 + 0.01)) { hid = true; break; } } }
-        view.occluded = hid; }
-      if (P && P.ghosts) for (const g of P.ghosts) g.visible = !!view.occluded && !W.hide && !view.cine;
-      { const f = view.fill, lit0 = Wd.roomLit(S, W.room); f.position.set(X + (camera.position.x - X) * 0.12, 1.9, Z + (camera.position.z - Z) * 0.12); f.intensity = lerp(f.intensity, W.hide ? 0 : lit0 ? 0.7 : (W.lamp ? 1.1 : 2.6), Math.min(1, dt * 4)); } const jump = Math.hypot(X - lastX, Z - lastZ) / Math.max(dt, 1e-3); lastX = X; lastZ = Z;
-      if (P) {
-        P.group.visible = !W.hide; P.group.position.set(X, 0, Z); P.group.rotation.y = W.face;
-        const busy = W.busy ? { pose: 'hold', extra: { chest: 0.25 } } : null, sp = jump > 8 ? 0 : (W.speedNow == null ? jump : W.speedNow);      // the world's own ground speed drives the feet
-        if (!P.cine) PP.tick(P, dt, sp, Object.assign({ pose: W.hp <= 0 ? 'slump' : null, turn: W.turn || 0, roll: W.roll || 0, pitch: W.pitch || 0 }, busy || {}));
-      }
+      // ---- the player is never drawn (first person); a faint cool light rides with the head so that a dark room is not black on black
+      const X = W.pos.x, Z = W.pos.z;
+      { const f = view.fill, lit0 = Wd.roomLit(S, W.room); f.position.set(X, 1.9, Z); f.intensity = lerp(f.intensity, W.hide ? 0 : lit0 ? 0.35 : (W.lamp ? 0.5 : 1.8), Math.min(1, dt * 4)); }
+      // ---- the crew: each person has their own idle (a base stance, a rhythm of their own, a gesture now and then) and looks at you with the head before the body follows
+      const eyeP = fpEye(view);
       for (const p of view.npcs) { if (p.cine) continue; const on = vis.has(p.room); p.group.visible = on; if (on) {
-        // v0.5: each person has their own idle (a base stance, a rhythm of their own, a gesture now and then) and looks at you with the head before the body follows
         if (p.seed == null) { p.seed = hash01(p.home.x * 13.1 + p.home.z * 7.7); p.stance = p.home.pose === 'talk' ? 'talk' : ['stand', 'clasp', 'stand', 'back', 'lift', 'clasp'][Math.floor(p.seed * 6) % 6]; p.yaw = p.group.rotation.y; }
         const talk = p.home.pose === 'talk', ph = Math.sin(t * (0.4 + p.seed * 0.3) + p.seed * 40), gest = talk ? clamp((ph - 0.35) * 3, 0, 1) : clamp((ph - 0.86) * 5, 0, 1);
-        const dx = X - p.group.position.x, dz = Z - p.group.position.z, near = Math.hypot(dx, dz) < 6.5; let look = 0;
+        const dx = eyeP.x - p.group.position.x, dz = eyeP.z - p.group.position.z, dist = Math.hypot(dx, dz), near = dist < 6.5; let look = 0;
         if (near) { const want = Math.atan2(dx, dz); let d = want - p.group.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); look = clamp(d, -0.75, 0.75); if (Math.abs(d) > 0.6) p.group.rotation.y += d * Math.min(1, dt * 1.1); }
         else { let d = p.home.face * RAD - p.group.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.group.rotation.y += d * Math.min(1, dt * 0.6); }
         p.lookS = lerp(p.lookS || 0, look, Math.min(1, dt * 3));
-        PP.tick(p, dt, 0, { pose: p.stance, to: talk ? 'raise' : 'hold', k: gest * (talk ? 0.7 : 0.5), idle: { seed: p.seed, look: p.lookS } }); } }
-      // ---- the Presence
+        if (dist < 14 || !p.ticked) { p.ticked = 1; PP.tick(p, dt, 0, { pose: p.stance, to: talk ? 'raise' : 'hold', k: gest * (talk ? 0.7 : 0.5), idle: { seed: p.seed, look: p.lookS } }); } } }
+      // ---- the Presence. First person shows it where it stands, never walking: it is seen in a pose and moves in hops with a flicker (a figure seen between two blinks of the light), so no gait is ever on show
       const Pr = W.pres; for (const k in view.pres) if (view.pres[k]) view.pres[k].group.visible = false;
       if (Pr && Pr.kind && view.pres[Pr.kind] && !Pr.hidden && vis.has(Pr.room) && Pr.state !== 'dormant') {
-        const f = view.pres[Pr.kind]; f.group.visible = true; const ppx = f.px == null ? Pr.x : f.px, ppz = f.pz == null ? Pr.z : f.pz; const nx = lerp(ppx, Pr.x, Math.min(1, dt * 10)), nz = lerp(ppz, Pr.z, Math.min(1, dt * 10)); const spd = Math.hypot(nx - ppx, nz - ppz) / Math.max(dt, 1e-3); f.px = nx; f.pz = nz; f.group.position.set(nx, 0, nz);
-        const face = spd > 0.1 ? Math.atan2(nx - ppx, nz - ppz) : Math.atan2(X - nx, Z - nz); f.group.rotation.y = lerpAngle(f.group.rotation.y, face, Math.min(1, dt * 6));
-        PP.tick(f, dt, Pr.state === 'stunned' ? 0 : Math.min(spd, 3.6), { pose: Pr.state === 'stunned' ? 'slump' : null });
+        const f = view.pres[Pr.kind]; f.group.visible = true;
+        if (f.hx == null) { f.hx = Pr.x; f.hz = Pr.z; f.hopT = 0; f.alpha = 1; }
+        f.hopT -= dt; const far = Math.hypot(Pr.x - f.hx, Pr.z - f.hz);
+        if (far > 0.05 && f.hopT <= 0) { const stepL = Math.min(far, far > 5 ? far : 1.4); f.hx += (Pr.x - f.hx) / far * stepL; f.hz += (Pr.z - f.hz) / far * stepL; f.hopT = far > 5 ? 0.1 : (Pr.state === 'hunt' ? 0.34 : 0.55); f.blink = 0.11; f.face = Math.atan2(Pr.x - f.hx, Pr.z - f.hz); if (far > 5) f.snap = 1; }
+        f.blink = Math.max(0, (f.blink || 0) - dt);
+        f.group.position.set(f.hx, 0, f.hz); const tp = Math.atan2(eyeP.x - f.hx, eyeP.z - f.hz); f.group.rotation.y = lerpAngle(f.group.rotation.y, Math.hypot(eyeP.x - f.hx, eyeP.z - f.hz) < 9 ? tp : (f.face == null ? tp : f.face), Math.min(1, dt * 3));
+        PP.setAlpha(f, f.blink > 0 ? 0 : 1);
+        PP.tick(f, dt, 0, { pose: Pr.state === 'stunned' ? 'slump' : null, idle: { seed: 0.37, look: 0 } });
         if (Pr.state === 'stunned') f.group.position.y = -0.02;
       }
       // ---- the objective marker
       { const m = view.mark, o = m.to, here = o && o.room === W.room; m.t += dt; const want = here ? 1 : 0; m.ring.material.opacity = lerp(m.ring.material.opacity, want * (0.8 + 0.2 * Math.sin(m.t * 3.2)), Math.min(1, dt * 6)); m.chev.material.opacity = lerp(m.chev.material.opacity, want * 0.9, Math.min(1, dt * 6));
-        m.ring.visible = m.chev.visible = m.ring.material.opacity > 0.02; if (here) { m.ring.position.set(o.x, 0.04, o.z); m.ring.scale.setScalar(1 + 0.12 * Math.sin(m.t * 3.2)); m.chev.position.set(o.x, 1.5 + 0.1 * Math.sin(m.t * 3.2), o.z); } }
+        m.ring.visible = m.chev.visible = m.ring.material.opacity > 0.02; if (here) { m.ring.position.set(o.x, 0.04, o.z); m.ring.scale.setScalar(1 + 0.12 * Math.sin(m.t * 3.2)); let cy = 1.5; for (const q of view.npcs) { if (q.group.visible && Math.hypot(q.group.position.x - o.x, q.group.position.z - o.z) < 0.9) { cy = 2.45; break; } } m.cy = lerp(m.cy == null ? cy : m.cy, cy, Math.min(1, dt * 8)); m.chev.position.set(o.x, m.cy + 0.1 * Math.sin(m.t * 3.2), o.z); } }
       // ---- point and go: ring, route dots, ripple
       { const q = view.go, o = q.to, on = o && vis.has(o.room); q.t += dt; q.pingT += dt;
         if (on) { q.ring.visible = true; q.ring.position.set(o.x, 0.045, o.z); q.ring.scale.setScalar(0.85 + 0.12 * Math.sin(q.t * 6)); q.ring.material.opacity = lerp(q.ring.material.opacity, 0.9, Math.min(1, dt * 12)); q.ring.rotation.z = q.t * 0.8; } else { q.ring.material.opacity = lerp(q.ring.material.opacity, 0, Math.min(1, dt * 14)); if (q.ring.material.opacity < 0.02) q.ring.visible = false; }
@@ -253,57 +263,86 @@
         if (rb.refs.ring) rb.refs.ring.material.color.setRGB(1.35 + Math.sin(t * 2) * 0.1, 0.5, 0.12).multiplyScalar(W.circ.cool || W.puz.coupling ? 0.6 : 1);
         for (const cid in rb.refs.cams) { const node = rb.refs.cams[cid]; const broken = W.camBroken[id]; node.rotation.y = Math.sin(t * 0.4 + id.length) * 0.5; const eye = node.userData.eye; eye.material.color.setRGB(broken || !W.circ.cams ? 0.08 : 2.2, 0.15, 0.1); }
         rb.shafts.forEach((s) => { s.visible = id === W.room; });
+        if (rb.steam) rb.steam.visible = true;
         rb.dust.visible = id === W.room; if (id === W.room) { const a = rb.dust.geometry.attributes.position, sd = rb.dust.userData.seed; for (let i = 0; i < a.count; i += 1) { a.array[i * 3 + 1] += Math.sin(t * 0.3 + i * 1.7 + sd * 9) * dt * 0.02; a.array[i * 3] += Math.cos(t * 0.21 + i * 2.3) * dt * 0.012; } a.needsUpdate = true; }
         void r; void lit;
       }
+      RM.steamTick(t);
       // ---- lights
       updateLights(view, W, t, dt, vis);
-      // ---- the camera
-      const shownRoom = W.camHold || W.room, room = L.ROOMS[shownRoom], ci = W.cam == null ? Wd.camIndex(W.room, X, Z) : W.cam, cam = room.cams[ci] || room.cams[0];
+      // ---- the camera: the player's eyes (first person). No cuts anywhere: one continuous space.
       if (W.room !== view.lastRoom) { view.onRoom && view.onRoom(W.room); view.lastRoom = W.room; }
-      if (shownRoom !== view.lastShown || ci !== view.lastCam) { view.lastShown = shownRoom; view.lastCam = ci; view.cutFade = 1; camNow = null; view.cutCount = (view.cutCount || 0) + 1; }
-      if (view.customCam && view.customCam(dt, t, camera)) { /* cutscene holds the camera */ }
-      else {
-        cp.set(cam.p[0], cam.p[1], cam.p[2]); ct.set(cam.t[0], cam.t[1], cam.t[2]);
-        // a fixed camera that turns a little to keep the player in frame
-        const follow = v3.set(X, 1.0, Z); const dist = ct.distanceTo(follow); const kf = clamp(0.1 + dist * 0.006, 0.1, 0.2); ct.lerp(follow, kf);       // v0.41: less pan toward the player (the background used to swim), and no sway
-        if (!camNow) { camNow = { t: ct.clone() }; } else camNow.t.lerp(ct, Math.min(1, dt * 5)); camera.position.copy(cp); camera.lookAt(camNow.t);
-        camFov = lerp(camFov, cam.fov, Math.min(1, dt * 6)); if (Math.abs(camera.fov - camFov) > 0.01) { camera.fov = camFov; camera.updateProjectionMatrix(); }
-        const nr = cam.near || 0.06; if (Math.abs(camera.near - nr) > 0.001) { camera.near = nr; camera.updateProjectionMatrix(); }      // a camera hard against furniture clips what is nearer than this (layout cams: near)
-      }
-      { camera.updateMatrixWorld(); const pv = v3.set(X, 1.0, Z).project(camera); U.uPl.value.set(pv.x * 0.5 + 0.5, pv.y * 0.5 + 0.5, view.cine || W.hide || pv.z > 1 ? 0 : 1); U.uAsp.value = camera.aspect || 1.6; }       // the vignette spares the body
+      if (view.customCam && view.customCam(dt, t, camera)) { /* a scripted scene or the council holds the camera */ }
+      else fpCamera(view, W, dt, t);
+      U.uPl.value.set(0.5, 0.5, 0);
       if (view.shake > 0) { camera.position.x += (Math.random() - 0.5) * view.shake * 0.06; camera.position.y += (Math.random() - 0.5) * view.shake * 0.06; view.shake = Math.max(0, view.shake - dt * 2.5); }
-      view.cutFade = Math.max(0, view.cutFade - dt * 5); U.uFade.value = 1 - view.cutFade * 0.7 * (view.cine ? 0 : 1);        // v0.41: a real dip of about 0.2 s (it was one dim frame)
+      view.cutFade = Math.max(0, view.cutFade - dt * 5); U.uFade.value = 1 - view.cutFade * 0.7 * (view.cine ? 0 : 1);
       U.uD.value = lerp(U.uD.value, clamp((W.dread - 35) / 65, 0, 1), Math.min(1, dt * 3)) + (W.panic ? 0.2 : 0);
       view.hurt = Math.max(0, view.hurt - dt * 1.8); U.uHurt.value = view.hurt;
+      // the lamp is a real spot held at the camera (after the camera, so it never lags a frame)
+      updateLamp(view, W, t, dt);
       prev = W; void prev;
     };
   }
+  function slideDoor(d) { const eo = d.open * d.open * (3 - 2 * d.open), horiz = d.dr.axis === 'h'; for (const h of d.halves) { const off = h.userData.sgn * eo * (d.dr.w / 2 - 0.02); if (horiz) h.position.x = off; else h.position.z = off; } }
+  let _v1 = null, _v2 = null, _up = null, _fc = null, _fb = null;
+  const fpEye = (view) => view.camera.position;
+  /* the head: position at eye height with a small bob and breath while walking (Menu: Head bob), yaw and pitch from the page, a smooth glide into a locker */
+  function fpCamera(view, W, dt, t) {
+    const fp = view.fp, cam = view.camera, sp = W.speedNow || 0, X = W.pos.x, Z = W.pos.z;
+    let yaw = fp.yaw == null ? W.face : fp.yaw; if (fp.yaw == null) fp.yaw = yaw;
+    const moving = !W.hide && !W.busy && sp > 0.15, want = moving && fp.bobOn ? Math.min(1.5, sp / 1.9) : 0;
+    fp.bobA += (want - fp.bobA) * Math.min(1, dt * (want > fp.bobA ? 5 : 8));
+    if (moving) { fp.ph += sp * dt / (sp > 2.6 ? 1.9 : 1.5) * Math.PI * 2; const n = Math.floor(fp.ph / Math.PI); if (n > fp.steps) fp.steps = n; }
+    const A = fp.bobA, vy = -0.017 * A * Math.cos(2 * fp.ph) + 0.0045 * A * Math.sin(t * 2.3), lat = 0.010 * A * Math.sin(fp.ph), roll = 0.0035 * A * Math.sin(fp.ph), nod = 0.0045 * A * Math.cos(2 * fp.ph) + 0.002 * A * Math.sin(t * 1.7);
+    let x = X, y = fp.eye + vy, z = Z, pitch = fp.pitch;
+    // the locker: glide the head into the cabinet and look out through its louvres (the page veils the picture); free look is held to a narrow cone
+    const hid = W.hide ? findProp(view, W.hide) : null; fp.hideK += ((hid ? 1 : 0) - fp.hideK) * Math.min(1, dt * 7); if (hid) fp.hide = hid;
+    if (fp.hideK > 0.002 && fp.hide) { const h = fp.hide, fr = (h.r || 0) * RAD, k = fp.hideK * fp.hideK * (3 - 2 * fp.hideK); x = lerp(x, h.x + Math.sin(fr) * 0.235, k); z = lerp(z, h.z + Math.cos(fr) * 0.235, k);      // just behind the door plates, in the cabinet's own front wall (the near plane clips the wall; the door plates are one-sided) y = lerp(y, 1.52, k);
+      const dy = clamp(Math.atan2(Math.sin(yaw - fr), Math.cos(yaw - fr)), -0.62, 0.62); yaw = lerpAngle(yaw, fr + dy, k); pitch = lerp(pitch, clamp(pitch, -0.28, 0.3), k); }
+    const rx = -Math.cos(yaw), rz = Math.sin(yaw);
+    cam.position.set(x + rx * lat, y, z + rz * lat); cam.rotation.order = 'YXZ'; cam.rotation.set(pitch + nod, yaw + Math.PI, roll);
+    // field of view: the setting, cut so that a very wide window does not stretch the edges
+    const asp = cam.aspect || 1.78, fv = Math.min(fp.fov, asp > 1.9 ? 2 * Math.atan(Math.tan(52.5 * RAD) / asp) / RAD : 999);
+    if (Math.abs(cam.fov - fv) > 0.01) { cam.fov = fv; cam.updateProjectionMatrix(); } if (cam.near !== 0.05) { cam.near = 0.05; cam.updateProjectionMatrix(); }
+  }
+  function findProp(view, id) { for (const rid of L.ROOM_IDS) for (const p of L.ROOMS[rid].props) if (p.id === id) return p; return null; }
   const hash01 = (x) => { const s2 = Math.sin(x * 12.9898) * 43758.5453; return s2 - Math.floor(s2); };
   const lerpAngle = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
   let WHITE = null;
   let LED_ON = null, LED_OFF = null;
   const ledOn = () => LED_ON || (LED_ON = new T.MeshBasicMaterial({ color: new T.Color(0.3, 2.0, 0.8), toneMapped: false })), ledOff = () => LED_OFF || (LED_OFF = new T.MeshBasicMaterial({ color: new T.Color(2.2, 0.15, 0.1), toneMapped: false }));
 
+  const AMBK = 0.62;       // TUNING v0.9x: ambient and sky fill at eye height (the fixed cameras were far from the walls; close up, a flat fill washes the metal out)
   /* the light pool: the current room's key as a shadow spot, the nearest practicals as points, the lamp, an emergency red when dark */
   function updateLights(view, W, t, dt, vis) {
-    const S = view.S, room = L.ROOMS[W.room], lit = Wd.roomLit(S, W.room), { key, pts, lamp, emerg, amb, hemi } = view;
+    const S = view.S, room = L.ROOMS[W.room], lit = Wd.roomLit(S, W.room), { key, pts, emerg, amb, hemi } = view;
     const X = W.pos.x, Z = W.pos.z;
     // key light of this room
     const kl = room.lights.find((l) => l.key) || room.lights[0];
     const flick = (l) => l.flick ? 1 - l.flick * (0.5 + 0.5 * Math.sin(t * 31 + l.x) * Math.sin(t * 7.3 + l.z)) * (Math.sin(t * 2.1 + l.x) > 0.2 ? 1 : 0.15) : 1;
-    if (kl && lit) { key.visible = true; key.position.set(kl.x, Math.min(kl.y, room.h - 0.1), kl.z); key.target.position.set(kl.x, 0, kl.z); key.color.setHex(kl.c); if (room.mood === 'amber') key.color.lerp(WHITE, 0.34); key.intensity = kl.i * (room.mood === 'amber' ? 3.9 : 4.4) * flick(kl);   /* v0.5: amber corridors were one saturated orange; the key is cut toward white and the fill (below) goes cool so that form reads */ key.distance = Math.max(14, kl.d * 2); key.angle = 1.3; key.penumbra = 1.0; } else key.visible = false;
+    if (view.keyRoom !== W.room) { view.keyRoom = W.room; view.keyFade = 0; } view.keyFade = Math.min(1, (view.keyFade || 0) + dt / 0.6); const kfade = view.keyFade * view.keyFade * (3 - 2 * view.keyFade);
+    if (kl && lit) { key.visible = true; key.position.set(kl.x, Math.min(kl.y, room.h - 0.1), kl.z); key.target.position.set(kl.x, 0, kl.z); key.color.setHex(kl.c); if (room.mood === 'amber') key.color.lerp(WHITE, 0.5); key.intensity = kl.i * (room.mood === 'amber' ? 2.3 : 4.0) * flick(kl) * kfade;   /* v0.5: amber corridors were one saturated orange; the key is cut toward white and the fill (below) goes cool so that form reads */ key.distance = Math.max(14, kl.d * 2); key.angle = 1.3; key.penumbra = 1.0; } else key.visible = false;
     // practicals: the nearest of the rest in visible rooms, lit rooms only
     const cand = [];
     for (const id of vis) { const litR = Wd.roomLit(S, id); for (const l of L.ROOMS[id].lights) { if (!litR && !l.self) continue; if (l === kl && id === W.room) continue; cand.push({ id, l, d: Math.hypot(l.x - X, l.z - Z) + (id === W.room ? 0 : 6) }); } }
     cand.sort((a, b) => a.d - b.d);
-    pts.forEach((p, i) => { const c = cand[i]; if (!c) { p.intensity = 0; p.visible = false; return; } p.visible = true; p.position.set(c.l.x, c.l.y, c.l.z); p.color.setHex(c.l.c); if (L.ROOMS[c.id].mood === 'amber') p.color.lerp(WHITE, 0.3); p.intensity = c.l.i * 3.0 * flick(c.l) * (c.l.em ? 0.25 + 0.75 * Math.max(0, Math.sin(t * 2.4 + c.l.x)) : 1); p.distance = Math.max(7, c.l.d * 1.5); });
+    pts.forEach((p, i) => { const c = cand[i]; if (!c) { p.intensity = 0; p.visible = false; return; } p.visible = true; p.position.set(c.l.x, c.l.y, c.l.z); p.color.setHex(c.l.c); if (L.ROOMS[c.id].mood === 'amber') p.color.lerp(WHITE, 0.45); p.intensity = c.l.i * (L.ROOMS[c.id].mood === 'amber' ? 1.7 : 2.7) * flick(c.l) * (c.l.em ? 0.25 + 0.75 * Math.max(0, Math.sin(t * 2.4 + c.l.x)) : 1); p.distance = Math.max(7, c.l.d * 1.5); });
+    // haze: the air of the room you are in, thicker in the long corridors; far rooms fade into it (depth, and no hard edge where a door shows the next room)
+    { const fg = view.scene.fog || (view.scene.fog = new T.FogExp2(0x10131a, 0.03)); const fc = _fc.setHex(lit ? (room.fog || 0x14161a) : 0x0a0a0c); fc.lerp(_fb, 0.55); fg.color.lerp(fc, Math.min(1, dt * 2)); const dn = (room.id.startsWith('ring') ? 0.046 : room.h > 5 ? 0.017 : 0.03) * (lit ? 1 : 1.3); fg.density += (dn - fg.density) * Math.min(1, dt * 2); }
     // when the room is dark
     if (!lit) { emerg.intensity = 4.2 + Math.sin(t * 3) * 1.2; emerg.position.set((room.x0 + room.x1) / 2, room.h - 0.4, (room.z0 + room.z1) / 2); emerg.distance = Math.max(room.x1 - room.x0, room.z1 - room.z0); } else emerg.intensity = 0;
-    const lampOn = W.lamp && !W.hide; amb.intensity = lit ? 1.1 : 0.34 + (lampOn ? 0.22 : 0); hemi.intensity = lit ? 0.55 : 0.2 + (lampOn ? 0.1 : 0); amb.color.setHex(room.fog || 0x889098).lerp(new T.Color(0x9098b0), 0.7); if (room.mood === 'amber' && lit) { hemi.color.setHex(0x8aa6d6); hemi.intensity = 0.95; amb.color.lerp(new T.Color(0x8fa6d0), 0.5); } else hemi.color.setHex(0xaab8d0);
+    const lampOn = W.lamp && !W.hide; amb.intensity = (lit ? 1.1 : 0.34 + (lampOn ? 0.22 : 0)) * AMBK; hemi.intensity = (lit ? 0.55 : 0.2 + (lampOn ? 0.1 : 0)) * AMBK; amb.color.setHex(room.fog || 0x889098).lerp(new T.Color(0x9098b0), 0.7); if (room.mood === 'amber' && lit) { hemi.color.setHex(0x8aa6d6); hemi.intensity = 0.62 * AMBK; amb.color.lerp(new T.Color(0x8fa6d0), 0.5); } else hemi.color.setHex(0xaab8d0);
     // the hand lamp: a real spot, brighter in the dark, dying with its cell
-    const on = W.lamp && !W.hide, wob = W.lampT < 30 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 17)) : 1;
-    if (on) { const fx = Math.sin(W.face), fz = Math.cos(W.face); lamp.position.set(X + fx * 0.3 + fz * 0.18, 1.25, Z + fz * 0.3 - fx * 0.18); lamp.target.position.set(X + fx * 5, 0.5, Z + fz * 5); lamp.intensity = 85 * wob; lamp.visible = true; } else { lamp.intensity = 0; lamp.visible = false; }
+  }
+  /* the hand lamp: a real spot at the camera (a little right and low, aimed a hair behind the view so that it trails a turn), brighter in the dark, dying with its cell */
+  function updateLamp(view, W, t, dt) {
+    const { lamp, camera } = view, on = W.lamp && !W.hide, wob = W.lampT < 30 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 17)) : 1;
+    if (!on) { lamp.intensity = 0; lamp.visible = false; return; }
+    camera.updateMatrixWorld(); const fw = _v1.set(0, 0, -1).transformDirection(camera.matrixWorld), rt = _v2.set(1, 0, 0).transformDirection(camera.matrixWorld);
+    const fp = view.fp; if (!fp.lampDir) fp.lampDir = fw.clone(); fp.lampDir.lerp(fw, Math.min(1, dt * 14)).normalize();
+    lamp.position.copy(camera.position).addScaledVector(rt, 0.16).addScaledVector(_up, -0.14).addScaledVector(fw, 0.12);
+    lamp.target.position.copy(lamp.position).addScaledVector(fp.lampDir, 6); lamp.intensity = 85 * wob; lamp.visible = true;
   }
 
   /* ---- helpers for the page ---- */

@@ -103,12 +103,31 @@
   function surface(key, o, mo) {
     if (CACHE[key]) return CACHE[key];
     const c = compose(o), m = new T.MeshStandardMaterial(Object.assign({ map: tex(c.D), normalMap: tex(c.N, { linear: true }), roughnessMap: tex(c.Rr, { linear: true }), roughness: 1, metalness: o.metal == null ? 0.25 : o.metal, normalScale: new T.Vector2(o.ns || 1, o.ns || 1) }, mo || {}));
-    m.userData.tile = o.tile || 3; return CACHE[key] = m;
+    m.userData.tile = o.tile || 3; detail(m); return CACHE[key] = m;
+  }
+  /* v0.9x first person: a wall seen from 0.5 m is a 3x magnified photograph. A tiling grain picture (made here, 256 px, one for all materials) is multiplied in at 6x the frequency, fading in
+     only for the nearest 7 m, so a close surface keeps a fine grit instead of a blur (looks only; MODEL: strength 0.55) */
+  let DET = null; const DETU = { value: null };
+  function detailTex() {
+    if (DET) return DET; const N = 256, c = cv(N), g = c.getContext('2d'), im = g.createImageData(N, N), R = rng(77), grids = [8, 16, 32, 64].map((n) => { const a = new Float32Array(n * n); for (let i = 0; i < a.length; i++) a[i] = R(); return a; });
+    const samp = (a, n, x, y) => { const fx = x * n, fy = y * n, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), g2 = (i, j) => a[((j % n + n) % n) * n + ((i % n + n) % n)]; return (g2(x0, y0) * (1 - sx) + g2(x0 + 1, y0) * sx) * (1 - sy) + (g2(x0, y0 + 1) * (1 - sx) + g2(x0 + 1, y0 + 1) * sx) * sy; };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0, w = 0.5, tw = 0; for (let k = 0; k < 4; k++) { v += samp(grids[k], [8, 16, 32, 64][k], x / N, y / N) * w; tw += w; w *= 0.62; } v = v / tw; v = 0.5 + (v - 0.5) * 2.2 + (R() - 0.5) * 0.18; const q = Math.max(0, Math.min(255, v * 255)), i = (y * N + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = q; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); DET = tex(c, { linear: true }); DETU.value = DET; return DET;
+  }
+  function detail(m) {
+    detailTex();
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uDet = DETU;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDz;').replace('#include <project_vertex>', '#include <project_vertex>\nvDz = -mvPosition.z;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDz; uniform sampler2D uDet;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float dk = smoothstep(7.0, 0.7, vDz); vec3 dn = texture2D(uDet, vMapUv * 6.37).rgb; diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * dn.r, 0.55 * dk); }');
+    };
+    m.customProgramCacheKey = () => 'detail1';
   }
 
   /* ---------- the standard surfaces, by mood ---------- */
   const PALETTE = {                     // wall paint, trim, floor tint, per mood (each room's own colour key)
-    amber: { wall: '#9a9684', trim: '#2b2d2c', floor: '#6d6f70', stripe: true },
+    amber: { wall: '#6c6a5e', trim: '#222423', floor: '#55585a', stripe: true },      // v0.9x: darker paint (the corridors are seen from 0.5 m now, and read as dim)
     warm: { wall: '#a39378', trim: '#2c2823', floor: '#74706a' },
     cryo: { wall: '#7c8895', trim: '#20262b', floor: '#60676d' },
     clinic: { wall: '#aebdbb', trim: '#2a3232', floor: '#7d8486' },

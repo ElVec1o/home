@@ -18,8 +18,36 @@
 <link rel="preload" href="../../assets/fonts/SourceSansPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../../style.css">
-<link rel="stylesheet" href="part.css">
+<!-- LOADING: the page used to come up black or unstyled when the server was busy (a stylesheet or a script lost once). Now: a visible loading panel
+     (inline styles, needs nothing else), stylesheets and the 3D library retried (the library from a second host on the retry), and plain words instead of black. -->
+<script>
+var proximaFailed = false;
+var proximaStatus = function (t, bad) { var e = document.getElementById('bootland'); if (!e) return; if (proximaFailed) return; if (bad) proximaFailed = true; var l = e.querySelector('.bl-line'); if (l) { l.textContent = t; l.style.color = bad ? '#ff7a9a' : '#98a2bd'; } if (bad) { var b = e.querySelector('button'); if (b) b.style.display = 'inline-block'; } };
+var proximaCssTries = 0;
+function proximaCss(link) {                       // a stylesheet that failed: load it again with a fresh address, up to three times
+  if (!link || proximaCssTries >= 4) { proximaStatus('The style sheet did not arrive. Press Reload.', true); return; }
+  proximaCssTries++; proximaStatus('Style sheet late, trying again (' + proximaCssTries + ')');
+  setTimeout(function () { var n = document.createElement('link'); n.rel = 'stylesheet'; n.href = link.getAttribute('href').split('?')[0] + '?r=' + Date.now(); n.setAttribute('data-css', ''); n.onerror = function () { proximaCss(n); }; document.head.appendChild(n); }, 400 * proximaCssTries);
+}
+(function () {
+  var host = 'https://cdn.jsdelivr.net/npm/three@0.170.0/', alt = 'https://unpkg.com/three@0.170.0/', second = false;
+  try { second = sessionStorage.getItem('proxima-cdn') === '1'; } catch (x) { /* no storage */ }
+  var base = second ? alt : host;                  // first try jsdelivr, after one failure unpkg
+  document.write('<script type="importmap">' + JSON.stringify({ imports: { three: base + 'build/three.module.js', 'three/addons/': base + 'examples/jsm/' } }) + '<\/script>');
+  window.proximaLibFailed = function () { try { if (sessionStorage.getItem('proxima-cdn') !== '1') { sessionStorage.setItem('proxima-cdn', '1'); location.reload(); return true; } sessionStorage.removeItem('proxima-cdn'); } catch (x) { /* no storage */ } return false; };
+  // watchdog: still no title after 5 s says what it is waiting for; after about 30 s it says plainly that something did not arrive
+  var look = function (n) {
+    var t = document.getElementById('title'), e = document.getElementById('bootland'); if (!e || (t && !t.hidden)) return;
+    var css = getComputedStyle(document.documentElement).getPropertyValue('--bone').trim();
+    if (!css && document.readyState === 'complete') { proximaStatus('Waiting for the style sheet...'); document.querySelectorAll('link[data-css]').forEach(function (l) { if (!l.sheet) proximaCss(l); }); }
+    else if (n >= 1) proximaStatus('Still loading. The server is slow; the game starts when the last file arrives.');
+    if (n >= 7) proximaStatus('Something did not arrive (' + (css ? 'the game files or the 3D library' : 'the style sheet') + '). Press Reload.', true); else setTimeout(function () { look(n + 1); }, 4000);
+  };
+  setTimeout(function () { look(0); }, 5000);
+})();
+</script>
+<link rel="stylesheet" href="../../style.css" data-css onerror="proximaCss(this)">
+<link rel="stylesheet" href="part.css" data-css onerror="proximaCss(this)">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var proximaLost = false;
@@ -35,11 +63,14 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script>window.ASSETS = "../../assets/";   // the studio mark in Credits (core/shell.js reads this)</script>
 <script>window.PROXIMA_PORTRAIT = true;   // Landfall can be played upright: map on top, panels below (core/mobile.js)</script>
 <script src="../../core/mobile.js"></script>
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
-</script>
 </head>
 <body>
+<div id="bootland" style="position:fixed;inset:0;z-index:99999;background:#06070d;color:#e6ebf5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Georgia,serif;text-align:center;padding:20px">
+  <div style="font-size:13px;letter-spacing:.3em;color:#e3a52c">PROXIMA III</div>
+  <div style="font-size:42px;letter-spacing:.12em;font-weight:700">LANDFALL</div>
+  <div class="bl-line" style="font:15px/1.4 sans-serif;color:#98a2bd">Loading the game...</div>
+  <button onclick="location.reload()" style="display:none;font:600 15px sans-serif;padding:10px 22px;background:#1a2036;color:#e6ebf5;border:1px solid #e3a52c;border-radius:4px;cursor:pointer">Reload</button>
+</div>
 
 <div id="title" hidden>
   <canvas id="titleart" width="720" height="720"></canvas>
@@ -78,7 +109,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
     <div class="read rr"><small>Rank</small><b id="r-rank">Foothold</b></div>
     <div class="read goal" data-tip="Goal: settle 30% of the land with 400,000 people, fed and powered, morale 50 or more, held for 20 years."><small>Goal clock</small><div class="well"><i id="r-goal"></i></div></div>
     <div class="spacer"></div>
-    <div class="tools"><button id="b-save" data-tip="Save now">Save</button><button id="b-menu">Menu</button></div>
+    <div class="tools"><button id="b-sound" data-tip="Sound on or off (the ambience and the small sounds)">Sound</button><button id="b-save" data-tip="Save now">Save</button><button id="b-menu">Menu</button></div>
   </div>
   <div class="deck">
     <div class="stagecol">
@@ -149,9 +180,9 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <div class="plate"><h2>Settlements <em id="colrank"></em></h2><div class="in">
           <div class="gauges" id="gauges"></div>
           <div class="grid2" id="colkv" style="margin-top:8px"></div>
-          <div id="setlist" class="setlist"></div>
           <button id="b-found" class="wide" data-tip="Land settlers on new ground. Click a place on the globe, then click it again to confirm.">Found a settlement</button>
           <div class="hint buildinfo" id="foundinfo"></div>
+          <div id="setlist" class="setlist"></div>
         </div></div>
         <div class="plate" id="worksplate"><h2>Great works <em id="worksnote"></em></h2><div class="in" id="works"></div></div>
         <div class="plate"><h2>Air &amp; water</h2><div class="in"><div class="grid2" id="atm"></div>
@@ -183,22 +214,22 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=0.9"></script>
-<script src="../../core/manifest.js"></script>
-<script src="../../core/gfx.js"></script>
-<script src="../../core/shell.js"></script>
-<script src="model.js"></script>
-<script src="settle.js"></script>
-<script src="buildcheck.js"></script>
-<script src="colony.js"></script>
-<script src="tex.js"></script>
-<script src="build3d.js"></script>
-<script src="scene3d.js"></script>
-<script src="town3d.js"></script>
-<script src="life3d.js"></script>
-<script src="people.js"></script>
-<script src="globe.js"></script>
-<script src="tutorial.js"></script>
-<script src="main.js"></script>
+<script>
+/* every game file is fetched here, in parallel, and each lost one is asked for again (up to 5 times, a fresh address each time); the files then run in order.
+   A plain script tag that lost its file once left the page black (playtest: it happened again and again while the server was busy). */
+(function () {
+  var files = ["../../version.js?v=1.0", "../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js"];
+  var done = 0, total = files.length;
+  function get(u, n) {
+    var url = n ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now() + n : u;
+    return fetch(url, n ? { cache: 'reload' } : undefined).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + u); return r.text(); })
+      .then(function (t) { done++; proximaStatus('Loading the game (' + done + ' of ' + total + ' files)'); return t; })
+      .catch(function (e) { if (n >= 5) throw new Error('lost ' + u); return new Promise(function (r) { setTimeout(r, 250 * (n + 1)); }).then(function () { return get(u, n + 1); }); });
+  }
+  Promise.all(files.map(function (f) { return get(f, 0); })).then(function (texts) {
+    texts.forEach(function (t, i) { var s = document.createElement('script'); s.text = t + '\n//# sourceURL=' + files[i].split('?')[0]; document.body.appendChild(s); });
+  }).catch(function (e) { proximaStatus('A game file did not arrive after five tries (' + e.message + '). Press Reload.', true); });
+})();
+</script>
 </body>
 </html>

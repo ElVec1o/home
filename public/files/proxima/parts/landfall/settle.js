@@ -653,6 +653,7 @@
     for (const d of W.domes) if (d.breach) A('sec', 3, 'The dome is breached. Dispatch a crew from the structure panel, and keep a rescue station nearby.', { x: d.x, y: d.y }, 'breach' + d.k);
     for (const s of W.st) if (!s.gone && s.off > 0) A('eng', 3, `${STRUCT[s.type].name} is down for ${s.off} more months. Pay 80 cr for a crew, or add power from elsewhere.`, { x: s.cx, y: s.cy }, 'down' + s.id);
     if (W.power.dem > 0 && W.power.ratio < 0.95) A('eng', W.power.ratio < 0.6 ? 3 : 2, `Power is ${Math.round(W.power.ratio * 100)}% of demand. Build a reactor or a solar field and connect it with a power line.`, find(t => W.zb[t] && W.pwr[t] < 90), 'power');
+    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95 && W.st.some(q => !q.gone && q.type === 'water')) A('eng', W.waterN.ratio < 0.6 ? 3 : 2, `Water is ${Math.round(W.waterN.ratio * 100)}% of demand. Build another water plant, best beside the lake or ice, and join it with a pipe.`, hub, 'waterlow');
     const noDome = !W.env.open && find(t => (W.zone[t] === 1 || W.zone[t] === 4 || W.zone[t] === 5) && W.zb[t] === 0 && (W.svc[t] & 7) === 7 && !(W.svc[t] & 8));
     if (noDome) A('eng', 2, 'Homes, labs and shops zoned here stand outside every live dome, so nobody will build them: the air is not breathable. Raise a pressure dome over them (it needs power, a pipe and an oxygen plant), or zone them inside the glass. Click here to see it.', noDome, 'nodome');
     const noPow = find(t => W.zone[t] && W.zb[t] === 0 && (W.svc[t] & 1) && !(W.svc[t] & 2));

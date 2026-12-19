@@ -161,7 +161,7 @@ vec3 tpw; vec3 paintEm;`,
  float frost=clamp(uFrost*1.9*max(aw,0.45)*(0.5+0.5*smoothstep(-0.1,0.5,cav+(mid-0.5)*0.8+(1.0-wn.y)*0.6))*smoothstep(0.12,0.42,reg+0.3*fine),0.0,0.85);
  base=mix(base,vec3(0.80,0.86,0.93)*(0.72+0.4*fine),clamp(max(snow,frost),0.0,1.0)*0.92);
  // dust storm veil on the ground
- base=mix(base,vec3(0.55,0.32,0.20),uDust*0.35);
+ base=mix(base,vec3(0.55,0.32,0.20),uDust*0.22);
  // painted ground: roads, zones, foundations
  vec2 pu=(vWp.xz+48.0)/96.0; float pcA=0.0; paintEm=vec3(0.0); if(pu.x>0.0&&pu.y>0.0&&pu.x<1.0&&pu.y<1.0){ vec4 pc=texture2D(uPaint,pu); base=mix(base,pc.rgb,pc.a); pcA=pc.a; paintEm=pc.rgb*pc.a*uNight*0.085; }
  // surface relief for the normal: grain, ripples, dune faces, rock
@@ -506,7 +506,7 @@ void main(){ vec3 box=vec3(90.0,16.0,90.0); vec3 p=position; p.x=fract(p.x+uTime
     sunLight.target.updateMatrixWorld();
     // MODEL/TUNING: day keeps the old look (1.8); night is a dim blue sky light so the lamps, windows and plants are the story, and roads and zones stay readable
     hemi.intensity = 0.62 + 1.18 * dk; hemi.color.setRGB(0.10 + 0.22 * dk, 0.15 + 0.11 * dk, 0.34 + 0.16 * dk); hemi.groundColor.setRGB(0.06 + 0.26 * dk, 0.05 + 0.17 * dk, 0.09 + 0.08 * dk);
-    const fog = st.scene.fog, du = U.uDust.value; fog.color.setRGB(0.10 + 0.54 * dk, 0.05 + 0.13 * dk, 0.07 + 0.04 * dk); if (du > 0.01) fog.color.lerp(new T.Color(0.50, 0.27, 0.16).multiplyScalar(0.25 + 0.75 * dk), du * 0.8); fog.density = (0.0026 + 0.0028 * U.uPt.value) * (1 + 3.2 * du);
+    const fog = st.scene.fog, du = U.uDust.value; fog.color.setRGB(0.10 + 0.54 * dk, 0.05 + 0.13 * dk, 0.07 + 0.04 * dk); if (du > 0.01) fog.color.lerp(new T.Color(0.50, 0.27, 0.16).multiplyScalar(0.25 + 0.75 * dk), du * 0.8); fog.density = (0.0026 + 0.0028 * U.uPt.value) * (1 + 2.0 * du);
     sky.material.uniforms.uHaze.value.copy(fog.color); sky.position.copy(st.camera.position);
     sky.material.uniforms.uAurora.value = (W.env.open ? 0.9 : 0.5) * (0.5 + (W.env.shield || 0)) * (W.alert && W.alert.type === 'flare' ? 2 : 1); U.uAurora.value = sky.material.uniforms.uAurora.value;
     st.grade.uniforms.uAlarm.value = W.alert && W.alert.type === 'flare' ? 0.5 : 0;

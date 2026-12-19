@@ -8,7 +8,7 @@
   const SAVE_KEY = 'proxima-passage-v1';            // bump the number when the save layout changes: an old save is ignored
   let S = null, mode = 'A', pkg = 'waking', view = null, C = null, building = null, glOK = false, paused = false;
   const ctx = { tab: 'table', card: 'law:ration', motion: null, stance: null, approach: 'safe', concl: { hyp: 'A', app: 'disprove', sus: 'none' }, flows: { power: true, air: true }, selRoom: null, view: 'table', digits: '', order: [], useItem: null, which: null };
-  const sub = { list: [], t: 0 };
+  const sub = { list: [], t: 0 }; let hudT = 0, autoSaveT = 0, lastHud = {};
 
   /* ---------- storage that may be blocked ---------- */
   const mem = {};
@@ -39,45 +39,73 @@
     return councilP || (councilP = (async () => { await prebuild(); await view.need(HEAD_ROLES); view.buildRoom('council'); view.S = S || view.S; C = Council.create(view); C.show(false); return C; })());
   }
 
-  /* ---------- keys and the walk (v0.3) ----------
-     Two control schemes, chosen in the Menu (saved): 'cam' (the default) moves you relative to what the fixed camera shows: up is up the screen, and the
-     direction you are holding stays what it was when you pressed it, even through a camera cut, until you let go or change keys; 'tank' is up/down walk and back
-     up, left/right turn the body. The stick (touch) is analog and works like 'cam'. Click or tap sends the body to a spot or an object (point and go). */
-  const keys = {}; let ctl = store.get('proxima-passage-controls') === 'tank' ? 'tank' : 'cam';
-  const latch = { on: false, fx: 0, fz: 1, cam: -1, room: null, sig: '' }, stk = { on: false, x: 0, y: 0 };
+  /* ---------- keys and the walk (v0.9x first person) ----------
+     You are the camera. Mouse (pointer lock, or drag when the browser will not lock) or a drag of the right thumb turns the head; W A S D walk relative to where you look (the arrow keys: up and down walk,
+     left and right turn); Shift runs; the left stick (touch) walks. Click or tap an object or the floor and you walk there on your own (steering round furniture, any key stops you), and use the object on arrival.
+     The head's yaw is the body's facing (the world gets it as `fp.yaw`): what you look at is what E uses. */
+  const keys = {}; const stk = { on: false, x: 0, y: 0 };
   const Tut = window.PassageTutorial || { begin() {}, event() {}, input() {}, tick() {}, target() { return null; }, arm() {}, skipAll() {}, active: false, shouldStart() { return false; }, setEnabled() {} };
-  let moodT = 0, lastLand = 0;
-  /* a footstep is played when a foot of the figure really lands (gait.js counts them), so the sound is in step with the legs on screen at any frame rate */
+  let moodT = 0, lastSteps = 0;
+  const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  /* a footstep is played when the head's stride crosses a footfall (scene.js counts them), so the sound is in step with the bob at any frame rate */
   function footfalls(W) {
-    const P = view && view.player, G = P && P.gait; if (!G) return; const n = G.landed || 0; if (n === lastLand) return; const fresh = n > lastLand; lastLand = n;
-    if (fresh && mode === 'A' && !view.cine && !W.hide && !paused) PS.step({ run: G.run > 0.5, x: W.pos.x, z: W.pos.z, lv: G.spd > 0.5 ? 1 : 0.5 });
+    const fp = view && view.fp; if (!fp) return; const n = fp.steps; if (n === lastSteps) return; const fresh = n > lastSteps; lastSteps = n;
+    if (fresh && mode === 'A' && !view.cine && !W.hide && !paused) PS.step({ run: W.speedNow > 2.6, x: W.pos.x, z: W.pos.z, lv: W.speedNow > 0.5 ? 1 : 0.5 });
   }
 
   const held = (a, b2) => (keys[a] || keys[b2]) ? 1 : 0;
   function moveInput() {
-    const f = held('w', 'arrowup') - held('s', 'arrowdown'), r = held('d', 'arrowright') - held('a', 'arrowleft');
+    const fp = view.fp, f = held('w', 'arrowup') - held('s', 'arrowdown'), r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
     let sf = 0, sr = 0, sm = 0; if (stk.on) { const m0 = Math.hypot(stk.x, stk.y); if (m0 > 0.18) { sm = Math.min(1, (m0 - 0.18) / 0.82); sf = -stk.y / m0; sr = stk.x / m0; } }
-    if (!f && !r && !sm) { latch.on = false; return null; }
-    const run = !!keys.shift || sm > 0.85;
-    if (ctl === 'tank') { const tf = f + sf * sm, tr = r + sr * sm; return { tank: { fwd: clamp1(tf), turn: -clamp1(tr) }, run }; }
-    // relative to the camera, latched on the first press and kept through cuts until the keys change
-    const b = view.camBasis(), sig = (f > 0 ? 'F' : f < 0 ? 'B' : '') + (r > 0 ? 'R' : r < 0 ? 'L' : '') + (sm ? 'S' : '');
-    if (!latch.on) { latch.on = true; latch.fx = b.fx; latch.fz = b.fz; latch.cam = b.cam; latch.room = b.room; latch.sig = sig; }
-    else if (sig !== latch.sig) { if (b.cam !== latch.cam || b.room !== latch.room) { latch.fx = b.fx; latch.fz = b.fz; latch.cam = b.cam; latch.room = b.room; } latch.sig = sig; }
-    let ff = f, rr = r, mag = 1; if (sm && !f && !r) { ff = sf; rr = sr; mag = sm < 0.8 ? sm / 0.8 : 1; }
-    const l = Math.hypot(ff, rr) || 1; ff /= l; rr /= l;
-    return { x: latch.fx * ff - latch.fz * rr, z: latch.fz * ff + latch.fx * rr, mag, run };
+    if (!f && !r && !sm) return null;
+    const run = !!keys.shift || sm > 0.85; let ff = f, rr = r, mag = run ? 1 : 0.85;        // TUNING: a walk on keys is 0.85 of the body's top walking pace (1.6 m/s), a run is full
+    if (sm && !f && !r) { ff = sf; rr = sr; mag = run ? 1 : Math.min(0.85, sm / 0.8 * 0.85); }
+    if (ff < 0) mag *= 0.62;                                                                // backing up is slower
+    const l = Math.hypot(ff, rr) || 1; ff /= l; rr /= l; const sy = Math.sin(fp.yaw), cy = Math.cos(fp.yaw);
+    return { x: sy * ff - cy * rr, z: cy * ff + sy * rr, mag, run };
   }
   const clamp1 = (v) => Math.max(-1, Math.min(1, v));
+  /* ---------- the head (v0.9x): yaw and pitch are smoothed toward where the mouse, the arrow keys or a walk want them ---------- */
+  const look = { dragged: false, yawT: null, pitchT: 0, idle: 9, ax: 0, ay: 0, free: false, locked: false, everLocked: false, px: 0, py: 0, pmoved: 0 };
+  const MAXP = 1.35;
+  function turnBy(dyaw, dpitch) { if (look.yawT == null) return; look.yawT -= dyaw; look.pitchT = Math.max(-MAXP, Math.min(MAXP, look.pitchT - dpitch)); look.idle = 0; }
+  function headTick(dt) {
+    const fp = view.fp, W = S.world; if (look.yawT == null || fp.yaw == null) { fp.yaw = W.face; look.yawT = W.face; look.pitchT = 0; fp.pitch = 0; }
+    look.idle += dt;
+    const turn = held('arrowright', '') - held('arrowleft', ''); if (turn && !paused) { look.yawT -= turn * dt * 1.9; look.idle = 0; Tut.input('look'); }
+    if (look.idle > 0.7 && !W.hide) {
+      if (W.goal && W.speedNow > 0.3 && W.vh != null) { look.yawT += angDiff(look.yawT, W.vh) * Math.min(1, dt * 3.4); look.pitchT += (0.04 - look.pitchT) * Math.min(1, dt * 2.5); }          // a walk to a spot turns the head to where it goes, gently
+      else if (!W.goal && W.look && W.speedNow < 0.3) { const want = Math.atan2(W.look.x - W.pos.x, W.look.z - W.pos.z); const e = angDiff(look.yawT, want); look.yawT += e * Math.min(1, dt * 4); look.pitchT += (-0.12 - look.pitchT) * Math.min(1, dt * 3); if (Math.abs(e) < 0.04) W.look = null; }       // having arrived at something, look at it
+    }
+    const ky = 1 - Math.exp(-dt * 34); fp.yaw += angDiff(fp.yaw, look.yawT) * ky; fp.pitch += (look.pitchT - fp.pitch) * ky;
+    if (fp.yaw > Math.PI) { fp.yaw -= 2 * Math.PI; look.yawT -= 2 * Math.PI; } else if (fp.yaw < -Math.PI) { fp.yaw += 2 * Math.PI; look.yawT += 2 * Math.PI; }
+  }
+  /* what the crosshair (or, with a free cursor, the pointer) points at; the label and the outline follow it every frame and are cleared the moment nothing is aimed */
+  let aimC = null, aimP = null, aimTag = null;
+  function aimTick(dt) {
+    const FPS = window.PassageFPS, W = S.world; const ok = mode === 'A' && !paused && !view.cine && !S.over && !W.hide;
+    aimC = ok ? FPS.aim(view, S, 0, 0) : null;
+    const usePtr = ok && !document.documentElement.classList.contains('ptouch') && !look.locked && look.pmoved > 0 && look.pmoved < 2.5;
+    aimP = usePtr ? FPS.aim(view, S, look.ax, look.ay) : null; if (look.pmoved > 0) look.pmoved += dt;
+    const a = usePtr ? aimP : aimC; view.aimed = a; FPS.drawMarker(view, a, dt);
+    const el = $('aimlabel'), cr = $('cross'); if (!el) return;
+    const key = a ? a.label + '|' + a.far + '|' + (usePtr ? 'p' : 'c') : (ok && !W.goal && W.near && document.documentElement.classList.contains('ptouch') ? 'n|' + W.near.label : '');
+    if (key !== aimTag) { aimTag = key; if (a) { el.innerHTML = '<b>' + UI.esc(a.label) + '</b>' + (a.far ? '<small>Too far</small>' : ''); el.hidden = false; el.classList.toggle('far', !!a.far); } else el.hidden = true; }
+    if (a && usePtr) { el.style.left = Math.max(70, Math.min(cv.clientWidth - 70, look.px)) + 'px'; el.style.top = Math.max(10, look.py - 46) + 'px'; el.classList.add('atptr'); } else { el.style.left = ''; el.style.top = ''; el.classList.remove('atptr'); }
+    cr.hidden = !ok || (usePtr && !a); cr.classList.toggle('hot', !!aimC && !aimC.far); cr.classList.toggle('dim', !look.locked && !document.documentElement.classList.contains('ptouch'));
+    const ub = $('b-use'); if (ub && !ub.hidden) { const lab = aimC && !aimC.far ? aimC.label : (W.near ? W.near.label : ''); ub.dataset.l = lab ? lab.slice(0, 26) : ''; ub.classList.toggle('ready', !!lab); }
+  }
   function tick(dt, t) {
     if (!S || !view || !S.world || $('game').hidden) return; view.S = S;
-    const W = S.world;
+    const W = S.world; { const tb = $('tut'); if (tb) { tb.classList.toggle('bm', mode === 'B'); tb.style.visibility = view.cine || (!$('panel').hidden && mode === 'A' && document.documentElement.classList.contains('ptouch')) ? 'hidden' : ''; } }
+    if (mode === 'A') headTick(dt);
     if (mode === 'A' && !paused && !view.cine && !S.over) {
-      const mv = moveInput(); Wd.step(S, dt, mv || { x: 0, z: 0, run: false });
+      const mv = moveInput(); Wd.step(S, dt, Object.assign(mv || { x: 0, z: 0, run: false }, { fp: { yaw: view.fp.yaw } }));
       footfalls(W);
       for (const e of Wd.drain(S)) onEvent(e);
-    } else { if (mode === 'A') { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; W.roll = 0; W.pitch = 0; W.moving = false; if (W.goal) Wd.cancelGoal(S, 'paused'); } for (const e of Wd.drain(S)) onEvent(e); }     // a panel, a cut or the council: the body stands still at once (it used to freeze mid-stride)
-    if (mode === 'A') Tut.tick(dt, { S, mode, cine: !!view.cine, paused, panel: cur && cur.kind, room: W.room, lamp: W.lamp });
+    } else { if (mode === 'A') { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; W.roll = 0; W.pitch = 0; W.moving = false; if (W.goal) Wd.cancelGoal(S, 'paused'); } for (const e of Wd.drain(S)) onEvent(e); }
+    if (mode === 'A') aimTick(dt);
+    if (mode === 'A') Tut.tick(dt, { S, mode, cine: !!view.cine, paused, panel: cur && cur.kind, room: W.room, lamp: W.lamp, hidden: !!W.hide, aim: view.aimed, locked: look.locked, yaw: view.fp.yaw, pitch: view.fp.pitch });
     if (Tut.active && stk.on && mode === 'A') Tut.input('stick');
     moodT -= dt; if (moodT <= 0) { moodT = 0.6; PS.mood({ dread: W.dread, lit: Wd.roomLit(S, W.room) }); }
     view.setGoalMark(mode === 'A' && W.goal && !view.cine ? { x: W.goal.x, z: W.goal.z, room: Wd.roomAt(W.goal.x, W.goal.z, W.room), path: W.goal.path, run: W.goal.run } : null);
@@ -87,13 +115,12 @@
     sub.t += dt; if (sub.list.length && sub.t > 4.5) { sub.list.shift(); sub.t = 2.5; drawSubs(); }
     autoSaveT += dt; if (autoSaveT > 8) { autoSaveT = 0; save(); }
   }
-  let hudT = 0, autoSaveT = 0, lastHud = {};
   function setHtml(id, html) { if (lastHud[id] !== html) { lastHud[id] = html; $(id).innerHTML = html; } }
   function drawHud() {
     if (mode !== 'A') return; const W = S.world;
     setHtml('vitals', HUD.vitals(S)); setHtml('inv', HUD.inventory(S, ctx)); setHtml('prompt', paused || view.cine ? '' : HUD.prompt(S));
     $('b-lamp').classList.toggle('on', !!W.lamp); $('b-lamp').disabled = !W.inv.some((s) => s.id === 'lamp'); $('b-rod').disabled = !W.inv.some((s) => s.id === 'rod'); $('b-rod').textContent = 'Rod ' + (W.inv.some((s) => s.id === 'rod') ? W.rodC : '');
-    $('hideveil').hidden = !W.hide; $('b-use').textContent = W.hide ? 'Leave' : 'Use';
+    $('hideveil').hidden = !W.hide; $('b-use').textContent = W.hide ? 'Leave' : 'Use'; if (W.hide) $('b-use').dataset.l = '';
     const g = goalLine(); setHtml('goalline', g ? '<span>' + g + '</span>' : '');
   }
   /* the goal line: the next thing to do (world.objective, guidance only), and a marker on the floor that comes up on H or after a long wait with nothing done */
@@ -104,8 +131,8 @@
     if (!obj) return '';
     if (!W.lamp && !Wd.roomLit(S, W.room) && Wd.has(W, 'lamp')) return '<b>Dark</b> The lights are out. ' + (document.documentElement.classList.contains('ptouch') ? 'Tap Lamp' : 'Press F') + ' to light your lamp.';
     if (playT > 60 && !hintOn && stillT < 20 && (window.innerWidth < 900 || window.innerHeight < 540)) return '';      // v0.5: on a small screen the line gets out of the way after the first minute (H brings it back, and it returns by itself if you stand still)
-    const first = !W.excursions && W.steps < 3 ? (document.documentElement.classList.contains('ptouch') ? ' Drag the stick to walk, tap Use at things, or tap the floor.' : ' WASD to walk, E to use, F for the lamp, H to mark it.') : '';
-    return '<b>Next</b> ' + UI.esc(obj.text) + '.' + first;
+    const first = !W.excursions && W.steps < 3 ? (document.documentElement.classList.contains('ptouch') ? ' Drag the stick to walk, drag the picture to look, tap Use at things.' : (lockOK() ? ' Mouse to look, WASD to walk, E to use, F for the lamp, H to mark it.' : ' Drag the picture to look, WASD to walk, E to use, F for the lamp, H to mark it.')) : '';
+    return '<b>Next</b> ' + UI.esc(obj.text) + '.' + (obj.note ? ' <small class="gnote">' + UI.esc(obj.note) + '.</small>' : '') + first;
   }
   function markObjective(dt) {
     if (!view || !view.setMark) return; const W = S.world;
@@ -120,7 +147,7 @@
     const cx = w / 2, cy = h / 2; let dx = pr.x - cx, dy = pr.y - cy; if (pr.behind) { dx = -dx; dy = -dy; } const k = Math.min((w / 2 - m) / Math.max(1e-3, Math.abs(dx)), (h / 2 - m * 1.6) / Math.max(1e-3, Math.abs(dy)));
     ar.hidden = false; ar.style.left = (cx + dx * k) + 'px'; ar.style.top = (cy + dy * k) + 'px'; ar.style.transform = 'translate(-50%,-50%) rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI + 90) + 'deg)';
   }
-  function say(text, kind) { sub.list.push({ text, kind: kind || 'say' }); if (sub.list.length > 3) sub.list.shift(); sub.t = 0; drawSubs(); }
+  function say(text, kind) { { const Wn = S && S.world && S.world.need; if (Wn && /^The door /.test(text) && text.indexOf(Wn.why) > 0 && S.world.t - Wn.t < 5 && !S.world.goal) return; } if (sub.list.length && sub.list[sub.list.length - 1].text === text) { sub.t = 0; return; } sub.list.push({ text, kind: kind || 'say' }); if (sub.list.length > 3) sub.list.shift(); sub.t = 0; drawSubs(); }
   function drawSubs() { setHtml('subs', HUD.subs(sub.list)); }
 
   /* ---------- world events ---------- */
@@ -138,7 +165,10 @@
       case 'hit': SFX.hit(); view.hurt = 1; view.shake = 1; break;
       case 'bang': SFX.bang(); view.shake = 0.6; break;
       case 'phantom': case 'falsesound': SFX.phantom(); break;
-      case 'down': say('Everything goes dark. You wake in the medbay.', 'sys'); break;
+      case 'down': {      // v0.9x playtest: being caught only changed the room; now the screen goes black for a moment, then clears in the medbay
+        say('Everything goes dark. You wake in the medbay.', 'sys');
+        let c = document.getElementById('caught'); if (!c) { c = document.createElement('div'); c.id = 'caught'; c.setAttribute('aria-live', 'polite'); (document.querySelector('.passage') || document.body).appendChild(c); }
+        c.innerHTML = '<b>Caught</b><span>You were down for hours. Someone carried you to the medbay. You lost your lamp cell and a little standing.</span>'; c.className = 'show'; clearTimeout(c._t); c._t = setTimeout(() => { c.className = ''; }, 3200); break; }
       case 'cut': playCine(e.id); break;
       case 'council': sitDown(); break;
       case 'talk': openPanel(HUD.talk(S, e, ctx), { kind: 'talk', cid: e.cid }); ctx.talkCid = e.cid; ctx.say = ''; break;
@@ -153,8 +183,8 @@
 
   /* ---------- panels ---------- */
   let cur = null;
-  function openPanel(p, st) { if (!p) return; if (S && S.world) { const W0 = S.world; W0.sp = 0; W0.speedNow = 0; W0.turn = 0; if (W0.goal) Wd.cancelGoal(S, 'panel'); } cur = st || { kind: 'sheet' }; cur.build = cur.build || null; $('panel-title').textContent = p.title; $('panel-body').innerHTML = p.body; $('panel').hidden = false; paused = true; const f = $('panel-body').querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
-  function closePanel() { $('panel').hidden = true; paused = false; cur = null; $('stage3d').focus({ preventScroll: true }); }
+  function openPanel(p, st) { if (!p) return; if (look.locked) look.relock = true; releaseLock(); if (S && S.world) { const W0 = S.world; W0.sp = 0; W0.speedNow = 0; W0.turn = 0; if (W0.goal) Wd.cancelGoal(S, 'panel'); } cur = st || { kind: 'sheet' }; cur.build = cur.build || null; $('panel-title').textContent = p.title; $('panel-body').innerHTML = p.body; $('panel').hidden = false; paused = true; const f = $('panel-body').querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+  function closePanel() { const was = !$('panel').hidden; $('panel').hidden = true; paused = false; cur = null; $('stage3d').focus({ preventScroll: true }); if (was && look.relock && mode === 'A') { look.relock = false; setTimeout(requestLock, 50); } }
   function refreshPanel() {
     if (!cur) return; let p = null;
     if (cur.kind === 'fuse') p = HUD.fuse(S); else if (cur.kind === 'keypad') p = HUD.keypad(S, ctx); else if (cur.kind === 'airlock') p = HUD.airlock(S); else if (cur.kind === 'reader') p = HUD.reader(S, ctx);
@@ -174,51 +204,51 @@
   function openNotebook() { if (mode !== 'A' || $('game').hidden) return; if (cur && cur.kind === 'notebook') return closePanel(); openPanel(HUD.notebook(S, ctx), { kind: 'notebook' }); }
   $('panel-x').onclick = closePanel;
 
-  /* ---------- cutscenes: a few scripted shots of the same set ---------- */
+  /* ---------- cutscenes (v0.9x first person): the camera is the player's own eyes, so there is no body to show ----------
+     A shot is a camera move (p,t to p2,t2 over dur; 'eye' stands for where the head is now, 'ahead' for a point 3 m in front of it) plus, optionally, actors: { who (a crew role, or 'saboteur' / 'keeper' / 'listener'),
+     at:[x,z], face deg, pose, pose2, k0, k1, from (s, fades in at that time) }. Actors are never walked (no gait on show): they stand and fade in. The last shot ends where the head is, so play simply continues. */
   const propOf = (room, t) => L.ROOMS[room].props.find((p) => p.t === t);
-  /* A shot is a camera move (p,t to p2,t2 over dur) plus, optionally, actors: { who, at:[x,z], to:[x,z] (walks), face deg, pose, pose2, k0, k1 }.
-     'player' is the walker; any other name is a crew role standing in the room, or 'saboteur' / 'keeper' / 'listener' for the Presence figures.
-     Poses blend from pose to pose2 as the shot runs (k0 to k1), so a body can sit up, stand, flinch: a held pose moving under a moving camera. */
   function cineShots(name) {
-    const W = S && S.world;
+    const W = S && S.world, fw = W ? [Math.sin(W.face), Math.cos(W.face)] : [0, 1], ex = W ? W.pos.x : 0, ez = W ? W.pos.z : 0;
     if (name === 'wake') return [
       { p: [-8.2, 0.7, -1.9], t: [-8.2, 3.2, -1.3], p2: [-8.2, 0.95, -1.8], t2: [-7.4, 2.5, 0.0], dur: 4.2, line: 'Cold, and then a ceiling. A lamp that flickers when it should not.', hide: true, sway: 0.03 },
-      { p: [-5.9, 1.5, 2.9], t: [-8.0, 0.9, -1.4], p2: [-6.9, 1.35, 1.2], t2: [-8.1, 0.95, -1.5], dur: 5.0, line: 'The lid of your pod is up. The cycle ended early, and nobody came to wake you.', acts: [{ who: 'player', at: [-8.2, -1.45], face: 20, pose: 'slump', pose2: 'stand', k0: 0, k1: 1 }] },
-      { p: [-3.2, 1.55, 3.8], t: [-5.6, 1.1, 0.4], p2: [-3.9, 1.5, 3.3], t2: [-5.4, 1.1, 0.8], dur: 4.2, line: 'The controller still knows something. Find out what.', acts: [{ who: 'player', at: [-8.2, -1.45], to: [W ? W.pos.x : -6.2, W ? W.pos.z : -0.4], face0: 20, sync: true }] }
+      { p: [-8.2, 0.95, -1.8], t: [-7.4, 2.5, 0.0], p2: [-8.1, 1.35, -1.45], t2: [-6.2, 1.2, 0.6], dur: 4.4, line: 'The lid of your pod is up. The cycle ended early, and nobody came to wake you.', sway: 0.02 },
+      { p: [-8.1, 1.35, -1.45], t: [-6.2, 1.2, 0.6], p2: [ex, 1.65, ez], t2: [ex + fw[0] * 3, 1.5, ez + fw[1] * 3], dur: 3.6, line: 'The controller still knows something. Find out what.' }
     ];
     if (name === 'morgue') { const d = propOf('medbay', 'drawers') || { x: 28, z: 4.5 }; return [
-      { p: [d.x + 2.4, 1.6, d.z + 3.4], t: [d.x, 1.0, d.z], p2: [d.x + 1.3, 1.5, d.z + 2.6], t2: [d.x + 0.4, 0.95, d.z], dur: 3.4, line: 'Drawer 14 sticks, then gives. The tag has been written over twice.', acts: [{ who: 'player', at: [d.x + 0.2, d.z + 1.15], face: 180, pose: 'hold', pose2: 'raise', k0: 0, k1: 0.6 }] },
-      { p: [d.x + 0.4, 1.4, d.z + 1.5], t: [d.x + 0.5, 0.9, d.z], p2: [d.x + 0.5, 1.25, d.z + 1.05], t2: [d.x + 0.5, 0.85, d.z], dur: 2.4, line: '', acts: [{ who: 'player', at: [d.x - 0.8, d.z + 1.4], face: 200, pose: 'raise', pose2: 'brace', k0: 0.6, k1: 1 }] }]; }
+      { p: [ex, 1.65, ez], t: [ex + fw[0] * 3, 1.4, ez + fw[1] * 3], p2: [(ex * 2 + d.x) / 3, 1.5, (ez * 2 + d.z + 1.1) / 3], t2: [d.x, 1.0, d.z], dur: 2.6, line: 'Drawer 14 sticks, then gives. The tag has been written over twice.' },
+      { p: [(ex * 2 + d.x) / 3, 1.5, (ez * 2 + d.z + 1.1) / 3], t: [d.x, 1.0, d.z], p2: [(ex * 2 + d.x) / 3, 1.45, (ez * 2 + d.z + 1.1) / 3], t2: [d.x + 0.5, 0.85, d.z], dur: 2.6, line: '' }]; }
     if (name === 'sealed') return [
-      { p: [42, 2.0, 34.0], t: [42, 1.4, 40], p2: [42, 1.8, 35.8], t2: [42, 1.2, 42], dur: 4.6, line: 'Beyond the outer door the lights are red. Someone has been living here.', acts: [{ who: 'saboteur', at: [43.4, 41.6], to: [44.6, 44.4], face: 20, speed: 0.5, from: 2.6 }] }];
-    if (name === 'sit') return [{ p: [37.2, 1.5, 5.8], t: [39.2, 1.1, 1.75], p2: [37.6, 2.3, 1.75], t2: [43.6, 0.95, 1.75], dur: 2.6, line: '', acts: [{ who: 'player', at: [L.SEAT.x, L.SEAT.z], face: 90, pose: 'stand', pose2: 'sit', k0: 0, k1: 1 }] }];
+      { p: [ex, 1.65, ez], t: [42, 1.4, 40], p2: [ex + (42 - ex) * 0.12, 1.65, ez + (40 - ez) * 0.12], t2: [43.6, 1.45, 43.6], dur: 4.8, line: 'Beyond the outer door the lights are red. Someone has been living here.', acts: [{ who: 'saboteur', at: [43.6, 43.4], face: 200, from: 1.8, fade: 1.4 }] }];
+    if (name === 'sit') return [{ p: [ex, 1.65, ez], t: [ex + fw[0] * 3, 1.3, ez + fw[1] * 3], p2: [L.SEAT.x, 1.28, L.SEAT.z], t2: [43.6, 0.95, 1.75], dur: 2.4, line: '' }];
     return [];
   }
   function playCine(name, done) {
     const shots = cineShots(name); if (!shots.length || !view) { done && done(); return; }
-    view.cine = { name }; $('cine').hidden = false; document.body.classList.add('cining'); let i = 0, t0 = view.st.time; paused = true;
-    const PP = window.PassagePeople, used = [];
+    view.cine = { name }; $('cine').hidden = false; document.body.classList.add('cining'); let i = 0, t0 = view.st.time; paused = true; releaseLock();
+    const PP = window.PassagePeople, used = []; let lastLook = null;
     const stage = (sh) => {                                   // find or call up each actor of this shot
       for (const a of sh.acts || []) {
-        let f = a.who === 'player' ? view.player : view.npcs.find((n) => n.role === a.who) || view.pres[a.who];
+        const f = view.npcs.find((n) => n.role === a.who) || view.pres[a.who];
         if (f) { if (!f.cine) { f.cine = true; f.pose0 = f.group.position.clone(); used.push(f); } a.f = f; }
       }
     };
-    const next = () => { if (i >= shots.length) return end(); const sh = shots[i]; $('cine-line').textContent = sh.line || ''; t0 = view.st.time; view.player.group.visible = !sh.hide; view.cutFade = 1; stage(sh); };
-    const end = () => { for (const f of used) { f.cine = false; } view.pres.saboteur && (view.pres.saboteur.group.visible = false); view.cine = null; view.hold(null); $('cine').hidden = true; document.body.classList.remove('cining'); paused = !$('panel').hidden; if (name === 'wake' && S && S.world && used.includes(view.player)) S.world.face = view.player.group.rotation.y; view.player.group.visible = true; view.cutFade = 1; done && done(); };
+    const next = () => { if (i >= shots.length) return end(); const sh = shots[i]; $('cine-line').textContent = sh.line || ''; t0 = view.st.time; view.cutFade = i === 0 ? 1 : 0; stage(sh); };
+    const end = (ev0) => { const skipped = !!(ev0 && ev0.type); for (const f of used) { f.cine = false; if (PP.setAlpha) PP.setAlpha(f, 1); } view.pres.saboteur && (view.pres.saboteur.group.visible = false); view.cine = null; view.hold(null); $('cine').hidden = true; document.body.classList.remove('cining'); paused = !$('panel').hidden;
+      if (lastLook && S && S.world && view.fp) { const W = S.world, yaw = skipped ? W.face : Math.atan2(lastLook[0], lastLook[2]), pitch = skipped ? 0 : Math.atan2(lastLook[1], Math.hypot(lastLook[0], lastLook[2])); look.yawT = view.fp.yaw = yaw; W.face = yaw; look.pitchT = view.fp.pitch = Math.max(-0.5, Math.min(0.5, pitch)); }
+      done && done(); };
     let lastT = view.st.time;
     view.hold((dt, t, cam) => {
-      const sh = shots[i]; if (!sh) return false; if (!(sh.acts || []).some((a) => a.who === 'player')) view.player.group.visible = !sh.hide; const el = view.st.time - t0, k = Math.min(1, el / sh.dur), e = k * k * (3 - 2 * k), sw = sh.sway || 0.008;
-      cam.position.set(sh.p[0] + (sh.p2[0] - sh.p[0]) * e + Math.sin(t * 0.9) * sw, sh.p[1] + (sh.p2[1] - sh.p[1]) * e + Math.sin(t * 1.3) * sw * 0.7, sh.p[2] + (sh.p2[2] - sh.p[2]) * e);
-      cam.lookAt(sh.t[0] + (sh.t2[0] - sh.t[0]) * e, sh.t[1] + (sh.t2[1] - sh.t[1]) * e, sh.t[2] + (sh.t2[2] - sh.t[2]) * e); cam.fov = 50; cam.updateProjectionMatrix();
+      const sh = shots[i]; if (!sh) return false; const el = view.st.time - t0, k = Math.min(1, el / sh.dur), e = k * k * (3 - 2 * k), sw = sh.sway || 0.008;
+      const eye = (v) => v;
+      const px = sh.p[0] + (sh.p2[0] - sh.p[0]) * e + Math.sin(t * 0.9) * sw, py = sh.p[1] + (sh.p2[1] - sh.p[1]) * e + Math.sin(t * 1.3) * sw * 0.7, pz = sh.p[2] + (sh.p2[2] - sh.p[2]) * e;
+      const tx = eye(sh.t[0] + (sh.t2[0] - sh.t[0]) * e), ty = sh.t[1] + (sh.t2[1] - sh.t[1]) * e, tz = sh.t[2] + (sh.t2[2] - sh.t[2]) * e;
+      cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); const fv = view.fp ? view.fp.fov : 70; if (Math.abs(cam.fov - fv) > 0.01) { cam.fov = fv; cam.updateProjectionMatrix(); } lastLook = [tx - px, ty - py, tz - pz];
       const d2 = Math.max(0.001, view.st.time - lastT); lastT = view.st.time;
       for (const a of sh.acts || []) {
-        const f = a.f; if (!f) continue; const wlk = !!a.to, u = wlk ? Math.min(1, el / Math.max(0.1, sh.dur - (a.from || 0))) : 0, shown = !a.from || el >= a.from;
-        f.group.visible = shown; if (!shown) continue; const ux = wlk ? (a.to[0] - a.at[0]) * u : 0, uz = wlk ? (a.to[1] - a.at[1]) * u : 0;
-        f.group.position.set(a.at[0] + ux, 0, a.at[1] + uz);
-        if (wlk) { const hd = Math.atan2(a.to[0] - a.at[0], a.to[1] - a.at[1]); if (a.h == null) a.h = (a.face0 != null ? a.face0 : hd * 180 / Math.PI) * Math.PI / 180; let dd = hd - a.h; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); a.h += dd * Math.min(1, d2 * 5); f.group.rotation.y = a.h; } else f.group.rotation.y = (a.face || 0) * Math.PI / 180;
-        const kk = (a.k0 || 0) + ((a.k1 == null ? 0 : a.k1) - (a.k0 || 0)) * e; PP.tick(f, d2, wlk && u < 1 ? (a.sync ? Math.hypot(a.to[0] - a.at[0], a.to[1] - a.at[1]) / Math.max(0.1, sh.dur - (a.from || 0)) : (a.speed || 1)) : 0, wlk && u < 1 ? {} : { pose: a.pose || 'stand', to: a.pose2, k: kk });
-        if (wlk && u >= 1 && a.face != null) f.group.rotation.y = a.face * Math.PI / 180;
+        const f = a.f; if (!f) continue; const shown = !a.from || el >= a.from; f.group.visible = shown; if (!shown) continue;
+        f.group.position.set(a.at[0], 0, a.at[1]); f.group.rotation.y = (a.face || 0) * Math.PI / 180; if (PP.setAlpha) PP.setAlpha(f, Math.min(1, (el - (a.from || 0)) / (a.fade || 0.01)));
+        const kk = (a.k0 || 0) + ((a.k1 == null ? 0 : a.k1) - (a.k0 || 0)) * e; PP.tick(f, d2, 0, { pose: a.pose || 'stand', to: a.pose2, k: kk });
       }
       if (k >= 1) { i++; next(); }
       return true;
@@ -235,11 +265,11 @@
     void W;
   }
   function enterCouncil() {
-    mode = 'B'; ctx.tab = 'table'; ctx.view = 'table'; ctx.motion = null; ctx.stance = null; document.body.classList.add('modeB'); $('game').classList.remove('modeA'); $('game').classList.add('modeB'); $('hudA').hidden = true; $('hudB').hidden = false; $('controls').hidden = false;
+    releaseLock(); mode = 'B'; ctx.tab = 'table'; ctx.view = 'table'; ctx.motion = null; ctx.stance = null; document.body.classList.add('modeB'); $('game').classList.remove('modeA'); $('game').classList.add('modeB'); $('hudA').hidden = true; $('hudB').hidden = false; $('controls').hidden = false;
     C.show(true); C.setView('table'); paused = false; render(); save();
   }
   function leaveCouncil() {
-    mode = 'A'; $('game').classList.remove('modeB'); $('game').classList.add('modeA'); $('hudA').hidden = false; $('hudB').hidden = true; $('controls').hidden = true; C.show(false); view.setMode('A'); view.cutFade = 1; const W = S.world; W.pos.x = L.SEAT.x - 0.4; W.pos.z = L.SEAT.z; W.face = -Math.PI / 2 * 0 + Math.PI / 2; W.room = 'council'; W.cam = undefined; render(); save();
+    mode = 'A'; $('game').classList.remove('modeB'); $('game').classList.add('modeA'); $('hudA').hidden = false; $('hudB').hidden = true; $('controls').hidden = true; C.show(false); view.setMode('A'); view.cutFade = 1; const W = S.world; W.pos.x = L.SEAT.x - 0.4; W.pos.z = L.SEAT.z; W.face = Math.PI / 2; W.room = 'council'; look.yawT = null; render(); save();
   }
   function setMode(m) {
     if (!S || m === mode) return;
@@ -267,9 +297,10 @@
   function renderEnd() {
     const el = $('endsheet'), has = S && S.over; if (!has) { el.hidden = true; return; } if (!el.hidden) return;
     const e = UI.ending(S); $('end-title').textContent = e.title; $('end-kind').textContent = e.kind; $('end-body').innerHTML = e.body;
-    $('end-foot').innerHTML = '<button id="e-log">Read the log</button><button id="e-menu">Menu</button><a class="go" id="e-go" href="../landfall/index.html" data-tip="Your ship, its people and what you learned are written to the Ark Manifest. Landfall reads them.">Continue to Landfall</a>';
+    const failed = S.over && S.over.kind === 'fail';        // v0.9y: nobody lands after a failure, so there is no Landfall to continue to
+    $('end-foot').innerHTML = '<button id="e-log">Read the log</button><button id="e-menu"' + (failed ? ' class="go"' : '') + '>' + (failed ? 'Back to the title' : 'Menu') + '</button>' + (failed ? '' : '<a class="go" id="e-go" href="../landfall/index.html" data-tip="Your ship, its people and what you learned are written to the Ark Manifest. Landfall reads them.">Continue to Landfall</a>');
     $('e-log').onclick = () => { el.hidden = true; ctx.tab = 'log'; if (mode !== 'B') { mode = 'B'; enterCouncil(); } render(); };
-    $('e-menu').onclick = () => { el.hidden = true; toTitle(); }; el.hidden = false; $('e-go').focus();
+    $('e-menu').onclick = () => { el.hidden = true; toTitle(); }; el.hidden = false; ($('e-go') || $('e-menu')).focus();
   }
   function afterEnd() { if (S && S.over && S.manifestOut) { Manifest.save(S.manifestOut); save(); } }
 
@@ -296,7 +327,7 @@
     }
     if (window.PassageKit && window.PassageKit.failed.length) setTimeout(() => say(window.PassageKit.failed.length + ' surface picture(s) did not load; the ship is drawn without them. Reload the page to try again.', 'sys'), 2500);
     view.active = true; view.S = S; if (!S.world) Wd.init(S); view.needPres(S.world.pres && S.world.pres.kind); if (m === 'B') await ensureCouncil(); view.lastRoom = null; view.cutFade = 1; view.cine = null; view.hold(null); closePanel();
-    ctx.concl = { hyp: D.TRUTH_IDS[0], app: D.TRUTHS[D.TRUTH_IDS[0]].resolutions[0].id, sus: 'none' }; sub.list = []; drawSubs(); lastHud = {}; latch.on = false; if (S.world) S.world.goal = null;
+    ctx.concl = { hyp: D.TRUTH_IDS[0], app: D.TRUTHS[D.TRUTH_IDS[0]].resolutions[0].id, sus: 'none' }; sub.list = []; drawSubs(); lastHud = {}; look.yawT = null; if (S.world) S.world.goal = null;
     view.st.size(); mode = m || 'A'; $('game').classList.toggle('modeA', mode === 'A'); $('game').classList.toggle('modeB', mode === 'B'); $('hudA').hidden = mode !== 'A'; $('hudB').hidden = mode !== 'B'; $('controls').hidden = mode !== 'B';
     if (C) C.show(mode === 'B'); if (mode === 'B') { C.setView('table'); } view.setMode(mode);
     render(); save(); $('stage3d').focus({ preventScroll: true });
@@ -316,7 +347,7 @@
       // --- panels
       case 'fuse': { const r = Wd.fuseSet(S, id, t.dataset.on === '1'); if (!r.ok && r.msg) say(r.msg, 'sys'); SFX.key(); refreshPanel(); break; }
       case 'key': { SFX.key(); if (id === 'C') { ctx.digits = ''; ctx.msg = ''; } else if (id === 'OK') { const r = Wd.keypadTry(S, ctx.which, ctx.digits); if (r.ok) { closePanel(); } else { ctx.msg = 'Wrong code.'; ctx.digits = ''; } } else if (ctx.digits.length < 4) ctx.digits += id; refreshPanel(); drain(); break; }
-      case 'air': { const r = Wd.airlockOp(S, id); if (!r.ok && r.msg) say(r.msg, 'sys'); refreshPanel(); drain(); break; }
+      case 'air': { const r = Wd.airlockOp(S, id); if (!r.ok && r.msg) say(r.msg, 'sys'); refreshPanel(); drain(); if (r.ok && (id === 'pump' || id === 'equalise')) { say(id === 'pump' ? 'The pump runs for a few seconds. Wait here, then open the outer door from the panel.' : 'The pump runs for a few seconds, then the inner door will open.', 'sys'); closePanel(); } break; }
       case 'chip': { if (!ctx.order.includes(id)) ctx.order.push(id); SFX.key(); refreshPanel(); break; }
       case 'chipclear': ctx.order = []; ctx.msg = ''; ctx.show = null; refreshPanel(); break;
       case 'chiprun': { const r = Wd.profileTry(S, ctx.order); ctx.msg = r.msg || (r.ok ? 'The profile builds itself on the screen.' : ''); ctx.ok = r.ok; if (r.ok) { ctx.order = []; } else ctx.order = []; drain(); refreshPanel(); break; }
@@ -373,44 +404,49 @@
   $('b-q').onclick = () => step('q'); $('b-y').onclick = () => step('y'); $('b-run').onclick = () => step('run');
   $('b-note').onclick = openNotebook; $('b-lamp').onclick = () => { if (S && !paused) Wd.toggleLamp(S); }; $('b-rod').onclick = () => { if (S && !paused) Wd.rod(S); }; $('b-leave').onclick = () => { if (S) { Wd.unhide(S); drain(); } };
   $('v-table').onclick = () => { ctx.view = 'table'; if (ctx.tab === 'shipview') ctx.tab = 'table'; render(); }; $('v-ship').onclick = () => { ctx.view = 'ship'; ctx.tab = 'shipview'; render(); }; $('v-chair').onclick = () => setMode('A');
-  const menu = () => Shell.sheet('Menu', '<p>Your game is saved as you go.</p><p style="color:#10121c">Walking: <b>' + (ctl === 'tank' ? 'tank (up and down walk, left and right turn)' : 'camera relative (up is up the screen)') + '</b></p><p style="color:#10121c">Sound: <b>' + (PS.muted ? 'off' : 'on') + '</b> <input type="range" id="m-vol" min="0" max="100" value="' + Math.round(PS.volume * 100) + '" aria-label="Volume" style="vertical-align:middle;width:9em"></p><div class="opts"><button data-menu="snd">Sound ' + (PS.muted ? 'on' : 'off') + '</button><button data-menu="ctl">Switch to ' + (ctl === 'tank' ? 'camera relative' : 'tank controls') + '</button><button data-menu="tut">' + (Tut.active ? 'Skip all tutorial steps' : 'Replay tutorial') + '</button><button data-menu="title">Back to the start screen</button><button data-menu="how">How to play</button></div>');
+  const setS = (k, v) => store.set('proxima-passage-' + k, String(v));
+  const menu = () => { releaseLock(); Shell.sheet('Menu', '<p>Your game is saved as you go.</p>'
+    + '<p style="color:#10121c">Head bob: <b>' + (view && view.fp.bobOn ? 'on' : 'off') + '</b> &nbsp; Sound: <b>' + (PS.muted ? 'off' : 'on') + '</b> <input type="range" id="m-vol" min="0" max="100" value="' + Math.round(PS.volume * 100) + '" aria-label="Volume" style="vertical-align:middle;width:8em"></p>'
+    + '<p style="color:#10121c">Field of view <b id="m-fovv">' + Math.round(view ? view.fp.fov : 70) + '</b> <input type="range" id="m-fov" min="60" max="100" value="' + Math.round(view ? view.fp.fov : 70) + '" aria-label="Field of view" style="vertical-align:middle;width:8em"> &nbsp; Mouse speed <input type="range" id="m-sens" min="40" max="220" value="' + Math.round((view ? view.fp.sens : 1) * 100) + '" aria-label="Mouse speed" style="vertical-align:middle;width:7em"></p>'
+    + '<div class="opts"><button data-menu="bob">Head bob ' + (view && view.fp.bobOn ? 'off' : 'on') + '</button><button data-menu="snd">Sound ' + (PS.muted ? 'on' : 'off') + '</button><button data-menu="tut">' + (Tut.active ? 'Skip all tutorial steps' : 'Replay tutorial') + '</button><button data-menu="title">Back to the start screen</button><button data-menu="how">How to play</button></div>'); };
   $('b-menu').onclick = menu;
-  document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'm-vol') { PS.setVolume(ev.target.value / 100); audio(); } });
+  document.addEventListener('input', (ev) => { const id = ev.target && ev.target.id; if (id === 'm-vol') { PS.setVolume(ev.target.value / 100); audio(); } else if (id === 'm-fov' && view) { view.fp.fov = +ev.target.value; setS('fov', view.fp.fov); const o = $('m-fovv'); if (o) o.textContent = ev.target.value; } else if (id === 'm-sens' && view) { view.fp.sens = ev.target.value / 100; setS('sens', view.fp.sens); } });
   document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'm-vol') PS.play('click'); });
-  document.addEventListener('click', (ev) => { const m = ev.target.closest && ev.target.closest('[data-menu]'); if (!m) return; if (m.dataset.menu === 'tut') { Shell.closeSheet(); if (Tut.active) { Tut.skipAll(); say('Tutorial skipped. The Menu can replay it.', 'sys'); } else { Tut.arm(); say('The tutorial starts again.', 'sys'); } return; } if (m.dataset.menu === 'snd') { PS.toggle(); audio(); PS.play('click'); menu(); return; } Shell.closeSheet(); if (m.dataset.menu === 'title') toTitle(); else if (m.dataset.menu === 'ctl') { ctl = ctl === 'tank' ? 'cam' : 'tank'; latch.on = false; store.set('proxima-passage-controls', ctl); say('Walking: ' + (ctl === 'tank' ? 'tank controls.' : 'relative to the camera.'), 'sys'); } else how(); });
+  document.addEventListener('click', (ev) => { const m = ev.target.closest && ev.target.closest('[data-menu]'); if (!m) return; if (m.dataset.menu === 'tut') { Shell.closeSheet(); if (Tut.active) { Tut.skipAll(); say('Tutorial skipped. The Menu can replay it.', 'sys'); } else { Tut.arm(); say('The tutorial starts again.', 'sys'); } return; } if (m.dataset.menu === 'snd') { PS.toggle(); audio(); PS.play('click'); menu(); return; } if (m.dataset.menu === 'bob') { view.fp.bobOn = !view.fp.bobOn; setS('bob', view.fp.bobOn ? 'on' : 'off'); PS.play('click'); menu(); return; } Shell.closeSheet(); if (m.dataset.menu === 'title') toTitle(); else how(); });
 
-  /* ---------- the canvas: click to move, click the table ---------- */
+  /* ---------- the canvas (v0.9x): look, click to go, use ----------
+     Desktop: the first click on the picture captures the mouse (pointer lock: "Click to look around"); then the mouse turns the head, a left click uses what the crosshair points at (and walks to it first if it is out of
+     reach, or walks to the floor point it points at), Esc gives the mouse back. With the mouse free (after Esc, or where the browser will not lock) a drag turns the head and a click walks to the spot or the object
+     under the pointer, exactly as before. Touch: a drag anywhere on the picture turns the head, a tap walks to what it touches, the left stick walks. */
   const cv = $('stage3d'); let lastTap = { t: 0, x: 0, y: 0 };
-  /* what is under the pointer: an object of this room (a prop, a pickup, a person, a door), found by the screen box of its footprint; the smallest box wins, so a card on a table beats the table */
-  const TALLP = { locker: 2.0, lockers: 2.0, rack: 2.0, shelf: 1.8, stack: 2.2, pillar: 2.4, cage: 2.4, reactor: 3.0, pod: 1.3, bunk: 1.6, tank: 2.6, safe: 1.0, suitlocker: 2.0, coupling: 1.0, pump: 1.0, table: 0.9, desk: 0.9, console: 1.5, console2: 1.5, bed: 0.9, drawers: 1.0, radio: 1.6, scope: 1.5, rackplant: 2.8, planter: 1.2, dock: 1.6, shield: 2.2, crate: 1.0, crates: 1.4, counter: 1.0, stove: 1.0, bench: 0.9, bench_w: 1.0, lathe: 1.3, cart: 1.0, chair: 1.0, ctable: 1.0, cchair: 1.1, couch: 1.0, vdoor: 2.3, term: 1.8, panel: 1.8, board: 2.0, lever: 1.4, screen: 1.8 };
-  function boxHit(x0, x1, z0, z1, y0, y1, px, py, pad, minSz) {
-    let lx = 1e9, hx = -1e9, ly = 1e9, hy = -1e9, any = false;
-    for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [y0, y1]) { const p = Scene.project(view, x, y, z); if (p.behind) return null; lx = Math.min(lx, p.x); hx = Math.max(hx, p.x); ly = Math.min(ly, p.y); hy = Math.max(hy, p.y); any = true; }
-    if (!any) return null; const cx = (lx + hx) / 2, cy = (ly + hy) / 2; if (hx - lx < minSz) { lx = cx - minSz / 2; hx = cx + minSz / 2; } if (hy - ly < minSz) { ly = cy - minSz / 2; hy = cy + minSz / 2; }
-    lx -= pad; hx += pad; ly -= pad; hy += pad; return px >= lx && px <= hx && py >= ly && py <= hy ? Math.hypot(px - cx, py - cy) + 0.001 * Math.sqrt((hx - lx) * (hy - ly)) : null;      // the score is the distance from the click to the box centre: the nearest of overlapping objects wins
-  }
-  function pickTarget(px, py) {
-    const W = S.world, room = W.room; let best = null, ba = 1e12;
-    const phone = !!document.documentElement.classList.contains('ptouch'), pad = phone ? 14 : 6, minItem = phone ? 56 : 40;
-    for (const t of Wd.TARGETS[room] || []) {
-      if (t.kind === 'item' && W.taken[t.spawn.id]) continue; if (t.kind === 'npc' && !Wd.npcPresent(S, t.npc.role)) continue; if (t.iid === 'lever:cryo' && W.puz.lever) continue;
-      let a = null;
-      if (t.kind === 'item') { const iy = t.spawn && t.spawn.y != null ? t.spawn.y : 0.15; a = boxHit(t.x - 0.2, t.x + 0.2, t.z - 0.2, t.z + 0.2, Math.max(0, iy - 0.15), iy + 0.25, px, py, pad, minItem); }      // v0.5b: at the item's own height (a fuse on a crate sits at 0.95 m; the box used to stay at the floor and the visible item could not be clicked)
-      else if (t.kind === 'npc') a = boxHit(t.x - 0.35, t.x + 0.35, t.z - 0.35, t.z + 0.35, 0, 1.85, px, py, pad, 20);
-      else { const r = t.rect, wall = !r, hh = TALLP[t.prop && t.prop.t] || 1.5; a = boxHit(r ? r.x0 : t.x - 0.35, r ? r.x1 : t.x + 0.35, r ? r.z0 : t.z - 0.35, r ? r.z1 : t.z + 0.35, wall ? 0.5 : 0, wall ? 2.0 : hh, px, py, pad, 36); }
-      if (a != null && a < ba) { ba = a; best = t; }
+  const isTouchUI = () => document.documentElement.classList.contains('ptouch');
+  const lockOK = () => !!(cv.requestPointerLock && !isTouchUI() && !window.__noPointerLock);
+  function requestLock() { if (!lockOK() || look.locked || mode !== 'A') return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { look.free = true; showLockHint(); }); } catch (e) { look.free = true; } clearTimeout(look.lt); look.lt = setTimeout(() => { if (!look.locked) { look.free = true; showLockHint(); } }, 600); }
+  function releaseLock() { try { if (document.pointerLockElement === cv) { look.wantRelock = true; document.exitPointerLock(); } } catch (e) { /* none */ } }
+  function showLockHint() {
+    const h = $('lockhint'); if (!h) return;
+    const idle = mode === 'A' && !look.locked && !isTouchUI() && !paused && !(view && view.cine) && S && !S.over && !(S.world && S.world.hide);
+    if (!lockOK()) {       // v0.9x playtest: where the browser cannot lock the pointer a "Click to look around" button did nothing; say how to look instead, once, and never offer a dead button
+      h.hidden = !(idle && !look.dragged); h.classList.add('small', 'info'); h.textContent = 'Hold the mouse button and drag to look around'; return;
     }
-    for (const d of Wd.DOORS_OF[room] || []) {
-      const hw = d.w / 2, v = d.axis === 'v'; const a = boxHit(v ? d.x - 0.2 : d.x - hw, v ? d.x + 0.2 : d.x + hw, v ? d.z - hw : d.z - 0.2, v ? d.z + hw : d.z + 0.2, 0, 2.0, px, py, pad, 36);
-      if (a != null && best && best.kind !== 'door' && a >= ba * 0.7) continue;                                     // v0.41: a lever or panel under the click beats the door box behind it (no door bonus)
-      if (a != null && a < ba) { ba = a; const open = W.doors[d.id] === 'open'; best = { kind: 'door', door: d, iid: 'door:' + d.id, label: open ? 'Go through the door' : Wd.doorLabel(S, d), x: d.x, z: d.z, room, reach: 1.4, close: false }; }      // v0.41: an open door is walked through; Close is its own action (C, the Close button, or a right click)
-    }
-    return best;
+    h.classList.remove('info'); h.hidden = !idle; h.classList.toggle('small', look.free || look.everLocked); h.textContent = look.free || look.everLocked ? 'Click here to capture the mouse (Esc frees it)' : 'Click to look around';
   }
+  document.addEventListener('pointerlockchange', () => {
+    const was = look.locked; look.locked = document.pointerLockElement === cv; if (look.locked) { look.everLocked = true; look.free = false; Tut.input('lock'); }
+    else if (was) { if (!look.wantRelock) { look.free = true; look.relock = false; } look.wantRelock = false; }       // Esc: the user took the mouse back
+    showLockHint();
+  });
+  document.addEventListener('pointerlockerror', () => { look.free = true; showLockHint(); });
+  setInterval(showLockHint, 400);
+  document.addEventListener('mousemove', (ev) => { if (!look.locked || !S || !view || mode !== 'A' || paused || view.cine) return; const mx = Math.max(-140, Math.min(140, ev.movementX || 0)), my = Math.max(-140, Math.min(140, ev.movementY || 0)); const k = 0.0022 * (view.fp.sens || 1); turnBy(mx * k, my * k); Tut.input('look'); });
+  /* what is under a point of the picture: a thing to use (with its distance), else null */
+  const toNdc = (px, py) => [(px / view.st.w) * 2 - 1, -(py / view.st.h) * 2 + 1];
+  function pickTarget(px, py) { const a = window.PassageFPS.aim(view, S, ...toNdc(px, py)); return a && a.t.kind !== 'drop' ? a.t : null; }
   /* the floor spot under the pointer. A click on a wall means the foot of that wall; a click through an open doorway means the floor beyond it. */
   const _rc = { r: null };
   function pickFloor(px, py) {
     const W = S.world, R = L.ROOMS[W.room], T = Gfx.T, fp = Scene.floorPoint(view, px, py), inR = (q) => q && q.x >= R.x0 + 0.1 && q.x <= R.x1 - 0.1 && q.z >= R.z0 + 0.1 && q.z <= R.z1 - 0.1;
+    if (fp && Math.hypot(fp.x - W.pos.x, fp.z - W.pos.z) > 40) return null;
     if (inR(fp)) return fp;
     const ray = _rc.r || (_rc.r = new T.Raycaster()); ray.setFromCamera(new T.Vector2((px / view.st.w) * 2 - 1, -(py / view.st.h) * 2 + 1), view.camera);
     const box = new T.Box3(new T.Vector3(R.x0, -1, R.z0), new T.Vector3(R.x1, R.h, R.z1)), E = new T.Vector3();
@@ -421,11 +457,11 @@
     }
     return fp && Wd.roomAt(fp.x, fp.z, null) ? fp : null;
   }
-  function walkTo(px, py, run) {
+  function walkTo(px, py, run, floorOnly) {
     Tut.input('click');
     const W = S.world, pick = pickTarget(px, py); let r, at = null;
     if (pick) { r = Wd.setGoal(S, { target: pick, run }); }
-    else { const fp = pickFloor(px, py); if (!fp) { view.clickPing(W.pos.x, W.pos.z, true); return; } at = fp; r = Wd.setGoal(S, { x: fp.x, z: fp.z, run });
+    else { const fp = pickFloor(px, py); if (!fp || (floorOnly && fp.hit)) { if (!floorOnly) view.clickPing(W.pos.x, W.pos.z, true); return; } at = fp; r = Wd.setGoal(S, { x: fp.x, z: fp.z, run });
       if (!r.ok && fp.hit) {                                              // the spot in front of the wall is furniture: take the nearest free floor around it
         const free = (x, z) => Wd.free(W, x, z, false, 0.1); let found = null;
         for (let rad = 0.3; rad <= 3.2 && !found; rad += 0.3) for (let k = 0; k < 16 && !found; k++) { const x = fp.x + Math.cos(k * 0.3927) * rad, z = fp.z + Math.sin(k * 0.3927) * rad; if (free(x, z) && Wd.roomAt(x, z, W.room) === W.room) found = { x, z }; }
@@ -438,54 +474,65 @@
     if (r.ok) { const g = W.goal; view.clickPing(g.x, g.z, false); if (r.msg) say(r.msg, 'sys'); SFX.key(); }
     else { const p = pick || at; if (p) view.clickPing(p.x, p.z, true); if (r.msg) say(r.msg, 'sys'); }
   }
-  let hoverT = 0, hoverTag = null;
-  /* v0.8: the name tag follows the mouse only while it moves; after a click, a walk or a camera cut it must not stay behind (it said "Open the door" in the next corridor) */
-  setInterval(() => { if (hoverTag && !hoverTag.hidden && performance.now() - hoverT > 900) hoverTag.hidden = true; }, 250);
-  function hover(px, py, ev) {
-    if (document.documentElement.classList.contains('ptouch')) return; const now = performance.now(); if (now - hoverT < 45) return; hoverT = now;
-    if (!hoverTag) { hoverTag = document.createElement('div'); hoverTag.id = 'hovertag'; $('hudA').appendChild(hoverTag); }
-    const t = paused || view.cine || S.over ? null : pickTarget(px, py);
-    cv.style.cursor = t ? 'pointer' : 'crosshair'; if (!t) { hoverTag.hidden = true; return; }
-    hoverTag.hidden = false; hoverTag.textContent = t.label || (t.kind === 'door' ? 'Door' : 'Use'); hoverTag.style.left = Math.min(px + 16, cv.clientWidth - 150) + 'px'; hoverTag.style.top = Math.max(8, py - 30) + 'px';
+  /* the left click while the mouse is captured: use what the crosshair points at; walk to it if it is out of reach; walk to the floor under the crosshair otherwise */
+  function clickCentre(run) {
+    const a = aimC; if (a && !a.far) return doUse();
+    if (a) return walkTo(cv.clientWidth / 2, cv.clientHeight / 2, run);
+    walkTo(cv.clientWidth / 2, cv.clientHeight / 2, run, true);
   }
-  /* v0.5: touch has no hover, so a tap names what it hit for a moment (the same tag the mouse gets), then the walk starts */
-  let tapTagT = 0;
-  function tapTag(px, py) {
-    const t = pickTarget(px, py); if (!hoverTag) { hoverTag = document.createElement('div'); hoverTag.id = 'hovertag'; $('hudA').appendChild(hoverTag); }
-    if (!t) { hoverTag.hidden = true; return; } hoverTag.hidden = false; hoverTag.textContent = t.label || (t.kind === 'door' ? 'Door' : 'Use'); hoverTag.style.left = Math.max(6, Math.min(px - 40, cv.clientWidth - 160)) + 'px'; hoverTag.style.top = Math.max(8, py - 44) + 'px';
-    clearTimeout(tapTagT); tapTagT = setTimeout(() => { if (hoverTag) hoverTag.hidden = true; }, 1500);
-  }
+  /* pointers on the picture: a drag turns the head (mouse with a free cursor, finger), a tap or click goes */
+  const ptr = new Map();
   cv.addEventListener('pointerdown', (ev) => {
     if (!S || !view) return; const rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top; audio(); if (ev.pointerType !== 'mouse') Tut.input('touch');
-    if (mode === 'A' && ev.pointerType !== 'mouse' && !paused && !view.cine && !S.over && !S.world.hide) tapTag(px, py);
-    if (mode === 'B') { const hit = C.pickAt(px, py); if (hit) { if (hit.kind === 'card') { ctx.card = hit.id; ctx.tab = hit.id.startsWith('law:') ? 'table' : 'table'; ctx.motion = null; ctx.stance = null; ctx.view = 'table'; render(); } else if (hit.kind === 'head') { ctx.focus = ctx.focus === hit.id ? null : hit.id; render(); } else if (hit.kind === 'room') { ctx.selRoom = hit.id; ctx.tab = 'shipview'; render(); } } else if (ctx.view === 'ship') { C.drag = { x: ev.clientX, y: ev.clientY, yaw: C.cam.yaw, pitch: C.cam.pitch }; cv.setPointerCapture(ev.pointerId); } return; }
+    if (mode === 'B') { const hit = C.pickAt(px, py); if (hit) { if (hit.kind === 'card') { ctx.card = hit.id; ctx.tab = 'table'; ctx.motion = null; ctx.stance = null; ctx.view = 'table'; render(); } else if (hit.kind === 'head') { ctx.focus = ctx.focus === hit.id ? null : hit.id; render(); } else if (hit.kind === 'room') { ctx.selRoom = hit.id; ctx.tab = 'shipview'; render(); } } else if (ctx.view === 'ship') { C.drag = { x: ev.clientX, y: ev.clientY, yaw: C.cam.yaw, pitch: C.cam.pitch }; cv.setPointerCapture(ev.pointerId); } return; }
     if (mode === 'A' && S.world.hide && !paused && !view.cine) { Wd.unhide(S); drain(); return; }          // v0.41: tap anywhere comes out of the locker
-    if (ev.button > 0 || ev.isPrimary === false) return; if (paused || view.cine || S.over) return;
-    const now = performance.now(), dbl = now - lastTap.t < 380 && Math.hypot(px - lastTap.x, py - lastTap.y) < 36; lastTap = { t: now, x: px, y: py };
-    walkTo(px, py, !!ev.shiftKey || dbl);
+    if (ev.pointerType === 'mouse' && ev.button > 0) return; if (paused || view.cine || S.over) return;
+    if (ev.pointerType === 'mouse' && look.locked) { clickCentre(!!ev.shiftKey); return; }
+    if (ev.pointerType === 'mouse' && !look.everLocked && !look.free && lockOK()) { requestLock(); return; }        // the very first click captures the mouse
+    ptr.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, px, py, t: performance.now(), moved: 0, id: ev.pointerId, type: ev.pointerType });
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* none */ }
   });
-  cv.addEventListener('contextmenu', (ev) => {                       // a right click on an open door closes it (the only mouse way to; walking and E never do)
-    if (!S || !view || mode !== 'A' || paused || view.cine || S.over) return; ev.preventDefault(); const rc = cv.getBoundingClientRect(), t = pickTarget(ev.clientX - rc.left, ev.clientY - rc.top);
-    /* v0.6: right-click on a door used to close it; doors are automatic now, so there is nothing to close */
-  });
-  cv.addEventListener('pointerleave', () => { if (hoverTag) hoverTag.hidden = true; });
   cv.addEventListener('pointermove', (ev) => {
-    if (S && view && mode === 'A') { const rc0 = cv.getBoundingClientRect(); if (ev.pointerType === 'mouse') { hover(ev.clientX - rc0.left, ev.clientY - rc0.top, ev); Tut.input('mouse'); } else Tut.input('touch'); return; }
+    if (S && view && mode === 'A') {
+      const rc0 = cv.getBoundingClientRect(), px = ev.clientX - rc0.left, py = ev.clientY - rc0.top;
+      if (ev.pointerType === 'mouse' && !look.locked) { look.px = px; look.py = py; const nd = toNdc(px, py); look.ax = nd[0]; look.ay = nd[1]; look.pmoved = 0.001; Tut.input('mouse'); }
+      const q = ptr.get(ev.pointerId);
+      if (q) { const dx = ev.clientX - q.x, dy = ev.clientY - q.y; q.moved += Math.abs(dx) + Math.abs(dy); q.x = ev.clientX; q.y = ev.clientY;
+        if (q.moved > (q.type === 'mouse' ? 6 : 10) && !paused && !view.cine && !S.world.hide) { look.dragged = true; const k = (q.type === 'mouse' ? 0.0026 : 0.0052) * (view.fp.sens || 1); turnBy(dx * k, dy * k); Tut.input(q.type === 'mouse' ? 'look' : 'touch'); } else if (q.moved > 10) { /* looking while hidden is limited to a cone by the scene */ turnBy(dx * 0.003, dy * 0.003); } }
+      if (ev.pointerType !== 'mouse') Tut.input('touch'); return;
+    }
     if (!S || !view || mode !== 'B') return; const rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top;
     if (C.drag) { C.cam.yaw = C.drag.yaw - (ev.clientX - C.drag.x) * 0.006; C.cam.pitch = Math.max(0.35, Math.min(1.45, C.drag.pitch + (ev.clientY - C.drag.y) * 0.005)); return; }
     const hit = ctx.view === 'table' ? C.pickAt(px, py) : null; const h = hit && hit.kind === 'card' ? hit.id : null; cv.style.cursor = hit ? 'pointer' : ''; if (h !== ctx.hover) { ctx.hover = h; C.hover = h; }
   });
-  cv.addEventListener('pointerup', () => { if (C) C.drag = null; });
+  const endPtr = (ev) => {
+    const q = ptr.get(ev.pointerId); ptr.delete(ev.pointerId); if (C) C.drag = null; if (!q || !S || !view || mode !== 'A' || paused || view.cine || S.over) return;
+    if (q.moved <= (q.type === 'mouse' ? 6 : 10) && performance.now() - q.t < 600) {       // a tap or a click
+      const now = performance.now(), dbl = now - lastTap.t < 380 && Math.hypot(q.px - lastTap.x, q.py - lastTap.y) < 36; lastTap = { t: now, x: q.px, y: q.py };
+      if (q.type !== 'mouse') tapTag(q.px, q.py);
+      walkTo(q.px, q.py, !!ev.shiftKey || dbl);
+    }
+  };
+  cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', (ev) => { ptr.delete(ev.pointerId); });
+  cv.addEventListener('pointerleave', (ev) => { look.pmoved = 0; });
+  cv.addEventListener('contextmenu', (ev) => { ev.preventDefault(); });
   cv.addEventListener('wheel', (ev) => { if (mode === 'B' && ctx.view === 'ship') { C.cam.dist = Math.max(30, Math.min(110, C.cam.dist + ev.deltaY * 0.04)); ev.preventDefault(); } }, { passive: false });
+  /* touch has no hover, so a tap names what it hit for a moment (the same label the crosshair gets), then the walk starts */
+  let tapTagT = 0;
+  function tapTag(px, py) {
+    const a = window.PassageFPS.aim(view, S, ...toNdc(px, py)); const el = $('aimlabel'); if (!a || !el) return;
+    el.innerHTML = '<b>' + UI.esc(a.label) + '</b>' + (a.far ? '<small>Too far</small>' : ''); el.hidden = false; el.classList.toggle('far', !!a.far); aimTag = 'tap';
+    clearTimeout(tapTagT); tapTagT = setTimeout(() => { aimTag = null; }, 1500);
+  }
 
-  /* ---------- touch: a stick under the left thumb, Use and Lamp under the right. Tapping the floor still walks. ---------- */
+  /* ---------- touch: a stick under the left thumb, Use and Lamp under the right; the rest of the picture turns the head ---------- */
   { const st = $('stick'), kn = $('stick-knob'), touch = document.documentElement.classList.contains('touch') || (window.Mobile && Mobile.touch);
     if (touch) { st.hidden = false; $('b-use').hidden = false; $('b-lamp2').hidden = false; document.documentElement.classList.add('ptouch'); }
     let id = null, cx = 0, cy = 0;
     const setKeys = (dx, dy) => { stk.on = !!(dx || dy); stk.x = dx; stk.y = dy; };
     const move = (ev) => { if (ev.pointerId !== id) return; const R0 = st.clientWidth / 2; let dx = (ev.clientX - cx) / R0, dy = (ev.clientY - cy) / R0, l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } kn.style.transform = 'translate(' + dx * R0 * 0.6 + 'px,' + dy * R0 * 0.6 + 'px)'; setKeys(dx, dy); ev.preventDefault(); };
     const end = (ev) => { if (ev.pointerId !== id) return; id = null; kn.style.transform = ''; setKeys(0, 0); };
-    st.addEventListener('pointerdown', (ev) => { id = ev.pointerId; const r = st.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; st.setPointerCapture(ev.pointerId); audio(); move(ev); });
+    st.addEventListener('pointerdown', (ev) => { id = ev.pointerId; const r = st.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; st.setPointerCapture(ev.pointerId); audio(); if (S && S.world && S.world.goal) Wd.cancelGoal(S, 'stick'); move(ev); });
     st.addEventListener('pointermove', move); st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
     $('b-use').onclick = () => { if (S && !paused && mode === 'A' && !(view && view.cine)) doUse(); };
     $('b-lamp2').onclick = () => { if (S && !paused) { Wd.toggleLamp(S); drain(); } };
@@ -494,6 +541,7 @@
     cv.addEventListener('pointerdown', (ev) => { pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2 && C) { const a = [...pts.values()]; d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); z0 = C.cam.dist; if (C.drag) C.drag = null; } });
     cv.addEventListener('pointermove', (ev) => { if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2 && C && mode === 'B' && ctx.view === 'ship' && d0) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); C.cam.dist = Math.max(30, Math.min(110, z0 * d0 / Math.max(10, d))); } });
     const up = (ev) => { pts.delete(ev.pointerId); if (pts.size < 2) d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
+  $('lockhint').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); }); $('lockhint').addEventListener('click', (ev) => { ev.stopPropagation(); audio(); look.free = false; requestLock(); });
 
   /* ---------- keyboard ---------- */
   addEventListener('keydown', (ev) => {
@@ -503,17 +551,17 @@
     if (!$('endsheet').hidden) return;
     if (!$('dossier').hidden) { const n = parseInt(k, 10); if (n >= 1 && n <= 9) { const b = $('dos-body').querySelectorAll('.opts button')[n - 1]; if (b && !b.disabled) { ev.preventDefault(); b.click(); } } return; }
     if (view && view.cine) { if (k === 'escape' || k === ' ' || k === 'enter') { ev.preventDefault(); $('cine-skip').click(); } return; }
-    if (mode === 'A' && S.world && S.world.goal && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape'].includes(k)) Wd.cancelGoal(S, 'keys');      // even a tap shorter than a frame stops the walk
-    if (k === 'escape') { if (cur) closePanel(); return; }
+    if (mode === 'A' && S.world && S.world.goal && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'escape'].includes(k)) Wd.cancelGoal(S, 'keys');      // even a tap shorter than a frame stops the walk
+    if (k === 'escape') { if (cur) closePanel(); else if (mode === 'A' && S.world.hide) { Wd.unhide(S); drain(); } return; }
     if (mode === 'A') {
-      if (cur) { const n = parseInt(k, 10); if (cur.kind === 'talk' && n >= 1 && n <= 3) { const b = $('panel-body').querySelectorAll('.opts button')[n - 1]; if (b) b.click(); ev.preventDefault(); } if (k === 'n' && cur.kind === 'notebook') closePanel(); if (k === 'e' && (cur.kind === 'sheet')) closePanel(); return; }
+      if (cur) { const n = parseInt(k, 10); if (cur.kind === 'talk' && n >= 1 && n <= 3) { const b = $('panel-body').querySelectorAll('.opts button')[n - 1]; if (b) b.click(); ev.preventDefault(); } if ((k === 'n' || k === 'q' || k === 'tab') && cur.kind === 'notebook') { closePanel(); ev.preventDefault(); } if (k === 'e' && (cur.kind === 'sheet')) closePanel(); return; }
       if (view && view.cine) { if (k === 'escape' || k === ' ' || k === 'enter') $('cine-skip').click(); return; }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = true; Tut.input('key'); ev.preventDefault(); return; }
       if (k === 'shift') { keys.shift = true; return; }
       if (k === 'e' || k === 'enter') { ev.preventDefault(); doUse(); return; }
-      if (k === 'f') { Wd.toggleLamp(S); drain(); return ev.preventDefault(); }
+      if (k === 'f' || k === 'l') { Wd.toggleLamp(S); drain(); return ev.preventDefault(); }
       if (k === ' ') { Wd.rod(S); drain(); return ev.preventDefault(); }
-      if (k === 'n') { openNotebook(); return ev.preventDefault(); }
+      if (k === 'n' || k === 'q' || k === 'tab') { openNotebook(); Tut.input('board'); return ev.preventDefault(); }
       if (k === 'h') { hintOn = !hintOn; stillT = 0; say(hintOn ? 'The next place is marked on the floor.' : 'Marker off.', 'sys'); return ev.preventDefault(); }
       if (k === 'm') { setMode('B'); return ev.preventDefault(); }
       const n = parseInt(k, 10); if (n >= 1 && n <= 8) { const s = S.world.inv[n - 1]; if (s && (s.id === 'medkit' || s.id === 'cells')) { Wd.useItem(S, s.id); drain(); } else if (s && s.id === 'lamp') { Wd.toggleLamp(S); drain(); } else if (s && s.id === 'rod') { Wd.rod(S); drain(); } }
@@ -525,10 +573,21 @@
   });
   addEventListener('keyup', (ev) => { const k = ev.key.toLowerCase(); keys[k] = false; if (k === 'shift') keys.shift = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  /* E, the Use button, or a click on what the crosshair points at. What is aimed at (within reach) is used; with nothing aimed (the touch Use button, a thing beside you) the rules' own nearest thing in front is used. */
   function doUse() {
     const W = S.world; if (W.hide) { Wd.unhide(S); drain(); return; }
-    const p = W.pres; if (p && p.state === 'stunned' && p.room === W.room && Math.hypot(p.x - W.pos.x, p.z - W.pos.z) < 1.6 && !p.searched) { Wd.searchBody(S); drain(); return; }
-    Wd.cancelGoal(S, 'use'); Wd.interact(S); drain(); save();
+    const p = W.pres; if (p && p.state === 'stunned' && p.room === W.room && Math.hypot(p.x - W.pos.x, p.z - W.pos.z) < 2.2 && !p.searched) { Wd.searchBody(S); drain(); return; }
+    const a = view.aimed && !paused ? (look.locked || isTouchUI() ? aimC : view.aimed) : null;
+    Wd.cancelGoal(S, 'use');
+    if (a) {
+      if (a.far) { say('Too far. Walk closer to ' + a.label.charAt(0).toLowerCase() + a.label.slice(1) + '.', 'sys'); SFX.deny(); return; }
+      const t = a.t;
+      if (t.kind === 'drop') { if (Wd.takeDrop(S, t.drop.id)) SFX.pick(); else say('Your hands are full.', 'sys'); drain(); return; }
+      if (t.kind === 'door' && t.open) return;
+      W.near = t; Tut.input('use'); Wd.interact(S); drain(); save(); return;
+    }
+    if (!W.near) { if (!isTouchUI()) say('Nothing there to use.', 'sys'); return; }
+    Tut.input('use'); Wd.interact(S); drain(); save();
   }
 
   /* ---------- the start screen ---------- */
@@ -546,9 +605,9 @@
   function how() {
     Shell.sheet('How to play', `
 <p>You wake in a cryo bay with the lids up and nobody about. Something is wrong aboard the Ark, and the council is yours to chair. The game has two halves that feed each other.</p>
-<p>A short guided tutorial runs on a new game: it asks you to look, walk, light the lamp, open a door, pick something up, read, talk, hide, open the corkboard and call the council, and moves on only when you do each. <b>Skip step</b> and <b>Skip all</b> are on its box; the Menu (in the game) or the start screen can switch it off or play it again.</p>
-<h3>Walk the ship</h3>
-<p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys walk (hold <kbd>Shift</kbd> to run); or click or tap the floor, a door or an object to walk there on your own (double click to run; any key stops you; you use the object when you arrive). The camera is fixed in each room and cuts as you cross: the direction you hold stays the same through a cut. The Menu can switch to tank controls (up and down walk, left and right turn). <kbd>E</kbd> uses what the prompt names. <kbd>F</kbd> is the lamp (cells last four minutes), <kbd>Space</kbd> fires the stun rod, <kbd>N</kbd> opens the corkboard, <kbd>1</kbd> to <kbd>8</kbd> use an inventory slot.</p>
+<p>A short guided tutorial runs on a new game: it asks you to look, walk, run, use something, go through a door, light the lamp, pick something up, talk, read a clue, hide, open the corkboard and call the council, and moves on only when you do each. <b>Skip step</b> and <b>Skip all</b> are on its box; the Menu (in the game) or the start screen can switch it off or play it again.</p>
+<h3>Walk the ship (first person)</h3>
+<p>You see the ship through your own eyes: there is no camera cut anywhere, the whole ship is one space. <b>Click the picture once</b> to capture the mouse (<kbd>Esc</kbd> gives it back); move the mouse to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk the way you look (<kbd>Shift</kbd> runs); the arrow keys walk up and down and turn left and right. The dot in the middle of the picture is where you look: when it rests on something you can use, its name appears under it (<b>Too far</b> means walk closer). <kbd>E</kbd> or a click uses it; a click on something far away walks you to it first, a click on the floor walks you there on your own (any key stops you). Without the mouse captured, drag to look and click to go. On a touch screen the left stick walks, a drag anywhere else looks, a tap walks to what you touch, the big button uses what the dot points at. <kbd>F</kbd> or <kbd>L</kbd> is the lamp (a real torch that shines where you look; a cell lasts four minutes), <kbd>Space</kbd> fires the stun rod, <kbd>Q</kbd> or <kbd>N</kbd> or <kbd>Tab</kbd> opens the corkboard, <kbd>1</kbd> to <kbd>8</kbd> use an inventory slot. In a locker you look out through the louvres; <kbd>E</kbd> or the big button brings you out. The Menu has head bob, field of view and mouse speed.</p>
 <p>The ship has locked doors, a fuse board that takes one fuse too few, an air-lock that must be cycled in order, a code you assemble from two scraps of paper, and parts that must be tested before they are swapped. Dark and silence raise your <b>dread</b>; at 55 you hear things that are not there, at 68 you see them. Something else is aboard, and what it does depends on the truth of this voyage: you learn that by what it leaves behind.</p>
 <h3>Sit at the table</h3>
 <p>Press <kbd>E</kbd> at the chair in the council chamber. Seven department heads sit round the table. Click a card to table a motion, read how the heads lean, and call the vote. The Ship view is a cutaway: crews are little figures in the rooms they work, and the lines are the ship's flows. Lock a room down or send a repair crew; what you order shows in the corridors when you walk them again. Then let a quarter, a year, or a run pass.</p>
@@ -592,7 +651,8 @@
     get S() { return S; }, get mode() { return mode; }, get view() { return view; }, get C() { return C; }, R, D, Wd, L, ctx, keys,
     start(o) { newGame(Object.assign({ seed: 7, pkg: 'waking', kind: 'standard' }, o || {})); return S; },
     ready() { return building; }, setMode, step, render, save, say, playCine, sitDown, enterCouncil, leaveCouncil,
-    teleport(room, x, z, cam) { const W = S.world; W.room = room; W.pos.x = x; W.pos.z = z; W.cam = cam; W.camHold = null; },
+    teleport(room, x, z, yaw, pitch) { const W = S.world; W.room = room; W.pos.x = x; W.pos.z = z; W.sp = 0; W.vh = W.face; if (yaw != null) { W.face = yaw; look.yawT = yaw; if (view && view.fp) view.fp.yaw = yaw; } if (pitch != null) { look.pitchT = pitch; if (view && view.fp) view.fp.pitch = pitch; } W.goal = null; },
+    look, aimC: () => aimC, doUse, walkTo, requestLock, releaseLock,
     skipCine() { $('cine-skip').click(); }, openPanel, closePanel, drain, onEvent
   };
 })();

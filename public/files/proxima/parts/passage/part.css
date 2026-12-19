@@ -81,7 +81,7 @@
 .passage #dossier .in p, .passage #endsheet .in p { border: 0; padding: 0; margin: 0 0 calc(8 * var(--u)); }
 .passage #dossier .stamp { display: inline-block; font: 800 calc(13 * var(--u))/1 var(--sign); letter-spacing: .1em; color: var(--red-fill); border: calc(2 * var(--u)) solid var(--red-fill); padding: calc(3 * var(--u)) calc(7 * var(--u)); margin-bottom: calc(8 * var(--u)); transform: rotate(-2deg); }
 .passage #endsheet .foot2 { display: flex; gap: calc(8 * var(--u)); justify-content: flex-end; padding: calc(10 * var(--u)); background: var(--paper-2); flex-wrap: wrap; }
-.passage #endsheet .foot2 a.go { font: 700 calc(15 * var(--u))/1.1 var(--label); letter-spacing: .03em; text-transform: uppercase; background: var(--ochre); color: var(--ink); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(12 * var(--u)); text-decoration: none; border-radius: calc(2 * var(--u)); box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--ochre-lo); }
+.passage #endsheet .foot2 a.go, .passage #endsheet .foot2 button.go { font: 700 calc(15 * var(--u))/1.1 var(--label); letter-spacing: .03em; text-transform: uppercase; background: var(--ochre); color: var(--ink); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(12 * var(--u)); text-decoration: none; border-radius: calc(2 * var(--u)); box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--ochre-lo); }
 .passage #endsheet .kvp { display: grid; grid-template-columns: auto 1fr; gap: calc(2 * var(--u)) calc(14 * var(--u)); margin: calc(8 * var(--u)) 0; font-size: calc(13.5 * var(--u)); }
 .passage #endsheet .kvp span { font: 500 calc(12 * var(--u))/1.5 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .passage #endsheet .cost { border-left: calc(4 * var(--u)) solid var(--red-fill); padding-left: calc(10 * var(--u)); color: var(--red-fill); font-weight: 600; }
@@ -225,6 +225,17 @@ html.ptouch #b-note { min-height: 44px; }
 .passage .prompt.go { display: flex; gap: calc(8 * var(--u)); align-items: baseline; }
 .passage .prompt.go small { opacity: .6; font-size: .8em; }
 
+/* title at 1280 x 720 and similar (v0.9x playtest): with the package picker open the menu was taller than the screen; two columns, a shorter pitch, tighter buttons so Wake up, How to play and Back are all in view */
+@media (max-height: 780px) and (min-height: 561px) {
+  .passage .titlebox .pitch { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: calc(10 * var(--u)); }
+  .passage .titlebox h1 { font-size: min(calc(70 * var(--u)), 11vh); }
+  .passage .mainmenu { gap: calc(7 * var(--u)); }
+  .passage .mainmenu > button { padding-top: calc(6 * var(--u)); padding-bottom: calc(8 * var(--u)); }
+  .passage #newbox { gap: calc(6 * var(--u)); padding: calc(8 * var(--u)); }
+  .passage #newbox .worlds { display: grid; grid-template-columns: 1fr 1fr; gap: calc(5 * var(--u)); }
+  .passage #newbox .worlds button small { display: none; }
+  .passage .titlebox { max-height: calc(100% - 24px); overflow: auto; }
+}
 /* title at 720 x 420 and below: two columns of buttons, the long note off, so Credits is never cut off (v0.3) */
 @media (max-height: 560px) {
   .passage .titlebox { max-height: calc(100% - 24px); overflow: auto; }
@@ -240,9 +251,9 @@ html.ptouch #b-note { min-height: 44px; }
 /* hiding in a locker: louvres and a dark frame over the picture, a label, and a real button (large, touch friendly); a tap anywhere also comes out */
 .passage #hudA > #hideveil { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
 .passage #hideveil[hidden] { display: none; }
-.passage #hideveil .slats { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, .1) 0%, rgba(0, 0, 0, .55) 55%, rgba(0, 0, 0, .94) 100%), repeating-linear-gradient(180deg, rgba(0, 0, 0, .7) 0 calc(11 * var(--u)), rgba(0, 0, 0, 0) calc(11 * var(--u)) calc(22 * var(--u))); box-shadow: inset 0 0 0 calc(10 * var(--u)) #06080a, inset 0 0 0 calc(12 * var(--u)) rgba(255, 178, 122, .25); animation: hidebreath 3.2s ease-in-out infinite; }
+.passage #hideveil .slats { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .22) 50%, rgba(0, 0, 0, .8) 100%), repeating-linear-gradient(180deg, rgba(2, 3, 4, .94) 0 calc(7 * var(--u)), rgba(0, 0, 0, .08) calc(7 * var(--u)) calc(8 * var(--u)), rgba(0, 0, 0, 0) calc(8 * var(--u)) calc(15 * var(--u)), rgba(0, 0, 0, .12) calc(15 * var(--u)) calc(16 * var(--u))); box-shadow: inset 0 0 0 calc(12 * var(--u)) #05070a, inset 0 0 0 calc(14 * var(--u)) rgba(255, 178, 122, .22), inset 0 0 calc(90 * var(--u)) rgba(0, 0, 0, .75); animation: hidebreath 3.2s ease-in-out infinite; }
 @keyframes hidebreath { 50% { opacity: .86; } }
-.passage #hideveil .hidemsg { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; color: #ffb27a; text-shadow: 0 1px 6px #000; }
+.passage #hideveil .hidemsg { position: absolute; left: 50%; top: 15%; transform: translate(-50%, -50%); text-align: center; color: #ffb27a; text-shadow: 0 1px 6px #000; }
 .passage #hideveil .hidemsg b { display: block; font: 800 max(18px, calc(34 * var(--u)))/1 var(--sign); letter-spacing: .24em; text-transform: uppercase; }
 .passage #hideveil .hidemsg span { display: block; margin-top: 6px; font: 500 max(12px, calc(14 * var(--u)))/1.2 var(--text); color: #d8dce8; }
 .passage #hideveil #b-leave { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom), calc(70 * var(--u))); transform: translateX(-50%); pointer-events: auto; min-height: 52px; min-width: min(78%, 360px); padding: 10px 22px 12px; font: 800 max(15px, calc(18 * var(--u)))/1 var(--label); letter-spacing: .08em; text-transform: uppercase; background: #ffb27a; color: #1a1208; border: 2px solid #fff3e0; border-radius: 6px; touch-action: manipulation; cursor: pointer; }
@@ -282,3 +293,35 @@ html.ptouch .passage #prompt .pbtn { min-height: 40px; padding: 6px 12px; }
 
 /* v0.5: one lamp button on touch (the round one by the thumb); the top-bar one was a duplicate on tablets */
 html.ptouch .passage #b-lamp { display: none; }
+
+/* ---------- v0.9x first person: crosshair, the aim label, the capture hint ---------- */
+.passage #cross { position: absolute; left: 50%; top: 50%; width: calc(6 * var(--u)); height: calc(6 * var(--u)); min-width: 5px; min-height: 5px; margin: calc(-3 * var(--u)) 0 0 calc(-3 * var(--u)); border-radius: 50%; background: rgba(235, 238, 240, .8); box-shadow: 0 0 0 1px rgba(0, 0, 0, .65), 0 0 6px rgba(0, 0, 0, .5); pointer-events: none !important; z-index: 4; transition: transform .12s, background .12s; }
+.passage #cross.dim { opacity: .35; }
+.passage #cross.hot { transform: scale(1.9); background: #ffb27a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .7), 0 0 10px rgba(255, 178, 122, .8); }
+.passage #cross[hidden], .passage #aimlabel[hidden], .passage #lockhint[hidden] { display: none; }
+.passage #aimlabel { position: absolute; left: 50%; top: calc(50% + 26 * var(--u)); transform: translateX(-50%); z-index: 5; pointer-events: none !important; text-align: center; padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(5 * var(--u)); background: rgba(8, 10, 12, .72); border: 1px solid rgba(255, 178, 122, .6); border-radius: 3px; color: #ffcc99; white-space: nowrap; max-width: 86%; }
+.passage #aimlabel b { display: block; font: 700 calc(14.5 * var(--u))/1.2 var(--label); letter-spacing: .06em; text-transform: uppercase; }
+.passage #aimlabel small { display: block; margin-top: 1px; font: 600 calc(11 * var(--u))/1.2 var(--label); letter-spacing: .1em; text-transform: uppercase; color: #d8dce8; opacity: .85; }
+.passage #aimlabel.far { border-color: rgba(190, 196, 214, .4); color: #c8ccd8; }
+.passage #aimlabel.atptr { transform: translateX(-50%); }
+.passage #lockhint { position: absolute; left: 50%; bottom: calc(150 * var(--u)); transform: translateX(-50%); z-index: 6; min-height: 0; padding: calc(9 * var(--u)) calc(22 * var(--u)) calc(11 * var(--u)); font: 700 calc(17 * var(--u))/1 var(--label); letter-spacing: .12em; text-transform: uppercase; background: rgba(176, 80, 24, .86); color: #fff3e6; border: 1px solid #ffb27a; border-radius: 3px; cursor: pointer; animation: lockpulse 1.8s ease-in-out infinite; }
+.passage #lockhint.small { bottom: auto; top: calc(58 * var(--u)); font-size: calc(11 * var(--u)); padding: calc(5 * var(--u)) calc(12 * var(--u)) calc(6 * var(--u)); background: rgba(10, 11, 11, .75); color: #d9a35a; animation: none; opacity: .85; }
+@keyframes lockpulse { 50% { box-shadow: 0 0 calc(18 * var(--u)) rgba(255, 178, 122, .7); } }
+.passage #b-use.ready::after { content: attr(data-l); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; font: 700 12px/1 var(--label); letter-spacing: .06em; text-transform: uppercase; background: rgba(8, 10, 12, .8); padding: 4px 8px; border-radius: 3px; color: #ffcc99; pointer-events: none; }
+html.ptouch .passage #lockhint { display: none; }
+html.ptouch .passage #aimlabel { top: calc(50% + 22px); }
+.passage #lockhint.info { pointer-events: none; cursor: default; }
+
+.passage .fz em { font: 400 calc(11 * var(--u))/1.25 var(--body, inherit); font-style: normal; color: #9aa3bd; text-align: center; margin-top: calc(2 * var(--u)); }
+@media (max-width: 700px) { .passage .fuses { grid-template-columns: repeat(2, 1fr); } }
+
+.passage .goalline .gnote { display: block; opacity: .7; font-size: .85em; margin-top: 2px; }
+
+.passage .paper button:disabled, .passage .paper button.primary:disabled { color: #8993b4; }
+.passage .paper button small { margin-left: .6em; opacity: .8; font-weight: 500; }
+
+/* v0.9x playtest: the faint screen (being caught by the Presence) */
+#caught { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #000; color: #e8e2d2; opacity: 0; pointer-events: none; transition: opacity 1.4s ease; text-align: center; padding: 24px; }
+#caught.show { opacity: 1; transition: opacity .25s ease; }
+#caught b { font: 800 clamp(22px, 4vw, 40px)/1 "Source Serif Pro", Georgia, serif; letter-spacing: .18em; text-transform: uppercase; color: #d1495b; }
+#caught span { max-width: 34em; font: 400 clamp(13px, 1.8vw, 17px)/1.4 "Source Sans Pro", system-ui, sans-serif; color: #aab0c4; }

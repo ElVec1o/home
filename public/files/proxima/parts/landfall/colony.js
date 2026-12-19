@@ -97,7 +97,7 @@
   const NAMES = ['First Landing', 'Marrow Creek', 'Kestrel Bay', 'Ostrava', 'Valle Luz', 'Nkosi Ridge', 'Hanok', 'Tern Point', 'Salt Cairn', 'Ayla', 'Brightwater', 'Coldharbour', 'New Dunmore', 'Pilar', 'Quill', 'Rowan Deep'];
   function addSettlement(S, c, name, pop, first, kind) {
     const C = S.colony, info = siteInfo(S, c);
-    const W = Sx.create({ seed: (S.seed * 31 + c * 7 + 11) >>> 0, name: name || NAMES[C.nextName % NAMES.length], cell: c, site: info.site, env: envAt(S, c), pop, bank: C.bank, effic: C.effic });
+    const W = Sx.create({ seed: (S.seed * 31 + c * 7 + 11) >>> 0, name: name || NAMES[C.nextName % NAMES.length] + (C.nextName >= NAMES.length ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(9, Math.floor(C.nextName / NAMES.length))] : ''),   /* playtest: with 40 towns the sixteen names repeated (two First Landings on one globe) */ cell: c, site: info.site, env: envAt(S, c), pop, bank: C.bank, effic: C.effic });
     C.nextName++; W.effic.reactor = C.effic.reactor || 1; W.effic.vault = C.effic.vault || 1;      // Sx.create copies effic: carry the works over
     if (first) Sx.starter(W, kind); else outpost(W, pop);
     C.settlements.push(W); return W;
@@ -119,7 +119,7 @@
   function canFound(S, c) {
     const C = S.colony; if (!C || C.lost) return { ok: false, why: 'No colony.' };
     const info = siteInfo(S, c); if (!info.ok) return { ok: false, why: info.why };
-    for (const W of C.settlements) if (angle(W.cell, c) < FOUND.apart) return { ok: false, why: `Too close to ${W.name} (settlements need ${FOUND.apart} degrees of arc between them).` };
+    for (const W of C.settlements) if (!W.lost && angle(W.cell, c) < FOUND.apart) return { ok: false, why: `Too close to ${W.name} (settlements need ${FOUND.apart} degrees of arc between them).` };
     const donor = donorOf(S); if (!donor) return { ok: false, why: `A landing needs ${FOUND.people.toLocaleString('en-US')} settlers from a town of at least ${FOUND.donorMin.toLocaleString('en-US')}.` };
     if (S.ip < FOUND.ip) return { ok: false, why: `Needs ${FOUND.ip} Industry for the landing craft.` };
     if (C.bank.funds < FOUND.funds) return { ok: false, why: `Needs ${FOUND.funds} cr in the treasury.` };

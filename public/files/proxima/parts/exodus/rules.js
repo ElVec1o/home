@@ -45,7 +45,7 @@
       fac: { stayers: 20, leavers: 30, lotterists: 20, meritists: 20, corporates: 10, faith: 10 },
       blocs: [], cities: [], units: [], imps: {}, cuts: {}, dust: {}, craters: [], nextId: 1, know: {}, active: [], edicts: {},
       people: [], obs: [], seatsOwed: 0, pledges: [], policy: { selection: null }, hold: 0, risk: 0,
-      ark: { drive: 'fusion', want: {}, mods: {}, rel: 0, tested: {} }, impacts: [], launches: [], eventsSeen: {}, stat: { launches: 0, kt: 0, negotiations: 0, joined: 0, built: 0, impacts: 0, popLost: 0, firstLaunch: 0, boardReady: 0 },
+      ark: { drive: 'pulse', want: {}, mods: {}, rel: 0, tested: {} }, impacts: [], launches: [], eventsSeen: {}, stat: { launches: 0, kt: 0, negotiations: 0, joined: 0, built: 0, impacts: 0, popLost: 0, firstLaunch: 0, boardReady: 0 },
       corp: { hex: 0, prog: 0, rate: 0, status: 'hidden', delay: 0, seen: false }, stay: { prog: 0, rate: 0 }, sel: null, cutStreak: 0, collapseStreak: 0, lastEvent: -99
     };
     for (const b of Wd.BLOCS) {
@@ -138,12 +138,30 @@
   R.nodeBlockers = nodeBlockers;
   const labsOf = (S, kind) => { const out = []; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'lab' && m.kind === kind && m.done && coalitionHex(S, +h)) out.push(+h); } return out; };
   R.labsOf = labsOf;
+  // Playtest fix (design decision, no band moves: the bots keep their own 3-node rule): a node that is full of Knowledge and only waits for its quarters of use takes no
+  // Knowledge, so it does not hold one of the three research slots any more. It stays switched on and levels up by itself when the use is met.
+  const slotsUsed = (S) => S.active.filter((id) => { const k = S.know[id]; return !(k.kp >= nodeCost(S, id) - 1e-6 && k.use < USE_NEED[Math.min(3, k.lvl)]); }).length;
+  R.slotsUsed = slotsUsed;
   function setResearch(S, id, on) {
     const i = S.active.indexOf(id);
-    if (on) { if (i >= 0) return true; if (nodeBlockers(S, id).length || S.active.length >= 3) return false; S.active.push(id); return true; }
+    if (on) { if (i >= 0) return true; if (nodeBlockers(S, id).length || slotsUsed(S) >= 3) return false; S.active.push(id); return true; }
     if (i >= 0) S.active.splice(i, 1); return true;
   }
   R.setResearch = setResearch;
+  // Research advisor (v0.84 playtest): which projects to switch on so the locked Ark parts can be fitted. Walks each part's required Understanding down its prerequisite chain
+  // and returns the nodes that can be switched on right now (no missing prerequisite, a lab for them exists), in the order the parts are listed. Reads only; the bots keep their own list.
+  function researchNext(S, mods) {
+    const out = [], seen = {};
+    const walk = (id, want) => {
+      const k = S.know[id]; if (!k || k.lvl >= want || seen[id + want]) return; seen[id + want] = 1;
+      for (const r of D.NODE[id].req) walk(r, want >= 3 ? 2 : 1);
+      if (k.lvl >= 4 || S.active.includes(id) || out.includes(id)) return;
+      const bl = nodeBlockers(S, id); if (!bl.length) out.push(id);
+    };
+    for (const m of mods) { const need = m === 'drive' ? drive(S).req : D.MODULES[m].req; for (const n in need) walk(n, need[n]); }
+    return out;
+  }
+  R.researchNext = researchNext;
   function doResearch(S) {
     const d = S.d;
     // use accrues for nodes whose improvement or lab is running
@@ -922,6 +940,141 @@
   }
   R.board = board;
   const countImps = (S, t) => { let n = 0; for (const h in S.imps) if (S.imps[h].type === t && S.imps[h].done) n++; return n; };
+
+  /* ---------- ARK PLAN (v0.84 playtest round): read-only advice, used by Auto engineers, the bots and the Next strip, so the guide and the helpers say the same thing ----------
+     A guided Standard run LOST because nothing told the player WHERE to put the first pad and mines (ore sits in a few blocs; an Engineer walks 2 hexes a quarter, so a pad
+     built far from its ore costs 20 quarters of walking). The plan finds a pad site near the ore the Ark still needs, the nearest mine site for each ore, the city to queue
+     units in, what is short and how long the lifting will take. It never changes the state. */
+  const ORE_NAME = { iron: 'iron', alu: 'bauxite', ti: 'titanium', li: 'lithium', u: 'uranium', re: 'rare earths' };
+  R.ORE_NAME = ORE_NAME;
+  const MINE_RATE = 2.4;     // MODEL: kt a mine adds per quarter (about 2 + (rich - 1) * 1.1 in runMines at average richness)
+  const PLAN_PAD_LAT = 0.12; // TUNING: how much latitude counts against a pad site, in hexes of ore distance per degree (a pad at 60 degrees lifts 30 percent less than at the equator)
+  const PAD_WAIT = 40;       // TUNING: quarter after which the plan builds the first pad even if the coalition lacks three or more of the Ark's ores
+  const PLAN_MISSING = 10;   // TUNING: hexes of distance charged for an ore no coalition land holds yet
+  let oreHexMemo = null; const planMemo = new WeakMap(), hubMemo = new WeakMap();
+  function oreHexes() { if (oreHexMemo) return oreHexMemo; oreHexMemo = {}; for (const r of Wd.RES_IDS) oreHexMemo[r] = []; for (let h = 0; h < Wd.N; h++) if (Wd.res[h] && oreHexMemo[Wd.res[h]] && Wd.isLand(h) && Wd.terrain[h] !== Wd.T.ICE) oreHexMemo[Wd.res[h]].push(h); return oreHexMemo; }
+  function planKey(S) { let n = 0, q = 0; for (const h in S.imps) n++; for (const cs of S.cities) q += cs.queue.length; let d = 0; for (const h in S.imps) if (S.imps[h].done) d++; return S.turn + ':' + coalition(S).length + ':' + n + ':' + d + ':' + S.units.length + ':' + q + ':' + S.ark.want.length; }
+  function planOf(S) {
+    const k = planKey(S), m = planMemo.get(S); if (m && m.k === k) return m;
+    const o = { k, hub: undefined, anchor: undefined }; planMemo.set(S, o); return o;
+  }
+  /* ore hexes you could still put a mine on (your land, free, no city) */
+  function openOre(S, r) { return oreHexes()[r].filter((h) => coalitionHex(S, h) && !S.imps[h] && Wd.cityAt[h] < 0); }
+  /* the Ark as planned: the five required parts and the yard core whether or not they are designed yet, plus whatever else was asked for */
+  const PLAN_CORE = ['yardcore', 'hull', 'reactor', 'drive', 'shield', 'farms'];
+  function planIds(S) { return D.MODULE_ORDER.filter((id) => PLAN_CORE.indexOf(id) >= 0 || id === 'yardcore' || S.ark.want[id]); }
+  function oreLeft(S) {
+    const need = {}; for (const id of planIds(S)) { const st = S.ark.mods[id], mi = modInfo(S, id), left = st ? Math.max(0, st.mass - st.lifted) : mi.mass, mix = st ? st.mix : mi.mix; if (st && st.stage !== 'plan' && st.stage !== 'lifting') continue; for (const r in mix) need[r] = (need[r] || 0) + left * mix[r]; }
+    for (const r of Wd.RES_IDS) need[r] = need[r] || 0; return need;
+  }
+  function padSite(S) {
+    const p = planOf(S); if (p.hub !== undefined) return p.hub;
+    let np = 0, nm = 0; for (const h in S.imps) { if (S.imps[h].type === 'pad') np++; else if (S.imps[h].type === 'mine') nm++; }
+    const hk = coalition(S).length + ':' + np + ':' + nm + ':' + wanted(S).length; if (hubMemo.has(S) && hubMemo.get(S).k === hk) return (p.hub = hubMemo.get(S).v);
+    const need = oreLeft(S); let rs = Wd.RES_IDS.filter((r) => need[r] > 1); if (!rs.length) rs = Wd.RES_IDS.slice();
+    const supply = {}; for (const r of rs) supply[r] = oreHexes()[r].filter((h) => coalitionHex(S, h) && (!S.imps[h] || S.imps[h].type === 'mine'));
+    let best = null;
+    for (let h = 0; h < Wd.N; h++) {
+      if (!Wd.isLand(h) || Wd.terrain[h] === Wd.T.ICE || !coalitionHex(S, h) || S.imps[h] || Wd.cityAt[h] >= 0 || Wd.res[h]) continue;
+      let s = Math.abs(Wd.lat(h)) * PLAN_PAD_LAT; const miss = [];
+      for (const r of rs) { const L = supply[r]; if (!L.length) { s += PLAN_MISSING; miss.push(r); continue; } let bd = 99; for (const g of L) { const d = Wd.dist(h, g); if (d < bd) bd = d; } s += bd; }
+      if (!best || s < best.score) best = { hex: h, score: s, missing: miss };
+    }
+    p.hub = best; hubMemo.set(S, { k: hk, v: best }); return best;
+  }
+  R.padSite = padSite;
+  function planAnchor(S) {        // the hex ore is hauled to: a finished pad, else a pad being built, else the site the plan picks
+    const p = planOf(S); if (p.anchor !== undefined) return p.anchor;
+    let a = null; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'pad' && m.done) { a = +h; break; } }
+    if (a == null) for (const h in S.imps) if (S.imps[h].type === 'pad') { a = +h; break; }
+    if (a == null) { const s = padSite(S); a = s ? s.hex : null; }
+    p.anchor = a; return a;
+  }
+  R.planAnchor = planAnchor;
+  function mineSite(S, r, claimed) {
+    const a = planAnchor(S); let best = null, bd = 1e9;
+    for (const h of openOre(S, r)) { if (claimed && claimed.has(h)) continue; const d = a == null ? 0 : Wd.dist(h, a) + (Wd.rich[h] > 1.5 ? -1 : 0); if (d < bd) { bd = d; best = h; } }
+    return best;
+  }
+  R.mineSite = mineSite;
+  function nearCity(S, hex) {      // your city nearest a hex (units queued there start near the work); a city whose queue is full (5) cannot take the unit
+    let b = null, bd = 1e9; for (const c of Wd.CITIES) { if (S.blocs[c.bloc].status !== 'coalition' || S.cities[c.k].queue.length >= 5) continue; const d = Wd.dist(c.hex, hex) - (S.cities[c.k].queue.length ? 0 : 2) - c.cls * 0.8; if (d < bd) { bd = d; b = c; } }
+    return b;
+  }
+  R.nearCity = nearCity;
+  function minesBy(S) { const out = {}; for (const r of Wd.RES_IDS) out[r] = 0; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'mine') out[Wd.res[h]] = (out[Wd.res[h]] || 0) + 1; } return out; }
+  function freeBlocsWith(S, r, from) {    // blocs not with you that hold the ore, nearest first
+    const out = []; for (const sb of S.blocs) { if (sb.status !== 'free') continue; let n = 0; for (const h of Wd.blocHexes[sb.i]) if (Wd.res[h] === r) n++; if (!n) continue; out.push({ bloc: sb.i, name: Wd.BLOCS[sb.i].name, n, d: from == null ? 0 : Wd.dist(Wd.BLOCS[sb.i].capHex, from) }); }
+    return out.sort((a, b) => a.d - b.d);
+  }
+  R.freeBlocsWith = freeBlocsWith;
+  /* The ordered list of what to do next for the Ark. Each step: {act: 'build' | 'queue' | 'win', ...}. The first steps are the ones that matter now. */
+  function arkSteps(S) {
+    const pm = planOf(S); if (pm.steps) return pm.steps.slice();
+    const steps = [], co = counts(S), mines = minesBy(S), need = oreLeft(S), anchor = planAnchor(S);
+    const nPads = Object.values(S.imps).filter((m) => m.type === 'pad').length, nMines = Object.values(S.imps).filter((m) => m.type === 'mine').length;
+    const labs = {}; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'lab') labs[m.kind] = 1; }
+    const nConv = S.units.filter((u) => u.type === 'convoy').length, nEng = S.units.filter((u) => u.type === 'engineer').length;
+    const queued = (t) => { let n = 0; for (const cs of S.cities) for (const q of cs.queue) if (q.kind === 'unit' && q.id === t) n++; return n; };
+    const ores = Wd.RES_IDS.filter((r) => need[r] > 1).sort((a, b) => need[b] - need[a]);
+    const nEnv = S.units.filter((u) => u.type === 'envoy').length, freeN = S.blocs.filter((b) => b.status === 'free').length;
+    if (freeN >= 5 && S.turn < 100 && nEnv + queued('envoy') < Math.min(4, 1 + Math.ceil(freeN / 6))) {      // every bloc won raises Industry, and two Envoys cannot reach 24 capitals in time
+      let bc = null, bs = -1; for (const c of Wd.CITIES) { if (S.blocs[c.bloc].status !== 'coalition') continue; const q = S.cities[c.k].queue; const sc = c.cls * 10 - q.length * 14 + (q.length ? 0 : 5); if (sc > bs) { bs = sc; bc = c; } }
+      if (bc) steps.push({ act: 'queue', unit: 'envoy', city: bc.k, text: 'Queue an Envoy in ' + bc.name + ': every bloc you win raises Industry, and ' + nEnv + ' Envoy' + (nEnv > 1 ? 's' : '') + ' cannot reach ' + freeN + ' capitals in time.' });
+    }
+    if (!labs.eng) steps.push({ act: 'build', type: 'lab', kind: 'eng', text: 'Build an Engineering lab (' + costOf(S, 'lab') + ' Industry): Ark parts (reactor, shield, drive) need it.' });
+    const site0 = nPads === 0 ? padSite(S) : null, padOk = site0 && (site0.missing.length <= 2 || S.turn >= PAD_WAIT);      // before the coalition holds most of the ores there is nothing to put a pad beside
+    if (nPads === 0 && uOf(S, 'chem') >= 2 && padOk) { const s = site0; steps.push({ act: 'build', type: 'pad', hex: s ? s.hex : null, missing: s ? s.missing : [], text: 'Build the first Launch pad' + (s && s.missing.length ? ' (no land of yours holds ' + s.missing.map((r) => ORE_NAME[r]).join(' and ') + ' yet)' : ' beside the ore') + '.' }); }
+    if (nPads === 0 && padOk && anchor != null && uOf(S, 'chem') >= 2 && nEng + queued('engineer') < 8) {       // an Engineer walks 2 hexes a quarter: if none is near the site, an Engineer bought there beats a walk across an ocean
+      let nearest = 1e9; for (const u of S.units) if (u.type === 'engineer') nearest = Math.min(nearest, Wd.dist(u.hex, anchor) / D.UNITS.engineer.speed);
+      if (nearest > 6) { const c = nearCity(S, anchor); if (c && !S.cities[c.k].queue.some((q) => q.id === 'engineer')) steps.splice(steps.findIndex((x) => x.type === 'pad'), 0, { act: 'queue', unit: 'engineer', city: c.k, text: 'Queue an Engineer in ' + c.name + ': your nearest Engineer is ' + Math.round(nearest) + ' quarters of walking from the pad site.' }); }
+    }
+    for (const r of ores) if (!mines[r]) {
+      const h = mineSite(S, r);
+      if (h != null) steps.push({ act: 'build', type: 'mine', res: r, hex: h, text: 'Build a Mine on ' + ORE_NAME[r] + ': the Ark still needs ' + Math.round(need[r]) + ' kt of it.' });
+      else { const fb = freeBlocsWith(S, r, anchor); steps.push({ act: 'win', res: r, blocs: fb, text: 'No land of yours holds ' + ORE_NAME[r] + '. ' + (fb.length ? 'Send an Envoy to ' + fb.slice(0, 2).map((x) => x.name).join(' or ') + ' and win them.' : 'No free bloc has any left: its mines must come from a bloc already with you.') }); }
+    }
+    if (nMines >= 1 && nConv + queued('convoy') < Math.min(8, Math.max(2, nMines))) { const c = anchor != null ? nearCity(S, anchor) : null; steps.push({ act: 'queue', unit: 'convoy', city: c ? c.k : -1, text: 'Queue a Convoy' + (c ? ' in ' + c.name : '') + ': it hauls ore from the mines to the pad (you have ' + nConv + ', ' + nMines + ' mine' + (nMines > 1 ? 's' : '') + ').' }); }
+    if (nEng + queued('engineer') < (nPads ? 4 : 3) && S.units.length < 28) { const c = anchor != null ? nearCity(S, anchor) : null; steps.push({ act: 'queue', unit: 'engineer', city: c ? c.k : -1, text: 'Queue another Engineer' + (c ? ' in ' + c.name : '') + ', near the ore: two Engineers cannot build a pad, mines and labs in time.' }); }
+    if (nPads >= 1 && nPads < Math.min(4, Math.ceil(nMines / 3))) { const s = padSite(S); steps.push({ act: 'build', type: 'pad', hex: s ? s.hex : null, text: 'Build a second Launch pad: more mines than one pad can lift.' }); }
+    const cap = Math.min(10, 3 + Math.floor(S.turn / 25));
+    if (nPads >= 1 && nMines < cap) { const worst = ores.slice().sort((a, b) => need[b] / (1 + mines[b] * 2) - need[a] / (1 + mines[a] * 2))[0]; if (worst && need[worst] > 12 * Math.max(1, mines[worst])) { const h = mineSite(S, worst); if (h != null) steps.push({ act: 'build', type: 'mine', res: worst, hex: h, text: 'Build another Mine on ' + ORE_NAME[worst] + ': ' + Math.round(need[worst]) + ' kt still to lift from ' + mines[worst] + ' mine' + (mines[worst] > 1 ? 's' : '') + '.' }); } }
+    if (!labs.bio) steps.push({ act: 'build', type: 'lab', kind: 'bio', text: 'Build a Biology lab (' + costOf(S, 'lab') + ' Industry): farms and the embryo bank need it.' });
+    if (!labs.astro) steps.push({ act: 'build', type: 'lab', kind: 'astro', text: 'Build an Observatory (' + costOf(S, 'lab') + ' Industry): it teaches you where the rocks fall (comet deflection); no Ark part needs it.' });
+    if (!labs.soc) steps.push({ act: 'build', type: 'lab', kind: 'soc', text: 'Build a Society lab (' + costOf(S, 'lab') + ' Industry).' });
+    pm.steps = steps; return steps.slice();
+  }
+  R.arkSteps = arkSteps;
+  /* How far the Ark is: kt lifted, ore each part still needs, and a rough number of quarters to go (MODEL: the slowest of Industry, pad capacity and ore supply, plus assembly). */
+  function arkReport(S) {
+    const all = planIds(S), parts = [];
+    let total = 0, lifted = 0;
+    for (const id of all) {
+      const mi = modInfo(S, id), st = S.ark.mods[id], mass = st ? st.mass : mi.mass, lf = st ? (st.stage === 'plan' || st.stage === 'lifting' ? st.lifted : mass) : 0;
+      total += mass; lifted += lf;
+      const stage = !st && id !== 'yardcore' && !S.ark.want[id] ? 'undesigned' : st ? st.stage : 'plan'; parts.push({ id, name: D.MODULES[id].name, stage: stage === 'built' && st.tested ? 'tested' : stage, mass, lifted: lf, pct: mass ? lf / mass : 0 });
+    }
+    const needL = oreLeft(S), padStore = {}; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'pad' && m.store) for (const r in m.store) padStore[r] = (padStore[r] || 0) + m.store[r]; }
+    const bal = Wd.RES_IDS.map((r) => ({ res: r, need: needL[r], pads: padStore[r] || 0 })), mines = minesBy(S); let indLeft = 0;
+    for (const id of all) { const st = S.ark.mods[id]; const left = Math.max(0, (st ? st.mass : modInfo(S, id).mass) - (st ? st.lifted : 0)); if (!st || st.stage === 'plan' || st.stage === 'lifting') indLeft += left * D.MODULES[id].ind; }
+    let capSum = 0; for (const h in S.imps) { const m = S.imps[h]; if (m.type === 'pad' && m.done) { const pi = padInfo(S, +h); if (pi) capSum += pi.cap; } }
+    const short = [], oreRows = [];
+    let eta = 0, why = '';
+    const left = total - lifted;
+    const income = Math.max(1, S.d.income || 1);
+    const etaInd = Math.max(0, (indLeft - S.ind) / income), etaPad = capSum > 0 ? left / capSum : Infinity;
+    for (const b of bal) {
+      const have = b.pads, miss = Math.max(0, b.need - have), n = mines[b.res] || 0, blocs = b.need > 1 && !n && !openOre(S, b.res).length ? freeBlocsWith(S, b.res, planAnchor(S)) : [];
+      const etaOre = miss <= 0.5 ? 0 : (n ? miss / (n * MINE_RATE) : Infinity);
+      oreRows.push({ res: b.res, name: ORE_NAME[b.res], need: b.need, pad: have, miss, mines: n, eta: etaOre, blocs });
+      if (b.need > 1 && miss > 0.5) short.push({ res: b.res, miss, mines: n, text: Math.round(miss) + ' kt of ' + ORE_NAME[b.res] + ' short at the pads' + (n ? ' (' + n + ' mine' + (n > 1 ? 's' : '') + ')' : ': no mine on it' + (blocs.length ? ', win ' + blocs[0].name : '')) });
+    }
+    const etaOreMax = oreRows.reduce((a, x) => Math.max(a, x.eta), 0);
+    eta = Math.max(etaInd, etaPad, etaOreMax); why = eta === etaOreMax && etaOreMax >= etaInd && etaOreMax >= etaPad ? 'ore' : eta === etaPad && etaPad >= etaInd ? 'pads' : 'industry';
+    const quarters = Number.isFinite(eta) ? Math.ceil(eta) + (left > 0.5 ? 12 : 0) : null;       // MODEL: about 12 quarters of assembly and testing after the last lift
+    return { total, lifted, left, pct: total ? lifted / total : 0, parts, ores: oreRows, short, eta: quarters, etaWhy: why, indLeft, padCap: capSum, income };
+  }
+  R.arkReport = arkReport;
 
   /* ---------- score and summaries for the interface ---------- */
   function counts(S) { const c = {}; for (const h in S.imps) { const m = S.imps[h]; if (m.done) c[m.type] = (c[m.type] || 0) + 1; } return c; }

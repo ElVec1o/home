@@ -82,6 +82,11 @@
       const head = B('Head'); model.updateMatrixWorld(true);
       if (head) { const hm = new T.MeshStandardMaterial({ color: 0x15171a, roughness: 0.95 }); const c = new T.Mesh(new T.SphereGeometry(0.135, 20, 14), hm); c.scale.set(1, 1.18, 1.14); const hp = head.getWorldPosition(new T.Vector3()); const local = model.worldToLocal(hp.clone()); c.position.copy(local).add(new T.Vector3(0, 8, -2)); c.scale.multiplyScalar(100); head.attach(c); c.position.set(0, 8, -2); c.scale.set(100 * 1, 100 * 1.18, 100 * 1.14); c.castShadow = true; person.hood = c; }
     }
+    if (o.eyes) {                       // v0.9y: the Presence reads in the dark as a black shape with two cold points where the eyes are (a lamp finds them before it finds anything else)
+      const head = B('Head'); if (head) { const em = new T.MeshBasicMaterial({ color: new T.Color(o.eyes === 'red' ? 2.4 : 1.6, o.eyes === 'red' ? 0.25 : 2.0, o.eyes === 'red' ? 0.2 : 2.4), toneMapped: false, fog: false });
+        for (const sx of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(1.25, 8, 6), em); head.add(e); e.position.set(sx * 3.4, o.hood ? 9.5 : 8, o.hood ? 13.4 : 10); e.scale.set(1.4, 0.7, 0.5); } person.eyes = true; }
+    }
+    if (o.dark) { const m = person.mats; m.body.color.setScalar(o.dark); m.head.color.setScalar(Math.min(1, o.dark * 3)); m.opacity.color.setScalar(o.dark); }
     PassageGait.attach(person);
     for (const nm of ['LEyeBlinkTop', 'REyeBlinkTop']) { const bone = B(nm); if (bone) { const q = bone.parent.getWorldQuaternion(new T.Quaternion()).invert(), sc = bone.parent.getWorldScale(new T.Vector3()); person.lids.push({ bone, open: bone.position.clone(), shut: bone.position.clone().add(new T.Vector3(0, -0.0095, 0).applyQuaternion(q).divide(sc)) }); } }
     if (o.scale) group.scale.setScalar(o.scale);
@@ -94,6 +99,12 @@
     const blink = (person.t + person.id.length) % 4.3 < 0.12; for (const l of person.lids) l.bone.position.copy(blink ? l.shut : l.open);
     PassageGait.tick(person, dt, speed, opts);
   }
+  /* v0.9x: fade a whole figure (the Presence flickers between hops). alpha 1 restores the normal opaque look. */
+  function setAlpha(person, a) {
+    if (person.alpha === a) return; person.alpha = a; const m = person.mats; if (!m) return; const tr = a < 0.999;
+    for (const k of ['head', 'body', 'opacity']) { const mt = m[k]; if (!mt) continue; mt.transparent = tr; mt.opacity = a; mt.depthWrite = !tr; }
+    person.model.visible = a > 0.01;
+  }
   const have = () => Object.keys(src);
-  root.PassagePeople = { setBase(b) { BASE = b; }, init, loadOne, loadMany, make, tick, POSES, have, get ready() { return !!clone; }, ids: () => Object.keys(src) };
+  root.PassagePeople = { setBase(b) { BASE = b; }, setAlpha, init, loadOne, loadMany, make, tick, POSES, have, get ready() { return !!clone; }, ids: () => Object.keys(src) };
 })(window);

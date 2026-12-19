@@ -126,12 +126,12 @@ body.noside #side { display: none; }
 .kleg { display: flex; gap: calc(12 * var(--u)); margin-left: calc(14 * var(--u)); font: 500 calc(11 * var(--u))/1 var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--galena); flex-wrap: wrap; }
 .kleg i { display: inline-block; width: calc(10 * var(--u)); height: calc(10 * var(--u)); margin-right: calc(5 * var(--u)); vertical-align: -.1em; box-shadow: 0 0 0 calc(1 * var(--u)) var(--coal); }
 .spacer { flex: 1; }
-.kbody, .dbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(284 * var(--u)); }
+.kbody, .dbody { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); display: grid; grid-template-columns: minmax(0, 1fr) calc(284 * var(--u)); }
 #kcv, #dcv { width: 100%; height: 100%; display: block; background: var(--coal); outline: none; cursor: grab; }
 #kcv:active { cursor: grabbing; }
 .kside, .dside { overflow-y: auto; padding: calc(8 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u)); background: var(--steel-1); }
 .kside .plate .in, .dside .plate .in { padding: calc(8 * var(--u)) calc(10 * var(--u)); }
-.sbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(300 * var(--u)); }
+.sbody { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); display: grid; grid-template-columns: minmax(0, 1fr) calc(300 * var(--u)); }
 .sleft { overflow-y: auto; padding: calc(10 * var(--u)); display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(158 * var(--u)), 1fr)); gap: calc(8 * var(--u)); align-content: start; background: var(--coal); background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px); }
 .sright { overflow-y: auto; padding: calc(8 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u)); background: var(--steel-1); }
 
@@ -179,8 +179,10 @@ body.noside #side { display: none; }
   .opts button { padding-top: calc(5 * var(--u)); padding-bottom: calc(8 * var(--u)); }
 }
 
-.ticker > div { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-@media (max-height: 560px) { .ticker > div:nth-child(n+3) { display: none; } .ticker > div { -webkit-line-clamp: 2; } }
+.ticker > div { display: block; overflow: hidden; }
+/* v0.84: the clamp sits on an inner span with no padding; on the padded row the fourth line leaked into the bottom padding (clipped mid sentence) */
+.ticker > div > .cl { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-height: 560px) { .ticker > div:nth-child(n+3) { display: none; } .ticker > div > .cl { -webkit-line-clamp: 2; } }
 #game .rail { overflow: hidden; }
 
 
@@ -248,7 +250,7 @@ body.exodus.mode-3d .zoomctl { top: 50%; }
 #todo-list .more { font-size: .85em; color: var(--galena); }
 .todo > small { padding-top: calc(3 * var(--u)); }
 /* the line over the board: quarter report, hints and refusals */
-.qrep { position: absolute; left: 50%; bottom: calc(8 * var(--u)); translate: -50% 0; max-width: min(calc(560 * var(--u)), calc(100% - 520 * var(--u))); z-index: 5; padding: calc(6 * var(--u)) calc(10 * var(--u)); background: rgba(6, 7, 13, .86); border-left: calc(3 * var(--u)) solid var(--ochre); color: var(--bone); font: 500 calc(13 * var(--u))/1.3 var(--text); pointer-events: none !important; transition: opacity .5s; }
+.qrep { position: absolute; left: calc(440 * var(--u)); bottom: calc(8 * var(--u)); translate: 0 0; max-width: min(calc(560 * var(--u)), calc(100% - 760 * var(--u))); z-index: 5; padding: calc(6 * var(--u)) calc(10 * var(--u)); background: rgba(6, 7, 13, .86); border-left: calc(3 * var(--u)) solid var(--ochre); color: var(--bone); font: 500 calc(13 * var(--u))/1.3 var(--text); pointer-events: none !important; transition: opacity .5s; }
 .qrep.fade { opacity: 0; } .qrep[hidden] { display: none; }
 #b-next.flash { animation: nudge .5s steps(2, jump-none) 4; box-shadow: 0 0 0 calc(3 * var(--u)) var(--ochre); }
 @media (max-width: 1000px), (max-height: 560px) { .qrep { left: calc(56 * var(--u)); translate: 0 0; bottom: auto; top: calc(60 * var(--u)); max-width: calc(100% - 330 * var(--u)); } }
@@ -264,8 +266,8 @@ html.touch body.exodus .hexline { display: none; }
 .sright .nob { font: 500 calc(13 * var(--u))/1.35 var(--text); background: var(--coal); color: var(--bone-2); padding: calc(8 * var(--u)) calc(10 * var(--u)); border-left: calc(3 * var(--u)) solid var(--ochre); }
 .endframe { height: min(100%, calc(560 * var(--u))); }
 .endpaper .in { font-size: calc(15 * var(--u)); }
-@media (max-height: 470px) { #todo-list .ti.second, #todo-list .more { display: none; } }
-@media (max-height: 560px) { html.touch #todo-list .ti.second, html.touch #todo-list .more { display: none; } html.touch .todo { max-width: 56%; } }
+@media (max-height: 470px) { #todo-list { max-height: 52vh; overflow-y: auto; } }
+@media (max-height: 560px) { html.touch .todo { max-width: 56%; } }
 
 /* P3-07: the news strip is a dark translucent line with a category dash (it was pale sticky notes); P3-08: rail labels a size up, lighter */
 .ticker > div { background: rgba(8, 10, 18, .8); color: var(--bone); box-shadow: inset calc(3 * var(--u)) 0 0 var(--steel-3); padding-left: calc(11 * var(--u)); }
@@ -345,3 +347,14 @@ body.exodus #tip { z-index: 95; }     /* above the sheets (70), the guide (75) a
 .tut-glow.primary, .tut-glow.on { outline-color: var(--bone) !important; animation-name: tutglowb !important; }      /* an ember button on an ember ring would not show */
 @keyframes tutglowb { 50% { outline-color: rgba(230, 235, 245, .3); } }
 #todo-list .more { background: transparent; box-shadow: none; translate: none; padding: 0; min-height: 0; min-width: 0; text-align: left; text-transform: none; letter-spacing: 0; font-weight: 600; text-decoration: underline; cursor: pointer; align-self: flex-start; } #todo-list .more:hover { color: var(--bone); }
+
+/* Playtest fix (812 x 375 touch): the bar row was 33 px high but its buttons were 49 px, so they ran off the bottom edge of the screen. The row now grows to hold a finger-sized button (TUNING: 46 px, buttons 40 px; wide as well as tall, so the target stays about 40 x 49). */
+html.touch body.exodus { --bar: max(calc(48 * var(--u)), 46px); }
+html.touch body.exodus .bar button { min-height: 0; height: 40px; }
+html.touch body.exodus .bar .seg button { padding-top: 0; }
+
+/* v0.84 (playtest): on a touch screen :hover sticks to the last button tapped, so the Centre button kept its orange edge for ever. Where there is no hover, buttons do not show it. */
+@media (hover: none) { body.exodus button:hover:not(:disabled):not(.on) { --cap-now: var(--cap, var(--steel-2)); --ind-now: var(--ind, var(--edge)); } }
+
+/* v0.84 playtest: the '+ N more' link was a few pixels high on a phone */
+@media (max-height: 560px) { #todo-list .more { padding: calc(6*var(--u)) calc(8*var(--u)); font-size: 1.05em; min-height: calc(26*var(--u)); } }

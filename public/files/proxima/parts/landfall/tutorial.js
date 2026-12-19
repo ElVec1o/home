@@ -75,7 +75,7 @@
       done: (c) => c.cam.dist > 0 && Math.abs(c.cam.gdist / c.e.dist - 1) > 0.15 },
     { id: 'turn', ch: 'Look around', title: 'Turn', glow: ['#ck-rl', '#ck-rr'], text: () => 'Turn the view to see the town from every side.',
       task: () => T('Press a <b>turn</b> button, press ' + k('Q') + ' ' + k('E') + ', or hold the right mouse button and drag.', 'Press a <b>turn</b> button, or twist two fingers.'),
-      done: (c) => Math.abs(c.cam.gyaw - c.e.yaw) > 0.35 },
+      done: (c) => Math.abs(c.cam.gyaw - c.e.yaw) > 0.2 },
 
     { id: 'road', ch: 'Streets', title: 'A road', where: 'town', glow: ['[data-t=road]'], text: () => 'Builders only reach land that has a road within 2 tiles. Lay a street out of the town, along the gold squares.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.road).filter((q) => !c.W.road[q[1] * N + q[0]]), rings: [[c.P.start.x, c.P.start.y, 1]], at: { x: c.P.start.x, y: c.P.start.y, label: 'start here' } } : null,
@@ -142,7 +142,7 @@
   function ctx() {
     const t = tut(), W = host.W();
     if (!t.pl) { const P = plan(W); if (P) t.pl = { di: P.di, x: P.x, y: P.y, D: P.D }; }
-    return { S: host.S(), W, mode: host.mode(), speed: host.speed(), tover: host.tover(), cam: host.cam(), flags: t.flags || (t.flags = {}), e: t.e || (t.e = snap()), n: counts(W), P: t.pl ? plan(W, t.pl) : null, touch: host.touch };
+    return { S: host.S(), W, mode: host.mode(), speed: host.speed(), tover: host.tover(), cam: host.cam(), flags: t.flags || (t.flags = {}), e: Object.assign({}, t.e || (t.e = snap()), t.e0 ? { road: t.e0.road, pow: t.e0.pow, pipe: t.e0.pipe, reactor: t.e0.reactor, water: t.e0.water, oxygen: t.e0.oxygen, dome: t.e0.dome, z1: t.e0.z1, z2: t.e0.z2 } : {}),   /* counts are measured from the start of the lesson, not from the step: what the player built a step early, or during the 0.9 s pause, still counts */ n: counts(W), P: t.pl ? plan(W, t.pl) : null, touch: host.touch };
   }
   function snap() { const W = host.W(), c = host.cam(); return Object.assign(counts(W), { dist: c.gdist, yaw: c.gyaw }); }
   const current = () => { const t = host && tut(); return t && t.on ? STEPS[AT(t.step)] || null : null; };
@@ -218,7 +218,7 @@
   const lit = (s) => { return host.mode() !== 'town' && s.where === 'town' ? ['#modes button:last-child'] : (s.glow || []); };
   function skipAll() { const t = tut(); if (t) { t.on = false; t.skipped = true; } clearTimeout(timer); timer = 0; confirmSkip = false; shown = ''; host.draw(null); render(); host.save(); }
   function start() {                                                  // from the first step; used by a new game and by Replay tutorial
-    const t = host.tut(true); t.on = true; t.done = false; t.skipped = false; t.flags = {}; t.pl = null; t.viewed = null; t.step = STEPS[0].id; t.e = snap(); clearTimeout(timer); timer = 0; shown = '';
+    const t = host.tut(true); t.on = true; t.done = false; t.skipped = false; t.flags = {}; t.pl = null; t.viewed = null; t.step = STEPS[0].id; t.e = snap(); t.e0 = snap(); clearTimeout(timer); timer = 0; shown = '';
     go(0);
   }
 

@@ -45,10 +45,17 @@
     if (before) { lab.textContent = 'Warning ends'; b.textContent = clk.toDoom + ' q'; $('r-doombar').style.width = Math.round(100 * S.turn / S.doomTurn) + '%'; $('rd-doom').dataset.tip = 'The warning ends and the first dangerous impact falls: ' + clk.doomDate + '.\nThe Ark must leave before Boarding Day, ' + clk.deadlineDate + '.'; }
     else { lab.textContent = 'Boarding Day'; b.textContent = Math.max(0, clk.toDeadline) + ' q'; $('r-doombar').style.width = Math.round(100 * (S.turn - S.doomTurn) / 28) + '%'; $('rd-doom').dataset.tip = 'The shower has begun. Boarding Day is ' + clk.deadlineDate + '.'; }
     $('rd-doom').classList.toggle('danger', !before || clk.toDoom < 12);
+    { // v0.84: the Ark meter is always on screen: share of the Ark's mass lifted, quarters to go at this pace, and what limits it
+      const rep = R.arkReport(S), left = S.deadline - S.turn, late = rep.eta != null && rep.pct < 1 && rep.eta > left;
+      $('r-ark').innerHTML = Math.round(100 * rep.pct) + '%' + (rep.eta != null && rep.pct < 1 && S.ark.yard ? '<em>~' + rep.eta + ' q</em>' : '');
+      $('r-arkbar').style.width = Math.round(100 * rep.pct) + '%'; $('rd-ark').classList.toggle('danger', late);
+      const why = { ore: 'ore at the pads', pads: 'launch pad capacity', industry: 'Industry' }[rep.etaWhy];
+      $('rd-ark').dataset.tip = 'The Ark: ' + Math.round(rep.lifted) + ' of ' + Math.round(rep.total) + ' kt lifted' + (rep.pct < 1 && rep.eta != null ? ', about ' + rep.eta + ' quarters to go, held back by ' + why + '.' : '.') + (rep.short.length ? '\nShort: ' + rep.short.slice(0, 3).map((x) => x.text).join('; ') + '.' : '') + '\nBoarding Day is in ' + Math.max(0, left) + ' quarters. Click for Ark design.';
+    }
     const inc = Math.round(S.d.income);
     $('r-ind').innerHTML = fmt(S.ind) + '<em>+' + inc + '</em>'; $('rd-ind').dataset.tip = 'Industry in the common pool, and its income per quarter.\nIt pays for buildings and for lifting the Ark. It is scarce: cities keep most of their output for their own build queues.';
     $('r-kp').innerHTML = Math.round(S.d.kp) + '<em>/q</em>'; $('rd-kp').dataset.tip = 'Knowledge per quarter from cities, laboratories and specialists.\nIt goes to the nodes you have switched on in the Knowledge Map.';
-    $('r-pc').textContent = S.pc.toFixed(0); { const full = S.pc >= 36; $('rd-pc').classList.toggle('warn', full); $('rd-pc').dataset.tip = full ? 'Political Capital is nearly full (cap 40), so new capital is being wasted. Spend it: Edicts (E) or pressing a point in a negotiation.' : 'Political Capital: edicts, pressing a point in a negotiation. It grows about one a quarter, up to 40.'; }
+    $('r-pc').textContent = S.pc.toFixed(0); { const full = S.pc >= 30; $('rd-pc').classList.toggle('warn', full); $('rd-pc').dataset.tip = full ? 'Political Capital is at ' + Math.round(S.pc) + ' of 40 and is wasted at 40. Spend it: Emergency production (+35% Industry) and Crash research (+40% Knowledge) in Edicts (E), or press a point in a negotiation.' : 'Political Capital: edicts, pressing a point in a negotiation. It grows about one a quarter, up to 40.'; }
     const p = S.power; $('r-pow').textContent = Math.round(p.sup) + '/' + Math.round(p.dem); $('r-pow').className = p.ratio < 0.99 ? 'low' : '';
     $('rd-pow').dataset.tip = 'Power: supply over demand in MW. Under 100 percent, labs, pads and mines slow down.\nReactors give +14 each.';
     const fb = S.d.food - S.d.eat; $('r-food').innerHTML = Math.round(S.food) + '<em>' + (fb >= 0 ? '+' : '') + Math.round(fb * 0.5) + '</em>'; $('r-food').className = S.food < 0 ? 'low' : ''; $('rd-food').dataset.tip = 'Food store, and balance per quarter. Below zero the blocs starve and stability falls.';
@@ -60,7 +67,7 @@
   UI.ticker = function (S) {
     const el = $('ticker'); el.innerHTML = '';
     const items = S.log.slice(-4).reverse();
-    items.forEach((m, i) => { const row = h('div', { class: m.k, style: 'opacity:' + (1 - 0.18 * i) }, h('b', null, 'Q' + R.dateOf(m.t).q + ' ' + R.dateOf(m.t).year + ' ' + (KIND[m.k] || '')), m.m); if (m.hex >= 0) { row.style.cursor = 'pointer'; row.addEventListener('click', () => UI.app.focusHex(m.hex)); } el.appendChild(row); });
+    items.forEach((m, i) => { const row = h('div', { class: m.k, style: 'opacity:' + (1 - 0.18 * i) }, h('span', { class: 'cl' }, h('b', null, 'Q' + R.dateOf(m.t).q + ' ' + R.dateOf(m.t).year + ' ' + (KIND[m.k] || '')), m.m)); if (m.hex >= 0) { row.style.cursor = 'pointer'; row.addEventListener('click', () => UI.app.focusHex(m.hex)); } el.appendChild(row); });
   };
 
   /* ---------- the context plates ---------- */
@@ -130,7 +137,7 @@
         const tip = I.blurb + '\n' + o.turns + ' quarters of work. ' + (o.ok ? '' : 'Not now: ' + o.why + '.');
         lst.appendChild(h('div', { class: 'rowline', 'data-g': o.type === 'lab' && o.ok ? 'build-lab' : null }, icon(o.type, 20, o.ok ? '#e6ebf5' : '#4a5578'), h('div', { class: 'grow' }, h('b', null, nm), h('small', null, o.cost + ' Industry, ' + o.turns + ' q' + (o.ok ? '' : ' - ' + o.why))), h('button', { disabled: !o.ok, tip, onclick: () => { R.build(S, u.id, o.type, o.kind); app.refresh(); } }, 'Build')));
       }
-      if (!any) lst.appendChild(h('p', { class: 'hint' }, 'Nothing can be built on this hex. Move onto land of a bloc that stands with you.'));
+      if (!any && !S.imps[u.hex] && !u.build) lst.appendChild(h('p', { class: 'hint' }, opts.some((o) => o.why === 'city hex') ? 'This hex is a city. Buildings go on the open land beside it: Move to a neighbouring hex (right click it), then build.' : opts.some((o) => o.why === 'hex is taken') ? 'Something already stands on this hex. Move to a free hex.' : 'Nothing can be built on this hex. Move onto land of a bloc that stands with you.'));
       body.appendChild(lst);
     }
     if (u.type === 'convoy') {
@@ -295,7 +302,7 @@
 <h3>4. Engineers: build</h3>
 <p>Select an <b>Engineer</b> on land of a bloc that stands with you, and its <b>Build</b> list appears in the panel: <b>Laboratory</b> (research, in four kinds), <b>Mines</b> (the hex decides the ore), <b>Reactors</b>, <b>Bunkers</b>, <b>Farms</b>, <b>Relief depots</b>, <b>Launch pads</b> (better near the equator), <b>Seed vaults</b>, <b>Archives</b>. <b>Convoys</b> carry ore from mines to pads; set a route with <b>Set route</b>.</p>
 <h3>5. Cities and the quarter</h3>
-<p>Click a city and queue buildings and units under <b>Build queue</b> (<b>Queue for all</b> in the Next strip does every empty city). Cities put 60 percent of their output into the queue; what reaches the common <b>Industry</b> is small, and it pays for buildings, lifting and buying a queue out. <b>End turn</b>${T ? '' : ' (<kbd>Space</kbd> or <kbd>Enter</kbd>)'} passes one quarter; <b>Run</b>${T ? '' : ' (<kbd>R</kbd>)'} passes quarters until something needs you.</p>
+<p>Click a city and queue buildings and units under <b>Build queue</b> (<b>Keep queues full</b> in the Next strip fills every empty city now and each quarter after; the Menu switches it off). Cities put 60 percent of their output into the queue; what reaches the common <b>Industry</b> is small, and it pays for buildings, lifting and buying a queue out. <b>End turn</b>${T ? '' : ' (<kbd>Space</kbd> or <kbd>Enter</kbd>)'} passes one quarter; <b>Run</b>${T ? '' : ' (<kbd>R</kbd>)'} passes quarters until something needs you.</p>
 <h3>6. Knowledge Map</h3>
 <p>Open <b>Knowledge</b>${T ? '' : ' (<kbd>K</kbd>)'}, select a project and press <b>Research</b>; up to three run at once, and each needs its kind of laboratory. Knowledge also rises by <b>use</b>: building things raises Understanding, not only reading.</p>
 <h3>7. The sky and the Ark</h3>
