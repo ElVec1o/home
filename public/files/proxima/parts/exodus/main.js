@@ -7,7 +7,7 @@
   let G = { ready: false, anims: [], addAnim() {}, setSelection() {}, setHover() {}, sync() {}, enable() {}, focus() {}, pick() { return -1; } }, Y = { ready: false, shuttleIn() {}, sync() {}, drag() {}, zoom() {} }, K = null, X = null;
   const LOADED = {};
   function need(file) { if (LOADED[file]) return LOADED[file]; return (LOADED[file] = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = file + '?r=' + (window.EXODUS_R || 1); sc.onload = ok; sc.onerror = () => { delete LOADED[file]; no(new Error(file)); }; document.head.appendChild(sc); })); }
-  const touchy = () => !!(window.Mobile && window.Mobile.touch);
+  const touchy = () => !!(window.Mobile && window.Mobile.touch) || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);      // ROUND 11: a coarse primary pointer (a phone or tablet) gets the touch wording and tools even when core/mobile.js did not flag it
   const $ = (id) => document.getElementById(id), h = UI.h;
   const SAVE = 'proxima-exodus-v1', VERSION = (window.VERSION || window.PROXIMA_VERSION || '0.1');
   const app = { S: null, mode: 'flat', sel: { hex: -1, unit: -1 }, routeMode: null, earthImg: null, nightImg: null, running: false, stage: null, lib: null, sheet: null, seenLog: 0, seenLaunch: 0, over: false };
@@ -126,7 +126,7 @@
     const att = R.needsAttention(S).length, nx = $('b-next'); nx.innerHTML = 'Next unit' + (att ? '<span class="n">' + att + '</span>' : ''); nx.disabled = !att; nx.dataset.tip = att ? 'Select the next unit that needs orders (N)' : 'Every unit has orders. Nothing to select.';
     const ready = R.readyToBoard(S); const be = $('b-end'); be.textContent = ready ? 'Board' : 'End turn'; be.classList.toggle('alert', !att && !ready); be.dataset.tip = ready ? 'Board the Ark now and leave (Space)' : 'End the quarter (Space or Enter)';
     $('b-select').innerHTML = 'Selection'; $('b-run').classList.toggle('on', app.running); $('b-run').textContent = app.running ? 'Stop' : 'Run';
-    const hv = F.ui.hover >= 0 ? F.ui.hover : app.sel.hex; $('hexline').innerHTML = app.moveMode ? '<b>Move:</b> tap the hex to go to' : hv >= 0 ? hexText(S, hv) : '<span class="dim">' + (touchy() ? 'Tap a hex or a unit. Move orders the selected unit.' : 'Click a hex or a unit. Right click orders the selected unit.') + '</span>';
+    const hv = F.ui.hover >= 0 ? F.ui.hover : app.sel.hex; $('hexline').innerHTML = app.moveMode ? '<b>Move:</b> tap the hex to go to' : hv >= 0 ? hexText(S, hv) : '<span class="dim">' + (touchy() ? 'Tap a hex or a unit. Move (or press and hold a hex) orders the selected unit.' : 'Click a hex or a unit. Right click orders the selected unit.') + '</span>';
     todo(S); try { charter(S); } catch (e) { console.warn(e); }
     const live = R.forecast(S).length; $('b-know').innerHTML = 'Knowledge' + (R.slotsUsed(S) < 3 && S.d.kp > 0 ? '<span class="n">' + (3 - R.slotsUsed(S)) + '</span>' : '');
     $('mm-sub').textContent = live ? live + ' threat' + (live > 1 ? 's' : '') : '';
@@ -188,7 +188,7 @@
     if ((S.resIdle || 0) >= 3 && lockedU.length && !rnx.length && R.researchNext(S, lockedU).length) add('Nothing is being researched, so Knowledge (' + Math.round(S.d.kp) + ' a quarter) is being wasted. Switch on up to three projects.', 'Knowledge Map', openKnow);
     if (lockedU.length && S.d.labs === 0 && S.active.length === 0 && !Object.values(S.imps).some((m) => m.type === 'lab')) {
       const lc = R.costOf(S, 'lab');
-      if (S.ind < lc) add('Research needs a laboratory (' + lc + ' Industry, you have ' + Math.floor(S.ind) + '). Send an Envoy to a capital and negotiate: blocs that join raise Industry.', 'Find Envoy', findU('envoy'));
+      if (S.ind < lc) add('Research needs a laboratory (' + lc + ' Industry, you have ' + Math.floor(S.ind) + '). Send an Envoy to a capital and negotiate: nations that join raise Industry.', 'Find Envoy', findU('envoy'));
       else add('Build an Engineering lab (' + lc + ' Industry): select an Engineer on land you hold and pick it in the Build list. Ark parts (reactor, shield, drive) are researched there; without a lab nothing is.', 'Find Engineer', findU('engineer'));
     } else if (lockedU.length && S.active.length === 0 && S.d.labs > 0 && !rnx.length && R.researchNext(S, lockedU).length) add(lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + ' cannot be fitted until researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
     if (rnx.length) {      // v0.84 playtest: a first-time player switched on three nodes that were all paused behind a prerequisite and wasted 15 quarters of Knowledge
@@ -213,12 +213,12 @@
       const it = { t: ec.length + ' of your cities have nothing queued, so their output is wasted (a city that is building pays far more into Industry, and grows). Queue something, or keep them all filled by themselves.', lab: 'Keep queues full', go: queueAll };
       if (ec.length >= 6) items.splice(S.pending.length ? 1 : 0, 0, it); else items.push(it);
     }
-    if (S.turn < 90 && S.ind >= 30 && Object.values(S.imps).some((m) => m.type === 'pad') && !Object.values(S.imps).some((m) => m.type === 'depot') && S.units.some((u) => u.type === 'engineer')) add('Spare Industry? A Relief depot costs only ' + D.IMPROVEMENTS.depot.cost + ' and one quarter of an Engineer. It calms a bloc, and a calm bloc produces more.', 'Find Engineer', findU('engineer'));
-    if (att) add(att + ' unit' + (att > 1 ? 's' : '') + ' without orders. Order each one, or set them to Auto: Auto Engineers build what this list asks for (labs, pad, mines), Auto Convoys haul the ore, Auto Envoys win blocs.', 'Auto all', () => { S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.say('Idle and new units now choose their own work. Open a unit and untick Auto to take it back.'); });
+    if (S.turn < 90 && S.ind >= 30 && Object.values(S.imps).some((m) => m.type === 'pad') && !Object.values(S.imps).some((m) => m.type === 'depot') && S.units.some((u) => u.type === 'engineer')) add('Spare Industry? A Relief depot costs only ' + D.IMPROVEMENTS.depot.cost + ' and one quarter of an Engineer. It calms a nation, and a calm nation produces more.', 'Find Engineer', findU('engineer'));
+    if (att) add(att + ' unit' + (att > 1 ? 's' : '') + ' without orders. Order each one, or set them to Auto: Auto Engineers build what this list asks for (labs, pad, mines), Auto Convoys haul the ore, Auto Envoys win nations.', 'Auto all', () => { S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.say('Idle and new units now choose their own work. Open a unit and untick Auto to take it back.'); });
     if (fittable.length) add((wanted.length < 3 ? 'The Ark has no design yet. ' : '') + 'Fit ' + fittable.map((m) => D.MODULES[m].name.toLowerCase()).join(', ') + ' onto the truss.' + (lockedU.length ? ' ' + lockedU.map((m) => D.MODULES[m].name.split(' and ')[0]).join(', ') + (lockedU.length > 1 ? ' need' : ' needs') + ' research first.' : ''), 'Ark design', openDesign);
     if (S.active.length === 0 && S.d.kp >= 100 && S.turn < 6 && !items.some((i) => i.lab === 'Knowledge Map')) add('Nothing is being researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
     if (wanted.some((i) => S.ark.mods[i] && S.ark.mods[i].stage === 'built' && !S.ark.mods[i].tested)) add('Parts are built. Testing them in orbit raises reliability.', 'Ark design', openDesign);
-    if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + (free > 1 ? ' blocs are' : ' bloc is') + ' not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
+    if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + (free > 1 ? ' nations are' : ' nation is') + ' not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
     if (fittable.length) { const fi = items.findIndex((i) => /^(Fit |The Ark has no design yet)/.test(i.t)); let at = S.pending.length ? 1 : 0; while (at < fi && items[at] && (items[at].lab === 'Switch on' || items[at].lab === 'Knowledge Map')) at++; if (fi > at) items.splice(at, 0, items.splice(fi, 1)[0]); }      // QA: idle research stays above the fit item (on a small screen only one row shows, and Fit sent the player to a drawing table that could not help while the drive was unresearched)      // playtest: a finished research left the part unfitted for 80 quarters, the item sat fifth; nothing lifts until it is on the truss
     if (S.pc >= 37) { const pi = items.findIndex((i) => /^Political Capital /.test(i.t)), at0 = S.pending.length ? 1 : 0; if (pi > at0) items.splice(at0, 0, items.splice(pi, 1)[0]); }      // ROUND 5: about to be wasted (40 is the cap): it goes to the top, it used to sit under three plan rows (TUNING: 37)
     { // ROUND4 (Hard and Cruel): scripted crises. Every announced one is a row with its countdown, what it does, what it costs to prepare and the free answer; then what is still hurting.
@@ -266,12 +266,12 @@
   function flashEl(sel) { const e = document.querySelector(sel); if (!e) return; e.classList.remove('flash15'); void e.offsetWidth; e.classList.add('flash15'); setTimeout(() => e.classList.remove('flash15'), 1700); }
   app.reveal = function (type) {
     const S = app.S, all = S.units.filter((u) => u.type === type);
-    if (!all.length) { app.say('You have no ' + type + ' left. Units come with new blocs and from the cities\' queues.'); return false; }
+    if (!all.length) { app.say('You have no ' + type + ' left. Units come with new nations and from the cities\' queues.'); return false; }
     const list = all.filter((u) => !u.build).concat(all.filter((u) => u.build)), i = list.findIndex((u) => u.id === app.sel.unit), u = list[(i + 1) % list.length];
     closeSheets(); $('sheet-edict').hidden = true; if (app.mode !== 'flat') setMode('flat');
     app.focusHex(u.hex); select(u.hex, u.id);
     setTimeout(() => { const bl = document.querySelector('#ctx .buildlist'); if (type === 'engineer' && bl) { bl.scrollIntoView({ block: 'nearest' }); flashEl('#ctx .buildlist'); } else flashEl('#ctx .plate.now .btnrow'); }, 30);
-    app.toast((type === 'engineer' ? u.name + ' selected. Choose what to build in the panel on the right.' : type === 'envoy' ? u.name + ' selected. Right click a capital to send it there, then press Negotiate.' : u.name + ' selected.') + (all.length > 1 ? ' Press again for the next one.' : ''), 5200);
+    app.toast((type === 'engineer' ? u.name + ' selected. Choose what to build in the panel on the right.' : type === 'envoy' ? u.name + (touchy() ? ' selected. Press Move, tap a capital to send it there, then press Negotiate.' : ' selected. Right click a capital to send it there (or press Move and click it), then press Negotiate.') : u.name + ' selected.') + (all.length > 1 ? ' Press again for the next one.' : ''), 5200);
     return true;
   };
   app.select = select; app.closeSheets = closeSheets; app.persist = persist; app.kmap = () => K;
@@ -359,14 +359,14 @@
     const unfit = st.missing.filter((m) => m !== 'yardcore' && !S.ark.want[m]), oresNeeded = rep.ores.filter((o) => o.need > 1), oresMined = oresNeeded.filter((o) => o.mines > 0 || o.miss <= 0.5);
     const empty = emptyCities(S).length, cities = Wd.CITIES.filter((c, i) => S.blocs[c.bloc].status === 'coalition' && S.cities[i]).length;
     return [
-      { t: 'Win 3 blocs: send an Envoy to a capital and negotiate.', have: nb, need: 3 },
+      { t: 'Win 3 nations: send an Envoy to a capital and negotiate.', have: nb, need: 3 },
       { t: 'Build a laboratory with an Engineer.', have: cn.lab || 0, need: 1 },
       { t: 'Switch on three research projects in the Knowledge Map (K).', have: Math.min(3, S.active.length), need: 3 },
       { t: 'Give every city something to build (or tick Keep queues full).', have: S.autoQueue ? cities : cities - empty, need: Math.max(1, cities) },
       { t: 'Open a mine on every ore the Ark needs.', have: oresMined.length, need: Math.max(1, oresNeeded.length) },
       { t: 'Build the first launch pad.', have: cn.pad || 0, need: 1 },
       { t: 'Fit every part of the Ark in Ark design (S).', have: wanted.length, need: Math.max(1, wanted.length + unfit.length) },
-      { t: 'Win 12 blocs: half the world.', have: nb, need: 12 },
+      { t: 'Win 12 nations: half the world.', have: nb, need: 12 },
       { t: 'Lift a quarter of the Ark.', have: Math.round(pct * 100), need: 25 },
       { t: 'Lift half of the Ark.', have: Math.round(pct * 100), need: 50 },
       { t: 'Lift three quarters of the Ark.', have: Math.round(pct * 100), need: 75 },
@@ -386,7 +386,7 @@
      passed when a game is opened (Continue) are not announced again. TUNING: the marks. */
   function milestones(S) {
     const m = app.mile || (app.mile = { init: false }), rep = R.arkReport(S), pct = Math.round(rep.pct * 100), nb = R.coalitionBlocs(S).length, pads = R.counts(S).pad || 0, hit = [];
-    const lab = R.counts(S).lab || 0, marks = [['b2', nb >= 2, 'Your first ally: a second bloc joins the coalition.'], ['lab1', lab >= 1, 'First laboratory built. Switch on research in the Knowledge Map (K).'], ['pad1', pads >= 1, 'First launch pad stands. Ore can now leave the ground.'], ['b6', nb >= 6, 'Six blocs stand with you.'], ['b12', nb >= 12, 'Half the world is with you: ' + nb + ' blocs.'], ['b24', nb >= 24, 'Every bloc stands with you.'],
+    const lab = R.counts(S).lab || 0, marks = [['b2', nb >= 2, 'Your first ally: a second nation joins the coalition.'], ['lab1', lab >= 1, 'First laboratory built. Switch on research in the Knowledge Map (K).'], ['pad1', pads >= 1, 'First launch pad stands. Ore can now leave the ground.'], ['b6', nb >= 6, 'Six nations stand with you.'], ['b12', nb >= 12, 'Half the world is with you: ' + nb + ' nations.'], ['b24', nb >= 24, 'Every nation stands with you.'],
       ['l25', pct >= 25, 'A quarter of the Ark is in orbit.'], ['l50', pct >= 50, 'Half the Ark is in orbit. Keep the convoys moving.'], ['l75', pct >= 75, 'Three quarters of the Ark is in orbit.'], ['l100', pct >= 100, 'Every part is lifted. Test the modules, then board.']];
     for (const [k, ok, msg] of marks) { if (ok && !m[k]) { m[k] = 1; if (m.init) hit.push(msg); } }
     m.init = true; if (hit.length && !S.over) { app.mileAt = S.turn; toast('MILESTONE  ' + hit[hit.length - 1], 5200); sfx('good'); }
@@ -411,7 +411,7 @@
   }
   function confirmBoard() {
     const S = app.S; const st = R.shipStats(S), r = R.selectionResult(S);
-    const why = []; if (st.rel < 0.7) why.push('reliability is ' + Math.round(st.rel * 100) + ' percent (under 70)'); if (r.cap && r.total < 0.4 * r.cap) why.push('only ' + r.total.toLocaleString('en') + ' of ' + r.cap.toLocaleString('en') + ' berths are filled (under 40 percent)'); if (r.owed > r.total) why.push('seats promised to blocs are not met');
+    const why = []; if (st.rel < 0.7) why.push('reliability is ' + Math.round(st.rel * 100) + ' percent (under 70)'); if (r.cap && r.total < 0.4 * r.cap) why.push('only ' + r.total.toLocaleString('en') + ' of ' + r.cap.toLocaleString('en') + ' berths are filled (under 40 percent)'); if (r.owed > r.total) why.push('seats promised to nations are not met');
     const wound = why.length ? '<p class="banner warn" id="bd-wound"><b>If you board now, the Ark departs WOUNDED:</b> ' + why.join('; ') + '. It still leaves, but Part II starts with a damaged ship and fewer people. ' + (st.rel < 0.7 ? 'Test the built modules in Ark design (each Test button raises reliability) and board when it reads 70 percent or more.' : '') + '</p>' : '';
     Shell.sheet('Board the Ark?', wound + '<p>The Ark is ready: ' + Math.round(st.berths).toLocaleString('en') + ' berths, reliability ' + Math.round(st.rel * 100) + ' percent, trip ' + Math.round(st.trip) + ' years. You have chosen ' + r.total.toLocaleString('en') + ' people.</p><p>Once you board, there is no coming back. You can also keep building: more tests raise reliability, more farms and shields make the voyage safer, but the shower keeps coming.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bd-go">Board and leave</button><button id="bd-sel">Review selection</button><button id="bd-no">Keep building</button></div>');
     $('bd-go').onclick = () => { Shell.closeSheet(); app.S.sel = app.S.sel || R.defaultSel(app.S); R.board(app.S); afterStep(); };
@@ -502,10 +502,10 @@
     const mode = h('div', { class: 'seg' }); for (const [m, name, tip] of [['lottery', 'Lottery', 'Everyone has the same chance. Fair, and the best for diversity.'], ['mixed', 'Mixed', 'Half by lottery, half by merit.'], ['merit', 'Merit', 'Skills and health decide. The ship runs best, the people trust you less.']]) mode.appendChild(h('button', { class: sel.mode === m ? 'on' : '', tip, onclick: () => { R.setMode(S, m); drawSelect(); } }, name));
     right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Method'), h('div', { class: 'in' }, mode)));
     const q = h('div', null); for (const b of R.coalitionBlocs(S)) { const n = sel.quota[b.i] || 0; q.appendChild(h('div', { class: 'rowline' }, h('div', { class: 'grow' }, h('b', null, Wd.BLOCS[b.i].name), h('small', null, Math.round(b.pop || Wd.BLOCS[b.i].pop) + ' million people')), h('button', { disabled: !res.cap, tip: res.cap ? 'One percent of the berths fewer' : 'The Ark has no berths yet', onclick: () => { R.setQuota(S, b.i, -Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '\u2212'), h('b', null, n.toLocaleString('en')), h('button', { disabled: !res.cap, tip: res.cap ? 'One percent of the berths more' : 'The Ark has no berths yet', onclick: () => { R.setQuota(S, b.i, Math.max(1, Math.round(res.cap * 0.01))); drawSelect(); } }, '+'))); }
-    if (!R.coalitionBlocs(S).length) q.appendChild(h('p', { class: 'hint' }, 'No bloc stands with you yet.'));
-    right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Seats by bloc'), h('div', { class: 'in' }, q)));
-    const rs = h('div', null, UI.kv('Chosen', res.total.toLocaleString('en') + ' / ' + res.cap.toLocaleString('en'), res.total > res.cap ? 'bad' : ''), UI.kv('Diversity', Math.round(res.diversity * 100) + '%', res.diversity < 0.4 ? 'bad' : 'ok'), UI.kv('Skills', Math.round(res.skills * 100) + '%'), UI.kv('Blocs aboard', String(res.blocs)), UI.kv('Seats owed', res.owed.toLocaleString('en'), res.seatsOk ? 'ok' : 'bad'), UI.kv('Pinned', res.vip + ' of 12'));
-    if (!res.seatsOk) rs.appendChild(h('div', { class: 'banner warn' }, 'Promised seats exceed what you have chosen. Blocs that were promised seats will remember it.'));
+    if (!R.coalitionBlocs(S).length) q.appendChild(h('p', { class: 'hint' }, 'No nation stands with you yet.'));
+    right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Seats by nation'), h('div', { class: 'in' }, q)));
+    const rs = h('div', null, UI.kv('Chosen', res.total.toLocaleString('en') + ' / ' + res.cap.toLocaleString('en'), res.total > res.cap ? 'bad' : ''), UI.kv('Diversity', Math.round(res.diversity * 100) + '%', res.diversity < 0.4 ? 'bad' : 'ok'), UI.kv('Skills', Math.round(res.skills * 100) + '%'), UI.kv('Nations aboard', String(res.blocs)), UI.kv('Seats owed', res.owed.toLocaleString('en'), res.seatsOk ? 'ok' : 'bad'), UI.kv('Pinned', res.vip + ' of 12'));
+    if (!res.seatsOk) rs.appendChild(h('div', { class: 'banner warn' }, 'Promised seats exceed what you have chosen. Nations that were promised seats will remember it.'));
     right.appendChild(h('div', { class: 'plate' }, h('h2', null, 'Result'), h('div', { class: 'in' }, rs)));
   }
 
@@ -524,7 +524,7 @@
         if (win && S.over !== 'stayer') body.appendChild(UI.kv('Departed', R.dateStr(S.turn) + (S.doomTurn > S.turn ? ', ' + (S.doomTurn - S.turn) + ' quarters before the first impact' : ', ' + (S.turn - S.doomTurn) + ' quarters after the first impact'), 'ok'));
         else if (!win) body.appendChild(UI.kv('Ark lifted', Math.round(rep.pct * 100) + ' percent' + (rep.eta != null && /Boarding Day/.test(S.overText || '') ? ', about ' + rep.eta + ' quarters of work left' : ''), rep.pct < 0.6 ? 'bad' : ''));
         if (!win) app.endPads = pads; }
-      const c = R.counts(S); body.appendChild(UI.kv('Blocs with you', String(R.coalitionBlocs(S).length)));
+      const c = R.counts(S); body.appendChild(UI.kv('Nations with you', String(R.coalitionBlocs(S).length)));
       body.appendChild(UI.kv('Built', Object.entries(c).map(([k, v]) => { const nm = D.IMPROVEMENTS[k].name.toLowerCase(); return v + ' ' + (v > 1 ? (/[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : nm + 's') : nm); }).join(', ') || 'nothing'));
       body.appendChild(UI.kv('Impacts', S.stat.impacts + ' fell, ' + (S.stat.deflected || 0) + ' turned aside')); body.appendChild(UI.kv('People lost', Math.round(S.stat.popLost) + ' million'));
       if (S.manifest) {
@@ -678,14 +678,24 @@
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (F.ready) { F.resize(); drawNow(); } if (K && !$('sheet-know').hidden) { K.resize(); K.fit(true); } if (X && !$('sheet-design').hidden) X.resize(); }).observe($('world'));
     window.addEventListener('resize', () => { if (!$('sheet-end').hidden) endPicture(app.endWin); if (F.ready) { F.resize(); drawNow(); } if (K && !$('sheet-know').hidden) K.resize(); if (X && !$('sheet-design').hidden) X.resize(); });
   }
+  /* ROUND 11: a touch screen has no right button. PRESS AND HOLD (about half a second, finger still) on a hex is the right click: it orders the selected unit there. TUNING: 520 ms, 10 px of slack.
+     A short buzz (where the phone allows it) and a ping on the hex say it was taken; the finger's lift afterwards is not a second tap (drag.held). */
+  let holdT = 0;
+  function armHold(d, x0, y0, pick) {
+    clearTimeout(holdT); if (!d.touch) return;
+    holdT = setTimeout(() => {
+      if (!app.S || d.moved > 10 || !app.sel || app.sel.unit < 0) return;
+      const hx = pick(x0, y0); if (hx < 0) return; d.held = true; d.moved = 999; try { navigator.vibrate && navigator.vibrate(18); } catch (e) { /* none */ } clickHex(hx, true);
+    }, 520);
+  }
   function wireInput() {
     const cv = $('flat'); let drag = null, pinch = null, wasPinch = false; const pts = new Map(); const edge = app.edge = { on: false, x: 0, y: 0, since: 0 };
     cv.addEventListener('contextmenu', (e) => e.preventDefault()); $('stage3d').addEventListener('contextmenu', (e) => e.preventDefault());
     const two = () => { const a = [...pts.values()]; return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; };
     cv.addEventListener('pointerdown', (e) => {
       F.vel = null; cv.focus(); try { cv.setPointerCapture(e.pointerId); } catch (err) { /* a pointer that is already gone */ } pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' };
-      else if (pts.size === 2) { pinch = two(); wasPinch = true; if (drag) drag.moved = 999; }
+      if (pts.size === 1) { drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' }; armHold(drag, e.clientX, e.clientY, (x, y) => { const r = cv.getBoundingClientRect(); return F.hexAt(x - r.left, y - r.top); }); }
+      else if (pts.size === 2) { pinch = two(); wasPinch = true; if (drag) drag.moved = 999; clearTimeout(holdT); }
     });
     cv.addEventListener('pointermove', (e) => {
       const r = cv.getBoundingClientRect();
@@ -693,27 +703,27 @@
       if (pts.size >= 2 && pinch) {                       // two fingers: pinch zooms about their midpoint, the midpoint drags the board
         const n = two(); F.pan(n.x - pinch.x, n.y - pinch.y); F.zt = null; F.zoomAt(n.x - r.left, n.y - r.top, n.d / pinch.d); if (n.d / pinch.d > 1.005) note('zoomIn'); else if (n.d / pinch.d < 0.995) note('zoomOut'); pinch = n; return;
       }
-      if (drag && drag.btn === 0) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > (drag.touch ? 10 : 5)) { F.pan(dx, dy); F.vel = null; cv.style.cursor = 'grabbing'; const now = performance.now(), dtm = Math.max(8, now - (drag.tl || now)); drag.tl = now; drag.vx = 0.7 * (drag.vx || 0) + 0.3 * (dx / dtm * 1000); drag.vy = 0.7 * (drag.vy || 0) + 0.3 * (dy / dtm * 1000); } return; }
+      if (drag && drag.btn === 0 && !drag.held) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > (drag.touch ? 10 : 5)) { F.pan(dx, dy); F.vel = null; cv.style.cursor = 'grabbing'; const now = performance.now(), dtm = Math.max(8, now - (drag.tl || now)); drag.tl = now; drag.vx = 0.7 * (drag.vx || 0) + 0.3 * (dx / dtm * 1000); drag.vy = 0.7 * (drag.vy || 0) + 0.3 * (dy / dtm * 1000); } return; }
       if (e.pointerType !== 'touch') { edge.x = e.clientX - r.left; edge.y = e.clientY - r.top; edge.on = !drag; }
       if (app.S && !drag && e.pointerType !== 'touch') hover(F.hexAt(e.clientX - r.left, e.clientY - r.top));
     });
     const up = (e) => {
-      const r = cv.getBoundingClientRect(); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
-      if (pts.size === 0) { if (drag && drag.moved < (drag.touch ? 12 : 6) && !wasPinch && app.S && e.type === 'pointerup') clickHex(F.hexAt(e.clientX - r.left, e.clientY - r.top), drag.btn === 2); else if (drag && drag.moved >= 12 && !wasPinch && e.type === 'pointerup' && performance.now() - (drag.tl || 0) < 90 && Math.hypot(drag.vx || 0, drag.vy || 0) > 250) F.vel = { x: Math.max(-2600, Math.min(2600, drag.vx)), y: Math.max(-2600, Math.min(2600, drag.vy)) };   /* P2-05: a flick glides on */ drag = null; wasPinch = false; cv.style.cursor = 'default'; }
+      clearTimeout(holdT); const r = cv.getBoundingClientRect(); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (pts.size === 0) { if (drag && !drag.held && drag.moved < (drag.touch ? 12 : 6) && !wasPinch && app.S && e.type === 'pointerup') clickHex(F.hexAt(e.clientX - r.left, e.clientY - r.top), drag.btn === 2); else if (drag && drag.moved >= 12 && !wasPinch && e.type === 'pointerup' && performance.now() - (drag.tl || 0) < 90 && Math.hypot(drag.vx || 0, drag.vy || 0) > 250) F.vel = { x: Math.max(-2600, Math.min(2600, drag.vx)), y: Math.max(-2600, Math.min(2600, drag.vy)) };   /* P2-05: a flick glides on */ drag = null; wasPinch = false; cv.style.cursor = 'default'; }
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('pointerleave', (e) => { edge.on = false; if (!drag && e.pointerType !== 'touch') hover(-1); });
     cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), f = wheelF(e, 0.0016); F.zoomBy(e.clientX - r.left, e.clientY - r.top, f); if (f > 1.01) note('zoomIn'); else if (f < 0.99) note('zoomOut'); }, { passive: false });
     // globe and yard share the 3D canvas; the globe's own controls turn it by finger or mouse, the yard turns and zooms here
     const c3 = $('stage3d'); let d3 = null, pinch3 = null; const p3 = new Map();
-    c3.addEventListener('pointerdown', (e) => { p3.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (p3.size === 1) d3 = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' }; else { if (d3) d3.moved = 999; const a = [...p3.values()]; pinch3 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; } });
+    c3.addEventListener('pointerdown', (e) => { p3.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (p3.size === 1) { d3 = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button, touch: e.pointerType === 'touch' }; if (app.mode === 'globe' && app.S && G.ready) armHold(d3, e.clientX, e.clientY, (x, y) => G.pick(x, y, c3.getBoundingClientRect())); } else { clearTimeout(holdT); if (d3) d3.moved = 999; const a = [...p3.values()]; pinch3 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; } });
     c3.addEventListener('pointermove', (e) => {
       if (p3.has(e.pointerId)) p3.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (p3.size >= 2 && pinch3 && app.mode === 'yard') { const a = [...p3.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; Y.zoom(pinch3 / d); pinch3 = d; return; }
       if (d3) { const dx = e.clientX - d3.x, dy = e.clientY - d3.y; d3.moved += Math.abs(dx) + Math.abs(dy); if (app.mode === 'yard' && d3.btn === 0 && p3.size < 2) { Y.drag(dx, dy); d3.x = e.clientX; d3.y = e.clientY; } return; }
       if (app.mode === 'globe' && app.S && G.ready && e.pointerType !== 'touch') hover(G.pick(e.clientX, e.clientY, c3.getBoundingClientRect()));
     });
-    const up3 = (e) => { p3.delete(e.pointerId); if (p3.size < 2) pinch3 = null; if (p3.size === 0) { if (d3 && d3.moved < (d3.touch ? 12 : 6) && e.type === 'pointerup' && app.mode === 'globe' && app.S && G.ready) clickHex(G.pick(e.clientX, e.clientY, c3.getBoundingClientRect()), d3.btn === 2); d3 = null; } };
+    const up3 = (e) => { clearTimeout(holdT); p3.delete(e.pointerId); if (p3.size < 2) pinch3 = null; if (p3.size === 0) { if (d3 && !d3.held && d3.moved < (d3.touch ? 12 : 6) && e.type === 'pointerup' && app.mode === 'globe' && app.S && G.ready) clickHex(G.pick(e.clientX, e.clientY, c3.getBoundingClientRect()), d3.btn === 2); d3 = null; } };
     c3.addEventListener('pointerup', up3); c3.addEventListener('pointercancel', up3);
     c3.addEventListener('wheel', (e) => { if (app.mode === 'yard') { e.preventDefault(); Y.zoom(1 / wheelF(e, 0.0016)); } }, { passive: false });
     // a finger has no hover: a press and hold on anything with a tip (rail read-outs, buttons) shows it, a tap on a read-out too

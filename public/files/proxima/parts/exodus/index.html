@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>PROXIMA I: Exodus. ElVec1o's Game Studios</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A comet shower is coming. Win the blocs of the real Earth, dig the ore, build the pads, lift an Ark and choose who goes.">
+<meta name="description" content="A comet shower is coming. Win the nations of the real Earth, dig the ore, build the pads, lift an Ark and choose who goes.">
 <meta name="theme-color" content="#06070d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,15 +34,15 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script src="../../core/mobile.js"></script>
 <script>window.EXODUS_R = 138;</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<link rel="stylesheet" href="../../style.css?r=138">
-<link rel="stylesheet" href="part.css?r=138">
+<link rel="stylesheet" href="../../style.css?r=141">
+<link rel="stylesheet" href="part.css?r=141">
 </head>
 <body class="exodus intro">
 
 <!-- the world: the flat board and the 3D stage share one box; the game lays its rails around it -->
 <div id="world">
   <canvas id="stage3d" aria-hidden="true"></canvas>
-  <canvas id="flat" tabindex="0" aria-label="The map. Arrow keys or W A S D pan, plus and minus zoom, F fits the world, C centres on the selection, click selects, right click gives an order."></canvas>
+  <canvas id="flat" tabindex="0" aria-label="The map. Arrow keys or W A S D pan, plus and minus zoom, F fits the world, C centres on the selection, click or tap selects, right click or press and hold gives an order."></canvas>
 </div>
 
 <!-- ============ start screen ============ -->
@@ -50,7 +50,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="titlebox">
     <div class="kick">PROXIMA I</div>
     <h1>EXODUS</h1>
-    <p class="pitch">A dark object is throwing a comet shower at the inner Solar System. You hold the real Earth as a board: win its twenty-four blocs, dig the ore, build the pads, lift an Ark into orbit and choose who boards.</p>
+    <p class="pitch">A dark object is throwing a comet shower at the inner Solar System. You hold the real Earth as a board: win its twenty-four nations, dig the ore, build the pads, lift an Ark into orbit and choose who boards.</p>
     <div class="mainmenu">
       <button class="primary" id="m-continue" hidden>Continue</button>
       <p class="hint" id="savenote" hidden></p>
@@ -168,22 +168,22 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=1.03"></script>
-<script src="../../core/manifest.js?r=138"></script>
-<script src="mapdata.js?r=138"></script>
-<script src="data.js?r=138"></script>
-<script src="world.js?r=138"></script>
-<script src="rules.js?r=138"></script>
-<script src="bots.js?r=138"></script>
-<script src="../../core/gfx.js?r=138"></script>
-<script src="../../core/shell.js?r=138"></script>
-<script src="../../core/audio.js?r=138"></script>
-<script src="sfx.js?r=138"></script>
-<script src="icons.js?r=138"></script>
-<script src="people.js?r=138"></script>
-<script src="flat.js?r=138"></script>
-<script src="ui.js?r=138"></script>
-<script src="tutorial.js?r=138"></script>
-<script src="main.js?r=138"></script>
+<script src="../../version.js?v=1.04"></script>
+<script src="../../core/manifest.js?r=141"></script>
+<script src="mapdata.js?r=141"></script>
+<script src="data.js?r=141"></script>
+<script src="world.js?r=141"></script>
+<script src="rules.js?r=141"></script>
+<script src="bots.js?r=141"></script>
+<script src="../../core/gfx.js?r=141"></script>
+<script src="../../core/shell.js?r=141"></script>
+<script src="../../core/audio.js?r=141"></script>
+<script src="sfx.js?r=141"></script>
+<script src="icons.js?r=141"></script>
+<script src="people.js?r=141"></script>
+<script src="flat.js?r=141"></script>
+<script src="ui.js?r=141"></script>
+<script src="tutorial.js?r=141"></script>
+<script src="main.js?r=141"></script>
 </body>
 </html>

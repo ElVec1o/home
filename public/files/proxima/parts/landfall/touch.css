@@ -1,0 +1,258 @@
+/* Landfall, the touch interface (round 16). Everything here is under html.lfm, which index.html sets on a phone or a tablet (or with ?lfm). Layout is at the device's own width, 1 css px = 1 point:
+   upright (html.lf-port) the sheets come up from the bottom, sideways they are a drawer at the right. Nothing here needs a keyboard, a hover or a right click. Sizes: a button is at least 44 px,
+   text is at least 12 px (--u is 1.15 px: every "calc(N * var(--u))" of the desktop rules is that much bigger, so their 10.5 px labels come out at 12). */
+html.lfm { --u: 1.15px; --tap: 44px !important; --lf-bar: 52px; --lf-tray: 62px; --lf-sh: 46vh;
+  --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+html.lfm, html.lfm body { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+html.lfm .lf-hide { display: none !important; }
+html.lfm #side:not([data-lf-now="1"]) > #nowplate, html.lfm #side:not([data-lf-now="1"]) > #banner { display: none !important; }
+html.lfm.lf-sheet:not(.lf-port) #lf-notes { display: none; }
+
+/* ---------- the stage: the map is the whole screen, everything else floats over it ---------- */
+html.lfm #game { display: block; }
+html.lfm .rail, html.lfm .controls, html.lfm #b-panel { display: none !important; }
+html.lfm .deck, html.lfm .stagecol { position: fixed; inset: 0; display: block; padding: 0; gap: 0; }
+html.lfm .mapbox { position: absolute; inset: 0; flex: none; box-shadow: none; }
+html.lfm #mapbox { box-shadow: none; }
+html.lfm #game[hidden] { display: none !important; }
+
+/* ---------- buttons of the touch interface: plain plates, no cut corners ---------- */
+html.lfm .lf-tb, html.lfm .lf-tbtn, html.lfm .lf-fab, html.lfm .lf-tab, html.lfm .lf-seg, html.lfm .lf-sq, html.lfm .lf-stats {
+  clip-path: none; text-transform: none; letter-spacing: 0; border: 0; border-radius: 6px; padding: 0; min-height: 44px; min-width: 44px; color: var(--bone); font: 700 13px/1.1 var(--label);
+  background: var(--steel-1); box-shadow: inset 0 0 0 1px var(--rule); display: flex; align-items: center; justify-content: center; position: relative; --cap-now: var(--steel-1); }
+html.lfm .lf-tb:active, html.lfm .lf-tbtn:active, html.lfm .lf-fab:active, html.lfm .lf-tab:active, html.lfm .lf-seg:active, html.lfm .lf-sq:active { filter: brightness(1.35); translate: none; }
+html.lfm .lf-tb.on, html.lfm .lf-tab.on, html.lfm .lf-seg.on, html.lfm .lf-tbtn.on { background: var(--steel-3); box-shadow: inset 0 0 0 2px var(--lamp); color: var(--lamp); }
+html.lfm .lf-glow { box-shadow: inset 0 0 0 2px #e3a52c, 0 0 0 2px rgba(227, 165, 44, .9), 0 0 14px 2px rgba(227, 165, 44, .6) !important; animation: lfglow 1.1s ease-in-out infinite; }
+@keyframes lfglow { 50% { box-shadow: inset 0 0 0 2px #e3a52c, 0 0 0 3px rgba(227, 165, 44, .5), 0 0 6px 1px rgba(227, 165, 44, .3); } }
+html.lfm button:disabled { opacity: .66; }       /* contrast_run: .62 left Redo at 4.47:1; .66 clears 4.5:1 and still reads as off */
+html.lfm #ms-fix:disabled, html.lfm button.primary:disabled { opacity: 1; background: var(--steel-2); color: var(--bone); }   /* off: grey plate with light text, readable and clearly not the orange action */
+html.lfm svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- top bar ---------- */
+html.lfm #lf-top { position: fixed; left: 0; right: 0; top: 0; z-index: 35; pointer-events: none; padding: var(--sat) var(--sar) 0 var(--sal); }
+html.lfm #lf-bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; padding: 4px; background: rgba(8, 9, 15, .94); box-shadow: 0 1px 0 var(--edge), 0 4px 10px rgba(0, 0, 0, .35); }
+html.lfm #lf-bar > .lf-tbtn { flex: none; }
+html.lfm #lf-globe { flex-direction: column; gap: 0; width: 56px; font-size: 12px; }
+html.lfm #lf-globe svg { width: 22px; height: 22px; }
+html.lfm #lf-stats { flex: 1 1 0; min-width: 0; justify-content: space-between; gap: 0; padding: 0 4px; background: transparent; box-shadow: none; }
+html.lfm .lf-st { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; flex: 1 1 0; line-height: 1.1; }
+html.lfm .lf-st small { font: 600 12px/1.1 var(--label); color: var(--galena); letter-spacing: .02em; white-space: nowrap; }
+html.lfm .lf-st b { font: 700 16px/1.15 var(--mono); color: var(--bone); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.lfm .lf-st.want b { color: var(--ochre); } html.lfm .lf-st.bad b { color: var(--red); }
+html.lfm #lf-time { display: flex; align-items: stretch; gap: 4px; flex: none; }
+html.lfm #lf-time .speeds { display: flex; gap: 4px; }
+html.lfm #lf-time button { min-height: 44px; min-width: 44px; padding: 0 6px; clip-path: none; border-radius: 6px; font: 700 13px/1 var(--label); text-transform: none; letter-spacing: 0; background: var(--steel-1); box-shadow: inset 0 0 0 1px var(--rule); }
+html.lfm #lf-time button.on { background: var(--steel-3); box-shadow: inset 0 0 0 2px var(--lamp); color: var(--lamp); }
+html.lfm #lf-time button .ic { width: 20px; height: 20px; }
+html.lfm #lf-pp { display: none; }
+html.lfm #lf-fold svg { width: 24px; height: 24px; transition: rotate .2s; }
+html.lfm.lf-fold #lf-fold svg { rotate: 180deg; }
+html.lfm.lf-fold #lf-time { display: none; }
+html.lfm.lf-fold #lf-pp { display: flex; }
+html.lfm.lf-fold .lf-st[data-k="c"], html.lfm.lf-fold .lf-st[data-k="d"], html.lfm.lf-fold .lf-st[data-k="e"] { display: none; }
+html.lfm.lf-port #lf-time { order: 5; flex: 1 1 100%; }
+html.lfm.lf-port #lf-time .speeds { flex: 1; } html.lfm.lf-port #lf-time .speeds button { flex: 1; }
+html.lfm.lf-port #lf-bar { gap: 4px; }
+
+/* the notes under the bar: name, alert, messages */
+html.lfm #lf-notes { pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 6px calc(var(--sar) + 62px) 0 calc(var(--sal) + 62px); }
+html.lfm #lf-notes > * { pointer-events: auto; }
+html.lfm #hud { position: static; display: flex; flex-direction: column; gap: 6px; padding: 0; pointer-events: none; }
+html.lfm #hud[hidden] { display: none; }
+html.lfm .plaque { padding: 3px 10px; gap: 10px; }
+html.lfm .plaque .mini, html.lfm #h-undo { display: none !important; }
+html.lfm .plaque b { font-size: 16px; } html.lfm .plaque span { font-size: 13px; }
+html.lfm .chips { max-width: none; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+html.lfm .chip { pointer-events: auto; min-height: 44px; display: flex; align-items: center; padding: 0 14px; font-size: 13px; border-radius: 6px; max-width: 100%; }
+html.lfm .chips .chip:nth-child(n+2) { display: none; }
+html.lfm .toast { position: static; max-width: 100%; font-size: 14px; padding: 8px 12px; pointer-events: none; }
+html.lfm .toast[hidden] { display: none; }
+html.lfm .advice { position: static; width: 100%; max-width: 420px; font-size: 13px; }
+html.lfm .revstrip { position: static; max-width: 100%; font-size: 13px; }
+html.lfm .revstrip button { min-height: 44px; padding: 0 12px; }
+html.lfm .banner { font-size: 14px; }
+
+/* ---------- left edge: undo, redo. right edge: the camera ---------- */
+html.lfm #lf-left { position: fixed; z-index: 20; left: calc(var(--sal) + 6px); top: calc(var(--lf-bar) + 8px); display: flex; flex-direction: column; gap: 6px; }
+html.lfm.lf-planet #lf-left { display: none; }
+html.lfm .lf-fab { width: 52px; height: 52px; flex-direction: column; gap: 1px; font-size: 12px; background: rgba(8, 9, 15, .88); }
+html.lfm .lf-fab svg { width: 22px; height: 22px; }
+html.lfm #lf-redo svg { }
+html.lfm .camkeys { position: fixed; z-index: 20; right: calc(var(--sar) + 6px); top: calc(var(--lf-bar) + 8px); translate: none; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; max-height: none; }
+html.lfm .camkeys button { width: 48px; height: 48px; min-height: 48px; background: rgba(8, 9, 15, .88); border-radius: 6px; clip-path: none; }
+html.lfm .camkeys button svg { width: 62%; height: 62%; }
+html.lfm .camkeys[hidden] { display: none; }
+html.lfm:not(.lf-port).lf-sheet .camkeys { display: none; }
+html.lfm.lf-port.lf-sheet.lf-planet .camkeys { top: calc(var(--lf-bar) + 8px); }
+
+/* ---------- the tray ---------- */
+html.lfm #lf-tray { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; padding: 4px calc(var(--sar) + 4px) calc(var(--sab) + 4px) calc(var(--sal) + 4px); background: rgba(8, 9, 15, .96); box-shadow: 0 -1px 0 var(--edge), 0 -4px 12px rgba(0, 0, 0, .35); }
+html.lfm .lf-tb { flex: 1 1 0; min-width: 44px; min-height: 52px; flex-direction: column; gap: 3px; padding: 3px 1px; font-size: 12px; }
+html.lfm .lf-ico { display: block; width: 26px; height: 24px; line-height: 0; }
+html.lfm .lf-ico svg, html.lfm .lf-ico canvas { width: 26px; height: 24px; }
+html.lfm .lf-lbl { font: 700 12px/1 var(--label); white-space: nowrap; }
+html.lfm .lf-tb.on .lf-lbl { color: var(--lamp); }
+html.lfm .lf-tb:disabled { opacity: .66; }
+
+/* ---------- the dock: confirm bar, tool strip, Next line, lesson card, over the tray ---------- */
+html.lfm #lf-dock { position: fixed; z-index: 25; left: 0; right: 0; bottom: var(--lf-tray); display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0 calc(var(--sar) + 8px) 6px calc(var(--sal) + 8px); pointer-events: none; }
+html.lfm:not(.lf-port) #lf-dock { padding-right: calc(var(--sar) + 62px); }
+html.lfm #lf-dock > * { pointer-events: auto; position: static !important; inset: auto !important; translate: none !important; width: auto !important; max-width: none !important; margin: 0 !important; }
+html.lfm #lf-dock > [hidden] { display: none !important; }
+html.lfm.lf-sheet.lf-port #lf-dock, html.lfm.lf-sheet:not(.lf-port) #lf-dock { display: none; }
+html.lfm .mapstrip { padding: 6px 10px; background: rgba(8, 9, 15, .94); box-shadow: 0 0 0 1px var(--rule); border-radius: 6px; pointer-events: auto; gap: 2px; }
+html.lfm .mapstrip[hidden] { display: none !important; }
+html.lfm .ms-row { font-size: 14px; flex-wrap: wrap; align-items: center; gap: 4px 8px; line-height: 1.3; }
+html.lfm .ms-row > b { font-size: 12px; }
+html.lfm .ms-row > em { flex: 1 1 100%; order: 5; font-size: 13px; }
+html.lfm .ms-tool { align-items: center; }
+html.lfm .ms-tool > b { font-size: 14px; letter-spacing: .06em; }
+html.lfm .ms-tool .lf-seg { order: 3; min-width: 64px; min-height: 44px; padding: 0 12px; }
+html.lfm .ms-tool .lf-seg:first-of-type { margin-left: auto; }
+html.lfm:not(.lf-area) #lf-draw { display: none; }
+html.lfm .ms-next > span { flex: 1 1 100%; font-size: 14px; }
+html.lfm .ms-next button { min-height: 44px; padding: 0 14px; font-size: 13px; flex: 1 1 auto; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .mapbox.tool .ms-next { display: none; }
+html.lfm .mapstrip.nagged:not(:has(.ms-tool:not([hidden]))), html.lfm .mapstrip.tutoring:not(:has(.ms-tool:not([hidden]))) { display: none; }
+html.lfm.asking .mapstrip { display: none !important; }
+html.lfm .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: rgba(8, 9, 15, .97); box-shadow: 0 0 0 2px var(--lamp), 0 6px 16px rgba(0, 0, 0, .5); border-radius: 6px; }
+html.lfm .confirm[hidden] { display: none !important; }
+html.lfm .confirm span { flex: 1 1 100%; font-size: 14px; max-width: none; -webkit-line-clamp: 5; line-height: 1.3; }
+html.lfm .confirm button { flex: 1 1 0; min-height: 50px; min-width: 96px; font-size: 16px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .foundnag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: rgba(8, 10, 15, .95); box-shadow: 0 0 0 1px var(--rule); border-radius: 6px; font-size: 14px; }
+html.lfm .foundnag[hidden] { display: none !important; }
+html.lfm .foundnag > span { flex: 1 1 100%; font-size: 14px; -webkit-line-clamp: 4; }
+html.lfm .foundnag > b { font-size: 12px; }
+html.lfm .foundnag button { min-height: 44px; flex: 1 1 0; font-size: 14px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .legend { display: none; font-size: 12px; background: rgba(8, 9, 15, .9); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+html.lfm.lf-legend #lf-dock .legend { display: flex; }
+html.lfm .legend .zhint { display: none; }
+html.lfm #lf-mapsplate .legend, html.lfm .lf-legend2 { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin-top: 8px; }
+html.lfm .lf-legend2 .zhint { display: block; }
+
+/* the lesson card: upright it is the top row of the dock, sideways it sits at the left under the bar */
+html.lfm .coach { display: flex; width: auto; max-height: 42vh; overflow-y: auto; border-radius: 6px; }
+html.lfm .coach[hidden] { display: none !important; }
+html.lfm .coach h3 { font-size: 20px; }
+html.lfm .coach .words p { font-size: 15px; }
+html.lfm .coach .task { font-size: 15px; padding: 8px 10px 9px; }
+html.lfm .coach .ch { font-size: 12px; }
+html.lfm .coach .row { gap: 6px; }
+html.lfm .coach .row button { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .coach .row .less { display: inline-block; }
+html.lfm:not(.lf-port) #coach { position: fixed !important; left: calc(var(--sal) + 62px) !important; top: calc(var(--lf-bar) + 8px) !important; width: min(340px, 42vw) !important; z-index: 22; max-height: calc(100vh - var(--lf-bar) - var(--lf-tray) - 16px); }
+html.lfm:not(.lf-port).lf-coach #lf-notes { padding-left: calc(var(--sal) + 62px + min(340px, 42vw) + 8px); }
+html.lfm:not(.lf-port).lf-sheet #coach { display: none !important; }
+html.lfm .tutmark span { font-size: 13px; }
+
+/* ---------- the sheet (#side) ---------- */
+html.lfm .side { position: fixed; z-index: 30; display: none; padding: 0; gap: 0; background: var(--steel-0); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-shadow: 0 -2px 0 var(--edge), 0 -10px 28px rgba(0, 0, 0, .55); min-height: 0; touch-action: pan-y; }
+html.lfm.lf-sheet .side { display: block; }
+html.lfm.lf-port .side { left: 0; right: 0; bottom: var(--lf-tray); height: var(--lf-sh); border-radius: 12px 12px 0 0; }
+html.lfm:not(.lf-port) .side { right: 0; top: var(--lf-bar); bottom: var(--lf-tray); width: min(48vw, 460px); padding-right: var(--sar); border-radius: 12px 0 0 0; box-shadow: -2px 0 0 var(--edge), -10px 0 28px rgba(0, 0, 0, .55); }
+html.lfm #lf-sh { position: sticky; top: 0; z-index: 6; background: var(--steel-0); box-shadow: 0 1px 0 var(--edge); }
+html.lfm .lf-grab { display: none; height: 20px; align-items: center; justify-content: center; touch-action: none; }
+html.lfm.lf-port .lf-grab { display: flex; }
+html.lfm .lf-grab i { width: 48px; height: 5px; border-radius: 3px; background: var(--steel-3); }
+html.lfm .lf-shrow { display: flex; align-items: center; gap: 6px; padding: 4px 6px 6px 10px; }
+html.lfm #lf-shtitle { margin: 0; flex: 1 1 auto; font: 700 17px/1.1 var(--sign); letter-spacing: .04em; color: var(--bone); }
+html.lfm #lf-sh:not(.lf-notabs) #lf-shtitle { display: none; }
+html.lfm .lf-tabs { flex: 1 1 auto; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+html.lfm .lf-tabs::-webkit-scrollbar { display: none; }
+html.lfm #lf-sh.lf-notabs .lf-tabs { display: none; }
+html.lfm .lf-tab { flex: none; padding: 0 12px; font-size: 14px; }
+html.lfm #lf-shx { flex: none; width: 48px; }
+html.lfm #lf-shx svg { width: 22px; height: 22px; }
+html.lfm .side > .plate, html.lfm .side > .paper, html.lfm #town-panels > .plate, html.lfm #town-panels > .paper, html.lfm #planet-panels > .plate, html.lfm #planet-panels > .paper { margin: 8px; }
+html.lfm .side > #banner { margin: 8px 8px 0; }
+html.lfm .side .plate > h2, html.lfm .side .paper > h2 { cursor: default; pointer-events: none; font-size: 14px; }
+html.lfm .side .plate > h2 em { font-size: 12px; }
+html.lfm .side .paper .in { max-height: none; }
+html.lfm .fold > .in { display: block !important; }
+html.lfm #town-panels[hidden], html.lfm #planet-panels[hidden] { display: none; }
+html.lfm .plate .in { font-size: 14px; }
+html.lfm .plate.now .in { font-size: 16px; }
+html.lfm #now:not(.open) { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+html.lfm .kv span { font-size: 12px; } html.lfm .kv b { font-size: 14px; }
+html.lfm .hint { font-size: 13px; }
+html.lfm .gauge small { font-size: 12px; }
+html.lfm #toolcard, html.lfm #buildinfo, html.lfm .buildinfo { display: none; }
+html.lfm .lf-p .in { padding: 8px; }
+html.lfm .lf-reads { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+html.lfm .lf-reads .read { display: flex; flex-direction: column; padding: 6px 8px; background: var(--steel-1); box-shadow: inset 0 0 0 1px var(--rule); border-radius: 4px; min-width: 0; }
+html.lfm .lf-reads .read small { font-size: 12px; color: var(--galena); }
+html.lfm .lf-reads .read b { font: 700 18px/1.2 var(--mono); }
+html.lfm .lf-reads .read.goal { grid-column: 1 / -1; }
+html.lfm .lf-reads .read.goal .well { height: 10px; margin-top: 6px; }
+html.lfm .lf-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+html.lfm .lf-menu button { min-height: 52px; font-size: 15px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; display: flex; align-items: center; justify-content: center; }
+html.lfm #lf-mapsplate #overlays { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+html.lfm #overlays button, html.lfm #overlays select { min-height: 48px; font-size: 14px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .seg { flex-wrap: wrap; }
+
+/* build trays */
+html.lfm #tools .toolgroup { margin-bottom: 8px; }
+html.lfm #tools .toolgroup > small { display: block; font-size: 13px; color: var(--galena); margin: 0 0 4px; letter-spacing: .04em; text-transform: uppercase; }
+html.lfm #tools .gsub { display: block; font-size: 13px; color: var(--bone-2); font-style: normal; margin-bottom: 6px; }
+html.lfm .toolrow { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+html.lfm .toolrow button { min-height: 72px; font-size: 14px; letter-spacing: 0; padding: 6px 2px; border-radius: 6px; clip-path: none; text-transform: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--steel-1); }
+html.lfm .toolrow button canvas { width: 38px; height: 33px; }
+html.lfm .toolrow button i[data-cost] { font: 600 12px/1 var(--mono); font-style: normal; color: var(--galena); }
+html.lfm .toolrow button.on { background: var(--steel-3); box-shadow: inset 0 0 0 2px var(--lamp); color: var(--lamp); }
+html.lfm .toolrow button.poor { opacity: .55; }
+html.lfm .toolrow button.guided { box-shadow: inset 0 0 0 2px #e3a52c, 0 0 0 2px rgba(227, 165, 44, .9); }
+html.lfm .plansbox button, html.lfm button.wide, html.lfm .setlist button, html.lfm .qrow button { min-height: 48px; font-size: 14px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .qrow { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+html.lfm .lf-acts { display: flex; gap: 8px; margin-top: 8px; } html.lfm .lf-acts button { flex: 1; }
+html.lfm input[type=range] { min-height: 44px; }
+html.lfm .trow select, html.lfm select { min-height: 44px; font-size: 14px; }
+html.lfm .advcard { padding: 8px; }
+html.lfm .advcard p { font-size: 14px; }
+html.lfm .advcard.s0 { opacity: .8; }
+
+/* a note that Shell shows (long press) and the lesson's gold marker */
+html.lfm #tip { z-index: 90; font-size: 14px; max-width: min(320px, 86vw); }
+html.lfm .guided:not(.lf-tb) { }
+
+/* ---------- Shell sheets (How to play, Review, spend dialogs): a card with room for a thumb ---------- */
+html.lfm #modal { padding: calc(var(--sat) + 8px) calc(var(--sar) + 8px) calc(var(--sab) + 8px) calc(var(--sal) + 8px); }
+html.lfm #modal .sheet { max-height: 100%; }
+html.lfm #modal .sheet .in { font-size: 15px; }
+html.lfm #modal .sheet .foot2 button, html.lfm #modal button { min-height: 48px; font-size: 15px; border-radius: 6px; clip-path: none; text-transform: none; letter-spacing: 0; }
+html.lfm .spendrow { display: flex; gap: 8px; flex-wrap: wrap; } html.lfm .spendrow button { flex: 1 1 120px; }
+html.lfm .endrow button { min-height: 48px; }
+
+/* ---------- veil, tutorial mark: sizes only ---------- */
+html.lfm .veil span { font-size: 18px; }
+html.lfm .whys { font-size: 12px; }
+
+/* ---------- the title screen on a phone ---------- */
+html.lfm .titlebox { left: calc(var(--sal) + 10px); right: auto; width: min(420px, calc(100% - 20px - var(--sal) - var(--sar))); max-width: none; top: calc(var(--sat) + 8px); translate: none; padding: 14px 16px; max-height: calc(100% - 56px - var(--sat) - var(--sab)); overflow-y: auto; }
+html.lfm .titlebox h1 { font-size: 36px; margin: 2px 0 6px; }
+html.lfm .titlebox .kick { margin-bottom: 3px; }
+html.lfm .titlebox .pitch { display: none; }
+html.lfm.lf-port .titlebox .pitch { display: block; font-size: 14px; }
+html.lfm.lf-port body.newopen .titlebox .pitch { display: none; }
+html.lfm .mainmenu > button, html.lfm .mainmenu > a { min-height: 46px; }
+html.lfm .mainmenu { gap: 6px; }
+html.lfm .titlebox { padding: 10px 14px 6px; }
+html.lfm .mainmenu > button { min-width: 0; width: 100%; font-size: 17px; text-transform: none; }
+html.lfm a.backlink { min-height: 44px; display: flex; align-items: center; font-size: 13px; color: var(--bone); }
+html.lfm .foot { left: calc(var(--sal) + 10px); right: calc(var(--sar) + 70px); bottom: calc(var(--sab) + 4px); font-size: 12px; flex-wrap: wrap; gap: 2px 10px; }
+html.lfm .foot span:nth-child(3) { display: none; }
+html.lfm #newbox .worlds button { min-height: 48px; }
+html.lfm #newbox .worlds button small { display: block; font-size: 12px; opacity: 1; color: var(--bone); }
+html.lfm .seedrow input { min-height: 44px; font-size: 16px; }
+html.lfm .tutopt { min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+html.lfm .tutopt input[type=checkbox] { width: 26px; height: 26px; }
+html.lfm #titleart { }
+html.lfm .studiomark.corner { width: 56px; height: 56px; }
+
+/* sideways, the lesson card floats top left and would sit on the Build / Cancel bar: it steps aside while a bar waits for an answer */
+html.lfm:not(.lf-port):has(#confirm:not([hidden])) #coach { visibility: hidden; pointer-events: none; }
+html.lfm .legend .zleg, html.lfm .lf-legend2 .zleg { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
+html.lfm .legend .zleg > span, html.lfm .lf-legend2 .zleg > span { display: inline-flex; align-items: center; gap: 5px; }
+html.lfm .legend .zleg i, html.lfm .lf-legend2 .zleg i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+html.lfm .lf-tabs { position: relative; }
+html.lfm.lf-port.lf-sheet .camkeys { display: none; }       /* upright, the sheet reaches up under the zoom column: it steps aside while a sheet is open */
+@media (max-width: 400px) { html.lfm .lf-st b { font-size: 14px; letter-spacing: -.03em; } html.lfm .lf-st small { font-size: 12px; letter-spacing: 0; } html.lfm #lf-stats { padding: 0; } }       /* a 360 px phone: five readouts must not touch */

@@ -384,7 +384,7 @@
     if (!vig || vig.w !== F.w || vig.h !== F.h) { vig = { w: F.w, h: F.h, g: c.createRadialGradient(F.w / 2, F.h / 2, Math.min(F.w, F.h) * 0.5, F.w / 2, F.h / 2, Math.max(F.w, F.h) * 0.78) }; vig.g.addColorStop(0, 'rgba(0,0,0,0)'); vig.g.addColorStop(1, 'rgba(0,0,0,0.30)'); }
     c.fillStyle = vig.g; c.fillRect(0, 0, F.w, F.h);
     mk('lamp'); F.dirty = F.dirty && layer && layer.s !== s;       // keeps drawing only while the zoom stand-in is on screen
-    if (F.anims.length) F.dirty = true;
+    if (F.anims.length || F.marks.length) F.dirty = true;       // ROUND 11: the guide's ring is time-based, so it must be redrawn every frame; before, line above reset the flag drawMarks set, and the ring only moved when a mouse move happened to redraw (the jitter)
   };
   let vig = null;
   const unitR = (s) => Math.max(isTouch() ? 9 : 6.5, Math.min(14, s * 0.3));      // P3-03: tokens at about 60 percent of a hex (they were 8 to 18 px and covered it)
@@ -579,12 +579,12 @@
   /* the guide's marks (tutorial.js sets F.marks = [{ hex }]): a pulsing ring and a bobbing arrow on the hex, or an arrow at the edge of the board pointing to it when it is off screen */
   F.marks = [];
   function drawMarks(c, s) {
-    if (!F.marks.length) return; const t = F.t, pul = 0.5 + 0.5 * Math.sin(t * 5), bob = Math.sin(t * 5) * 0.12;
+    if (!F.marks.length) return; const t = F.t, pul = 0.5 + 0.5 * Math.sin(t * 2.8), bob = Math.sin(t * 2.8) * 0.09;      // TUNING: one slow breath every 2.2 s (was 1.3 s) and drawn every frame
     for (const m of F.marks) {
       const sc = visible(m.hex);
       if (sc.length) {
         for (let i = 0; i < sc.length; i += 2) {
-          const x = sc[i], y = sc[i + 1], r = s * (0.85 + 0.2 * pul), a = Math.max(9, s * 0.5), ty = y - s * 1.0 - a * (0.4 + bob);
+          const x = sc[i], y = sc[i + 1], r = s * (0.88 + 0.12 * pul), a = Math.max(9, s * 0.5), ty = y - s * 1.0 - a * (0.4 + bob);
           c.strokeStyle = 'rgba(6,7,13,0.7)'; c.lineWidth = Math.max(5, s * 0.16); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
           c.strokeStyle = COL.ochreHi; c.lineWidth = Math.max(3, s * 0.1); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
           c.beginPath(); c.moveTo(x, ty + a); c.lineTo(x - a * 0.7, ty); c.lineTo(x + a * 0.7, ty); c.closePath(); c.fillStyle = COL.ochre; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(6,7,13,0.85)'; c.stroke();

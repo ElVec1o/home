@@ -70,68 +70,71 @@
      skipIf: the step does not apply here. fund: credits the player needs in hand for this step. after: run when the step is left. */
   const STEPS = [
     { id: 'welcome', ch: 'Welcome', title: 'Your first town', text: () => 'You run a walled town on a world that always faces its star. This guide builds one new street with you, step by step. Skip it any time.' },
+    { id: 'pan', ch: 'Look around', title: 'Move', skipIf: () => !(host && host.touch), text: () => 'Slide the town around to see more of it.',
+      task: () => 'Drag <b>one finger</b> across the map.',
+      done: (c) => c.cam.gx !== undefined && (Math.abs(c.cam.gx - c.e.gx) + Math.abs(c.cam.gz - c.e.gz)) > 3 },
     { id: 'zoom', ch: 'Look around', title: 'Zoom', glow: ['#ck-in', '#ck-out'], text: () => 'Zoom in and out to see the town up close.',
-      task: () => T('Press <b>+</b> or <b>−</b> on the picture, scroll the wheel, or press ' + k('+') + ' ' + k('−') + '.', 'Press <b>+</b> or <b>−</b>, or pinch with two fingers.'),
+      task: () => T('Press <b>+</b> or <b>−</b> on the picture, scroll the wheel, or press ' + k('+') + ' ' + k('−') + '.', 'Pinch with two fingers, or tap <b>+</b> or <b>−</b> at the right.'),
       done: (c) => c.cam.dist > 0 && Math.abs(c.cam.gdist / c.e.dist - 1) > 0.15 },
     { id: 'turn', ch: 'Look around', title: 'Turn', glow: ['#ck-rl', '#ck-rr'], text: () => 'Turn the view to see the town from every side.',
-      task: () => T('Press a <b>turn</b> button, press ' + k('Q') + ' ' + k('E') + ', or hold the right mouse button and drag.', 'Press a <b>turn</b> button, or twist two fingers.'),
+      task: () => T('Press a <b>turn</b> button, press ' + k('Q') + ' ' + k('E') + ', or hold the right mouse button and drag.', 'Twist two fingers, or tap a <b>turn</b> button at the right.'),
       done: (c) => Math.abs(c.cam.gyaw - c.e.yaw) > 0.2 },
 
     { id: 'road', ch: 'Streets', title: 'A road', where: 'town', glow: ['[data-t=road]'], text: () => 'Builders only reach land that has a road within 2 tiles. Lay a street out of the town, along the gold squares.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.road).filter((q) => !c.W.road[q[1] * N + q[0]]), rings: [[c.P.start.x, c.P.start.y, 1]], at: { x: c.P.start.x, y: c.P.start.y, label: 'start here' } } : null,
-      task: () => T('Pick <b>Road</b> (' + k('R') + '), then drag along the gold squares, starting at the town edge.', 'Pick <b>Road</b>, then drag along the gold squares, starting at the town edge.'),
+      task: () => T('Pick <b>Road</b> (' + k('R') + '), then drag along the gold squares, starting at the town edge.', 'Tap <b>Roads</b>, pick <b>Road</b>, drag a finger along the gold squares from the town edge, then tap <b>Build</b>.'),
       done: (c) => c.n.road - c.e.road >= 5 },
     { id: 'pow', ch: 'Streets', title: 'A power line', where: 'town', glow: ['[data-t=pow]'], text: () => 'A power line carries electricity. Run one along the new road, joined to the town\'s line.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.road).filter((q) => !c.W.pow[q[1] * N + q[0]]), at: { x: c.P.start.x, y: c.P.start.y, label: 'power here' } } : null,
-      task: () => T('Pick <b>Power line</b> (' + k('T') + '), then drag along the road.', 'Pick <b>Power line</b>, then drag along the road.'),
+      task: () => T('Pick <b>Power line</b> (' + k('T') + '), then drag along the road.', 'Tap <b>Roads</b>, pick <b>Power line</b>, drag along the road, then tap <b>Build</b>.'),
       done: (c) => c.n.pow - c.e.pow >= 4 },
     { id: 'pipe', ch: 'Streets', title: 'A pipe', where: 'town', glow: ['[data-t=pipe]'], text: () => 'A pipe carries water and air. Lay one along the same road.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.road).filter((q) => !c.W.pipe[q[1] * N + q[0]]), at: { x: c.P.start.x, y: c.P.start.y, label: 'pipe here' } } : null,
-      task: () => T('Pick <b>Pipe</b> (' + k('P') + '), then drag along the road.', 'Pick <b>Pipe</b>, then drag along the road.'),
+      task: () => T('Pick <b>Pipe</b> (' + k('P') + '), then drag along the road.', 'Tap <b>Roads</b>, pick <b>Pipe</b>, drag along the road, then tap <b>Build</b>.'),
       done: (c) => c.n.pipe - c.e.pipe >= 4 },
 
     { id: 'reactor', ch: 'Plants', title: 'A reactor', where: 'town', glow: ['[data-t=reactor]'], fund: 'reactor', text: () => 'A reactor makes power. Put it within 2 tiles of the line.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.reactor), at: Object.assign(mid(c.P.reactor), { label: 'reactor here' }) } : null,
-      task: () => T('Pick <b>Fission reactor</b>, then click the gold square (the ghost turns green).', 'Pick <b>Fission reactor</b>, then drag onto the gold square and press <b>Build</b>.'),
+      task: () => T('Pick <b>Fission reactor</b>, then click the gold square (the ghost turns green).', 'Tap <b>Build</b>, pick <b>Fission reactor</b>, tap the gold square, then tap <b>Build</b> on the bar.'),
       done: (c) => c.n.reactor > c.e.reactor },
     { id: 'water', ch: 'Plants', title: 'Water', where: 'town', glow: ['[data-t=water]'], fund: 'water', text: () => 'A water plant fills the pipes. Put it beside the pipe, best near a lake or ice.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.water), at: Object.assign(mid(c.P.water), { label: 'water plant here' }) } : null,
-      task: () => T('Pick <b>Water plant</b>, then click the gold square.', 'Pick <b>Water plant</b>, then drag onto the gold square and press <b>Build</b>.'),
+      task: () => T('Pick <b>Water plant</b>, then click the gold square.', 'Tap <b>Build</b>, pick <b>Water plant</b>, tap the gold square, then tap <b>Build</b> on the bar.'),
       done: (c) => c.n.water > c.e.water },
     { id: 'dome', ch: 'Plants', title: 'The dome', where: 'town', glow: ['[data-t=dome]'], fund: 'dome', skipIf: (c) => c.W.env.open,
       text: () => 'The air outside cannot be breathed. A pressure dome keeps air in, and homes must stand under it.',
       mark: (c) => c.P ? { tiles: [], rings: [[c.P.dome.x, c.P.dome.y, 1]], range: { x: c.P.dome.x, y: c.P.dome.y, r: 8 }, at: { x: c.P.dome.x, y: c.P.dome.y, label: 'dome centre' } } : null,
-      task: () => T('Pick <b>Pressure dome</b>, then click the gold ring: the green circle is the glass.', 'Pick <b>Pressure dome</b>, then drag onto the gold ring and press <b>Build</b>.'),
+      task: () => T('Pick <b>Pressure dome</b>, then click the gold ring: the green circle is the glass.', 'Tap <b>Build</b>, pick <b>Pressure dome</b>, tap the gold ring, then tap <b>Build</b> on the bar.'),
       done: (c) => c.n.dome > c.e.dome },
     { id: 'oxygen', ch: 'Plants', title: 'Air', where: 'town', glow: ['[data-t=oxygen]'], fund: 'oxygen', skipIf: (c) => c.W.env.open,
       text: () => 'An oxygen plant makes the air for the dome. It must touch the same pipes.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.oxygen), at: Object.assign(mid(c.P.oxygen), { label: 'oxygen plant here' }) } : null,
-      task: () => T('Pick <b>Oxygen plant</b>, then click the gold square.', 'Pick <b>Oxygen plant</b>, then drag onto the gold square and press <b>Build</b>.'),
+      task: () => T('Pick <b>Oxygen plant</b>, then click the gold square.', 'Tap <b>Build</b>, pick <b>Oxygen plant</b>, tap the gold square, then tap <b>Build</b> on the bar.'),
       done: (c) => c.n.oxygen > c.e.oxygen },
 
     { id: 'house', ch: 'Zones', title: 'Homes', where: 'town', glow: ['[data-t=z1]'], text: (c) => 'A zone is land set aside; builders fill it once road, power, water' + (c.W.env.open ? '' : ' and air') + ' reach it. Zone homes beside the road' + (c.W.env.open ? '.' : ', under the dome.'),
       mark: (c) => c.P ? { tiles: tilesOf(c.P.house).filter((q) => c.W.zone[q[1] * N + q[0]] !== 1), at: Object.assign(mid(c.P.house), { label: 'homes here' }) } : null,
-      task: () => T('Pick <b>Housing</b>, then drag a block over the gold squares.', 'Pick <b>Housing</b>, then drag a block over the gold squares and press <b>Build</b>.'),
+      task: () => T('Pick <b>Housing</b>, then drag a block over the gold squares.', 'Tap <b>Zones</b>, pick <b>Housing</b>, drag a block over the gold squares, then tap <b>Build</b>.'),
       done: (c) => c.n.z1 - c.e.z1 >= 8 },
     { id: 'farm', ch: 'Zones', title: 'Food', where: 'town', glow: ['[data-t=z2]'], text: () => 'People eat. Zone farms on the other side of the road.',
       mark: (c) => c.P ? { tiles: tilesOf(c.P.farm).filter((q) => c.W.zone[q[1] * N + q[0]] !== 2), at: Object.assign(mid(c.P.farm), { label: 'farms here' }) } : null,
-      task: () => T('Pick <b>Farms</b>, then drag a block over the gold squares.', 'Pick <b>Farms</b>, then drag a block over the gold squares and press <b>Build</b>.'),
+      task: () => T('Pick <b>Farms</b>, then drag a block over the gold squares.', 'Tap <b>Zones</b>, pick <b>Farms</b>, drag a block over the gold squares, then tap <b>Build</b>.'),
       done: (c) => c.n.z2 - c.e.z2 >= 4 },
 
     { id: 'play', noTool: true, ch: 'Time', title: 'Let time run', where: 'town', glow: ['#speeds [data-sp="1"]'], text: () => 'Time is paused while you build. Run it and builders fill the zones.',
-      task: () => T('Press <b>play</b> (' + k('Space') + ') and let two months pass.', 'Press <b>play</b> and let two months pass.'),
+      task: () => T('Press <b>play</b> (' + k('Space') + ') and let two months pass.', 'Tap <b>play</b> in the top bar and let two months pass.'),
       done: (c) => c.n.month - c.e.month >= 2, onDone: (c, h) => h.setSpeed(0) },
     { id: 'maps', noTool: true, ch: 'Maps', title: 'Read the maps', where: 'town', glow: ['#overlays [data-k=lv]', '#overlays [data-k=power]', '#overlays [data-k=water]', '#overlays [data-k=pollution]', '#ovsel'], text: () => 'Maps colour the ground by one fact: land value, power, water, smoke.',
-      task: (c) => 'Press <b>Land value</b>, <b>Power</b>, <b>Water</b> and <b>Pollution</b> in turn (' + MAPS.filter((m) => c.flags['map:' + m]).length + ' of 4).' + T(' The letter key ' + k('O') + ' (not zero) steps through them.', ''),
+      task: (c) => T('Press', 'Tap') + ' <b>Land value</b>, <b>Power</b>, <b>Water</b> and <b>Pollution</b> in turn (' + MAPS.filter((m) => c.flags['map:' + m]).length + ' of 4).' + T(' The letter key ' + k('O') + ' (not zero) steps through them.', ''),
       done: (c) => MAPS.every((m) => c.flags['map:' + m]), after: (c, h) => h.setOverlay('off') },
     { id: 'now', noTool: true, ch: 'Your advisors', title: 'The NOW card', where: 'town', glow: ['#nowplate'], text: () => 'The NOW card names the most urgent problem. Read it whenever you are lost.',
-      task: () => T('Click the <b>NOW</b> card to read it all.', 'Tap the <b>NOW</b> card to read it all.'),
+      task: () => T('Click the <b>NOW</b> card to read it all.', 'Tap <b>Town</b>, then the <b>NOW</b> card, to read it all.'),
       done: (c) => !!c.flags.now },
     { id: 'speed', noTool: true, ch: 'Time', title: 'Speed', where: 'town', glow: ['#speeds'], text: () => 'Fast and fastest run months in seconds. Slow down when something goes wrong.',
-      task: () => T('Press <b>fast</b> (' + k('2') + '), then <b>pause</b> (' + k('Space') + ').', 'Press <b>fast</b>, then <b>pause</b>.'),
+      task: () => T('Press <b>fast</b> (' + k('2') + '), then <b>pause</b> (' + k('Space') + ').', 'Tap <b>fast</b>, then <b>pause</b> in the top bar.'),
       done: (c) => !!c.flags.fast && c.speed === 0 },
     { id: 'save', noTool: true, ch: 'Save', title: 'Save', where: 'town', glow: ['#b-save'], text: () => 'Save keeps the town. It also saves by itself every ten years and when you leave.',
-      task: () => T('Press <b>Save</b>.', 'Tap <b>Save</b>.'),
+      task: () => T('Press <b>Save</b>.', 'Tap <b>Town</b>, the <b>Menu</b> tab, then <b>Save</b>.'),
       done: (c) => !!c.flags.save },
     { id: 'end', ch: 'Ready', title: 'The town is yours', text: (c) => (c && c.W && c.W.waterN && c.W.waterN.dem > 0 && c.W.waterN.ratio < 0.97 ? 'Water is still at ' + Math.round(c.W.waterN.ratio * 100) + '% (the town grew while you built): the green Next line will offer <b>Fix water</b> for one click. ' : '') + 'Watch the NOW card and the green Next line. Later: Planet, then Found a settlement. <b>Tutorial</b> in the menu runs this again.', finish: 'Start playing' },
   ];
@@ -144,7 +147,7 @@
     if (!t.pl) { const P = plan(W); if (P) t.pl = { di: P.di, x: P.x, y: P.y, D: P.D }; }
     return { S: host.S(), W, mode: host.mode(), speed: host.speed(), tover: host.tover(), cam: host.cam(), flags: t.flags || (t.flags = {}), e: Object.assign({}, t.e || (t.e = snap()), t.e0 ? { road: t.e0.road, pow: t.e0.pow, pipe: t.e0.pipe, reactor: t.e0.reactor, water: t.e0.water, oxygen: t.e0.oxygen, dome: t.e0.dome, z1: t.e0.z1, z2: t.e0.z2 } : {}),   /* counts are measured from the start of the lesson, not from the step: what the player built a step early, or during the 0.9 s pause, still counts */ n: counts(W), P: t.pl ? plan(W, t.pl) : null, touch: host.touch };
   }
-  function snap() { const W = host.W(), c = host.cam(); return Object.assign(counts(W), { dist: c.gdist, yaw: c.gyaw }); }
+  function snap() { const W = host.W(), c = host.cam(); return Object.assign(counts(W), { dist: c.gdist, yaw: c.gyaw, gx: c.gx, gz: c.gz }); }
   const current = () => { const t = host && tut(); return t && t.on ? STEPS[AT(t.step)] || null : null; };
 
   function go(i) {
@@ -195,7 +198,7 @@
     const c = ctx(), away = s.where === 'town' && c.mode !== 'town', key = s.id + (away ? '*' : '');
     if (shown === key) return;
     shown = key;
-    const i = AT(s.id), words = away ? 'This step is in the town. Press <b>Settlement</b> to go back.' : (typeof s.text === 'function' ? s.text(c) : s.text);
+    const i = AT(s.id), words = away ? (host && host.touch ? 'This step is in the town. Tap <b>Settlement</b> to go back.' : 'This step is in the town. Press <b>Settlement</b> to go back.') : (typeof s.text === 'function' ? s.text(c) : s.text);
     const task = away ? '' : s.task ? (typeof s.task === 'function' ? s.task(c) : s.task) : '';
     box.innerHTML = `<small class="ch"><span>${s.ch}</span><b>Step ${i + 1} of ${STEPS.length}</b></small><i class="prog"><i style="width:${100 * (i + 1) / STEPS.length}%"></i></i><h3>${s.title}</h3>` +
       `<div class="words"><p>${words}</p></div>` + (task ? `<div class="task"><b>Your turn</b><span class="tx">${task}</span></div>` : '') + '<div class="row"></div>';

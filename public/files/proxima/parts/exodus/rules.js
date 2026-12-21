@@ -383,10 +383,10 @@
   /* ---------- negotiation ---------- */
   function canNegotiate(S, uid) {
     const u = S.units.find((x) => x.id === uid); if (!u || u.type !== 'envoy') return { ok: false, why: 'not an envoy' };
-    const o = blocOf(u.hex); if (o < 0) return { ok: false, why: 'no bloc here' };
+    const o = blocOf(u.hex); if (o < 0) return { ok: false, why: 'no nation here' };
     const sb = S.blocs[o], b = Wd.BLOCS[o];
     if (sb.status === 'coalition') return { ok: false, why: 'already with you' };
-    if (sb.status === 'lost') return { ok: false, why: 'the bloc is gone' };
+    if (sb.status === 'lost') return { ok: false, why: 'the nation is gone' };
     if (u.hex !== b.capHex) return { ok: false, why: 'go to the capital, ' + b.cap };
     if (sb.cd > S.turn) return { ok: false, why: 'they will not see you until ' + dateStr(sb.cd) };
     return { ok: true, bloc: o };
@@ -882,7 +882,7 @@
     const u = Math.max(15, S.d.income || 0), tier = clamp(1 + (S.turn - 12) / 70, 1, 2), co = coalition(S), rep = S.d.labs > 0 || hasType(S, 'pad') ? arkReport(S) : null;      // TUNING: tier 1 at turn 12, 2 at turn 82
     const v = { u, tier, m: (q) => Math.max(5, Math.round(q * (D.DEAL_PRICE[S.diff] || 1) * Math.max(u, 25, S.ind / 6) * (0.8 + 0.5 * tier) / 5) * 5), kt: (n) => Math.round(n * tier), kpq: (q) => Math.max(10, Math.round(q * Math.max(2, S.d.kp) / 5) * 5), seats: Math.round(30 * tier) * 2,
       pcc: (n) => Math.round(n * clamp(S.pc / 12, 1, 3)) };      // ROUND 10 (TUNING): a Capital price grows with the Capital in hand (x1 up to 12, x3 at 36 or more). Capital sat at its cap of 40 through quarters 61 to 79 of a hand-played game, so every Capital price was free and the choice was no choice
-    const bl = co.length ? co[hash(S, S.turn, 3) % co.length] : null; if (bl) { v.blocI = bl.i; v.bloc = Wd.BLOCS[bl.i].name; } else { v.blocI = -1; v.bloc = 'A bloc'; }
+    const bl = co.length ? co[hash(S, S.turn, 3) % co.length] : null; if (bl) { v.blocI = bl.i; v.bloc = Wd.BLOCS[bl.i].name; } else { v.blocI = -1; v.bloc = 'A nation'; }
     const fr = S.blocs.filter((b) => b.status === 'free' && !(b.cd > S.turn)); if (fr.length) { const f = fr[hash(S, S.turn, 7) % fr.length]; v.freeI = f.i; v.free = Wd.BLOCS[f.i].name; }
     const sh = rep ? rep.short.filter((x) => x.miss > 3) : []; if (sh.length) { const x = sh[hash(S, S.turn, 5) % sh.length]; v.oreRes = x.res; v.ore = ORE_NAME[x.res]; v.short = true; }
     if (key === 'ore' && !v.short) return null;
@@ -1169,7 +1169,7 @@
     const nEnv = S.units.filter((u) => u.type === 'envoy').length, freeN = S.blocs.filter((b) => b.status === 'free').length;
     if (freeN >= 5 && S.turn < 100 && nEnv + queued('envoy') < Math.min(4, 1 + Math.ceil(freeN / 6))) {      // every bloc won raises Industry, and two Envoys cannot reach 24 capitals in time
       let bc = null, bs = -1; for (const c of Wd.CITIES) { if (S.blocs[c.bloc].status !== 'coalition') continue; const q = S.cities[c.k].queue; const sc = c.cls * 10 - q.length * 14 + (q.length ? 0 : 5); if (sc > bs) { bs = sc; bc = c; } }
-      if (bc) steps.push({ act: 'queue', unit: 'envoy', city: bc.k, text: 'Queue an Envoy in ' + bc.name + ': every bloc you win raises Industry, and ' + nEnv + ' Envoy' + (nEnv > 1 ? 's' : '') + ' cannot reach ' + freeN + ' capitals in time.' });
+      if (bc) steps.push({ act: 'queue', unit: 'envoy', city: bc.k, text: 'Queue an Envoy in ' + bc.name + ': every nation you win raises Industry, and ' + nEnv + ' Envoy' + (nEnv > 1 ? 's' : '') + ' cannot reach ' + freeN + ' capitals in time.' });
     }
     if (!labs.eng) steps.push({ act: 'build', type: 'lab', kind: 'eng', text: 'Build an Engineering lab (' + costOf(S, 'lab') + ' Industry): Ark parts (reactor, shield, drive) need it.' });
     const site0 = nPads === 0 ? padSite(S) : null, padOk = site0 && (site0.missing.length <= 2 || S.turn >= PAD_WAIT);      // before the coalition holds most of the ores there is nothing to put a pad beside
@@ -1181,7 +1181,7 @@
     for (const r of ores) if (!mines[r]) {
       const h = mineSite(S, r);
       if (h != null) steps.push({ act: 'build', type: 'mine', res: r, hex: h, text: 'Build a Mine on ' + ORE_NAME[r] + ': the Ark still needs ' + Math.round(need[r]) + ' kt of it.' });
-      else { const fb = freeBlocsWith(S, r, anchor); steps.push({ act: 'win', res: r, blocs: fb, text: 'No land of yours holds ' + ORE_NAME[r] + '. ' + (fb.length ? 'Send an Envoy to ' + fb.slice(0, 2).map((x) => x.name).join(' or ') + ' and win them.' : 'No free bloc has any left: its mines must come from a bloc already with you.') }); }
+      else { const fb = freeBlocsWith(S, r, anchor); steps.push({ act: 'win', res: r, blocs: fb, text: 'No land of yours holds ' + ORE_NAME[r] + '. ' + (fb.length ? 'Send an Envoy to ' + fb.slice(0, 2).map((x) => x.name).join(' or ') + ' and win them.' : 'No free nation has any left: its mines must come from a nation already with you.') }); }
     }
     if (nMines >= 1 && nConv + queued('convoy') < Math.min(8, Math.max(2, nMines))) { const c = anchor != null ? nearCity(S, anchor) : null; steps.push({ act: 'queue', unit: 'convoy', city: c ? c.k : -1, text: 'Queue a Convoy' + (c ? ' in ' + c.name : '') + ': it hauls ore from the mines to the pad (you have ' + nConv + ', ' + nMines + ' mine' + (nMines > 1 ? 's' : '') + ').' }); }
     if (nEng + queued('engineer') < (nPads ? 4 : 3) && S.units.length < 28) { const c = anchor != null ? nearCity(S, anchor) : null; steps.push({ act: 'queue', unit: 'engineer', city: c ? c.k : -1, text: 'Queue another Engineer' + (c ? ' in ' + c.name : '') + ', near the ore: two Engineers cannot build a pad, mines and labs in time.' }); }

@@ -35,7 +35,7 @@
     const kn2 = new T.Mesh(new T.CylinderGeometry(0.0105, 0.0105, 0.016, 16), S({ color: 0x2a58a0, roughness: 0.6 })); kn2.position.set(0.0, -0.0425, 0.13); g.add(kn2);       // fuel and oxygen valves, red and blue
     g.add(tube(steel, 0.0215, 0.02, 0.272, 24));
     // two hoses leaving the back of the torch
-    const hose = (col, dx) => { const pts = [new T.Vector3(dx, 0.0, 0.28), new T.Vector3(dx * 2.2, -0.012, 0.36), new T.Vector3(dx * 3.6, -0.03, 0.55), new T.Vector3(dx * 4.2, -0.09, 0.75)]; return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 36, 0.0058, 8, false), S({ color: col, roughness: 0.7 })); };
+    const hose = (col, dx) => { const sg = Math.sign(dx), pts = [new T.Vector3(dx, 0.0, 0.28), new T.Vector3(dx * 2.2, -0.022, 0.33), new T.Vector3(sg * 0.026, -0.04, 0.43), new T.Vector3(sg * 0.025, -0.044, 0.9), new T.Vector3(sg * 0.025, -0.044, 1.85)]; return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 90, 0.0058, 8, false), S({ color: col, roughness: 0.7 })); };      // round 8: along the sleeve, out of the frame with it
     g.add(hose(0x2e2020, -0.007), hose(0x1f2630, 0.007));
     // the glove: four fingers closed round the grip (arcs of padded tube), a thumb on top, the back of the hand, a knuckle guard, the cuff and the sleeve
     const hand = new T.Group(); g.add(hand);
@@ -49,7 +49,14 @@
     const thumb = new T.Mesh(new T.CapsuleGeometry(0.0108, 0.04, 6, 12), cloth); thumb.rotation.x = Math.PI / 2; thumb.rotation.y = 0.2; thumb.position.set(-0.0165, -0.002, 0.215); hand.add(thumb);
     const thumbTip = new T.Mesh(new T.SphereGeometry(0.0112, 12, 10), pad); thumbTip.position.set(-0.0185, -0.002, 0.188); hand.add(thumbTip);
     const cuff = tube(cuffM, 0.0345, 0.03, 0.332, 28), cuffRing = new T.Mesh(new T.TorusGeometry(0.0352, 0.004, 8, 28), steel); cuffRing.position.z = 0.318; hand.add(cuff, cuffRing);
-    const sleeve = tube(cloth, 0.0375, 1.6, 1.07, 28);      // long enough to run out of the frame: a sleeve that stops in mid-view read as a drum sleeve.material = cloth.clone(); sleeve.material.map = fab.clone(); sleeve.material.map.repeat.set(3, 6); sleeve.material.map.needsUpdate = true; hand.add(sleeve);
+    /* round 8 (the author: the thing that builds the Ark is anchored nowhere): the line below used to read `const sleeve = ...;  // ... drum sleeve.material = ...; hand.add(sleeve);` all on one line, so the comment swallowed
+       `hand.add(sleeve)`: the glove ended at its cuff in mid-air and the two hoses ended in space. The sleeve is now added (a forearm that runs out of the frame, to the helmet's own body), the hoses run
+       along it to the same exit (clipped to it by four straps), so the tool is held by something that is attached to the camera's own suit. */
+    const sleeve = tube(cloth, 0.0375, 1.6, 1.07, 28); sleeve.material = cloth.clone(); sleeve.material.map = fab.clone(); sleeve.material.map.repeat.set(3, 6); sleeve.material.map.needsUpdate = true; sleeve.material.color.set(0x9c9a94); hand.add(sleeve);      // long enough to run out of the frame
+    const strapM = S({ color: 0x15161a, roughness: 0.8 });
+    for (const z of [0.5]) { const sb = new T.Mesh(new T.TorusGeometry(0.0425, 0.0042, 8, 32), strapM); sb.position.z = z; sb.scale.set(1.18, 1, 1); hand.add(sb); const bk = new T.Mesh(new T.BoxGeometry(0.014, 0.01, 0.012), steel); bk.position.set(0, -0.046, z); hand.add(bk); }
+    // the cuff ring is the join of glove and sleeve
+    const sl2 = new T.Mesh(new T.TorusGeometry(0.0385, 0.0045, 8, 28), cuffM); sl2.position.z = 0.352; hand.add(sl2);
     g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 
     // the flame: an inner blue-white cone and an outer orange sheath, flickering as a function of the film clock; plus the pool of molten metal under it

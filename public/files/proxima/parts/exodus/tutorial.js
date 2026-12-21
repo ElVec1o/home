@@ -7,7 +7,7 @@
   'use strict';
   const D = root.ExodusData, Wd = root.ExodusWorld, R = root.ExodusRules, F = root.FlatMap;
   const $ = (id) => document.getElementById(id);
-  const touchy = () => !!(root.Mobile && root.Mobile.touch);
+  const touchy = () => !!(root.Mobile && root.Mobile.touch) || !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
   const PREF = 'proxima-exodus-guide';           // 'off' once the player has skipped or finished the guide: a new game then starts without it (the new-game box can switch it on)
   const Guide = { app: null, active: false };
   let lastEl = null, card = null, timer = 0, shown = '', wasDone = false, sure = 0, lastText = '', lastGlow = '', lastMarks = '', doneShown = false;
@@ -49,7 +49,7 @@
   /* ---------- the steps. ch: context for the log. text: ONE sentence (a function is re-read on every check). board: needs the board in front.
      mark: hexes to ring on the board. glow: controls to ring. enter: runs once on arrival. done: has the player done it? ---------- */
   const STEPS = [
-    { id: 'welcome', title: 'Welcome', text: () => 'A comet shower is coming: win the blocs, build an Ark, and leave before Boarding Day. Press <b>End turn</b> (the glowing button) to let one quarter pass.', board: true,
+    { id: 'welcome', title: 'Welcome', text: () => 'A comet shower is coming. Win the world\'s <b>nations</b> into your coalition, build an Ark, and leave before Boarding Day. Press <b>End turn</b> (the glowing button) to let one quarter pass.', board: true,
       glow: () => ['#b-end'],      // ROUND 8: the first card now has a verb and a lit button
       enter: (c) => { c.app.select(-1, -1); },
       done: (c) => c.s.turn > 0 },      // ROUND 5: a player who simply pressed End turn used to stay on this card for good
@@ -58,10 +58,10 @@
       mark: (c) => [envoy(c.s, c.t).hex],
       done: (c) => c.app.sel.unit === envoy(c.s, c.t).id },
     { id: 'move', title: 'Move it', board: true,
-      text: (c) => { const u = envoy(c.s, c.t); if (u.hex === c.t.cap || (u.goal === c.t.cap && u.path.length)) return 'The Envoy is on its way.'; return touchy() ? 'Press <b>Move</b>, then tap the marked capital.' : 'Right click the marked capital to send the Envoy there.'; },
+      text: (c) => { const u = envoy(c.s, c.t); if (u.hex === c.t.cap || (u.goal === c.t.cap && u.path.length)) return 'The Envoy is on its way.'; return touchy() ? 'The marked city is the capital of a free <b>nation</b> (a country or region outside your coalition). Press <b>Move</b> (it glows), then tap the marked capital.' : 'The marked city is the capital of a free <b>nation</b> (a country or region outside your coalition). Right click it to send the Envoy there, or press <b>Move</b> and click it.'; },
       enter: (c) => { const u = envoy(c.s, c.t), cap = nearestCapital(c.s, u); if (cap) { c.t.cap = cap.hex; c.t.bloc = cap.bloc; } c.app.select(u.hex, u.id); c.app.frame([u.hex, c.t.cap]); },
       mark: (c) => [c.t.cap],
-      glow: () => (touchy() ? ['[data-g="move"]'] : []),
+      glow: () => ['[data-g="move"]'],
       done: (c) => { const u = envoy(c.s, c.t); return c.t.cap >= 0 && (u.hex === c.t.cap || (u.goal === c.t.cap && u.path.length > 0)); } },
     { id: 'engsel', title: 'Select the Engineer', board: true, text: (c) => pickText(c, engineer(c.s, c.t), 'Engineer'),
       enter: (c) => { const u = firstOf(c.s, 'engineer'); c.t.eng = u.id; c.app.select(-1, -1); c.app.frame([u.hex]); },
@@ -70,7 +70,7 @@
     { id: 'build', title: 'Build', board: true,
       text: (c) => (labs(c.s).length ? 'The laboratory is placed.' : 'Press <b>Build</b> beside a <b>Laboratory</b> in the panel.'),
       mark: (c) => (labs(c.s).length ? [] : [engineer(c.s, c.t).hex]),
-      glow: () => ['[data-g="build-lab"]'],
+      glow: () => ['[data-g="build-lab"] button'],
       done: (c) => labs(c.s).length > 0 },
     { id: 'walk', title: 'Wait for the Envoy', board: true,
       text: (c) => { const u = envoy(c.s, c.t); if (u.hex === c.t.cap) return 'The Envoy has arrived.'; if (!u.path.length) return 'The Envoy has no order: send it to the marked capital again.'; const q = Math.max(1, Math.ceil(u.path.length / D.UNITS.envoy.speed)); return 'Press <b>End turn</b>' + key('Space') + ' to pass a quarter; the Envoy needs about ' + q + ' more.'; },
@@ -80,7 +80,7 @@
       glow: () => ['#b-end'],
       done: (c) => envoy(c.s, c.t).hex === c.t.cap },
     { id: 'negotiate', title: 'Open the talks', board: true,
-      text: (c) => (c.app.sel.unit === envoy(c.s, c.t).id ? 'Press <b>Negotiate</b> in the panel.' : 'Select the Envoy, then press <b>Negotiate</b>.'),
+      text: (c) => (c.app.sel.unit === envoy(c.s, c.t).id ? 'Press <b>Negotiate</b> in the panel: you ask this nation to join your coalition.' : 'Select the Envoy, then press <b>Negotiate</b>.'),
       enter: (c) => { const u = envoy(c.s, c.t); c.app.select(-1, -1); c.app.frame([u.hex]); },
       mark: (c) => [envoy(c.s, c.t).hex],
       glow: () => ['[data-g="negotiate"]'],
@@ -183,7 +183,7 @@
     const t = T(), s = cur(); if (!t || !s || !Guide.active) return; const a = Guide.app, c = ctx();
     if (s.id === 'research' && !t.picked && a.kmap && a.kmap() && a.sheet === 'know') { const id = readyNode(c.s); t.picked = 1; if (id) { const K = a.kmap(); K.select(id); K.reveal && K.reveal(id); } }
     setMarks(Guide.active && s.mark && !a.sheet ? s.mark(c) : []);
-    const g = (s.glow ? s.glow(c) : []).join(','), all = g ? document.querySelectorAll(g) : [];
+    const g = (s.glow ? s.glow(c) : []).join(','), all = g ? [...document.querySelectorAll(g)].slice(0, 1) : [];      // ROUND 11: one lit control (the Laboratory step used to light all four lab kinds)
     if (g !== lastGlow || force || (all[0] && all[0] !== lastEl)) {
       clearGlow(); lastGlow = g; for (const e of all) e.classList.add('tut-glow');
       // the panel is a scrolled column: bring what is lit into view (once per new element, so the player can still scroll it away)

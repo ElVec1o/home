@@ -21,7 +21,7 @@
     g.sfx = ctx.createGain(); g.sfx.gain.value = 0.9; g.amb = ctx.createGain(); g.amb.gain.value = 0.17; /* TUNING: the bed sits near -30 dBFS RMS, far under every event */ g.duck = ctx.createGain(); g.duck.gain.value = 1; g.amb.connect(g.duck);
     g.mix = ctx.createGain(); g.mix.gain.value = 0.9; g.sfx.connect(g.mix); g.duck.connect(g.mix);
     g.hp = ctx.createBiquadFilter(); g.hp.type = 'highpass'; g.hp.frequency.value = 30; g.hp.Q.value = 0.6;                         // nothing below 30 Hz: a small speaker only rattles at it
-    g.warm = ctx.createBiquadFilter(); g.warm.type = 'lowpass'; g.warm.frequency.value = 7200; g.warm.Q.value = 0.5;               // no harsh highs
+    g.warm = ctx.createBiquadFilter(); g.warm.type = 'lowpass'; g.warm.frequency.value = 4800; g.warm.Q.value = 0.5;               // no harsh highs (v1.0x: 7200 -> 4800 Hz, the whole top octave of every cue is gone)
     g.comp = ctx.createDynamicsCompressor(); g.comp.threshold.value = -20; g.comp.knee.value = 14; g.comp.ratio.value = 5; g.comp.attack.value = 0.004; g.comp.release.value = 0.22;
     g.ceil = ctx.createWaveShaper(); { const N = 2049, c = new Float32Array(N), K = 0.45; for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a <= K ? a : K + (CEIL - K) * Math.tanh((a - K) / (CEIL - K))); } g.ceil.curve = c; g.ceil.oversample = '2x'; }
     g.out = ctx.createGain(); g.out.gain.value = o.raw ? 1.1 : set.mute ? 0 : set.vol * set.vol * 1.1;                                   // the user's volume (squared: a slider feels even) and the switch
@@ -90,12 +90,14 @@
       osc(g, g.sfx, t + 0.006, { f: on ? 210 : 160, to: on ? 140 : 95, d: 0.06, a: 0.002, g: 0.3, lp: 600 });
       if (on) osc(g, g.sfx, t + 0.03, { f: 110, to: 190, d: 0.32, a: 0.08, g: 0.035, lp: 700 });
     },
+    /* v1.0x relaxing pass (the author found the cues alarm-like): no square or bright triangle edge, every note starts with a slow attack (25 to 60 ms, no click), is a plain sine low-passed at 1.1 to 1.8 kHz,
+       sits an octave or more lower than before (ok 880/1320 Hz -> 392/523 Hz), and rings out longer and quieter. Nothing repeats at a fixed pace: play() spaces these cues at least 0.35 s apart. TUNING. */
     beep(g, t, o) {
       const k = (o && o.kind) || 'ok';
-      if (k === 'ok') { osc(g, g.sfx, t, { f: 880, d: 0.07, a: 0.006, g: 0.12, lp: 3000 }); osc(g, g.sfx, t + 0.075, { f: 1320, d: 0.1, a: 0.006, g: 0.1, lp: 3000 }); }
-      else if (k === 'key') osc(g, g.sfx, t, { f: 740 + (((o && o.n) || 0) % 5) * 40, d: 0.05, a: 0.004, g: 0.1, type: 'triangle', lp: 2600 });
-      else if (k === 'deny') { osc(g, g.sfx, t, { f: 233, to: 215, d: 0.12, a: 0.008, g: 0.15, type: 'triangle', lp: 900 }); osc(g, g.sfx, t + 0.14, { f: 196, to: 175, d: 0.18, a: 0.008, g: 0.15, type: 'triangle', lp: 900 }); }
-      else if (k === 'chirp') { osc(g, g.sfx, t, { f: 1046, to: 1318, d: 0.09, a: 0.006, g: 0.09, lp: 3200 }); }
+      if (k === 'ok') { osc(g, g.sfx, t, { f: 392, d: 0.5, a: 0.04, g: 0.07, lp: 1400 }); osc(g, g.sfx, t + 0.16, { f: 523, d: 0.7, a: 0.05, g: 0.06, lp: 1400 }); }
+      else if (k === 'key') osc(g, g.sfx, t, { f: 330 + (((o && o.n) || 0) % 5) * 22, d: 0.22, a: 0.025, g: 0.06, lp: 1100 });
+      else if (k === 'deny') { osc(g, g.sfx, t, { f: 196, to: 185, d: 0.4, a: 0.05, g: 0.09, lp: 700 }); osc(g, g.sfx, t + 0.22, { f: 165, to: 156, d: 0.5, a: 0.05, g: 0.09, lp: 700 }); }
+      else if (k === 'chirp') { osc(g, g.sfx, t, { f: 440, to: 494, d: 0.4, a: 0.05, g: 0.05, lp: 1300 }); }
     },
     /* a locker: the hinge's creak, the door's hollow knock and the latch */
     locker(g, t, o) {
@@ -106,9 +108,9 @@
       for (const [f, d, gg] of [[205, 0.5, 0.1], [338, 0.4, 0.06], [556, 0.3, 0.04], [790, 0.2, 0.025]]) osc(g, g.sfx, k + 0.004, { f, d, a: 0.002, g: gg, lp: 1800 });
       osc(g, g.sfx, k, { f: 90, to: 55, d: 0.14, a: 0.002, g: 0.3, lp: 300 });
     },
-    pick(g, t) { osc(g, g.sfx, t, { f: 659, d: 0.2, a: 0.004, g: 0.1, lp: 3200 }); osc(g, g.sfx, t + 0.065, { f: 988, d: 0.22, a: 0.004, g: 0.085, lp: 3200 }); osc(g, g.sfx, t + 0.065, { f: 1976, d: 0.1, a: 0.004, g: 0.012, lp: 3500 }); },
-    click(g, t) { osc(g, g.sfx, t, { f: 560, to: 420, d: 0.04, a: 0.002, g: 0.09, type: 'triangle', lp: 2200 }); nz(g, g.sfx, t, { kind: 'pink', d: 0.012, a: 0.001, g: 0.05, f: [{ t: 'lowpass', f: 1800 }] }); },
-    hover(g, t) { osc(g, g.sfx, t, { f: 900, d: 0.03, a: 0.003, g: 0.025, lp: 2000 }); },
+    pick(g, t) { osc(g, g.sfx, t, { f: 392, d: 0.45, a: 0.03, g: 0.08, lp: 1500 }); osc(g, g.sfx, t + 0.12, { f: 587, d: 0.6, a: 0.04, g: 0.06, lp: 1500 }); },
+    click(g, t) { osc(g, g.sfx, t, { f: 420, to: 330, d: 0.07, a: 0.012, g: 0.08, lp: 1200 }); nz(g, g.sfx, t, { kind: 'pink', d: 0.012, a: 0.001, g: 0.05, f: [{ t: 'lowpass', f: 1800 }] }); },
+    hover(g, t) { osc(g, g.sfx, t, { f: 520, d: 0.08, a: 0.02, g: 0.015, lp: 1000 }); },
     hit(g, t) { osc(g, g.sfx, t, { f: 95, to: 38, d: 0.3, a: 0.002, g: 0.6, lp: 400 }); nz(g, g.sfx, t, { kind: 'brown', d: 0.22, a: 0.002, g: 0.55, f: [{ t: 'lowpass', f: 700 }] }); nz(g, g.sfx, t, { kind: 'pink', d: 0.1, a: 0.002, g: 0.1, f: [{ t: 'bandpass', f: 1100, q: 1 }, { t: 'lowpass', f: 2400 }] }); },
     rod(g, t) { const R = rng(31); for (let i = 0; i < 7; i++) nz(g, g.sfx, t + i * 0.032 + R() * 0.02, { kind: 'white', d: 0.016, a: 0.001, g: 0.1 + R() * 0.06, f: [{ t: 'bandpass', f: 1500 + R() * 1500, q: 2 }, { t: 'lowpass', f: 3800 }] }); osc(g, g.sfx, t, { f: 140, to: 70, d: 0.34, a: 0.01, g: 0.12, type: 'sawtooth', lp: 380 }); },
     sting(g, t) { osc(g, g.sfx, t, { f: 55, to: 44, d: 1.3, a: 0.25, g: 0.14, type: 'sawtooth', lp: 240 }); osc(g, g.sfx, t, { f: 82, to: 66, d: 1.3, a: 0.3, g: 0.06, lp: 260 }); nz(g, g.sfx, t, { kind: 'pink', d: 0.9, a: 0.3, g: 0.05, f: [{ t: 'bandpass', f: 700, to: 420, q: 1.2 }, { t: 'lowpass', f: 1500 }] }); },
@@ -118,12 +120,12 @@
     /* session 7: the council had no sound of its own. matter = a matter lands on the desk (paper, then a low bell); year = the quarters turning over (two clock ticks and a deep, slow swell);
        verdict = the case is closed (three falling notes under a knock); arrive / fail = the two kinds of end (a warm rising chord; a low detuned fall); chair = you sit (a creak and a soft thud). All TUNING, quiet. */
     matter(g, t) { nz(g, g.sfx, t, { kind: 'pink', d: 0.22, a: 0.02, g: 0.1, f: [{ t: 'bandpass', f: 3200, to: 1800, q: 1.2 }, { t: 'lowpass', f: 4200 }] }); osc(g, g.sfx, t + 0.16, { f: 196, d: 1.1, a: 0.01, g: 0.12, lp: 900 }); osc(g, g.sfx, t + 0.16, { f: 392, d: 0.8, a: 0.01, g: 0.04, lp: 1200 }); osc(g, g.sfx, t + 0.16, { f: 590, d: 0.5, a: 0.01, g: 0.02, lp: 1500 }); },
-    year(g, t) { for (const k of [0, 0.19]) { osc(g, g.sfx, t + k, { f: 1180, to: 900, d: 0.04, a: 0.002, g: 0.07, type: 'triangle', lp: 2400 }); } osc(g, g.sfx, t + 0.3, { f: 58, to: 74, d: 1.4, a: 0.5, g: 0.22, lp: 200 }); nz(g, g.sfx, t + 0.3, { kind: 'brown', d: 1.3, a: 0.5, g: 0.2, f: [{ t: 'lowpass', f: 260 }] }); },
+    year(g, t) { for (const k of [0, 0.4]) { osc(g, g.sfx, t + k, { f: 440, to: 392, d: 0.3, a: 0.04, g: 0.05, lp: 1100 }); } osc(g, g.sfx, t + 0.3, { f: 58, to: 74, d: 1.4, a: 0.5, g: 0.22, lp: 200 }); nz(g, g.sfx, t + 0.3, { kind: 'brown', d: 1.3, a: 0.5, g: 0.2, f: [{ t: 'lowpass', f: 260 }] }); },
     verdict(g, t) { osc(g, g.sfx, t, { f: 80, to: 48, d: 0.25, a: 0.002, g: 0.4, lp: 260 }); [[392, 0.12], [330, 0.34], [262, 0.58]].forEach(([f, d]) => { osc(g, g.sfx, t + d, { f, d: 0.8, a: 0.006, g: 0.11, lp: 1800 }); osc(g, g.sfx, t + d, { f: f * 2.01, d: 0.5, a: 0.006, g: 0.03, lp: 2400 }); }); },
     arrive(g, t) { [[196, 0], [247, 0.18], [294, 0.36], [392, 0.54], [494, 0.72]].forEach(([f, d]) => { osc(g, g.sfx, t + d, { f, d: 2.6, a: 0.5, g: 0.09, lp: 2200 }); osc(g, g.sfx, t + d, { f: f * 2, d: 2.0, a: 0.6, g: 0.025, lp: 2600 }); }); nz(g, g.sfx, t, { kind: 'pink', d: 3, a: 1.2, g: 0.04, f: [{ t: 'bandpass', f: 1800, q: 0.7 }, { t: 'lowpass', f: 3200 }] }); },
     fail(g, t) { osc(g, g.sfx, t, { f: 110, to: 52, d: 3.2, a: 0.05, g: 0.2, type: 'sawtooth', lp: 260 }); osc(g, g.sfx, t, { f: 116, to: 49, d: 3.2, a: 0.05, g: 0.14, type: 'sawtooth', lp: 240 }); osc(g, g.sfx, t + 0.05, { f: 55, to: 36, d: 2.6, a: 0.2, g: 0.3, lp: 150 }); nz(g, g.sfx, t, { kind: 'brown', d: 2.8, a: 0.4, g: 0.25, f: [{ t: 'lowpass', f: 300, to: 90 }] }); },
     chair(g, t) { osc(g, g.sfx, t, { f: 130, to: 175, d: 0.32, a: 0.08, g: 0.035, type: 'sawtooth', lp: 480 }); nz(g, g.sfx, t + 0.2, { kind: 'brown', d: 0.14, a: 0.004, g: 0.4, f: [{ t: 'lowpass', f: 380 }] }); osc(g, g.sfx, t + 0.2, { f: 82, to: 50, d: 0.2, a: 0.003, g: 0.3, lp: 240 }); },
-    fault(g, t) { osc(g, g.sfx, t, { f: 760, d: 0.1, a: 0.004, g: 0.07, type: 'triangle', lp: 2400 }); osc(g, g.sfx, t + 0.18, { f: 760, d: 0.1, a: 0.004, g: 0.07, type: 'triangle', lp: 2400 }); }
+    fault(g, t) { osc(g, g.sfx, t, { f: 294, d: 0.7, a: 0.08, g: 0.06, lp: 900 }); osc(g, g.sfx, t + 0.4, { f: 247, d: 0.9, a: 0.1, g: 0.05, lp: 900 }); }
   };
   const ALIAS = { door_open: ['door', {}], door_close: ['door', { close: true }], lamp_off: ['lamp', { off: true }], ok: ['beep', { kind: 'ok' }], key: ['beep', { kind: 'key' }], deny: ['beep', { kind: 'deny' }], chirp: ['beep', { kind: 'chirp' }], hide: ['locker', { close: true }], unhide: ['locker', {}] };
   /* where each sound sits in the mix (TUNING; measured by tools/soundtest.js): the footstep is the commonest sound and the quietest, a door or a locker is a body of metal moving, a blow is the loudest */
@@ -177,9 +179,10 @@
   function startAmbience() { if (!running() || set.mute || amb) return; amb = ambience(G, ctx.currentTime + 0.05, 24, mood); amb.t = ctx.currentTime; clearTimeout(ambTimer); ambTimer = setTimeout(() => { const old = amb; amb = null; if (old) fadeOut(old, ctx.currentTime); if (wantAmb) { startAmbience(); } }, 21500); }      // a 24 s bed laid end to end with a 2.5 s overlap
   function ambientOn(on) { wantAmb = !!on; if (!on) { clearTimeout(ambTimer); if (amb && ctx) { try { amb.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5); } catch (e) { /* gone */ } } amb = null; } else if (running()) startAmbience(); }
   function setMood(m) { Object.assign(mood, m || {}); if (amb && ctx) { const k = clamp(mood.dread || 0, 0, 100) / 100; amb.lp.frequency.setTargetAtTime(260 + k * 200, ctx.currentTime, 0.5); amb.drone.gain.setTargetAtTime(0.2 + k * 0.1, ctx.currentTime, 0.8); } }
+  const SOFT = { key: 1, ok: 1, chirp: 1, deny: 1, pick: 1, fault: 1, click: 1, hover: 1, year: 1 };     // cues that must never stutter into a repeating beep
   function play(name, opts) {
     if (set.mute || !running()) return; const now = ctx.currentTime;
-    if (lastPlay[name] && now - lastPlay[name] < (name === 'step' ? 0.12 : 0.05)) return; lastPlay[name] = now;
+    if (lastPlay[name] && now - lastPlay[name] < (name === 'step' ? 0.12 : SOFT[name] ? 0.35 : 0.05)) return; lastPlay[name] = now;
     at(ctx, G, name, now + 0.005, opts);
   }
   function step(info) { info = info || {}; stepN++; play('step', Object.assign({ n: stepN }, info)); }

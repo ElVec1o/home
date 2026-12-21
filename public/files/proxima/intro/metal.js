@@ -399,7 +399,7 @@ void main(){ vec2 u=vUv, i1, i2, i3; vec4 a=vor(u,5.0,2.0,i1), b=vor(u,14.0,7.0,
         const u = mesh.material.uniforms, s = shared; mesh.updateMatrixWorld();
         inv.copy(mesh.matrixWorld).invert(); camPos.setFromMatrixPosition(camera.matrixWorld); u.uCamO.value.copy(camPos).applyMatrix4(inv);
         rm.extractRotation(mesh.matrixWorld); u.uR.value.setFromMatrix4(rm); u.uSunO.value.copy(s.sun).transformDirection(inv.copy(rm).invert());
-        u.uSunCol.value.set(s.sunCol.r, s.sunCol.g, s.sunCol.b); u.uEnvRot.value.copy(s.envRot); u.uEnv.value = s.env; u.uEnvK.value = s.envK; u.uEarthW.value.copy(s.earthW); u.uEarthK.value = s.earthK; u.uRimK.value = s.rimK; u.uFocus.value = s.focus; u.uAper.value = s.aper; u.uMaxLod.value = s.maxLod; u.uFillO.value.copy(s.fill).transformDirection(inv.copy(rm).invert()); u.uFillCol.value.set(s.fillCol.r, s.fillCol.g, s.fillCol.b); u.uHotK.value = s.hotK; u.uHotPos.value.copy(s.hotPos);
+        u.uSunCol.value.set(s.sunCol.r, s.sunCol.g, s.sunCol.b); u.uEnvRot.value.copy(s.envRot); u.uEnv.value = s.env; u.uEnvK.value = s.envK * (mesh.userData.envMul || 1); u.uSunCol.value.multiplyScalar(mesh.userData.envMul ? 0.55 : 1); u.uEarthW.value.copy(s.earthW); u.uEarthK.value = s.earthK; u.uRimK.value = s.rimK; u.uFocus.value = s.focus; u.uAper.value = s.aper; u.uMaxLod.value = s.maxLod; u.uFillO.value.copy(s.fill).transformDirection(inv.copy(rm).invert()); u.uFillCol.value.set(s.fillCol.r, s.fillCol.g, s.fillCol.b); u.uHotK.value = s.hotK; u.uHotPos.value.copy(s.hotPos);
         u.uShOn.value = s.shOn; u.uShM.value.copy(s.shM); u.uShadow.value = s.shTex; u.uShTx.value = s.shTx; u.uShN.value = s.shN;
       }; return mesh;
     }
@@ -411,11 +411,11 @@ void main(){ vec2 u=vUv, i1, i2, i3; vec4 a=vor(u,5.0,2.0,i1), b=vor(u,14.0,7.0,
        ragged edges and chips (jag), sharp soft-max (K 70). Eight different shapes, so that no two near each other look alike. */
     const shardGeos = [];
     for (let i = 0; i < 8; i++) {
-      const R2 = mulberry(700 + i * 31), ax = [0.7 + R2() * 0.7, 0.35 + R2() * 0.4, 0.14 + R2() * 0.3], pl = bodyPlanes(900 + i * 17, ax, 22 + (i % 3) * 3, 0.5 + 0.1 * R2());
+      const R2 = mulberry(700 + i * 31), ax = [0.75 + R2() * 0.45, 0.6 + R2() * 0.3, 0.42 + R2() * 0.28], pl = bodyPlanes(900 + i * 17, ax, 34 + (i % 3) * 4, 0.5 + 0.1 * R2());      // round 8: 22 to 28 planes at K 70 made clean crystals ('ridiculous shapes'); now 34 to 42 planes, K 14 (rounded edges), more ragged
       pl.forEach((q, k) => { if (k < 10) { q.tag = 2; q.bare = 0; } else if (k < 22) q.bare = R2() < 0.5 ? 0.5 : 0; });
-      shardGeos.push(makeGeometry(T, { planes: pl, lo: [-0.3, -0.2, -0.15], hi: [0.3, 0.2, 0.15], N: phone ? 26 : 40, seed: 40 + i, pits: 10, pitDepth: 0.05, pitSize: 0.3, hackle: false, jag: 0.17, K: 70 }));
+      shardGeos.push(makeGeometry(T, { planes: pl, lo: [-0.3, -0.2, -0.15], hi: [0.3, 0.2, 0.15], N: phone ? 26 : 40, seed: 40 + i, pits: 10, pitDepth: 0.05, pitSize: 0.3, hackle: false, jag: 0.5, K: 34 }));
     }
-    function shard(i, scale) { const m = dress(new T.Mesh(shardGeos[i % shardGeos.length], material(0))); m.scale.setScalar(scale || 1); m.material.uniforms.uTexK.value = 1 / Math.max(0.1, scale || 1); m.frustumCulled = false; return m; }
+    function shard(i, scale) { const m = dress(new T.Mesh(shardGeos[i % shardGeos.length], material(0))); m.scale.setScalar(scale || 1); m.material.uniforms.uTexK.value = 1 / Math.max(0.1, scale || 1); m.userData.envMul = 0.3; m.frustumCulled = false; return m; }
 
     /* the sun's shadow: the visitor's own meshes (layer 1) drawn as depth from the sun, once a frame, into one small map (orthographic, fitted to the meshes that are visible); the shader looks it up with eight taps.
        The body shades itself (the scars throw shadows, a half shades the other after the break) and the terminator is a real shadow, not only N.L. Phones: smaller map. */

@@ -7,20 +7,24 @@
   const A = window.ProxAudio;
   let sess = null; const last = {};
   const GAP = 0.05;                                     // TUNING: seconds before the same sound may play again (a drag or a fast Run must not machine-gun)
-  const ALARM_G = 0.14;                                 // TUNING: an alarm must stand above the ambience (same figure as Landfall)
+  const ALARM_G = 0.075;                                 // TUNING: an alarm must stand above the ambience (was 0.14 with square waves; soft sines at 0.075 still stand above the ambience)
   function ready() { return !!(A && A.running && !A.muted && A.g); }
   function S() { if (!sess || sess.dead || sess.ctx !== A.ctx) sess = A.session(0); return sess; }
+  /* ROUND 11 (author's playtest: the beeps and dings felt alarming): every tone is now a plain sine with a slow attack (40 ms, no click), run through a 1.6 kHz low-pass, with a long soft release and
+     no bright upper partial (the engine's own ping adds one an octave up). Pitches sit lower, around G3 to D5 (MODEL: G major / E minor notes), and the alert is two slow swells, not three square-wave
+     beeps. Gains are lower than before. Undo: put Y.ping back in the entries below and the square alarm back. (Reasoned from the parameters; nobody could listen to it here.) */
+  const soft = (Y, s, t, f, g, len) => Y.osc(s, s.sfx, { f, t, dur: len || 0.16, a: 0.04, r: 0.7, g: g == null ? 0.05 : g, type: 'sine', lp: 1600 });
   const bank = {
-    click: (Y, s, t) => Y.tick(s, s.sfx, t, { g: 0.05, tone: 900 }),
-    ok: (Y, s, t) => { Y.ping(s, s.sfx, t, 660, 0.05); Y.ping(s, s.sfx, t + 0.07, 990, 0.035); },
-    nope: (Y, s, t) => { Y.osc(s, s.sfx, { f: 180, to: 130, t, dur: 0.16, a: 0.004, r: 0.12, g: 0.07, type: 'triangle', lp: 900 }); },
+    click: (Y, s, t) => Y.tick(s, s.sfx, t, { g: 0.035, tone: 640, f: 1100 }),
+    ok: (Y, s, t) => { soft(Y, s, t, 392, 0.04); soft(Y, s, t + 0.1, 587.3, 0.03); },
+    nope: (Y, s, t) => { Y.osc(s, s.sfx, { f: 180, to: 130, t, dur: 0.16, a: 0.02, r: 0.14, g: 0.05, type: 'sine', lp: 700 }); },
     turn: (Y, s, t) => { Y.tick(s, s.sfx, t, { g: 0.04, tone: 520 }); Y.osc(s, s.sfx, { f: 110, to: 82, t, dur: 0.12, a: 0.003, r: 0.1, g: 0.05, type: 'sine' }); },
     build: (Y, s, t) => { Y.clang(s, s.sfx, t, 210, { g: 0.06, len: 0.45 }); Y.osc(s, s.sfx, { f: 90, to: 50, t, dur: 0.16, a: 0.003, r: 0.14, g: 0.1 }); },
-    ask: (Y, s, t) => { Y.ping(s, s.sfx, t, 440, 0.08); Y.ping(s, s.sfx, t + 0.12, 587, 0.08); },                      // a decision is waiting
-    good: (Y, s, t) => { [523, 659, 784].forEach((f, i) => Y.ping(s, s.sfx, t + i * 0.09, f, 0.06)); },                  // a bloc joins, a node is learned, a part is fitted
-    lift: (Y, s, t) => { Y.osc(s, s.sfx, { f: 70, to: 160, t, dur: 0.9, a: 0.05, r: 0.5, g: 0.09, type: 'sawtooth', lp: 600 }); Y.ping(s, s.sfx, t + 0.5, 880, 0.04); },   // a launch
-    warn: (Y, s, t) => { Y.ping(s, s.sfx, t, 440, 0.12); Y.ping(s, s.sfx, t + 0.22, 415, 0.12); },
-    alarm: (Y, s, t) => { for (let i = 0; i < 3; i++) { Y.osc(s, s.sfx, { f: 740, t: t + i * 0.3, dur: 0.14, a: 0.005, r: 0.1, g: ALARM_G, type: 'square', lp: 1400 }); Y.osc(s, s.sfx, { f: 554, t: t + i * 0.3 + 0.15, dur: 0.14, a: 0.005, r: 0.1, g: ALARM_G, type: 'square', lp: 1400 }); } },
+    ask: (Y, s, t) => { soft(Y, s, t, 329.6, 0.05, 0.2); soft(Y, s, t + 0.22, 440, 0.05, 0.2); },                      // a decision is waiting
+    good: (Y, s, t) => { [392, 493.9, 587.3].forEach((f, i) => soft(Y, s, t + i * 0.14, f, 0.045, 0.2)); },                  // a bloc joins, a node is learned, a part is fitted
+    lift: (Y, s, t) => { Y.osc(s, s.sfx, { f: 70, to: 160, t, dur: 0.9, a: 0.05, r: 0.5, g: 0.09, type: 'sawtooth', lp: 600 }); soft(Y, s, t + 0.5, 523.3, 0.03, 0.3); },   // a launch
+    warn: (Y, s, t) => { soft(Y, s, t, 293.7, 0.07, 0.3); soft(Y, s, t + 0.35, 277.2, 0.07, 0.3); },
+    alarm: (Y, s, t) => { for (let i = 0; i < 2; i++) { soft(Y, s, t + i * 0.9, 392, ALARM_G, 0.5); soft(Y, s, t + i * 0.9 + 0.4, 293.7, ALARM_G, 0.5); } },       // two slow falling swells (G4, D4)
     impact: (Y, s, t) => { Y.boom(s, s.sfx, t, { g: 0.2 }); },
     win: (Y, s, t) => { [293.7, 440, 587.3, 880].forEach((f, i) => Y.iron(s, s.sfx, t + i * 0.22, f, { g: 0.1, dur: 2.2 })); },       // the Ark departs: four rising bells
     lose: (Y, s, t) => { [293.7, 277.2, 220, 146.8].forEach((f, i) => Y.iron(s, s.sfx, t + i * 0.4, f, { g: 0.09, dur: 2.4 })); }      // falling bells

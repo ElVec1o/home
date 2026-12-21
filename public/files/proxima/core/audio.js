@@ -135,6 +135,13 @@
     osc(S, dest, { f: f * 2, t, dur: dur * 0.5, a: 0.02, r: 0.4, g: g * 0.12, type: 'triangle', pan: o.pan });
     noise(S, dest, { t, dur: 0.03, a: 0.001, r: 0.03, g: g * 0.55, filter: { type: 'bandpass', f: clamp(f * 4, 800, 6000), q: 2 }, pan: o.pan });          // the strike
   }
+  /* round 8 (the author: the chimes sounded like an alarm, not a relaxing soundtrack): a soft tone for the motif instead of a struck bar. No strike, no upper partials: a slow attack (default 0.9 s, so there is no edge to hear),
+     a warm lowpass (default 900 Hz), a long release, two sines a few cents apart (a slow beat, the way a pad breathes) and a triangle an octave up, low. TUNING. */
+  function soft(S, dest, t, f, o) {
+    o = o || {}; const dur = o.dur || 4, g = o.g == null ? 0.12 : o.g, a = o.a == null ? Math.min(1.1, dur * 0.3) : o.a, r = o.r == null ? Math.min(3, dur * 0.8) : o.r, lp = o.lp || 900;
+    osc(S, dest, { f, t, dur, a, r, g, lp, det: -4, pan: o.pan }); osc(S, dest, { f, t, dur, a: a * 1.1, r, g: g * 0.8, lp, det: 5, pan: o.pan });
+    osc(S, dest, { f: f * 2, t, dur: dur * 0.8, a: a * 1.4, r, g: g * 0.12, type: 'triangle', lp: lp * 0.8, pan: o.pan });
+  }
   function pad(S, dest, t, freqs, dur, o) {
     o = o || {}; const a = o.a == null ? Math.min(2.5, dur * 0.4) : o.a, r = o.r == null ? Math.min(3, dur * 0.5) : o.r;
     freqs.forEach((f, i) => [-1, 1].forEach(sg => osc(S, dest, { f, t, dur, a, r, g: (o.g == null ? 0.05 : o.g) / Math.sqrt(freqs.length), type: o.type || 'sawtooth', det: sg * (o.det == null ? 7 : o.det) + i * 1.3, lp: o.cut || 900, lpTo: o.cutTo || o.cut || 900, q: 0.6, pan: (i / Math.max(1, freqs.length - 1) - 0.5) * 0.8 * sg })));
@@ -182,7 +189,7 @@
   function tick(S, dest, t, o) { o = o || {}; noise(S, dest, { t, dur: 0.012, a: 0.0005, r: 0.012, g: o.g == null ? 0.12 : o.g, filter: { type: 'highpass', f: o.f || 1800 } }); osc(S, dest, { f: o.tone || 1100, t, dur: 0.015, a: 0.0005, r: 0.02, g: (o.g == null ? 0.12 : o.g) * 0.35 }); }
   function ping(S, dest, t, f, g) { osc(S, dest, { f, t, dur: 0.12, a: 0.003, r: 0.5, g: g == null ? 0.1 : g }); osc(S, dest, { f: f * 2.01, t, dur: 0.05, a: 0.003, r: 0.2, g: (g == null ? 0.1 : g) * 0.3 }); }
 
-  const synth = { osc, noise, iron, pad, sub, boom, clang, whoosh, rumble, creak, staticBed, squelch, breath, tick, ping, env, note, hz, rng, Session, clamp };
+  const synth = { osc, noise, iron, soft, pad, sub, boom, clang, whoosh, rumble, creak, staticBed, squelch, breath, tick, ping, env, note, hz, rng, Session, clamp };
 
   /* ---------- the live engine ---------- */
   let ctx = null, G = null, wantRun = true, themeName = null, themeSess = null, pending = null, themeTimer = 0, gestureWired = false;
@@ -211,7 +218,7 @@
     landfall: { root: 'D', chord: [['D2', 'A2', 'F#3'], ['E2', 'B2', 'G#3'], ['G2', 'D3', 'B3'], ['A2', 'E3', 'C#4']], cut: 1100, every: 22, motif: 'bright', gain: 0.85 },
     title: { root: 'D', chord: [['D2', 'A2', 'E3', 'F#3']], cut: 700, every: 60, motif: 'open', gain: 0.8 }
   };
-  const MOTIF = { open: ['D4', 'A4', 'G4', 'E5'], warm: ['D4', 'A4', 'G4', 'B4'], low: ['D3', 'Ab3', 'G3', 'Eb4'], bright: ['D5', 'A5', 'G5', 'D6'] };
+  const MOTIF = { open: ['D4', 'A4', 'G4', 'E5'], warm: ['D4', 'A4', 'G4', 'B4'], low: ['D3', 'Ab3', 'G3', 'Eb4'], bright: ['D4', 'A4', 'G4', 'D5'] };
 
   function themeStep() {
     if (!ctx || !themeSess || themeSess.dead || ctx.state !== 'running') return;
@@ -220,7 +227,7 @@
     // one chord per step; the step is 'every' seconds long, overlapping with the next so the sound never stops
     pad(S, S.music, t, ch.map(note), per * 0.5 + 6, { g: 0.06 * th.gain, cut: th.cut, cutTo: th.cut * 1.5, a: 5, r: 6, det: 6 });
     sub(S, S.music, t, note(ch[0]) / 2, per * 0.5 + 5, 0.1 * th.gain);
-    if (S.n % 2 === 1 || th.motif === 'bright') { const m = MOTIF[th.motif]; m.forEach((n, i) => iron(S, S.music, t + 2.2 + i * (th.motif === 'bright' ? 0.5 : 1.15), note(n), { g: 0.07 * th.gain, dur: 3.5, pan: (i % 2 ? 0.25 : -0.25) })); }
+    if (S.n % 2 === 1 || th.motif === 'bright') { const m = MOTIF[th.motif]; m.forEach((n, i) => soft(S, S.music, t + 2.2 + i * 2.6, note(n), { g: 0.05 * th.gain, dur: 5.5, a: 1.4, r: 3.5, lp: 800, pan: (i % 2 ? 0.25 : -0.25) })); }      // round 8: soft tones 2.6 s apart (they were struck iron 0.5 to 1.15 s apart: a ding-dong)
     if (th.pulse) for (let k = 0; k < 8; k++) osc(S, S.music, { f: 48, t: t + k * 60 / th.pulse * 2, dur: 0.5, a: 0.005, r: 0.35, g: 0.05 * th.gain });
     if (th.hum) noise(S, S.sfx, { kind: 'brown', t, dur: per * 0.5 + 5, a: 4, r: 4, g: 0.05, filter: { type: 'lowpass', f: 140 } });
     S.n++;

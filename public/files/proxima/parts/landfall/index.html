@@ -48,6 +48,7 @@ function proximaCss(link) {                       // a stylesheet that failed: l
 </script>
 <link rel="stylesheet" href="../../style.css" data-css onerror="proximaCss(this)">
 <link rel="stylesheet" href="part.css" data-css onerror="proximaCss(this)">
+<link rel="stylesheet" href="touch.css" data-css onerror="proximaCss(this)">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var proximaLost = false;
@@ -63,6 +64,31 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script>window.ASSETS = "../../assets/";   // the studio mark in Credits (core/shell.js reads this)</script>
 <script>window.PROXIMA_PORTRAIT = true;   // Landfall can be played upright: map on top, panels below (core/mobile.js)</script>
 <script src="../../core/mobile.js"></script>
+<script>
+/* PHONE UI (round 16). Landfall does not take the studio's "900 px page shrunk to fit": on a touch device it is laid out at the phone's own width (1 css px = 1 point, so no text
+   is shrunk below 12 px and a button is a finger tall), sideways or upright, with its own touch interface (touchui.js, touch.css). core/mobile.js is not edited: this script lets it run, then
+   puts the viewport back to device width, clears the classes it adds for the shrunk page, and takes the "turn your phone" notice out of the way for an upright phone (Landfall plays upright).
+   html.lfm = the touch interface. ?lfm forces it on a computer (for testing). */
+(function () {
+  var root = document.documentElement, M = window.Mobile;
+  if (!((M && M.touch) || /[?&]lfm\b/.test(location.search))) return;
+  root.classList.add('lfm');
+  var VP = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no', meta = document.querySelector('meta[name="viewport"]');
+  function fix() {
+    if (meta && meta.getAttribute('content') !== VP) meta.setAttribute('content', VP);
+    if (root.classList.contains('phone')) root.classList.remove('phone');
+    if (root.classList.contains('upright-play')) root.classList.remove('upright-play');
+    if (root.classList.contains('portrait')) { var b = document.querySelector('#rotate button'); if (b) b.click(); }
+  }
+  if (meta) new MutationObserver(fix).observe(meta, { attributes: true, attributeFilter: ['content'] });
+  new MutationObserver(fix).observe(root, { attributes: true, attributeFilter: ['class'] });
+  fix();
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(fix, 0); });
+  window.addEventListener('resize', function () { setTimeout(fix, 0); });
+  var port = function () { root.classList.toggle('lf-port', window.innerHeight > window.innerWidth); };
+  port(); window.addEventListener('resize', port); window.addEventListener('orientationchange', function () { setTimeout(port, 200); });
+})();
+</script>
 </head>
 <body>
 <!-- the loading card is the hub's boot card (style.css #boot): mark, title, version from version.js, a real bar, the true stage in words -->
@@ -75,7 +101,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="line" id="bootline">Starting</div>
   <button type="button" class="bootreload" hidden onclick="location.reload()">Reload</button>
 </div>
-<script src="../../version.js?v=1.03"></script>
+<script src="../../version.js?v=1.04"></script>
 
 <div id="title" hidden>
   <canvas id="titleart" width="720" height="720"></canvas>
@@ -230,7 +256,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 /* every game file is fetched here, in parallel, and each lost one is asked for again (up to 5 times, a fresh address each time); the files then run in order.
    A plain script tag that lost its file once left the page black (playtest: it happened again and again while the server was busy). */
 (function () {
-  var files = ["../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "plans.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js"];
+  var files = ["../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "plans.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js", "touchui.js"];
   var done = 0, total = files.length;
   function get(u, n) {
     var url = n ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now() + n : u;

@@ -30,7 +30,7 @@
     { id: 'lotterists', name: 'Lotterists', short: 'LOTT', blurb: 'A seat must be drawn by lot. Nobody buys or earns the right to live.' },
     { id: 'meritists',  name: 'Meritists',  short: 'MERI', blurb: 'A seat goes to those the ship needs most: skills, health, record.' },
     { id: 'corporates', name: 'Corporates', short: 'CORP', blurb: 'Let firms build, fund and own parts of the ship. Fast, efficient, and not fair.' },
-    { id: 'faith',      name: 'Faith blocs', short: 'FAIT', blurb: 'Moral and religious voices: care for the living first, doubt about embryo banks and machine-made choices.' }
+    { id: 'faith',      name: 'Faith groups', short: 'FAIT', blurb: 'Moral and religious voices: care for the living first, doubt about embryo banks and machine-made choices.' }
   ];
   D.FAC_IDS = D.FACTIONS.map((f) => f.id);
 
@@ -118,9 +118,9 @@
   /* ---------- units: what you move on the map ----------
      speed = movement points per quarter (TUNING). cost = Industry from a city queue (TUNING). sea = movement cost of one sea hex (MODEL: ferry or flight). */
   D.UNITS = {
-    envoy:    { id: 'envoy',    name: 'Envoy',    speed: 3, cost: 38, sea: 0.5, blurb: 'Carries your word to a bloc capital. Runs negotiations, gives relief, reads the country.', role: 'Diplomat' },
+    envoy:    { id: 'envoy',    name: 'Envoy',    speed: 3, cost: 38, sea: 0.5, blurb: 'Carries your word to a nation capital. Runs negotiations, gives relief, reads the country.', role: 'Diplomat' },
     engineer: { id: 'engineer', name: 'Engineer', speed: 2, cost: 48, sea: 1, blurb: 'Builds improvements on the hexes you control and mends what an impact breaks.', role: 'Builder' },
-    convoy:   { id: 'convoy',   name: 'Convoy',   speed: 2, cost: 44, sea: 0.75, cap: 10, blurb: 'Trucks, trains and ships. Carries ore from mines to launch pads, or relief to a bloc.', role: 'Haulage' }
+    convoy:   { id: 'convoy',   name: 'Convoy',   speed: 2, cost: 44, sea: 0.75, cap: 10, blurb: 'Trucks, trains and ships. Carries ore from mines to launch pads, or relief to a nation.', role: 'Haulage' }
   };
 
   /* ---------- improvements built on hexes by Engineers ----------
@@ -133,7 +133,7 @@
     bunker:    { id: 'bunker',    name: 'Bunker',        cost: 130, turns: 3, power: 1,   tech: ['bunker', 1],      blurb: 'Deep shelter and stored food. Saves people near an impact. The Stayers love it.', needs: 'land' },
     pad:       { id: 'pad',       name: 'Launch pad',    cost: 360, turns: 5, power: 6,   tech: ['chem', 2],        blurb: 'Lifts ship modules to orbit. Payload is better near the equator. Ore must be hauled here.', needs: 'land' },
     seedvault: { id: 'seedvault', name: 'Seed vault',    cost: 160, turns: 3, power: 1,   tech: ['gene', 1],        blurb: 'Seeds and cell lines for the Ark cargo.', needs: 'land' },
-    depot:     { id: 'depot',     name: 'Relief depot',  cost: 30,  turns: 1, power: 0,   tech: null,              blurb: 'Grain, blankets and a medical post near the cities. The bloc it stands in grows calmer (stability target +4, at most two depots per bloc), and a calm bloc produces more. The cheapest thing an Engineer can build.', needs: 'land' },
+    depot:     { id: 'depot',     name: 'Relief depot',  cost: 30,  turns: 1, power: 0,   tech: null,              blurb: 'Grain, blankets and a medical post near the cities. The nation it stands in grows calmer (stability target +4, at most two depots per nation), and a calm nation produces more. The cheapest thing an Engineer can build.', needs: 'land' },
     archive:   { id: 'archive',   name: 'Archive',       cost: 160, turns: 3, power: 1,   tech: ['crisis', 1],      blurb: 'Everything we know, on media that last. Ark cargo and a hedge against loss.', needs: 'land' }
   };
   D.IMP_ORDER = ['depot', 'mine', 'farm', 'lab', 'reactor', 'bunker', 'pad', 'seedvault', 'archive'];
@@ -154,7 +154,7 @@
   D.CITY_BUILDS = {
     workshop: { id: 'workshop', name: 'Workshop',   cost: 60, prod: 3, blurb: 'Plant and tools: more production in the city.', tech: null },
     academy:  { id: 'academy',  name: 'Academy',    cost: 75, know: 2.5, blurb: 'A technical college: Knowledge and a new specialist.', tech: ['robot', 1] },
-    clinic:   { id: 'clinic',   name: 'Clinic',     cost: 45, mood: 8, blurb: 'Health and calm: stability in the bloc.', tech: null },
+    clinic:   { id: 'clinic',   name: 'Clinic',     cost: 45, mood: 8, blurb: 'Health and calm: stability in the nation.', tech: null },
     granary:  { id: 'granary',  name: 'Granary',    cost: 40, food: 3, blurb: 'Stored grain and a fair ration.', tech: ['hydro', 1] }
   };
   D.CITY_BUILD_ORDER = ['workshop', 'academy', 'clinic', 'granary'];
@@ -163,9 +163,9 @@
   D.EDICTS = {
     crash_ind: { id: 'crash_ind', name: 'Emergency production', pc: 4, turns: 6, blurb: 'Industry +35% for 6 quarters. Stability -3.' },
     crash_kp:  { id: 'crash_kp',  name: 'Crash research',       pc: 4, turns: 6, blurb: 'Knowledge +40% for 6 quarters. Stability -2.' },
-    order:     { id: 'order',     name: 'Martial order',        pc: 3, turns: 1, blurb: 'Stability +8 in every coalition bloc now. Trust -2 everywhere.' },
+    order:     { id: 'order',     name: 'Martial order',        pc: 3, turns: 1, blurb: 'Stability +8 in every coalition nation now. Trust -2 everywhere.' },
     routes:    { id: 'routes',    name: 'Secure the routes',    pc: 3, turns: 8, blurb: 'Clears every cut route; none for 8 quarters.' },
-    relief:    { id: 'relief',    name: 'Open the granaries',   pc: 2, turns: 1, blurb: 'Food +30 and trust +2 in the bloc with the worst mood.' }
+    relief:    { id: 'relief',    name: 'Open the granaries',   pc: 2, turns: 1, blurb: 'Food +30 and trust +2 in the nation with the worst mood.' }
   };
   D.EDICT_ORDER = ['crash_ind', 'crash_kp', 'order', 'routes', 'relief'];
 
@@ -189,12 +189,12 @@
   /* ---------- start packages ---------- */
   D.PACKAGES = {
     standard: {
-      id: 'standard', name: 'Standard Exodus', blurb: 'The full game. One bloc beside you, two envoys, an engineer, and a warning of decades. Everything on the map is yours to win.',
+      id: 'standard', name: 'Standard Exodus', blurb: 'The full game. One nation beside you, two envoys, an engineer, and a warning of decades. Everything on the map is yours to win.',
       diffs: true, difficulty: 'standard', coalition: ['weu'], know: { chem: 3, alloy: 2, hydro: 2, rv: 3, transit: 1, robot: 2, launch: 2, bunker: 1, crisis: 1, reactor: 1, composite: 1, loop: 1 },
       units: { envoy: 2, engineer: 2, convoy: 1 }, ind: 120, pc: 10, imps: 0
     },
     lastdecade: {
-      id: 'lastdecade', name: 'Last Decade', blurb: '28 years left. Seven blocs already stand with you. Science is mid-game, the stores are thin, the clock is Cruel.',
+      id: 'lastdecade', name: 'Last Decade', blurb: '28 years left. Seven nations already stand with you. Science is mid-game, the stores are thin, the clock is Cruel.',
       diffs: false, difficulty: 'cruel', coalition: ['weu', 'nor', 'jpk', 'can', 'aus', 'usa', 'scn'],
       know: { chem: 4, ntr: 2, pulse: 1, rad: 1, alloy: 3, composite: 2, dust: 1, mag: 1, spin: 1, hydro: 3, loop: 2, algae: 1, gene: 2, embryo: 1, rv: 4, transit: 3, ao: 2, coron: 1, robot: 3, repair: 1, ai: 1, crisis: 2, govern: 1, launch: 3, assembly: 2, moon: 1, bunker: 2, weather: 1, deflect: 1, reactor: 2, dome: 1 },
       units: { envoy: 3, engineer: 4, convoy: 3 }, ind: 220, pc: 14, imps: 10
@@ -209,7 +209,7 @@
 
   D.INTRO = 'A dark object, found in 2027 by a survey telescope, is on a path that will throw a comet shower into the inner Solar System. '
     + 'The first dangerous impacts arrive on a known date. Soot, sulfate haze and failed harvests follow. There is no way to stop all of it. '
-    + 'You head the Exodus Authority, a fragile coalition. The map is the real Earth. Win the blocs, dig the ore, build the pads, lift an Ark, choose who goes.';
+    + 'You head the Exodus Authority, a fragile coalition. The map is the real Earth. Win the nations, dig the ore, build the pads, lift an Ark, choose who goes.';
 
   /* ---------- names for people (mixed, plausible) ---------- */
   D.NAMES = {
@@ -274,7 +274,7 @@
       title: 'Before the Altar', pic: 'temple',
       text: '{leader} greets you in the old quarter of {cap}. "Our dead are here. Our children are here. You are asking us to give you the future. We ask what you will do with the past."',
       options: [
-        { label: 'A garden aboard', diff: 0.30, tip: 'Promise a burial garden and a chapel on the Ark: 60 berths of space. Faith blocs approve.', seats: 60, fac: { faith: 8, meritists: -2 } },
+        { label: 'A garden aboard', diff: 0.30, tip: 'Promise a burial garden and a chapel on the Ark: 60 berths of space. Faith groups approve.', seats: 60, fac: { faith: 8, meritists: -2 } },
         { label: 'Care for the living', diff: 0.40, tip: 'Send relief food: costs 30 Industry. A convoy will do the rest.', cost: { ind: 30 }, fac: { faith: 4, lotterists: 2 } },
         { label: 'Reason with them', diff: 0.60, tip: 'Explain the science. 2 Political Capital. Works if they are not afraid.', cost: { pc: 2 }, fac: { faith: -1, meritists: 2 } }
       ]
@@ -291,7 +291,7 @@
     grid:     { title: 'The grids are failing', who: 'Grid operators', pic: 'glass', q: 2,
       text: 'Storm damage and old transformers: in {left} quarters the grids drop. {pen}. Buy spares for {cost} Industry (taken from income), or keep {ok}. Spare power is {now}.',
       pen: 'every launch pad stands idle for 6 quarters, Knowledge falls 70% and output 30% for 10 quarters', ok: '{SPARE_MW} MW of spare power (about two reactors)' },
-    coup:     { title: '{bloc} is about to walk out', who: 'Council of Blocs', pic: 'council', q: 2.5, pcs: 3,
+    coup:     { title: '{bloc} is about to walk out', who: 'Council of Nations', pic: 'council', q: 2.5, pcs: 3,
       text: '{bloc} is the shakiest part of the coalition: stability {stab}, trust {trust}. In {left} quarters its government will fall and it will leave the coalition, with its cities, mines and berths. Send a delegation: {cost} Industry (from income) and 3 Capital raise its stability by 12 and trust by 10. Or lift it to stability {COUP_STAB} and trust {COUP_TRUST} yourself (relief depots, clinics, Martial order, aid at its capital).',
       pen: '{bloc} leaves the coalition and must be won back, and trust and stability fall everywhere', ok: '{bloc} at stability {COUP_STAB} and trust {COUP_TRUST}' },
     sabotage: { title: 'Saboteurs at the launch yards', who: 'Security service', pic: 'yardgate', q: 2.5,
@@ -324,7 +324,7 @@
         { label: 'Double shifts', tip: 'Output +30% for 6 quarters, but stability -3 and trust -1 everywhere.', fx: { boost: { prod: 1.3, q: 6 }, stab: -3, trust: -1 } },
         { label: 'Fair pay', tip: 'Pay ' + v.m(1) + ' Industry; output +15% for 6 quarters, stability +1.', fx: { ind: -v.m(1), boost: { prod: 1.15, q: 6 }, stab: 1 } },
         { label: 'Refuse', tip: 'Nothing changes; the crews are grateful, stability +1.', fx: { stab: 1 } }] },
-    demand: { need: ['blocs2'], title: 'A bloc wants more', pic: 'council',
+    demand: { need: ['blocs2'], title: 'A nation wants more', pic: 'council',
       text: (v) => v.bloc + ' says it carries its share of the Ark and gets a seat at nobody\'s table. It wants something it can show its people, and it wants an answer now.',
       options: (v) => [
         { label: 'Fund its depots', tip: 'Pay ' + v.m(1.6) + ' Industry; ' + v.bloc + ' trust +10 and stability +6.', fx: { ind: -v.m(1.6), blocTrust: 10, blocStab: 6 } },
@@ -366,14 +366,14 @@
         { label: 'Take the plans', tip: 'About ' + v.kpq(2) + ' Knowledge now; security and a bounty cost ' + v.m(2) + ' Industry; the Corporates -8, trust -2.', fx: { kp: v.kpq(2), ind: -v.m(2), trust: -2, fac: { corporates: -8 } } },
         { label: 'Debrief in public', tip: 'About ' + v.kpq(1) + ' Knowledge and 2 Political Capital for ' + v.m(0.8) + ' Industry; the Corporates -2.', fx: { kp: v.kpq(1), pc: 2, ind: -v.m(0.8), fac: { corporates: -2 } } },
         { label: 'Send him back', tip: 'Nothing changes; trust +1.', fx: { trust: 1 } }] },
-    court: { need: ['free'], title: 'A free bloc is being courted', pic: 'hall',
+    court: { need: ['free'], title: 'A free nation is being courted', pic: 'hall',
       text: (v) => 'Corporate envoys are courting ' + v.free + ' with cheap credit. You have not been to its capital yet, and its government has noticed.',
       options: (v) => [
         { label: 'Send aid ahead', tip: 'Pay ' + v.m(1.5) + ' Industry; ' + v.free + ' trust in you +14, so the talks go better when your Envoy arrives.', fx: { ind: -v.m(1.5), blocTrust: 14 } },
         { label: 'Quiet diplomacy', tip: 'Costs ' + v.pcc(3) + ' Political Capital; ' + v.free + ' trust in you +9.', fx: { pc: -v.pcc(3), blocTrust: 9 } },
         { label: 'Not now', tip: v.free + ' trust in you -5; the Corporates +2.', fx: { blocTrust: -5, fac: { corporates: 2 } } }] },
-    summit: { need: ['blocs2'], title: 'The blocs ask for a summit', pic: 'hall',
-      text: () => 'Two blocs have asked for a summit before they will commit more. A week of speeches, or a week of private deals.',
+    summit: { need: ['blocs2'], title: 'The nations ask for a summit', pic: 'hall',
+      text: () => 'Two nations have asked for a summit before they will commit more. A week of speeches, or a week of private deals.',
       options: (v) => [
         { label: 'Hold the summit', tip: 'Costs ' + v.pcc(4) + ' Political Capital; trust +3 and stability +2 everywhere.', fx: { pc: -v.pcc(4), trust: 3, stab: 2 } },
         { label: 'Private deals', tip: '+2 Political Capital; trust -4 and stability -3 everywhere.', fx: { pc: 2, trust: -4, stab: -3 } },
@@ -384,8 +384,8 @@
   /* ---------- crisis events (each has a picture key `pic`). fx keys are applied by rules.js (pc ind kp stab trust fac hold risk seats news). ---------- */
   D.EVENTS = {
     selection: {
-      title: 'The Selection Question', who: 'Council of Blocs', pic: 'council', forced: true,
-      text: 'The hull will soon have berths and the coalition has to say who gets one. The blocs have waited as long as they can. Three plans are on the table.',
+      title: 'The Selection Question', who: 'Council of Nations', pic: 'council', forced: true,
+      text: 'The hull will soon have berths and the coalition has to say who gets one. The nations have waited as long as they can. Three plans are on the table.',
       options: [
         { label: 'Lottery', tip: 'Every adult has an equal draw. Best genetic diversity. Meritists and Corporates object.', fx: { policy: 'lottery', fac: { lotterists: 14, faith: 6, meritists: -14, corporates: -8 } } },
         { label: 'Mixed', tip: 'Half by lot, half by need. A compromise nobody loves.', fx: { policy: 'mixed', fac: { lotterists: 2, meritists: 2 } } },
@@ -394,7 +394,7 @@
     },
     whistle: {
       title: 'The invoice', who: 'A procurement clerk', pic: 'office',
-      text: 'A clerk hands you paper: a supplier billed the pad programme for steel that never arrived. It runs through three blocs. The press has a copy too.',
+      text: 'A clerk hands you paper: a supplier billed the pad programme for steel that never arrived. It runs through three nations. The press has a copy too.',
       options: [
         { label: 'Audit', tip: 'Costs 4 Political Capital and 30 Industry. Trust rises.', fx: { pc: -4, ind: -30, trust: 3, fac: { corporates: -8, lotterists: 4 } } },
         { label: 'Quiet word', tip: 'Free. Nothing changes; the story leaks later.', fx: { stab: -2, trust: -2, fac: { corporates: 3 } } }
@@ -423,7 +423,7 @@
       text: 'Millions are moving out of a ruined region into its neighbours. Camps are full. Local governors ask what the coalition will do.',
       options: [
         { label: 'Open the camps', tip: 'Costs 50 Industry. Stability holds. Faith approves.', fx: { ind: -50, stab: 1, fac: { faith: 7, lotterists: 3 } } },
-        { label: 'Hold the line', tip: 'Free. Border blocs lose stability.', fx: { stab: -3, trust: -2, fac: { faith: -6 } } }
+        { label: 'Hold the line', tip: 'Free. Border nations lose stability.', fx: { stab: -3, trust: -2, fac: { faith: -6 } } }
       ]
     },
     cult: {
@@ -444,7 +444,7 @@
     },
     publish: {
       title: 'A laboratory asks to publish', who: 'Lab directors', pic: 'lab',
-      text: 'A consortium of labs asks to share its raw results across the blocs. It speeds everyone and shows a hand you wanted to keep.',
+      text: 'A consortium of labs asks to share its raw results across the nations. It speeds everyone and shows a hand you wanted to keep.',
       options: [
         { label: 'Publish', tip: 'Knowledge Points rise now. Corporates lose edge.', fx: { kp: 120, trust: 2, fac: { corporates: -5 } } },
         { label: 'Hold', tip: 'No change.', fx: { fac: { corporates: 2 } } }

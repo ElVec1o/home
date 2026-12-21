@@ -9,6 +9,8 @@
   const SAVE_KEY = 'proxima-landfall-v1';   // CONTRACT key; a save from the old one-building-per-cell build has no 'sets' and is refused in unpack()
   const RATES = [0, 0.5, 3, 24];            // months per second at each speed
   const N = Sx.N, Pl = window.Plans;
+  const LFM = () => document.documentElement.classList.contains('lfm');          // the touch interface (index.html, touchui.js, touch.css)
+  const tui = (ev, a) => { if (window.TouchUI) { try { window.TouchUI.on(ev, a); } catch (e) { console.error('TouchUI', ev, e); } } };
 
   let camKeysUpdate = () => {}, lightLock = 'auto', syncLockBtn = () => {}, camFollow = true;
   let S = null, W = null, mode = 'planet', speedIx = 0, acc = 0, monthIx = 0, hour = 8, overlay = 'surface', tover = 'off';
@@ -204,7 +206,7 @@
   const OVERLAYS = { surface: 'Surface', temp: 'Heat', hab: 'Habitat', bio: 'Life', colony: 'Colony' };
   function buildOverlays() {
     const box = $('overlays'); box.innerHTML = '';
-    if ((window.innerHeight <= 460 || (window.Mobile && Mobile.phone))) {            // small windows: one map selector instead of a row of buttons
+    if (!LFM() && (window.innerHeight <= 460 || (window.Mobile && Mobile.phone))) {            // small windows: one map selector instead of a row of buttons
       const items = mode === 'planet' ? Object.keys(OVERLAYS).map((k) => [k, OVERLAYS[k]]) : [['off', 'Day']].concat(Object.keys(LS.OVERLAYS || {}).map((k) => [k, LS.OVERLAYS[k].name]));
       const sel = document.createElement('select'); sel.id = 'ovsel'; sel.setAttribute('aria-label', 'Map'); sel.innerHTML = items.map(([k, t]) => `<option value="${k}"${k === (mode === 'planet' ? overlay : tover) ? ' selected' : ''}>Map: ${t}</option>`).join('');
       sel.onchange = () => { if (mode === 'planet') { overlay = sel.value; dirty = true; gdirty = true; buildOverlays(); } else setTownOverlay(sel.value); };
@@ -406,7 +408,7 @@
   function refreshTools() {
     document.querySelectorAll('#tools .toolrow button').forEach((b) => { const it = TOOL[b.dataset.t]; b.classList.toggle('on', tool === it.id); b.classList.toggle('poor', !!W && toolPrice(it) > W.bank.funds); const i = b.querySelector('[data-cost]'); if (i) i.textContent = toolCost(it); });
     $('buildmode').textContent = tool ? TOOL[tool].name : '';
-    $('mapbox').classList.toggle('tool', !!tool && tool !== 'look'); toolCard(); stripTool();
+    $('mapbox').classList.toggle('tool', !!tool && tool !== 'look'); toolCard(); stripTool(); tui('tool');
   }
   function setTool(t) {
     if (pendingBuild) clearConfirm(); tool = t; foundMode = false; if ((!t || t === 'look') && townReady) { LS.town.ghostClear(); whyClear(); Shell.hideTip(); } refreshTools(); toastClear(); drag = null;
@@ -606,7 +608,7 @@
   function placeAt(t) {
     const it = TOOL[tool]; const o = footOrigin(it, t), chk = BC.structCheck(W, it.t, o.x, o.y);
     if (!chk.ok) { toast(`Cannot build the ${Sx.STRUCT[it.t].name.toLowerCase()} here: ${chk.why}.`, true); return; }
-    const h = Pl.begin(W), r = Sx.place(W, it.t, o.x, o.y); const rec = Pl.end(h, Sx.STRUCT[it.t].name); if (rec) { undoRec = rec; syncUndo(); }
+    const h = Pl.begin(W), r = Sx.place(W, it.t, o.x, o.y); const rec = Pl.end(h, Sx.STRUCT[it.t].name); if (rec) { undoRec = rec; redoRec = null; syncUndo(); }
     if (r.ok) { toast(`${Sx.STRUCT[it.t].name} built.` + (chk.warns.length ? ' But ' + chk.warns.join('; ') + '.' : ' It is connected.')); placedKey = t.x + ',' + t.y; Shell.hideTip(); afterAction(); followBuild(o, Sx.STRUCT[it.t]); } else toast(r.why, true);
   }
   /* P1-07: a big new structure (a dome, a plant, a field) that would land near the edge of the picture, or off it, eases the view towards it. Optional (Follow button, saved). Never while a pinch or drag is going on. */
@@ -633,15 +635,37 @@
     Shell.sheet(title, lines.map((l) => `<p>${l}</p>`).join('') + `<table class="endtab"><tr><td>Cost</td><td><b>${fmt(cost)} cr</b> (${pctOf(cost)}% of the treasury)</td></tr><tr><td>In the treasury now</td><td><b>${fmt(f)} cr</b></td></tr><tr><td>Left afterwards</td><td><b>${fmt(f - cost)} cr</b></td></tr></table><p class="hint">Escape or Cancel keeps your credits. Anything that costs 20,000 cr, or a tenth of the treasury, asks first.</p><div class="spendrow"><button class="primary" id="sp-yes">${yesText}</button><button id="sp-no">Cancel</button></div>`);
     $('sp-no').onclick = () => Shell.closeSheet(); $('sp-yes').onclick = () => { Shell.closeSheet(); onYes(); }; $('sp-no').focus();
   }
-  function batch(label, fn) { const h = Pl.begin(W); let r; try { r = fn(); } finally { const rec = Pl.end(h, label); if (rec) { undoRec = rec; } syncUndo(); } return r; }
+  function batch(label, fn) { const h = Pl.begin(W); let r; try { r = fn(); } finally { const rec = Pl.end(h, label); if (rec) { undoRec = rec; redoRec = null; } syncUndo(); } return r; }
   function syncUndo() {
     const b = $('h-undo'); if (!b) return; const ok = undoRec && undoRec.W === W && undoRec.W.st; b.hidden = !ok;
     if (ok) { b.textContent = 'Undo'; b.dataset.tip = `Undo the last build (${undoRec.label}) and get ${fmt(Math.max(0, undoRec.spent))} cr back (Ctrl+Z)`; }
+    tui('undo');
   }
+  /* ROUND 16 (touch): Redo. Undo keeps the batch it took back; Redo lays the same batch down again at the same price, inside a new journal so Undo works on it. A new build forgets the redo. */
+  let redoRec = null;
+  const canUndo = () => !!(undoRec && undoRec.W === W && undoRec.W.st);
+  const canRedo = () => !!(redoRec && redoRec.W === W && W && W.st);
   function doUndo() {
     if (!undoRec || undoRec.W !== W) { toast('Nothing to undo.', true); return; }
-    const rec = undoRec, r = Pl.undo(rec); undoRec = null; syncUndo();
+    const rec = undoRec, specs = rec.added.map((i) => W.st[i]).filter(Boolean).map((q) => ({ type: q.type, x: q.x, y: q.y }));
+    const r = Pl.undo(rec); undoRec = null;
+    if (r.ok) { rec.specs = specs; redoRec = rec; }
+    syncUndo();
     if (r.ok) { toast(`Undone: ${rec.label}. ${fmt(Math.max(0, rec.spent))} cr back in the treasury.`); afterAction(); }
+  }
+  function doRedo() {
+    if (!canRedo()) { toast('Nothing to redo.', true); return; }
+    const rec = redoRec; redoRec = null;
+    if (W.bank.funds < rec.spent) { redoRec = rec; toast(`Not enough funds to redo: ${fmt(rec.spent)} cr needed.`, true); syncUndo(); return; }
+    const f1 = W.bank.funds;
+    batch(rec.label, () => {
+      for (const [f, t, old, nw] of rec.ch) { if (W[f][t] === old) W[f][t] = nw; }
+      for (const sp of rec.specs || []) Sx.place(W, sp.type, sp.x, sp.y);
+      for (const i of rec.removed) { const q = W.st[i]; if (q && !q.gone) Sx.removeStruct(W, q); }
+      W.domes = W.domes.filter((d) => !d.gone);
+      W.bank.funds = f1 - rec.spent; W.dirty = W.dirtyZ = W.dirtyC = true; Sx.rebuildDomeMask(W); Sx.recompute(W);
+    });
+    toast(`Redone: ${rec.label}. ${fmt(Math.max(0, rec.spent))} cr spent again.`); afterAction();
   }
   $('h-undo').onclick = doUndo;
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && mode === 'town' && !$('game').hidden && !Shell.isSheetOpen()) { e.preventDefault(); doUndo(); } });
@@ -782,7 +806,10 @@
   }
   tc.addEventListener('contextmenu', (e) => e.preventDefault());
   /* touch: one finger builds (or pans and taps to inspect when no tool is held); two fingers pan, turn and pinch-zoom; anything that costs a lot waits for a confirm */
-  const TOUCH_CONFIRM = 100;                     // TUNING: credits above which a finger-drag asks "Build?" before it spends
+  const TOUCH_CONFIRM = 100;                     // TUNING: credits above which a finger-drag asks "Build?" before it spends (the touch interface, html.lfm, asks for every build: a finger hides the tile it is on)
+  const LONG_MS = 480;                           // TUNING: a finger held still this long on the ground is a long press: it reads that tile (Inspect / Demolish card)
+  let lfDraw = true;                             // touch interface: with a roads/zones/bulldoze tool held, one finger draws (true) or moves the view (false); two fingers always move and zoom
+  let lp = null, lpT = 0;
   const TAP_PX = 10, TAP_MS = 350;                // TUNING: a right click is a tap when it moves under 10 px (summed) and lasts under 350 ms
   const touches = new Map(); let gest = null, pendingBuild = null;
   const isTouch = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
@@ -813,11 +840,12 @@
     for (const [x, y] of tiles) { const t2 = y * N + x; if (W.road[t2] || W.pow[t2] || W.pipe[t2] || W.zone[t2] || W.zb[t2] || W.stc[t2]) n++; }
     return { n, c: n > 12 ? 999 : 0, text: `Clear ${n} tiles` };
   }
-  function askBuild(kind, payload, text) { pendingBuild = { kind, payload }; $('c-text').textContent = text; $('confirm').hidden = false; document.documentElement.classList.add('asking'); }
-  function clearConfirm() { pendingBuild = null; $('c-text').textContent = ''; $('confirm').hidden = true; document.documentElement.classList.remove('asking'); if (townReady) LS.town.ghostClear(); drag = null; }
+  function askBuild(kind, payload, text) { pendingBuild = { kind, payload }; $('c-text').textContent = text; $('c-ok').disabled = false; $('c-ok').textContent = kind === 'found' ? 'Found the town' : 'Build'; $('confirm').hidden = false; document.documentElement.classList.add('asking'); tui('confirm'); }
+  function clearConfirm() { const was = pendingBuild; pendingBuild = null; $('c-text').textContent = ''; $('confirm').hidden = true; document.documentElement.classList.remove('asking'); if (townReady) LS.town.ghostClear(); drag = null; if (was && was.kind === 'found') { pending = -1; dirty = true; } tui('confirm'); }
   $('c-no').onclick = clearConfirm;
   $('c-ok').onclick = () => {
-    const pb = pendingBuild; if (!pb) return; $('confirm').hidden = true; pendingBuild = null; document.documentElement.classList.remove('asking');
+    const pb = pendingBuild; if (!pb) return; $('confirm').hidden = true; pendingBuild = null; document.documentElement.classList.remove('asking'); tui('confirm');
+    if (pb.kind === 'found') { tryFound(pb.payload.c); return; }
     if (pb.kind === 'struct') { if (TOOL[tool] && TOOL[tool].k === 'struct') placeAt(pb.payload.tile); }
     else if (pb.kind === 'stamp') stampAt(pb.payload.tile, true);
     else if (pb.kind === 'plan') runPlan(pb.payload.plan);
@@ -825,15 +853,44 @@
     else { drag = { a: pb.payload.a, last: pb.payload.b }; hoverTile = Object.assign({ inside: true }, pb.payload.b); commitTool(); drag = null; }
     if (townReady) LS.town.ghostClear();
   };
+  /* ROUND 16, touch interface. One finger: with no tool (or Inspect) it moves the view, a tap reads the tile; with a building tool a tap stages the ghost and asks Build/Cancel (a drag moves the view, so the
+     ghost can be put where you want it); with a roads/zones/bulldoze tool it draws (Draw) or moves the view (Move: the button in the tool strip). A finger held still is a long press: it reads the tile
+     and offers Demolish. Two fingers move, turn and zoom whatever is held. */
+  const cancelLP = () => { clearTimeout(lpT); lp = null; };
+  const areaTool = (it) => !!it && (it.k === 'line' || it.k === 'zone' || it.k === 'dozer' || it.k === 'copy');
+  function lfmDown(e, it) {
+    const drawing = areaTool(it) && lfDraw && hoverTile && hoverTile.inside;
+    if (drawing) { if (pendingBuild) clearConfirm(); drag = { a: hoverTile, last: hoverTile, touch: true }; previewTool(); }
+    else { dragging = { kind: 'pan', x: e.clientX, y: e.clientY, moved: 0, look: !it || it.k === 'look' || (areaTool(it) && !lfDraw), place: !!it && (it.k === 'struct' || it.k === 'stamp'), touch: true }; $('mapbox').classList.add('pan'); }
+    lp = { x: e.clientX, y: e.clientY, id: e.pointerId }; clearTimeout(lpT);
+    lpT = setTimeout(() => { const q = lp; lp = null; if (q) longPress(q); }, LONG_MS);
+  }
+  function longPress(q) {
+    if (!townReady || mode !== 'town' || touches.size !== 1) return;
+    const t = LS.pick(q.x, q.y); if (!t || !t.inside) return;
+    if (dragging) dragging.lp = true; if (drag) { drag = null; if (!pendingBuild) LS.town.ghostClear(); }
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) { /* none */ }
+    inspectTile(t); tui('inspect', { x: t.x, y: t.y, long: true });
+  }
+  /* staging a building: the ghost stays where the finger lifted, with the price and Build / Cancel in the bar */
+  function lfmStage(t) {
+    const it = tool && TOOL[tool]; if (!it || !t) return;
+    hoverTile = Object.assign({ inside: true }, t); fieldKey = ''; previewTool();
+    if (it.k === 'stamp') { if (!stamp) { toast('Nothing to stamp yet: copy a block, or pick a ready-made quarter under Plans.', true); return; } askBuild('stamp', { tile: t }, stampText(t)); return; }
+    const B = Sx.STRUCT[it.t], cost = Sx.structCost(W, it.t), o = footOrigin(it, t), chk = BC.structCheck(W, it.t, o.x, o.y);
+    askBuild('struct', { tile: t }, chk.ok ? `${B.name}, ${fmt(cost)} cr (${pctOf(cost)}% of your funds). Build here?` : `Cannot build the ${B.name.toLowerCase()} here: ${chk.why}. Tap somewhere else.`);
+    $('c-ok').disabled = !chk.ok;
+  }
   tc.addEventListener('pointerdown', (e) => {
     tc.focus({ preventScroll: true }); try { tc.setPointerCapture(e.pointerId); } catch (x) { /* none */ }
     if (isTouch(e)) {
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (touches.size >= 2) { drag = null; dragging = null; pendingBuild = null; $('confirm').hidden = true; document.documentElement.classList.remove('asking'); LS.town.ghostClear(); Shell.hideTip(); gest = two(); return; }
-      if (pendingBuild) clearConfirm();
+      if (touches.size >= 2) { cancelLP(); if (LFM()) { const was = !!drag; drag = null; dragging = null; if (was && !pendingBuild) LS.town.ghostClear(); } else { drag = null; dragging = null; pendingBuild = null; $('confirm').hidden = true; document.documentElement.classList.remove('asking'); LS.town.ghostClear(); } Shell.hideTip(); gest = two(); return; }
+      if (pendingBuild && !LFM()) clearConfirm();
     }
     setHover(e); Shell.hideTip();
     const it = tool && TOOL[tool];
+    if (LFM() && isTouch(e)) { lfmDown(e, it); return; }
     if (e.button === 2) dragging = { kind: 'orbit', x: e.clientX, y: e.clientY, moved: 0, t0: performance.now(), rc: true };
     else if (e.button === 1 || (e.button === 0 && (e.shiftKey || !it || it.k === 'look'))) { dragging = { kind: e.button === 0 && e.shiftKey ? 'orbit' : 'pan', x: e.clientX, y: e.clientY, moved: 0, look: e.button === 0 && !e.shiftKey }; $('mapbox').classList.add('pan'); }
     else if (e.button === 0 && it && hoverTile && hoverTile.inside) {
@@ -843,6 +900,7 @@
   });
   tc.addEventListener('pointermove', (e) => {
     if (isTouch(e) && touches.has(e.pointerId)) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size >= 2) { gestureMove(); return; } }
+    if (lp && isTouch(e) && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > TAP_PX) cancelLP();
     if (dragging) {
       const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y; dragging.moved += Math.abs(dx) + Math.abs(dy); dragging.x = e.clientX; dragging.y = e.clientY;
       if (dragging.kind === 'orbit') LS.cam.orbit(dx, dy); else LS.cam.pan(dx, dy); return;
@@ -853,10 +911,11 @@
   });
   const endDrag = (e) => {
     $('mapbox').classList.remove('pan');
-    if (isTouch(e)) { touches.delete(e.pointerId); if (gest) { if (touches.size < 2) gest = null; return; } }
+    if (isTouch(e)) { cancelLP(); touches.delete(e.pointerId); if (gest) { if (touches.size < 2) { gest = null; dragging = null; drag = null; } return; } }
     if (dragging) {
       const d = dragging; dragging = null;
       if (d.kind === 'orbit') { if (d.rc && d.moved < TAP_PX && performance.now() - d.t0 < TAP_MS) setTool(null); }      // C3: only a short, nearly still right click puts the tool away, never the end of an orbit
+      else if (d.touch) { if (d.moved < TAP_PX && !d.lp) { setHover(e); const t = hoverTile && hoverTile.inside ? hoverTile : null; if (t && d.place) lfmStage(t); else if (t && d.look) { inspectTile(t); tui('inspect', { x: t.x, y: t.y }); } else if (!t && d.place) toast('That ground is outside the settlement patch. Build inside the marked area.', true); } }
       else if (d.moved < 5 && d.look && hoverTile && hoverTile.inside) inspectTile(hoverTile);
       return;
     }
@@ -865,13 +924,13 @@
       if (isTouch(e) && tool && TOOL[tool]) {
         const it = TOOL[tool];
         if (drag.struct) { const t = hoverTile && hoverTile.inside ? hoverTile : drag.last; if (it.k === 'stamp') { if (stamp) askBuild('stamp', { tile: t }, stampText(t)); drag = null; return; } const B = Sx.STRUCT[it.t]; askBuild('struct', { tile: t }, `${B.name}, ${fmt(Sx.structCost(W, it.t))} cr (${pctOf(Sx.structCost(W, it.t))}% of your funds). Build?`); drag = null; return; }
-        const q = quoteDrag(); if (it.k !== 'copy' && q.n && q.c >= TOUCH_CONFIRM) { const a = drag.a, b = hoverTile && hoverTile.inside ? hoverTile : drag.last || a; askBuild('area', { a, b }, `${q.text} (${pctOf(q.c)}% of your funds). Build?`); drag = null; return; }
+        const q = quoteDrag(); if (it.k !== 'copy' && q.n && (LFM() || q.c >= TOUCH_CONFIRM)) { const a = drag.a, b = hoverTile && hoverTile.inside ? hoverTile : drag.last || a; askBuild('area', { a, b }, `${q.text} (${pctOf(q.c)}% of your funds). Build?`); drag = null; return; }
       }
       else if (tool && TOOL[tool] && (TOOL[tool].k === 'line' || TOOL[tool].k === 'zone')) { const q = quoteDrag(); if (q.n && needsGate(q.c)) { const a = drag.a, b = hoverTile && hoverTile.inside ? hoverTile : drag.last || a; askBuild('area', { a, b }, `${q.text} (${pctOf(q.c)}% of your funds). Build?`); drag = null; return; } }
       commitTool(); drag = null; previewTool();
     }
   };
-  tc.addEventListener('pointerup', endDrag); tc.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); if (touches.size < 2) gest = null; dragging = null; drag = null; $('mapbox').classList.remove('pan'); });
+  tc.addEventListener('pointerup', endDrag); tc.addEventListener('pointercancel', (e) => { cancelLP(); touches.delete(e.pointerId); if (touches.size < 2) gest = null; dragging = null; drag = null; $('mapbox').classList.remove('pan'); });
   tc.addEventListener('pointerleave', (e) => { if (isTouch(e)) return; if (!dragging && !drag) { hoverTile = null; LS.town.ghostClear(); whyClear(); Shell.hideTip(); } });
   /* wheel and trackpad pinch: the step follows the size of the event (a pinch sends ctrlKey and small deltas), the ground under the cursor stays put */
   const wheelDy = (e) => { let dy = e.deltaY; if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= 400; return Math.max(-120, Math.min(120, dy)); };
@@ -895,7 +954,15 @@
   let inspected = null;
   function inspectTile(t) {
     inspected = { x: t.x, y: t.y }; LS.town.ghostTiles([[t.x, t.y, 2]]); updateInspect();
-    const box = $('inspect-plate'); if (!box.hidden) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });      // the readout sits at the foot of the side panel: bring it into view
+    const box = $('inspect-plate'); if (!box.hidden && !LFM()) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });      // the readout sits at the foot of the side panel: bring it into view
+  }
+  function closeInspect() { inspected = null; $('inspect-plate').hidden = true; if (townReady) LS.town.ghostClear(); }
+  /* touch: Demolish on the Inspect card clears whatever stands on that tile (every layer, one Undo) */
+  function demolishAt(t) {
+    if (!W || !t) return; let n = 0;
+    batch('Demolish', () => { for (let k = 0; k < 5; k++) { if (Sx.bulldoze(W, t.x, t.y)) n++; else break; } });
+    toast(n ? `Cleared ${n} ${n === 1 ? 'thing' : 'things'} at ${t.x}, ${t.y}. A little of the cost came back. Undo is at the left.` : 'Nothing here to clear (a lander cannot be demolished).', !n);
+    if (n) afterAction(); updateInspect();
   }
   function updateInspect() {
     const box = $('inspect-plate'); if (!inspected || !W) { box.hidden = true; return; }
@@ -909,7 +976,9 @@
     const dm = W.domes.find((q) => !q.gone && Math.hypot(inspected.x + 0.5 - q.x, inspected.y + 0.5 - q.y) <= q.r);       // a dome covers its tiles but is not on one of them: show it here too, with its repair button
     if (dm && dm !== s) { h += kv('Dome', dm.breach ? 'BREACHED ' + dm.breach + ' mo' : dm.live ? 'sealed' : 'not live (power, pipe, air)', dm.breach ? 'bad' : dm.live ? 'ok' : 'want'); if (dm.breach) h += `<button id="b-repair-dome" class="wide">Send a repair crew (80 cr)</button>`; }
     h += kv('Power', Math.round(d.pow * 100) + '%', d.pow > 0.5 ? 'ok' : 'want') + kv('Water', Math.round(d.wtr * 100) + '%', d.wtr > 0.4 ? 'ok' : 'want') + kv('Land value', Math.round(d.lv * 100) + '%') + kv('Smoke', Math.round(d.poll * 100) + '%') + kv('Unrest', Math.round(d.crime * 100) + '%') + kv('Health / school / rescue', `${Math.round(d.health * 100)} / ${Math.round(d.edu * 100)} / ${Math.round(d.safe * 100)}%`);
+    if (LFM()) { const here = !!(s && !s.gone && Sx.STRUCT[s.type] && !Sx.STRUCT[s.type].fixed) || !!(d.zone || d.road || W.pow[t] || W.pipe[t] || W.zb[t]) || !!dm; h = `<div class="lf-acts"><button id="b-demolish" class="wide"${here ? '' : ' disabled'}>Demolish here</button><button id="b-insp-close" class="wide">Close</button></div>` + h; }       // touch: the two buttons come first, so they are never below the fold of a short sheet
     $('inspect').innerHTML = h; $('inspect').className = 'in inspect';
+    { const bd = $('b-demolish'); if (bd) bd.onclick = () => demolishAt(inspected); const bc = $('b-insp-close'); if (bc) bc.onclick = () => { closeInspect(); tui('inspect-close'); }; }
     const rb = $('b-repair'); if (rb) rb.onclick = () => { if (Sx.repair(W, s)) { toast('Crew dispatched.'); afterAction(); } else toast('Not enough funds.', true); };
     const rd = $('b-repair-dome'); if (rd) rd.onclick = () => { if (Sx.repair(W, dm)) { toast('Crew dispatched to the dome.'); afterAction(); } else toast('Not enough funds.', true); };
   }
@@ -1066,12 +1135,12 @@
     if (mode !== 'town') $('mapstrip').hidden = true;                      // the Next line is about one town: it stayed on the planet view with the last town's advice
     if (mode === 'planet') { const nf = K ? C.nowFull(S) : { text: '', act: null }; nowAct = nf.act; $('now').textContent = nf.text; { const nb = $('now-go'); nb.hidden = !nf.act || Tut.active; if (nf.act) nb.textContent = nf.act.label; const na = $('now-all'), k0 = K && !K.lost ? S.year + '|' + K.settlements.length + '|' + Math.floor(K.bank.funds / 4000) : ''; if (k0 !== allKey) { allKey = k0; allPlans = k0 && S.year >= allUntil && K.settlements.length >= 2 && K.bank.funds > 4000 ? planAllQuote() : null; } na.hidden = !(allPlans && allPlans.length >= 2) || Tut.active; if (!na.hidden) na.textContent = 'Plan every town (' + allPlans.length + ')'; } $('nowplate').className = 'plate now' + (K && (K.lost || K.foodRatio < 0.95 || K.powerRatio < 0.9) ? ' alarm' : '') + (S.won && !(K && K.lost) ? ' done' : ''); updatePlanetUI(); drawCharts(); }
     else if (W) { refreshTools(); updateTownUI(); updateHint(); }
-    updateNag();
+    updateNag(); tui('ui');
   }
 
 
   /* ---------- the guide: ONE tutorial (tutorial.js); this is its screen: the card, the lit buttons, the marker on the map ---------- */
-  const SMALL = () => window.innerHeight <= 460 || (window.Mobile && Mobile.phone);
+  const SMALL = () => LFM() || window.innerHeight <= 460 || (window.Mobile && Mobile.phone);
   let litKey = '', markKey = '', tutMark = null, lastLit = [];
   const coachHost = {
     get touch() { return !!(window.Mobile && Mobile.touch); },
@@ -1091,8 +1160,8 @@
     lights(list) {                                                // the buttons the step talks about glow; the first is scrolled into view once per step
       const want = new Set(); for (const q of list) document.querySelectorAll(q).forEach((e) => want.add(e));
       document.querySelectorAll('.guided').forEach((e) => { if (!want.has(e)) e.classList.remove('guided'); });
-      want.forEach((e) => e.classList.add('guided')); lastLit = [...want];
-      const key = Tut.step + mode + (SMALL() ? 's' : ''); if (want.size && litKey !== key) { litKey = key; const first = [...want][0]; if (first.closest('#side')) first.scrollIntoView({ block: 'nearest' }); }
+      want.forEach((e) => e.classList.add('guided')); lastLit = [...want]; tui('guided', lastLit);
+      const key = Tut.step + mode + (SMALL() ? 's' : ''); if (want.size && litKey !== key) { litKey = key; const first = [...want][0]; if (first.closest('#side') && !LFM()) first.scrollIntoView({ block: 'nearest' }); }
     },
     draw(m, step) {
       const key = m ? JSON.stringify([m.tiles && m.tiles.length, m.tiles && m.tiles[0], m.tiles && m.tiles[m.tiles.length - 1], m.rings, m.range, m.at && m.at.label]) : '';
@@ -1104,6 +1173,7 @@
   };
   function placeCoach() {
     const el = $('coach'); if (el.hidden) { document.documentElement.style.setProperty('--coachH', '0px'); document.body.classList.remove('coachin'); return; }
+    if (LFM()) { const dock = $('lf-dock'); if (dock && el.parentNode !== dock) dock.insertBefore(el, dock.firstChild); el.classList.remove('inside'); document.body.classList.remove('coachin'); document.documentElement.style.setProperty('--coachH', '0px'); tui('layout'); return; }          // touch: the card is the top row of the dock above the toolbar
     const inside = innerWidth < 900 || SMALL(), tgt0 = inside ? $('side') : $('mapbox');          // on a narrow or low page the card is a row at the top of the side panel, never over the map
     if (el.parentNode !== tgt0) { if (inside) tgt0.insertBefore(el, tgt0.firstChild); else tgt0.insertBefore(el, $('confirm')); }
     el.classList.toggle('inside', inside);
@@ -1250,10 +1320,11 @@
     if (!S || !S.colony || c < 0) return;
     if (foundMode) {
       if (pending === c) { tryFound(c); }
-      else { const r = C.canFound(S, c); if (r.ok) { pending = c; $('foundinfo').textContent = `Click the same place again to land ${fmt(C.FOUND.people)} settlers here. They arrive with a reactor, water, a street grid and a landing ration of ${Sx.RATION_MONTHS} months of food, but no farms: zone farms in the first months or the ration runs out and they go hungry.`; } else { pending = -1; Shell.showTip(r.why, lastMouse.x, lastMouse.y); } }
+      else { const r = C.canFound(S, c); if (r.ok) { pending = c; $('foundinfo').textContent = `Click the same place again to land ${fmt(C.FOUND.people)} settlers here. They arrive with a reactor, water, a street grid and a landing ration of ${Sx.RATION_MONTHS} months of food, but no farms: zone farms in the first months or the ration runs out and they go hungry.`; if (LFM()) askBuild('found', { c }, `Land ${fmt(C.FOUND.people)} settlers here for ${fmt(C.foundCost(S))} cr? They have a ${Sx.RATION_MONTHS}-month food ration but no farms: zone farms in the first months.`); } else { pending = -1; if (LFM()) toast(r.why, true); else Shell.showTip(r.why, lastMouse.x, lastMouse.y); } }
       dirty = uiDirty = true; return;
     }
     const w = S.colony.settlements.find((q) => q.cell === c); if (w) enterTown(w);
+    else if (LFM()) toast(cellTip(c).replace(/\n/g, '. '), false, 6);          // no hover on a phone: a tap on the ground says what it is
   }
   /* ROUND 12: founding a town you cannot feed is the commonest way to stall (round 11, run 1: twelve towns, no money for farms). Before the landing the game says what the new town will cost and who is hungry; the player decides. */
   function doFound(c) {
@@ -1341,6 +1412,7 @@
     if (m === 'town' && !W) W = S.colony.settlements[0];
     if (m === 'town' && !townReady) { enterTown(W); return; }
     mode = m; Shell.hideTip(); $('side').scrollTop = 0;                     // each view starts at the top of its panel
+    if (pendingBuild) clearConfirm();
     $('mapbox').className = 'mapbox m-' + m + (tool && tool !== 'look' ? ' tool' : '') + (foundMode ? ' found' : '');
     $('town-panels').hidden = m !== 'town'; $('planet-panels').hidden = m !== 'planet'; $('hud').hidden = m !== 'town';
     if (m === 'town') {
@@ -1351,7 +1423,7 @@
       veilOff(); if (LS.stage) LS.stage.stop(); if (G) { if (S) renderGlobeMarks(); G.size(); G.start(); } townReady && LS.town.ghostClear(); setTool(null);
       if (W && G) G.lookAtCell(W.cell);
     }
-    buildModes(); buildOverlays(); dirty = uiDirty = gdirty = true; updateUI();
+    buildModes(); buildOverlays(); dirty = uiDirty = gdirty = true; updateUI(); tui('mode', m);
   }
 
   /* ---------- controls ---------- */
@@ -1579,7 +1651,35 @@
   $('m-tut').onclick = () => { const s = loadSave(); if (!s) { showTitle(); return; } startGame(null, null, s); enterTown(W, () => { Tut.start(); updateUI(); }); };
   $('m-how').onclick = () => howto();
   $('m-credits').onclick = () => Shell.credits(window.VERSION, 'PROXIMA III: LANDFALL');
+  function howtoTouch() {
+    Shell.sheet('How to play', `
+<p>You have landed on a world that always shows one face to its star. Your settlers live in sealed domes on the narrow ring where day meets night. You run two things at once: <b>towns</b>, and the <b>planet</b> that decides where towns can be.</p>
+<p><b>New here?</b> Play the <b>guided tutorial</b>: one short step at a time, the buttons it means glow, a gold marker shows where on the map, and it moves on when you have really done the step. <b>Skip all</b> is on the card; <b>Tutorial</b> in the Menu (bottom right) plays it again.</p>
+<h3>Your fingers</h3>
+<ul>
+<li><b>Drag one finger</b> to slide the map. <b>Pinch</b> to zoom, <b>twist two fingers</b> to turn the town. The <b>+</b> <b>-</b> and turn buttons on the right do the same.</li>
+<li><b>Tap</b> a tile to read it. <b>Press and hold</b> a tile for a moment to open its card: <b>Demolish here</b> is on it.</li>
+<li>The <b>bottom bar</b> holds the tools: <b>Roads</b>, <b>Zones</b>, <b>Utilities</b>, <b>Services</b>, <b>Plans</b>, <b>Inspect</b>, <b>Bulldoze</b> and <b>Town</b> (advisors, budget, maps, menu). Tap one and a tray slides up: tap the tool you want, and the tray goes away so you can see the map.</li>
+<li><b>Buildings</b> (a reactor, a dome, a clinic): tap the ground and a ghost appears there with its price. Tap elsewhere to move it, then press <b>Build</b>. <b>Cancel</b> drops it.</li>
+<li><b>Roads, power lines, pipes, zones and bulldozing</b>: drag your finger over the ground, then press <b>Build</b>. To slide the map with one finger while such a tool is held, press <b>Move</b> in the tool strip; <b>Draw</b> goes back to drawing. Two fingers always move the map.</li>
+<li><b>Undo</b> and <b>Redo</b> are at the left edge of the map. <b>Done</b> in the tool strip puts the tool away.</li>
+<li>The top bar shows funds, people, power, water and beds. <b>Tap it</b> for the whole story. The arrow at its right edge folds it away.</li>
+<li>Press and hold any button for a moment to read what it does.</li>
+</ul>
+<h3>Building in the town</h3>
+<ul>
+<li><b class="sw g">Green</b> ground: it can be built here. <b class="sw a">Amber</b>: it can be built but will sit idle until something is fixed (a zone with no road, power, pipe or dome). <b class="sw r">Red, hatched</b>: blocked (water, too steep, something already there, not enough funds). The line over the bar says <i>why</i>.</li>
+<li><b>Roads first.</b> Zones need a road within 2 tiles. <b>Power:</b> a <i>reactor</i> or <i>solar field</i> within 2 tiles of a <i>power line</i>. <b>Water and air:</b> a <i>water plant</i> and an <i>oxygen plant</i> within 2 tiles of a <i>pipe</i>; where the air cannot be breathed, homes, labs and shops stand under a live <i>pressure dome</i>.</li>
+<li><b>Zones</b>: drag a block of <i>Housing, Farms, Industry, Research</i> or <i>Commerce</i> beside a road. Builders fill it once road, power and water arrive.</li>
+<li>The <b>Next</b> line over the bar says what the town needs most; <b>Show me</b> takes the view there, <b>Fix</b> does it in one go. <b>Plans</b> lays out whole quarters for you.</li>
+</ul>
+<h3>The planet</h3>
+<p>Tap <b>Planet</b> (top left) for the globe: drag to turn it, pinch to zoom, tap a town to enter it. <i>Terraforming programs</i> change the air for as long as you pay in Industry; build the <i>magnetic shield</i> or the star strips the atmosphere. <b>Found</b> a settlement: tap a place on the land, then <b>Found</b> to land settlers. <i>Great works</i> are the late sink for credits.</p>
+<h3>Winning and losing</h3>
+<p>Hold the goal for 20 years: enough land settled, enough people, food and power in balance, morale 50 or more. The <b>Goal</b> tray on the planet shows every number. You lose if the colony dies out. The game saves every ten years and when you leave.</p>`);
+  }
   function howto() {
+    if (LFM()) { howtoTouch(); return; }
     Shell.sheet('How to play', `
 <p>You have landed on a world that always shows one face to its star. Your settlers live in sealed domes on the narrow ring where day meets night. You run two things at once: <b>towns</b>, and the <b>planet</b> that decides where towns can be.</p>
 <p><b>New here?</b> The <b>guided tutorial</b> starts with a new town: one short step at a time, the buttons it means glow, a gold marker shows where on the map, and it moves on only when you have really done the step. <b>Skip all</b> is on the card; <b>Tutorial</b> under the picture, or <b>Replay tutorial</b> on the title screen, plays it again.</p>
@@ -1610,6 +1710,7 @@ The game saves every ten years and when you leave.</p>`);
   (function () {
     const small = window.innerHeight < 600 || (window.Mobile && Mobile.touch), FOLD = ['Air & water', 'Climate & radiation', 'Temperature, substellar', 'People and climate', 'Station log', 'Town log', 'Budget', 'What we know'];
     document.querySelectorAll('#side .plate > h2, #side .paper > h2').forEach((h) => {
+      if (LFM()) return;                       // the touch interface shows one panel at a time in a sheet: nothing folds
       h.classList.add('fold-h'); h.setAttribute('role', 'button'); h.tabIndex = 0;
       const tog = () => h.parentElement.classList.toggle('fold');
       h.addEventListener('click', tog); h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
@@ -1696,6 +1797,8 @@ The game saves every ten years and when you leave.</p>`);
     if (window.proximaLibFailed && window.proximaLibFailed()) return;                // first failure: reload once with the second host for the 3D library
     if (window.proximaStatus) window.proximaStatus('The 3D library did not arrive (it comes from the internet: cdn.jsdelivr.net or unpkg.com). Check the connection and press Reload.', true);
   });
-  window.__landfall = { get S() { return S; }, get W() { return W; }, setMode, setTool, enterTown, advance, get mode() { return mode; }, setSpeed, setTownOverlay, startGame, PACKAGES, opts, hover: () => hoverTile, setHour: (h) => { hour = h; }, get hour() { return hour; } };
+  window.__landfall = { get S() { return S; }, get W() { return W; }, setMode, setTool, enterTown, advance, get mode() { return mode; }, setSpeed, setTownOverlay, startGame, PACKAGES, opts, hover: () => hoverTile, setHour: (h) => { hour = h; }, get hour() { return hour; },
+    // for touchui.js (the touch interface)
+    ui: { get tool() { return tool; }, TOOL, TOOLS, icon, setTool, doUndo, doRedo, canUndo, canRedo, get draw() { return lfDraw; }, set draw(v) { lfDraw = !!v; }, get foundMode() { return foundMode; }, setFound, get speed() { return speedIx; }, get pending() { return !!pendingBuild; }, clearConfirm, get inspected() { return inspected; }, closeInspect, demolishAt, get townReady() { return townReady; }, howto, get tover() { return tover; }, get overlay() { return overlay; }, W: () => W, S: () => S, fmt, focusTile, cancelPending: () => { if (pendingBuild) clearConfirm(); } } };
   requestAnimationFrame(frame);
 })();

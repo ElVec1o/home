@@ -18,6 +18,12 @@
     ticks: [28.0, 28.7, 29.4, 30.1, 30.8, 31.5, 32.2, 32.9, 33.6, 34.3],              // the dates on the path of the visitor
     welds: [[62.9, 65.2], [67.0, 69.7]]                                               // torch lit, in the yard: both inside the helmet view (the camera lets go at 69.8; a third weld there had no torch in the picture)
   };
+  /* round 8 (the author: "ding dong sing dan... sounds like an alarm instead of a relaxing soundtrack"). What sounded like an alarm: the motif struck on iron (bright metal, an attack in the first millisecond, upper partials at 2.8 and 5.4 times the pitch)
+     in every shot, up to E6; a 3 kHz iron ping at each glint; a 1760 / 2349 Hz two-note ping at 5.2 s; a 180 to 1500 Hz rising sweep at 8.4 s (a siren); 17 + 10 + 7 bright relay beeps; a six-note triangle arpeggio repeated 29 times in the yard
+     (the 'sing dan'); eleven random metal clangs in the break; and a 3150 / 6310 Hz ring after the blast. Now: the motif is a soft tone (Y.soft: slow attack, lowpass 800 to 1000 Hz, long release, no strike), in the octave of D4 and below,
+     the glints are a soft air, the ticks are dull low taps, the ostinato and the clangs and the ringing are gone, the sweep is a filtered air. Every cue keeps its time (IntroScore.TL untouched). */
+  const warm = (S, dest, t, f, o) => { o = o || {}; Y.soft(S, dest, t, f > 560 ? f / 2 : f, { g: (o.g == null ? 0.15 : o.g) * 0.7, dur: Math.max(3.5, (o.dur || 3) + 1.5), a: 1.0, r: 3, lp: 950, pan: o.pan }); };
+  const tock = (S, dest, t, o) => { o = o || {}; Y.noise(S, dest, { kind: 'brown', t, dur: 0.05, a: 0.006, r: 0.07, g: (o.g == null ? 0.07 : o.g) * 0.9, filter: { type: 'lowpass', f: o.f || 420 }, pan: o.pan }); Y.osc(S, dest, { f: o.tone || 150, t, dur: 0.05, a: 0.006, r: 0.08, g: (o.g == null ? 0.07 : o.g) * 0.35, lp: 500, pan: o.pan }); };
   let voices = null;                                                                 // decoded narration (set by the film)
   const C = [];                                                                      // cues {t, dur, fn(S, t0, d, off)}
   const cue = (t, dur, fn) => C.push({ t, dur, fn });
@@ -35,25 +41,25 @@
 
   /* ---------- S1: the plates ---------- */
   cue(0, 11, (S, t, d) => { Y.staticBed(S, S.sfx, t, d, { g: 0.042, a: 0.4, r: 1.2 }); Y.rumble(S, S.sfx, t, d, { g: 0.05, f: 70, a: 1, r: 1.5 }); });
-  for (let k = 0; k < 17; k++) { const tt = 1.3 + k * 0.5; cue(tt, 0.1, (S, t) => Y.tick(S, S.sfx, t, { g: 0.07, tone: k % 2 ? 900 : 1350, f: 2400 })); }     // the comparator's relay, once per plate
-  cue(5.2, 0.5, (S, t) => { Y.ping(S, S.sfx, t, 1760, 0.07); Y.ping(S, S.sfx, t + 0.14, 2349, 0.05); });                                              // the object is marked
-  cue(8.4, 2.6, (S, t, d) => { Y.osc(S, S.sfx, { f: 180, to: 1500, t, dur: d, a: 1.2, r: 0.1, g: 0.04, lp: 2200 }); Y.noise(S, S.sfx, { t, dur: d, a: d, r: 0.05, g: 0.05, filter: { type: 'bandpass', f: 400, to: 4200, q: 2 } }); });
-  cue(9.0, 5, (S, t) => Y.iron(S, S.music, t, N('D4'), { g: 0.2, dur: 4.5 }));
-  cue(10.1, 5, (S, t) => Y.iron(S, S.music, t, N('A4'), { g: 0.17, dur: 4.5 }));
+  for (let k = 0; k < 17; k++) { const tt = 1.3 + k * 0.5; cue(tt, 0.1, (S, t) => tock(S, S.sfx, t, { g: 0.05, tone: k % 2 ? 130 : 170, f: 360 })); }     // the comparator's relay, once per plate
+  cue(5.2, 0.5, (S, t) => { Y.noise(S, S.sfx, { kind: 'pink', t, dur: 0.9, a: 0.35, r: 0.6, g: 0.03, filter: { type: 'lowpass', f: 700 } }); Y.soft(S, S.music, t, N('A3'), { g: 0.035, dur: 2.5, a: 0.5, r: 1.5, lp: 700 }); });      // the object is marked: a soft swell                                              // the object is marked
+  cue(8.4, 2.6, (S, t, d) => { Y.osc(S, S.music, { f: 110, to: 220, t, dur: d, a: 1.6, r: 0.8, g: 0.03, lp: 420 }); Y.noise(S, S.sfx, { kind: 'pink', t, dur: d, a: d * 0.8, r: 0.5, g: 0.04, filter: { type: 'lowpass', f: 250, to: 1400, over: d, q: 0.7 } }); });
+  cue(9.0, 5, (S, t) => warm(S, S.music, t, N('D4'), { g: 0.2, dur: 4.5 }));
+  cue(10.1, 5, (S, t) => warm(S, S.music, t, N('A4'), { g: 0.17, dur: 4.5 }));
 
   /* ---------- S2: the visitor, turning ---------- */
   cue(10.9, 16, (S, t, d) => { Y.sub(S, S.music, t, 36.71, d, 0.2); Y.pad(S, S.music, t, [N('D2'), N('A2'), N('E3')], d, { g: 0.1, a: 3, r: 3, cut: 520, cutTo: 1100 }); });
-  [['D4', 11.2, 0.2], ['A4', 12.0, 0.17], ['G4', 12.8, 0.15], ['E5', 18.9, 0.2]].forEach(m => cue(m[1], 6, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: m[2], dur: m[0] === 'E5' ? 6 : 2.6 })));      // the first three notes ring out before the narrator speaks (14.6); the leap that does not come home waits for the end of the line (18.5)
+  [['D4', 11.2, 0.2], ['A4', 12.0, 0.17], ['G4', 12.8, 0.15], ['E5', 18.9, 0.2]].forEach(m => cue(m[1], 6, (S, t) => warm(S, S.music, t, N(m[0]), { g: m[2], dur: m[0] === 'E5' ? 6 : 2.6 })));      // the first three notes ring out before the narrator speaks (14.6); the leap that does not come home waits for the end of the line (18.5)
   cue(17.0, 3, (S, t) => glintAt(S, t)); cue(24.6, 3, (S, t) => glintAt(S, t));                // replaced by TL.glints in start()
   cue(18.0, 3, (S, t, d) => Y.creak(S, S.sfx, t, Math.min(d, 2.6), { f: 150, res: 520, g: 0.045, pan: -0.3 }));
   cue(22.6, 3, (S, t, d) => Y.creak(S, S.sfx, t, Math.min(d, 2.8), { f: 190, res: 680, g: 0.04, pan: 0.3 }));
   cue(24.8, 2.5, (S, t, d) => Y.pad(S, S.music, t, [N('G2'), N('D3'), N('F#3'), N('B3')], d, { g: 0.09, a: 1.2, r: 1.6, cut: 800 }));
-  function glintAt(S, t) { Y.iron(S, S.sfx, t, 3136, { g: 0.1, dur: 2.2, bright: 0.6, pan: 0.2 }); Y.noise(S, S.sfx, { t, dur: 0.8, a: 0.01, r: 0.7, g: 0.025, filter: { type: 'highpass', f: 5500 } }); }
+  function glintAt(S, t) { Y.noise(S, S.sfx, { kind: 'pink', t, dur: 1.2, a: 0.25, r: 1.2, g: 0.03, filter: { type: 'bandpass', f: 900, q: 0.8 }, pan: 0.2 }); }      // round 8: a breath of air where there was a 3 kHz ping
 
   /* ---------- S3: the Earth, from the Moon ---------- */
   cue(26.4, 11, (S, t, d) => { Y.osc(S, S.music, { f: 55, t, dur: d, a: 1.4, r: 1.4, g: 0.1 }); Y.noise(S, S.sfx, { t, dur: d, a: 2, r: 1.5, g: 0.012, filter: { type: 'highpass', f: 6500 } }); });
-  TL.ticks.forEach((tt, k) => cue(tt, 0.2, (S, t) => Y.tick(S, S.sfx, t, { g: 0.05, tone: 760 + (k % 3) * 40, f: 1200 })));
-  [['D5', 33.4], ['A5', 34.6], ['G5', 35.5], ['E6', 36.4]].forEach(m => cue(m[1], 5, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: 0.075, dur: 4, bright: 0.5, pan: 0.3 })));
+  TL.ticks.forEach((tt, k) => cue(tt, 0.2, (S, t) => tock(S, S.sfx, t, { g: 0.04, tone: 120 + (k % 3) * 12, f: 380 })));
+  [['D4', 33.4], ['A4', 35.0], ['G4', 36.0]].forEach(m => cue(m[1], 5, (S, t) => warm(S, S.music, t, N(m[0]), { g: 0.09, dur: 4, pan: 0.3 })));      // round 8: three soft tones, an octave down (it was D5 A5 G5 E6 struck, 0.9 to 1.2 s apart)
   cue(33.0, 4.6, (S, t, d) => Y.pad(S, S.music, t, [N('D3'), N('F3'), N('A3')], d, { g: 0.07, a: 2.2, r: 1.5, cut: 420, cutTo: 700 }));
 
   /* ---------- S4: the seam gives ---------- */
@@ -62,7 +68,7 @@
     Y.noise(S, S.sfx, { kind: 'brown', t, dur: d, a: 5, r: 1.4, g: 0.38, filters: [{ type: 'lowpass', f: 70, to: 150, over: d, q: 1 }] });
     Y.pad(S, S.music, t, [N('D3'), N('Eb3'), N('A3'), N('Ab3')], d, { g: 0.09, a: 5, r: 0.6, cut: 340, cutTo: 1200, det: 12 });
   });
-  [['D3', 38.4, 0.22], ['Ab2', 40.0, 0.22], ['Bb2', 43.4, 0.2], ['F#2', 45.0, 0.22]].forEach(m => cue(m[1], 5, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: m[2], dur: 5, bright: 0.3 })));
+  [['D3', 38.4, 0.22], ['Ab2', 40.0, 0.22], ['Bb2', 43.4, 0.2], ['F#2', 45.0, 0.22]].forEach(m => cue(m[1], 5, (S, t) => warm(S, S.music, t, N(m[0]), { g: m[2], dur: 5, bright: 0.3 })));
   [[38.6, 210, 0.12, -0.5], [39.7, 320, 0.14, 0.5], [40.6, 170, 0.2, 0]].forEach(c => cue(c[0], 2, (S, t, d) => Y.creak(S, S.sfx, t, Math.min(d, 1.5), { f: c[1], res: c[1] * 3.2, g: c[2], pan: c[3] })));
   for (let k = 0; k < 4; k++) { const tt = 39.0 + k * 0.62; cue(tt, 1, (S, t) => { Y.osc(S, S.sfx, { f: 54, t, dur: 0.3, a: 0.004, r: 0.3, g: 0.22 + k * 0.03 }); Y.osc(S, S.sfx, { f: 54, t: t + 0.22, dur: 0.25, a: 0.004, r: 0.3, g: 0.16 + k * 0.03 }); }); }
   cue(TL.crack, 6, (S, t) => {
@@ -73,11 +79,11 @@
     Y.noise(S, S.sfx, { t: t + 0.2, dur: 2.2, a: 0.1, r: 1.5, g: 0.12, filter: { type: 'bandpass', f: 1800, to: 900, q: 3 } });                    // the two halves grinding apart
   });
   [[43.0, -0.9, 0.9], [43.8, 0.9, -0.9], [44.6, -0.7, 0.8], [45.3, 0.8, -0.6], [46.0, -0.5, 0.5]].forEach(w => cue(w[0], 1.8, (S, t) => Y.whoosh(S, S.sfx, t, 1.4, { f0: 250, f1: 3200, g: 0.2, pan: w[1], panTo: w[2], q: 1.3 })));
-  { let r = Y.rng(77); for (let k = 0; k < 11; k++) { const tt = 43.2 + r() * 3.8, f = 1500 + r() * 2600, pn = r() * 2 - 1; cue(tt, 1, (S, t) => Y.clang(S, S.sfx, t, f, { g: 0.07, len: 0.5, pan: pn })); } }
+  // round 8: eleven random iron clangs (1.5 to 4 kHz) removed: they read as alarm bells; the grinding and the whooshes above carry the break
 
   /* ---------- S5: down through the air ---------- */
   cue(47.5, 9, (S, t, d) => { Y.noise(S, S.sfx, { kind: 'brown', t, dur: d, a: 0.5, r: 1, g: 0.07, filter: { type: 'lowpass', f: 420 } }); Y.osc(S, S.sfx, { f: 118, t, dur: d, a: 0.4, r: 1, g: 0.012, type: 'triangle' }); });      // the station's air, a small hum
-  for (let k = 0; k < 7; k++) cue(49.2 + k * 0.97 + (k % 3) * 0.21, 0.5, (S, t) => Y.tick(S, S.sfx, t, { g: 0.05, tone: 420 + k * 30, f: 600 }));                                // hull plates ticking in the cold
+  for (let k = 0; k < 7; k++) cue(49.2 + k * 0.97 + (k % 3) * 0.21, 0.5, (S, t) => tock(S, S.sfx, t, { g: 0.04, tone: 110 + k * 8, f: 380 }));                                // hull plates ticking in the cold
   /* the air begins to roar only in the last 2.4 s before the impact (it used to start at 50.6, under the whole radio call, so the "silence" before the hit was the loudest part of the shot);
      it is cut 0.25 s before the boom, and the boom lands in a held breath */
   cue(52.8, 2.45, (S, t, d) => {
@@ -88,11 +94,11 @@
   cue(TL.impact, 8, (S, t) => {
     Y.boom(S, S.hit, t, { g: 0.85, f: 95, dur: 5.5 });
     Y.noise(S, S.hit, { t, dur: 2.4, a: 0.002, r: 1.6, g: 0.42, filter: { type: 'lowpass', f: 2600, to: 120, over: 2.6 } });
-    Y.osc(S, S.sfx, { f: 3150, t: t + 0.1, dur: 3.2, a: 0.05, r: 2.2, g: 0.032 }); Y.osc(S, S.sfx, { f: 6310, t: t + 0.1, dur: 2.2, a: 0.05, r: 1.5, g: 0.01 });       // the ringing after a blast
+    // round 8: the 3150 / 6310 Hz ringing after the blast is removed (a pure high tone, like a smoke alarm)
     Y.rumble(S, S.sfx, t + 0.3, 5.5, { g: 0.35, f: 90, a: 0.2, r: 3.5 });
   });
   cue(56.8, 5.4, (S, t, d) => Y.pad(S, S.music, t, [N('D2'), N('A2'), N('F3')], d, { g: 0.1, a: 2.4, r: 2.2, cut: 380, cutTo: 560 }));
-  [['D4', 58.4], ['A4', 59.8], ['G4', 60.8], ['Eb5', 61.5]].forEach(m => cue(m[1], 5, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: 0.1, dur: 4, bright: 0.6 })));
+  [['D4', 58.4], ['A4', 59.8], ['G4', 60.8], ['Eb5', 61.5]].forEach(m => cue(m[1], 5, (S, t) => warm(S, S.music, t, N(m[0]), { g: 0.1, dur: 4, bright: 0.6 })));
   cue(57.0, 7, (S, t, d) => Y.noise(S, S.sfx, { kind: 'pink', t, dur: d, a: 2, r: 2.5, g: 0.06, filters: [{ type: 'bandpass', f: 180, to: 120, over: d, q: 0.8 }] }));       // wind through a burning sky
 
   /* ---------- S6: the yard, inside a helmet ---------- */
@@ -111,11 +117,11 @@
       Y.osc(S, S.sfx, { f: 100, t, dur: d, a: 0.14, r: 0.1, g: 0.022, type: 'sawtooth', lp: 380 });
     });
     cue(w[0] + 0.05, w[1] - w[0] + 0.25, (S, t, d) => Y.noise(S, S.sfx, { kind: 'crackle', rate: 1.2, t, dur: d, a: 0.1, r: 0.3, g: 0.16, off: w[0], filter: { type: 'highpass', f: 1500 } }));      // the sparks: the picture's last ones die 0.3 s after the flame
-    [0.5, 0.95, 1.6, 2.4].forEach((dt, k) => cue(w[1] + dt, 0.5, (S, t) => Y.tick(S, S.sfx, t, { g: 0.08 - k * 0.014, tone: 1900 - k * 260, f: 3000, pan: 0.4 })));                 // the bead cooling: the metal ticks
+    [0.5, 0.95, 1.6, 2.4].forEach((dt, k) => cue(w[1] + dt, 0.5, (S, t) => tock(S, S.sfx, t, { g: 0.07 - k * 0.012, tone: 220 - k * 20, f: 600, pan: 0.4 })));                 // the bead cooling: the metal ticks
   });
-  { const ost = ['D3', 'A3', 'D4', 'A3', 'F#3', 'A3', 'D4', 'A3']; for (let k = 0; k < 29; k++) { const tt = 66.0 + k * 0.3125, f = N(ost[k % 8]), g = 0.018 + Math.min(1, k / 20) * 0.05; cue(tt, 0.5, (S, t) => Y.osc(S, S.music, { f, t, dur: 0.14, a: 0.004, r: 0.28, g, type: 'triangle', lp: 1500 })); } }
+  cue(66.0, 9, (S, t, d) => Y.pad(S, S.music, t, [N('D3'), N('A3'), N('F#3')], d, { g: 0.05, a: 4, r: 3, cut: 600, cutTo: 900 }));      // round 8: the 29-note triangle arpeggio (D3 A3 D4 A3 F#3 A3 D4 A3 every 0.31 s) is a sustained pad
   cue(68.0, 9.5, (S, t, d) => Y.pad(S, S.music, t, [N('B2'), N('F#3'), N('C#4'), N('D4')], d, { g: 0.1, a: 3, r: 1.5, cut: 520, cutTo: 1400 }));
-  [['D4', 72.4], ['A4', 73.6], ['G4', 74.6], ['E5', 75.3]].forEach(m => cue(m[1], 5, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: 0.11, dur: 3.5 })));
+  [['D4', 72.4], ['A4', 73.6], ['G4', 74.6], ['E5', 75.3]].forEach(m => cue(m[1], 5, (S, t) => warm(S, S.music, t, N(m[0]), { g: 0.11, dur: 3.5 })));
 
   /* ---------- S7: the burn ---------- */
   cue(75.5, 4.4, (S, t, d) => { Y.sub(S, S.music, t, 36.71, d + 1, 0.3); Y.noise(S, S.sfx, { kind: 'brown', t, dur: d, a: 2.5, r: 0.2, g: 0.2, filter: { type: 'lowpass', f: 90 } }); });
@@ -128,7 +134,7 @@
     Y.osc(S, S.sfx, { f: 41, t, dur: d, a: 0.3, r: 1, g: 0.3 });
     Y.pad(S, S.music, t, [N('D2'), N('A2'), N('D3'), N('F#3'), N('A3'), N('D4')], d - 0.5, { g: 0.09, a: 2.6, r: 3, cut: 700, cutTo: 1600 });
   });
-  [['D4', 80.4], ['A4', 81.2], ['G4', 86.9], ['E5', 87.6]].forEach(m => cue(m[1], 6, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: m[0] === 'E5' ? 0.15 : 0.2, dur: m[0] === 'E5' ? 6 : 3.8 })));
+  [['D4', 80.4], ['A4', 81.2], ['G4', 86.9], ['E5', 87.6]].forEach(m => cue(m[1], 6, (S, t) => warm(S, S.music, t, N(m[0]), { g: m[0] === 'E5' ? 0.15 : 0.2, dur: m[0] === 'E5' ? 6 : 3.8 })));
   for (let k = 0; k < 10; k++) cue(80.3 + k * 0.625, 0.6, (S, t) => Y.osc(S, S.music, { f: 49, to: 33, glide: 0.25, t, dur: 0.4, a: 0.004, r: 0.3, g: 0.22 - k * 0.012 }));
 
   /* ---------- S8: the other star ---------- */
@@ -137,10 +143,10 @@
     Y.osc(S, S.music, { f: 880, t: t + 1.5, dur: d - 1.5, a: 3.5, r: 2.5, g: 0.008 }); Y.osc(S, S.music, { f: 1318.5, t: t + 2.5, dur: d - 2.5, a: 3.5, r: 2.5, g: 0.006 });          // the star's rise: a slow air
     Y.noise(S, S.sfx, { t, dur: d, a: 5, r: 2.5, g: 0.02, filters: [{ type: 'bandpass', f: 3000, to: 6500, over: d, q: 1.5 }] });
   });
-  [['D4', 92.0], ['A4', 93.4], ['G4', 94.4], ['D5', 95.6]].forEach(m => cue(m[1], 7, (S, t) => Y.iron(S, S.music, t, N(m[0]), { g: 0.23, dur: m[0] === 'D5' ? 7 : 3.8 })));
+  [['D4', 92.0], ['A4', 93.4], ['G4', 94.4], ['D5', 95.6]].forEach(m => cue(m[1], 7, (S, t) => warm(S, S.music, t, N(m[0]), { g: 0.23, dur: m[0] === 'D5' ? 7 : 3.8 })));
 
   /* ---------- title ---------- */
-  cue(96.2, 4.8, (S, t, d) => { Y.pad(S, S.music, t, [N('D2'), N('A2'), N('D3'), N('F#3'), N('A3')], d - 0.5, { g: 0.1, a: 0.7, r: 3.2, cut: 1200 }); Y.iron(S, S.music, t + 0.15, N('D3'), { g: 0.28, dur: 6 }); Y.boom(S, S.sfx, t + 0.1, { g: 0.35, f: 70, dur: 3 }); });
+  cue(96.2, 4.8, (S, t, d) => { Y.pad(S, S.music, t, [N('D2'), N('A2'), N('D3'), N('F#3'), N('A3')], d - 0.5, { g: 0.1, a: 0.7, r: 3.2, cut: 1200 }); warm(S, S.music, t + 0.15, N('D3'), { g: 0.28, dur: 6 }); Y.boom(S, S.sfx, t + 0.1, { g: 0.35, f: 70, dur: 3 }); });
   C.sort((a, b) => a.t - b.t);
 
   /* ---------- running a score ---------- */

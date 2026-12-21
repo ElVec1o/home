@@ -76,6 +76,11 @@
   function headTick(dt) {
     const fp = view.fp, W = S.world; if (look.yawT == null || fp.yaw == null) { fp.yaw = W.face; look.yawT = W.face; look.pitchT = 0; fp.pitch = 0; }
     look.idle += dt;
+    if (!look.locked && (look.denied || !lockOK()) && look.inCv && !ptr.size && !paused && !view.cine && !W.hide && !document.documentElement.classList.contains('ptouch')) {       // TUNING: the no-lock look: the outer 22% of the picture turns the head, up to 1.7 rad/s at the very edge
+      const ex = Math.abs(look.ax) - 0.78, ey = Math.abs(look.ay) - 0.86;
+      if (ex > 0) { look.yawT -= Math.sign(look.ax) * Math.min(1, ex / 0.2) * 1.7 * (view.fp.sens || 1) * dt; look.idle = 0; look.edge = (look.edge || 0) + dt; Tut.input('look'); }
+      if (ey > 0) { look.pitchT = Math.max(-MAXP, Math.min(MAXP, look.pitchT - Math.sign(look.ay) * Math.min(1, ey / 0.1) * 1.0 * (view.fp.sens || 1) * dt * (look.invY ? -1 : 1))); look.idle = 0; }
+    }
     const turn = held('arrowright', '') - held('arrowleft', ''); if (turn && !paused) { look.yawT -= turn * dt * 1.9; look.idle = 0; Tut.input('look'); }
     if (look.idle > 0.7 && !W.hide) {
       if (W.goal && W.speedNow > 0.3 && W.vh != null) { look.yawT += angDiff(look.yawT, W.vh) * Math.min(1, dt * 3.4); look.pitchT += (0.04 - look.pitchT) * Math.min(1, dt * 2.5); }          // a walk to a spot turns the head to where it goes, gently
@@ -200,7 +205,7 @@
   /* ---------- panels ---------- */
   let cur = null;
   function openPanel(p, st) { if (!p) return; if (look.locked) look.relock = true; releaseLock(); if (S && S.world) { const W0 = S.world; W0.sp = 0; W0.speedNow = 0; W0.turn = 0; if (W0.goal) Wd.cancelGoal(S, 'panel'); } cur = st || { kind: 'sheet' }; cur.build = cur.build || null; $('panel-title').textContent = p.title; $('panel-body').innerHTML = p.body; $('panel').hidden = false; paused = true; const f = $('panel-body').querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
-  function closePanel() { const was = !$('panel').hidden; $('panel').hidden = true; paused = false; cur = null; $('stage3d').focus({ preventScroll: true }); if (was && look.relock && mode === 'A') { look.relock = false; setTimeout(requestLock, 50); } }
+  function closePanel() { const was = !$('panel').hidden; $('panel').hidden = true; paused = false; cur = null; $('stage3d').focus({ preventScroll: true }); if (was && look.relock && mode === 'A') { look.relock = false; setTimeout(() => requestLock(true), 50); } }
   function refreshPanel() {
     if (!cur) return; let p = null;
     if (cur.kind === 'fuse') p = HUD.fuse(S); else if (cur.kind === 'keypad') p = HUD.keypad(S, ctx); else if (cur.kind === 'airlock') p = HUD.airlock(S); else if (cur.kind === 'reader') p = HUD.reader(S, ctx);
@@ -447,29 +452,39 @@
   const isTouchUI = () => document.documentElement.classList.contains('ptouch');
   const lockOK = () => !!(cv.requestPointerLock && !isTouchUI() && !window.__noPointerLock);
   /* v0.2: ask for raw (unaccelerated) mouse movement first, which is what a first-person game wants; where the browser does not offer it, ask plainly; where it refuses both, the free-cursor drag takes over (never a dead button) */
-  function requestLock() {
-    if (!lockOK() || look.locked || mode !== 'A') return; const fail = () => { look.free = true; showLockHint(); };
-    const plain = () => { try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(fail); } catch (e) { fail(); } };
-    try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain); } catch (e) { plain(); }
-    clearTimeout(look.lt); look.lt = setTimeout(() => { if (!look.locked) { look.free = true; showLockHint(); } }, 900);
+  /* v1.0x (the author, angrily: "in Passage the mouse seems stuck"): the lock can be lost or refused without the player knowing (Esc, alt-tab, a menu, an embedding page, a browser without the API) and then a plain mouse move did
+     nothing at all. Now: (1) every click on the picture asks for the lock again unless the browser has really refused it (look.denied); (2) a refused lock switches on the no-lock look: move the pointer to the left or right
+     edge of the picture to turn, or hold the button and drag; (3) the prompt says which of these is true. MODEL: the unadjusted-movement request is tried first, its rejection is not a refusal, only the plain request's is. */
+  function lockFailed() {
+    const now = performance.now(); look.free = true; look.unadj = false;
+    if (look.auto || (look.everLocked && now - look.lostAt < 1800)) { look.transient = true; }      // Chrome refuses a re-lock for a moment after Esc: not a denial, the next click tries again
+    else look.denied = true;
+    showLockHint();
+  }
+  function requestLock(auto) {       // auto: the game asks by itself (after a panel closes), possibly with no fresh click: a refusal then is never counted as the browser's denial
+    if (!lockOK() || look.locked || mode !== 'A') return; const now = performance.now(); if (now - (look.reqAt || 0) < 250) return; look.reqAt = now; look.transient = false; look.auto = auto === true;
+    const plain = () => { look.unadj = false; try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(lockFailed); } catch (e) { lockFailed(); } };
+    look.unadj = true;
+    try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.then) r.then(() => { look.unadj = false; }, plain); } catch (e) { plain(); }
+    clearTimeout(look.lt); look.lt = setTimeout(() => { if (!look.locked) lockFailed(); }, 1200);
   }
   function releaseLock() { try { if (document.pointerLockElement === cv) { look.wantRelock = true; document.exitPointerLock(); } } catch (e) { /* none */ } }
   let lockShown = 0;      // round 14: the big 'Click to look around' banner shrinks to a corner chip after 4 s (review13 #6)
   function showLockHint() {
     const h = $('lockhint'); if (!h) return;
     const idle = mode === 'A' && !look.locked && !isTouchUI() && !paused && !(view && view.cine) && S && !S.over && !(S.world && S.world.hide);
-    if (!lockOK()) {       // v0.9x playtest: where the browser cannot lock the pointer a "Click to look around" button did nothing; say how to look instead, once, and never offer a dead button
-      h.hidden = !(idle && !look.dragged); h.classList.add('small', 'info'); h.textContent = 'Hold the mouse button and drag to look around'; return;
+    if (!lockOK() || look.denied) {       // v0.9x playtest: where the browser cannot lock the pointer a "Click to look around" button did nothing; say how to look instead, once, and never offer a dead button
+      h.hidden = !(idle && !look.dragged); h.classList.add('small', 'info'); h.textContent = 'The browser would not capture the mouse: move to the screen edge, or hold the button and drag, to look'; return;
     }
     h.classList.remove('info'); h.hidden = !idle; if (h.hidden) lockShown = 0; else if (!lockShown) lockShown = performance.now();
-    h.classList.toggle('small', look.free || look.everLocked || (lockShown > 0 && performance.now() - lockShown > 4000)); h.textContent = look.free || look.everLocked ? 'Click here to capture the mouse (Esc frees it)' : 'Click to look around';
+    h.classList.toggle('small', lockShown > 0 && performance.now() - lockShown > 4000); h.textContent = look.everLocked ? 'Mouse released: click to look again' : 'Click to look around';
   }
   document.addEventListener('pointerlockchange', () => {
     const was = look.locked; look.locked = document.pointerLockElement === cv; if (look.locked) { look.everLocked = true; look.free = false; look.lockAt = performance.now(); Tut.input('lock'); }
-    else if (was) { if (!look.wantRelock) { look.free = true; look.relock = false; } look.wantRelock = false; }       // Esc: the user took the mouse back
+    else if (was) { look.lostAt = performance.now(); lockShown = 0; if (!look.wantRelock) { look.free = true; look.relock = false; } look.wantRelock = false; }       // Esc: the user took the mouse back
     showLockHint();
   });
-  document.addEventListener('pointerlockerror', () => { look.free = true; showLockHint(); });
+  document.addEventListener('pointerlockerror', () => { if (look.unadj) return; lockFailed(); });
   setInterval(showLockHint, 400);
   document.addEventListener('mousemove', (ev) => { if (!look.locked || !S || !view || mode !== 'A' || paused || view.cine) return; if (performance.now() - look.lockAt < 80) return;       // v0.2: Chrome sends one huge jump when the lock is taken
     const mx = Math.max(-180, Math.min(180, ev.movementX || 0)), my = Math.max(-180, Math.min(180, ev.movementY || 0)); const k = 0.0022 * (view.fp.sens || 1); turnBy(mx * k, my * k * (look.invY ? -1 : 1)); Tut.input('look'); });
@@ -522,14 +537,14 @@
     if (mode === 'A' && S.world.hide && !paused && !view.cine) { Wd.unhide(S); drain(); return; }          // v0.41: tap anywhere comes out of the locker
     if (ev.pointerType === 'mouse' && ev.button > 0) return; if (paused || view.cine || S.over) return;
     if (ev.pointerType === 'mouse' && look.locked) { clickCentre(!!ev.shiftKey); return; }
-    if (ev.pointerType === 'mouse' && !look.everLocked && !look.free && lockOK()) { requestLock(); return; }        // the very first click captures the mouse
+    if (ev.pointerType === 'mouse' && !look.denied && lockOK()) { requestLock(); return; }        // a click captures the mouse (the first time, and again after Esc or any loss); only a real refusal falls through to the drag and edge look
     ptr.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, px, py, t: performance.now(), moved: 0, id: ev.pointerId, type: ev.pointerType });
     try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* none */ }
   });
   cv.addEventListener('pointermove', (ev) => {
     if (S && view && mode === 'A') {
       const rc0 = cv.getBoundingClientRect(), px = ev.clientX - rc0.left, py = ev.clientY - rc0.top;
-      if (ev.pointerType === 'mouse' && !look.locked) { look.px = px; look.py = py; const nd = toNdc(px, py); look.ax = nd[0]; look.ay = nd[1]; look.pmoved = 0.001; Tut.input('mouse'); }
+      if (ev.pointerType === 'mouse' && !look.locked) { look.inCv = true; look.btn = ev.buttons > 0; look.px = px; look.py = py; const nd = toNdc(px, py); look.ax = nd[0]; look.ay = nd[1]; look.pmoved = 0.001; Tut.input('mouse'); }
       const q = ptr.get(ev.pointerId);
       if (q) { const dx = ev.clientX - q.x, dy = ev.clientY - q.y; q.moved += Math.abs(dx) + Math.abs(dy); q.x = ev.clientX; q.y = ev.clientY;
         if (q.moved > (q.type === 'mouse' ? 6 : 10) && !paused && !view.cine && !S.world.hide) { look.dragged = true; const k = (q.type === 'mouse' ? 0.0026 : 0.0052) * (view.fp.sens || 1); turnBy(dx * k, dy * k * (q.type === 'mouse' && look.invY ? -1 : 1)); Tut.input(q.type === 'mouse' ? 'look' : 'touch'); } else if (q.moved > 10) { /* looking while hidden is limited to a cone by the scene */ turnBy(dx * 0.003, dy * 0.003); } }
@@ -548,7 +563,7 @@
     }
   };
   cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', (ev) => { ptr.delete(ev.pointerId); });
-  cv.addEventListener('pointerleave', (ev) => { look.pmoved = 0; });
+  cv.addEventListener('pointerleave', (ev) => { look.pmoved = 0; look.inCv = false; }); cv.addEventListener('pointerenter', () => { look.inCv = true; });
   cv.addEventListener('contextmenu', (ev) => { ev.preventDefault(); });
   cv.addEventListener('wheel', (ev) => { if (mode === 'B' && ctx.view === 'ship') { C.cam.dist = Math.max(30, Math.min(110, C.cam.dist + ev.deltaY * 0.04)); ev.preventDefault(); } }, { passive: false });
   /* touch has no hover, so a tap names what it hit for a moment (the same label the crosshair gets), then the walk starts */
@@ -575,7 +590,7 @@
     cv.addEventListener('pointerdown', (ev) => { pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2 && C) { const a = [...pts.values()]; d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); z0 = C.cam.dist; if (C.drag) C.drag = null; } });
     cv.addEventListener('pointermove', (ev) => { if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2 && C && mode === 'B' && ctx.view === 'ship' && d0) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); C.cam.dist = Math.max(30, Math.min(110, z0 * d0 / Math.max(10, d))); } });
     const up = (ev) => { pts.delete(ev.pointerId); if (pts.size < 2) d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
-  $('lockhint').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); }); $('lockhint').addEventListener('click', (ev) => { ev.stopPropagation(); audio(); look.free = false; requestLock(); });
+  $('lockhint').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); }); $('lockhint').addEventListener('click', (ev) => { ev.stopPropagation(); audio(); look.free = false; look.denied = false; requestLock(); });
 
   /* ---------- keyboard ---------- */
   addEventListener('keydown', (ev) => {

@@ -329,7 +329,7 @@ void main(){
     const nShard = phone() ? 22 : touchy() ? 38 : 56, nSd = metal.seamNormal;
     for (let i = 0; i < nShard; i++) {
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3), r4 = hash(i, 4), r5 = hash(i, 5), size = 0.14 + 0.85 * Math.pow(r1, 2.4);
-      const m = metal.shard(i, size); m.visible = false; S.shardGroup.add(m);
+      const m = metal.shard(i, size); m.scale.multiply(V(1 + 0.25 * hash(i, 21), 1, 0.8 + 0.25 * hash(i, 22))); m.visible = false; S.shardGroup.add(m);      // round 8: each piece also stretched on its own (no two alike)
       const lat = V(hash(i, 6) - 0.5, hash(i, 7) - 0.5, hash(i, 8) - 0.5).multiplyScalar(4.2);
       S.shards.push({ m, p0: S.seamC.clone().add(lat), v: nSd.clone().multiplyScalar((r2 * 2 - 1) * 2.1 + (r2 > 0.5 ? 0.35 : -0.35)).add(V(hash(i, 9) - 0.5, hash(i, 10) - 0.5, hash(i, 11) - 0.5).multiplyScalar(0.7)), ax: V(r3 - 0.5, r4 - 0.5, r5 - 0.5).normalize(), w: 0.3 + hash(i, 12) * 2.4, cool: 1.0 + hash(i, 13) * 2.6, ph: hash(i, 14) * 6.28, t0: hash(i, 15) * 0.25 });
     }
@@ -436,34 +436,57 @@ void main(){
   /* a fireball is a ribbon along its path: a hot white head, a violet shock sheath in a cone behind it, an orange wake of turbulence, sparks shed from it.
      It lights up only below ~16 units of altitude (the air is what burns). */
   function buildStreaks() {
-    S.streaks = [];
-    const vs = `varying vec2 vUv; varying vec3 vWp; uniform vec3 uA,uB; uniform float uWid;
-void main(){ vUv=uv; vec3 ax=uB-uA; vec3 mid=(uA+uB)*0.5; vec3 side=normalize(cross(ax,cameraPosition-mid)+vec3(1e-5)); vec3 pos=mix(uA,uB,uv.x)+side*(uv.y-0.5)*uWid; vWp=pos; gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.0); }`;
-    const fs = `varying vec2 vUv; varying vec3 vWp; uniform float uLen,uWid,uTime,uBright,uSeed,uR; uniform vec3 uC;
+    S.streaks = []; S.rocks = [];
+    /* round 8 rebuild (the author: "ridiculous shapes when the fragments are arriving"). The old ribbon was a quad whose head was clipped by the quad's own end (a white trapezoid, worst when the fragment came toward the camera)
+       and whose violet bow-shock cone was cut by the quad's sides (two violet wings). Now: (1) the quad reaches past the head and is wider than every term in it, so nothing is clipped; (2) the head is a ROUND core with a gaussian
+       corona; (3) the train is a tapering wake that starts at the rock and thins out (no cone); (4) a real lumpy rock (displaced sphere, dark crust with glowing cracks) sits at the head; (5) chips shed from it (S.chips). MODEL: ablation train; TUNING: all widths in units of the core radius uR0. */
+    const vs = `varying vec2 vUv; varying vec3 vWp; uniform vec3 uA,uB; uniform float uWid,uPad,uLen;
+void main(){ vUv=uv; vec3 ax=normalize(uB-uA+vec3(1e-5)); vec3 head=uB; vec3 tail=uA; vec3 mid=(tail+head+ax*uPad)*0.5; float L=uLen+uPad; vec3 side=normalize(cross(ax,cameraPosition-mid)+vec3(1e-5)); vec3 pos=tail+ax*(uv.x*L)+side*(uv.y-0.5)*uWid; vWp=pos; gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.0); }`;
+    const fs = `varying vec2 vUv; varying vec3 vWp; uniform float uLen,uWid,uPad,uTime,uBright,uSeed,uR0,uR; uniform vec3 uC;
 float h31(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.2,0.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<4;i++){ s+=a*n3(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }
+float fbm(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<3;i++){ s+=a*n3(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }
 void main(){
- float x=vUv.x, y=(vUv.y-0.5)*2.0; float dw=(1.0-x)*uLen, yw=y*uWid*0.5;
+ float L=uLen+uPad; float dw=uLen-vUv.x*L; float yw=(vUv.y-0.5)*uWid; float r0=uR0;
  float alt=length(vWp-uC)-uR; float on=smoothstep(17.0,7.0,alt);
- float w=0.18+0.16*pow(dw,0.62);                                                      // the wake widens as it ages
- float prof=exp(-pow(yw/w,2.0)*1.5);
- float tailI=exp(-dw*0.13);
- float turb=0.45+1.1*fbm(vec3(dw*0.55-uTime*2.2, yw*1.1, uSeed));
- float wake=prof*tailI*turb;
- float head=exp(-(dw*dw*1.6+yw*yw*5.0))*60.0;
- float cone=0.34*dw; float shell=exp(-pow((abs(yw)-cone)/(0.1+0.045*dw),2.0))*exp(-dw*0.38)*step(0.02,dw)*step(dw,26.0);       // the bow shock: a thin cone of violet plasma
- float inside=step(abs(yw),cone)*exp(-dw*0.25)*0.35*smoothstep(0.0,0.6,dw);
- vec3 hot=mix(vec3(1.0,0.93,0.78),vec3(1.0,0.5,0.14),smoothstep(0.0,5.0,dw)); hot=mix(hot,vec3(0.72,0.13,0.035),smoothstep(5.0,22.0,dw));
- vec3 col=hot*wake*5.0+vec3(1.0,0.9,0.75)*head+vec3(0.55,0.42,1.5)*shell*10.0+vec3(1.0,0.45,0.15)*inside*3.0;
- vec2 cell=floor(vec2(dw*1.8-uTime*5.0, yw*1.6)); float hh=h31(vec3(cell,uSeed)); float sp=step(0.965,hh)*exp(-dw*0.12)*prof; col+=vec3(1.0,0.72,0.35)*sp*6.0;      // sparks shed
- col*=on*uBright*smoothstep(0.0,0.02,x)*smoothstep(0.0,0.05,1.0-abs(y));
- gl_FragColor=vec4(col,1.0); }`;
+ float rr=length(vec2(dw,yw));                                              // distance from the head (round)
+ float core=exp(-pow(rr/(r0*0.85),2.0))*14.0;                                              // white-hot round core
+ float corona=exp(-pow(rr/(r0*2.6),2.0))*1.6;                                              // orange corona, gaussian: nothing is clipped at the quad's edge
+ float behind=smoothstep(-0.1*r0,0.8*r0,dw);                                               // the wake exists only behind the rock
+ float w=r0*(0.55+0.2*pow(max(dw,0.0)/r0,0.7)); float prof=exp(-pow(yw/w,2.0)*1.4);
+ float taper=smoothstep(0.0,0.22,vUv.x/(uLen/L));                                          // the far tail fades out, it does not end
+ float turb=0.6+0.9*fbm(vec3(dw*0.9/r0-uTime*2.0, yw*1.4/r0, uSeed));
+ float wake=prof*exp(-dw/(r0*8.0))*turb*behind*taper;
+ vec3 hot=mix(vec3(1.0,0.92,0.76),vec3(1.0,0.48,0.12),smoothstep(0.0,r0*4.0,dw)); hot=mix(hot,vec3(0.6,0.1,0.03),smoothstep(r0*4.0,r0*16.0,dw));
+ vec2 cell=floor(vec2(dw*2.0/r0-uTime*4.0, yw*2.2/r0)); float hh=h31(vec3(cell,uSeed)); float sp=step(0.975,hh)*exp(-dw/(r0*8.0))*prof*behind*taper;
+ vec3 col=hot*wake*4.5+vec3(1.0,0.9,0.75)*core+vec3(1.0,0.5,0.16)*corona+vec3(0.5,0.4,1.2)*exp(-pow(rr/(r0*1.5),2.0))*0.5+vec3(1.0,0.72,0.35)*sp*5.0;
+ col*=on*uBright; gl_FragColor=vec4(col,1.0); }`;
     for (let i = 0; i < 6; i++) {
       const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, vertexShader: vs, fragmentShader: fs,
-        uniforms: { uA: { value: V(0, 0, 0) }, uB: { value: V(1, 0, 0) }, uLen: { value: 1 }, uWid: { value: 3 }, uTime: { value: 0 }, uBright: { value: 1 }, uSeed: { value: i * 3.3 }, uC: { value: V(0, -155, 0) }, uR: { value: 100 } } }));
-      m.frustumCulled = false; m.visible = false; scene.add(m); S.streaks.push(m);
+        uniforms: { uA: { value: V(0, 0, 0) }, uB: { value: V(1, 0, 0) }, uLen: { value: 1 }, uWid: { value: 3 }, uPad: { value: 1 }, uR0: { value: 0.4 }, uTime: { value: 0 }, uBright: { value: 1 }, uSeed: { value: i * 3.3 }, uC: { value: V(0, -155, 0) }, uR: { value: 100 } } }));
+      m.frustumCulled = false; m.visible = false; m.renderOrder = 2; scene.add(m); S.streaks.push(m);
+      // the rock: a lumpy body (displaced sphere), flattened and stretched, dark crust, cracks that glow
+      const g = new T.IcosahedronGeometry(1, 3), pa = g.attributes.position, sd = i * 7.3 + 1.1;
+      const vn = (x, y, z) => { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, u = a => a * a * (3 - 2 * a), q = (a, b, c) => hash(a + c * 17.0, b + sd); return mix(mix(mix(q(ix, iy, iz), q(ix + 1, iy, iz), u(fx)), mix(q(ix, iy + 1, iz), q(ix + 1, iy + 1, iz), u(fx)), u(fy)), mix(mix(q(ix, iy, iz + 1), q(ix + 1, iy, iz + 1), u(fx)), mix(q(ix, iy + 1, iz + 1), q(ix + 1, iy + 1, iz + 1), u(fx)), u(fy)), u(fz)); };
+      for (let k = 0; k < pa.count; k++) { const x = pa.getX(k), y = pa.getY(k), z = pa.getZ(k), d = 0.62 + 0.5 * vn(x * 1.3 + 5, y * 1.3, z * 1.3) + 0.22 * vn(x * 3.1, y * 3.1 + 2, z * 3.1) + 0.07 * vn(x * 7.7, y * 7.7, z * 7.7 + 9); pa.setXYZ(k, x * d, y * d * 0.72, z * d * 0.88); }
+      g.computeVertexNormals();
+      const rm = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uHeat: { value: 1 }, uSeed: { value: sd } },
+        vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vV; void main(){ vP=position; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+        fragmentShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV; uniform float uHeat,uSeed;
+float h31(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.2,0.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+void main(){ vec3 p=vP*2.4+uSeed; float c=n3(p)*0.6+n3(p*2.3)*0.3+n3(p*5.1)*0.1; float crack=smoothstep(0.1,0.0,abs(c-0.5)-0.02);
+ float fres=pow(1.0-max(dot(normalize(vN),normalize(vV)),0.0),2.0);
+ vec3 crust=vec3(0.07,0.05,0.045)*(0.6+0.8*c); vec3 glow=mix(vec3(1.0,0.35,0.08),vec3(1.0,0.85,0.6),c); 
+ vec3 col=crust+glow*(crack*2.2+0.35*c)*uHeat+vec3(1.0,0.55,0.2)*fres*1.2*uHeat; gl_FragColor=vec4(col,1.0); }` }));
+      rm.frustumCulled = false; rm.visible = false; rm.renderOrder = 1; scene.add(rm); S.rocks.push(rm);
     }
+    // chips shed by the fragments and the ejecta of the ground hit: points on the CPU, each a pure function of the film time
+    const NC = 6 * 22 + 150, cg = new T.BufferGeometry(); cg.setAttribute('position', new T.BufferAttribute(new Float32Array(NC * 3), 3)); cg.setAttribute('aA', new T.BufferAttribute(new Float32Array(NC), 1)); cg.setAttribute('aS', new T.BufferAttribute(new Float32Array(NC), 1));
+    S.chips = new T.Points(cg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPx: { value: 1 } },
+      vertexShader: 'attribute float aA; attribute float aS; varying float vA; uniform float uPx; void main(){ vA=aA; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.0,aS*uPx*700.0/max(0.1,-mv.z)); }',
+      fragmentShader: 'varying float vA; void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d)*2.0; float a=smoothstep(1.0,0.2,r)*vA; vec3 c=mix(vec3(1.0,0.4,0.1),vec3(1.0,0.9,0.7),smoothstep(0.5,1.0,vA)); gl_FragColor=vec4(c*a*2.0,1.0); }' }));
+    S.chips.frustumCulled = false; S.chips.visible = false; S.chips.renderOrder = 3; S.chips.userData.n = NC; scene.add(S.chips);
   }
 
 
@@ -497,7 +520,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   function hideAll() {
     S.seam.set(-9, 0, 0, V(0.4, 0.8, 0.3));      // every shot starts from the same seam state, so seeking never leaks the S6 key light into S7 or S8
     S.stars.visible = false; S.neb.visible = false; E.group.visible = false; metal.group.visible = false; S.station.visible = false; ark.group.visible = false; S.pb.group.visible = false; S.star.visible = false; S.sparks.mesh.visible = false; S.torchTool.group.visible = false; S.seam.set(9, 0, 0);
-    S.streaks.forEach(m => { m.visible = false; }); S.sp4.visible = false; S.gas.forEach(g => { g.visible = false; }); S.shards.forEach(s => { s.m.visible = false; }); S.sun.castShadow = false; S.sun.color.setHex(0xfff1de); S.sun.intensity = 3; S.hemi.intensity = 0; S.earthL.intensity = 0; scene.fog = null; S.torch.intensity = 0; S.flashL.intensity = 0;
+    S.streaks.forEach(m => { m.visible = false; }); S.rocks.forEach(m => { m.visible = false; }); S.chips.visible = false; S.sp4.visible = false; S.gas.forEach(g => { g.visible = false; }); S.shards.forEach(s => { s.m.visible = false; }); S.sun.castShadow = false; S.sun.color.setHex(0xfff1de); S.sun.intensity = 3; S.hemi.intensity = 0; S.earthL.intensity = 0; scene.fog = null; S.torch.intensity = 0; S.flashL.intensity = 0;
     S.sun.target.position.set(0, 0, 0); S.sun.position.set(0, 120, 0); metal.setFill(V(0, 1, 0), new T.Color(0, 0, 0), 0); metal.setSun(V(1, 0, 0), new T.Color(1, 1, 1), 1); metal.setEarthDir(V(0, 1, 0), 0); ark.setBurn(0); ark.group.position.set(0, 0, 0); ark.group.rotation.set(0, 0, 0); ark.group.scale.setScalar(1); metal.heat(0); metal.hot(V(0, 0, 0), 0); metal.group.rotation.set(0, 0, 0); metal.group.position.set(0, 0, 0); metal.group.scale.setScalar(1);
     metal.halves[0].rotation.set(0, 0, 0); metal.halves[1].rotation.set(0, 0, 0); metal.halves[0].position.copy(metal.halves[0].geometry.userData.center ? V(...metal.halves[0].geometry.userData.center) : V(0, 0, 0)); metal.halves[1].position.copy(V(...metal.halves[1].geometry.userData.center));
     E.group.rotation.set(0, 0, 0); E.group.position.set(0, 0, 0); E.u.uRing.value = -1; E.u.uCrater.value = 0; E.u.uSoot.value = 0; E.u.uFire.value = 0; E.u.uLights.value = 1; E.u.uCloud.value = 1; E.u.uPow.value = 1; if (E.u.uFlashK) E.u.uFlashK.value = 0;
@@ -512,7 +535,10 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
      fitK widens the vertical field until the horizontal field matches what 16:9 shows, up to a half-angle of 42 degrees (TUNING); it is 1 for any window that is 16:9 or wider. */
   const fitK = fov => Math.max(1, Math.min((16 / 9) / Math.max(0.2, cam.aspect), 0.9 / Math.tan(fov * Math.PI / 360)));
   const setCam = (p, look, fov, roll) => { cam.position.copy(p); cam.fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * fitK(fov)) * 180 / Math.PI; cam.up.set(Math.sin(roll || 0), Math.cos(roll || 0), 0); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
-  const shake = (t, a, f) => V(noise1(t * (f || 11)) * a, noise1(t * (f || 11) + 40) * a, noise1(t * (f || 11) + 80) * a);
+  /* round 8 (the author: the picture jitters at close range, at the break and at the burn): the shake was value noise (a new random value every 1/f s, C1 only, and its amplitude was switched on or off in one frame at the crack, the impact and the ignition).
+     It is now a sum of three incommensurate sines (smooth to every derivative, no cell edges), f is the angular rate in rad/s of the slowest one (6 = about 1 Hz); callers ramp the amplitude with smoothsteps. TUNING. */
+  const smn = (x, k) => 0.55 * Math.sin(x + 1.3 + k * 2.1) + 0.3 * Math.sin(x * 1.73 + 4.1 + k * 3.7) + 0.15 * Math.sin(x * 2.91 + 0.7 + k * 5.3);
+  const shake = (t, a, f) => V(smn(t * (f || 11), 0) * a, smn(t * (f || 11), 1) * a, smn(t * (f || 11), 2) * a);
 
   /* ---------- the plates: shot 1, drawn flat ---------- */
   let plate = null;
@@ -793,8 +819,10 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   const OMEGA = Math.PI * 2 / 9, TILT = [0.5, -0.3];
   let phiTab = null;
   function phiAt(s) {                                           // integral of the camera frame's angular speed: attached at first, free after release
-    if (!phiTab) { phiTab = new Float32Array(1601); let a = THETA0; for (let i = 0; i <= 1600; i++) { phiTab[i] = a; const u = i / 1600; a += OMEGA * (15.5 / 1600) * (1 - sm(0.22, 0.52, u)); } }
-    return phiTab[clamp(Math.round(s / 15.5 * 1600), 0, 1600)];
+    /* round 8: this was a 1600-entry table read with Math.round (a step of 1/100 s, so at 60 fps the camera angle advanced by one or two steps in turn: a stutter of up to 15 px of acceleration in the close-up).
+       It is now the exact integral: phi = THETA0 + OMEGA * 15.5 * (u - I(u)), I(u) = the integral of smoothstep(0.22, 0.52, v) from 0 to u = (b - a)(x^3 - x^4/2) + max(0, u - b), x = clamp((u - a) / (b - a), 0, 1). */
+    const u = clamp(s / 15.5, 0, 1), a = 0.22, b = 0.52, x = clamp((u - a) / (b - a), 0, 1), I = (b - a) * (x * x * x - x * x * x * x / 2) + Math.max(0, u - b);
+    return THETA0 + OMEGA * 15.5 * (u - I);
   }
   const THETA0 = 3.4;                                           // MODEL/TUNING: the phase at which the cut face is lit by the sun at the start of S2 (found by a search over the first five seconds)
   const bodyTheta = s => THETA0 + OMEGA * s;
@@ -815,7 +843,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     look.copy(fc).addScaledVector(ft, mix(slide + 0.6, 0.4, pull)).multiplyScalar(1 - pull * 0.9).addScaledVector(V(0, 0, 0), pull * 0.9);
     local.multiplyScalar(1).addScaledVector(V(0.0, 0.0, 0), 0); local.add(V(-2.5 * far, 1.2 * far, 3 * far));
     const wp = local.clone().applyQuaternion(qf), wl = look.clone().applyQuaternion(qf);
-    const hh = shake(t, 0.012 * (1 - pull) + 0.01, 6);
+    const hh = shake(t, 0.008 * (1 - pull) + 0.006, 5);
     // the far shots: once the camera has let go of the turning frame it drifts round to the sunward side, so that the cut face comes round lit and in view (MODEL: a hero direction between the sun and the side; TUNING: weights)
     { const sdir = SUNW(), side = new T.Vector3().crossVectors(sdir, V(0, 1, 0)).normalize(), hero = sdir.clone().multiplyScalar(0.8).addScaledVector(side, 0.55).addScaledVector(V(0, 1, 0), 0.12).normalize().multiplyScalar(mix(21, 17.5, sm(0.8, 1, u)));
       const k = sm(0.5, 0.76, u), qa = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), wp.clone().normalize()), qb = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), hero.clone().normalize()), dd = mix(wp.length(), hero.length(), k);
@@ -859,7 +887,8 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   shot.S4 = function (u, s, t) {
     S.stars.visible = true; sky(3.6, s, 1.0); metal.group.visible = true; const tl = TL(), tc = tl.crack, tau = t - tc, post = tau > 0;
     const sunDir = SUNW(); metal.setSun(sunDir, new T.Color(1, 0.95, 0.88), 4.6); metal.setEarthDir(V(0.5, -0.2, -0.85), 1.1); metal.setFill(V(0.4, -0.3, 0.8), new T.Color(0.4, 0.58, 1.0), 0.7); metal.time(t);
-    const th = post ? bodyTheta(tc - tl.shots.S2[0]) + 0.15 : bodyTheta(t - tl.shots.S4[0] + 3);
+    /* round 8: the body's turn used to jump at the crack (post: a fixed phase 3.6 rad away from the pre phase, so on the first frame after TL.crack the whole body snapped to another face, which read as a glitch). The turn is now continuous: it carries on at OMEGA and slows to a stop (e-fold 0.7 s), the halves' own spin then takes over. */
+    const th = bodyTheta((post ? tc : t) - tl.shots.S4[0] + 3) + (post ? OMEGA * 0.7 * (1 - Math.exp(-tau / 0.7)) : 0);
     metal.group.rotation.set(TILT[0] * 0.5 + 0.9, TILT[1] + 0.35, th, 'XYZ'); const A = metal.halves[0], B = metal.halves[1], cA = V(...A.geometry.userData.center), cB = V(...B.geometry.userData.center), nS = metal.seamNormal;
     const sep = post ? 0.22 * (1 - Math.exp(-tau * 1.3)) * 4 + tau * 0.55 : 0;
     A.position.copy(cA).addScaledVector(nS, -sep - (post ? 0.12 * sm(0, 0.12, tau) : 0)); B.position.copy(cB).addScaledVector(nS, sep);
@@ -873,7 +902,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     const dir0 = V(0.2, 0.28, 1).normalize(), side = V(1, 0, 0);
     let d = post ? mix(7.2, 34, easeOut(pull)) : mix(24, 7.2, easeOut(push)), az = post ? mix(-0.35, 0.35, pull) : mix(-0.95, -0.35, push);      // the camera stays on the sunward side of the body (the sun is at azimuth -0.73): the push-in looks at a lit face, not at the dark back
     const p = crackW.clone().add(V(Math.sin(az) * d * 0.9, d * mix(0.22, 0.36, pull), Math.cos(az) * d * 0.9));
-    const sh = shake(t, post ? 0.3 * Math.exp(-tau * 2.6) * (d / 7) : 0.02 * push, 17);
+    const sh = shake(t, post ? 0.12 * sm(0, 0.1, tau) * Math.exp(-tau * 2.2) * (d / 7) : 0.012 * push, post ? 9 : 4);      // round 8: the kick of the break was 0.3 at 17 rad/s, switched on in one frame (a 165 px/frame2 shudder); now a 0.12 push with a 0.1 s rise, 9 rad/s
     setCam(p.add(sh), crackW.clone().addScaledVector(V(1, 0, 0).applyQuaternion(metal.group.quaternion), post ? mix(0, 3, pull) : 0), mix(36, 27, pull), 0.04 * Math.sin(t * 0.4));
     // the match cut: the Earth of the last frame of S3 is still in the sky of S4, at the same place on the screen and the same size on the first frame (the body crosses its disc); it stays in the sky as the camera moves
     if (S.s4Earth) { E.group.visible = true; E.group.position.copy(S.s4Earth); E.group.rotation.set(0.22, 4.6 + 0.012 * (TL().shots.S3[1] - TL().shots.S3[0]), 0); E.setSun(SUNW()); E.u.uLights.value = 1.0; E.u.uT.value = t; E.u.uPow.value = 1.05; metal.setEarthDir(S.s4Earth.clone().sub(crackW), 1.1); }
@@ -899,14 +928,28 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     // the fragments: one reaches the ground, the others burst in the air
     const nrm = hitW.clone().sub(STN.C).normalize(), tang = V(0.8, 0, -0.45).addScaledVector(nrm, -V(0.8, 0, -0.45).dot(nrm)).normalize(); const P0 = hitW.clone().addScaledVector(nrm, 27).addScaledVector(tang, 40);
     const plan = [{ dly: 0, len: 22, wid: 4.6, fate: 1, b: 1.0 }, { dly: 0.5, len: 17, wid: 2.0, fate: 0.78, b: 0.7, off: V(3, 5, -2) }, { dly: 0.95, len: 14, wid: 1.6, fate: 0.64, b: 0.55, off: V(-4, 3, 3) }, { dly: 1.5, len: 15, wid: 1.8, fate: 0.9, b: 0.6, off: V(6, -1, -4) }, { dly: 2.1, len: 12, wid: 1.3, fate: 0.52, b: 0.45, off: V(-2, 8, 2) }, { dly: 2.7, len: 10, wid: 1.1, fate: 0.7, b: 0.4, off: V(8, 4, 3) }];
-    const T0 = ti - 3.9, travel = 3.9; let lightK = 0, lightPos = hitW.clone();
+    const T0 = ti - 3.9, travel = 3.9; let lightK = 0, lightPos = hitW.clone(); const chipP = S.chips.geometry.attributes.position.array, chipA = S.chips.geometry.attributes.aA.array, chipS = S.chips.geometry.attributes.aS.array;
     plan.forEach((pl, i) => {
-      const m = S.streaks[i], f = clamp((t - T0 - pl.dly) / travel, 0, 1), end = pl.fate, fh = Math.min(f, end), fadeOut = f >= end ? 1 - clamp((t - (T0 + pl.dly + end * travel)) / 1.8, 0, 1) : 1;
-      const off = pl.off || V(0, 0, 0), a = P0.clone().add(off), b = hitW.clone().add(off.clone().multiplyScalar(0.3)), dirv = b.clone().sub(a);
+      const m = S.streaks[i], rk = S.rocks[i], f = clamp((t - T0 - pl.dly) / travel, 0, 1), end = pl.fate, fh = Math.min(f, end), fadeOut = f >= end ? 1 - clamp((t - (T0 + pl.dly + end * travel)) / 1.8, 0, 1) : 1;
+      const off = pl.off || V(0, 0, 0), a = P0.clone().add(off), b = hitW.clone().add(off.clone().multiplyScalar(0.3)), dirv = b.clone().sub(a), dn = dirv.clone().normalize();
       const head = a.clone().addScaledVector(dirv, fh), tail = a.clone().addScaledVector(dirv, Math.max(0, fh - pl.len / dirv.length()));
-      m.visible = f > 0 && fadeOut > 0.01; const un = m.material.uniforms; un.uA.value.copy(tail); un.uB.value.copy(head); un.uLen.value = tail.distanceTo(head); un.uWid.value = pl.wid * (1 + 0.5 * (i ? 0 : sm(0.7, 1, f))); un.uTime.value = t; un.uBright.value = pl.b * fadeOut * sm(0.0, 0.14, fh) * (f >= end && i ? 1 + 3 * Math.exp(-(t - (T0 + pl.dly + end * travel)) * 5) : 1); un.uC.value.copy(STN.C);
+      const r0 = pl.wid * 0.1, burst = f >= end && i ? t - (T0 + pl.dly + end * travel) : -1;      // round 8: the core radius follows the fragment's size; a fragment that burns up flares once and breaks apart
+      m.visible = f > 0 && fadeOut > 0.01; const un = m.material.uniforms; un.uA.value.copy(tail); un.uB.value.copy(head); un.uLen.value = tail.distanceTo(head); un.uR0.value = r0 * (1 + (burst >= 0 ? 2.5 * Math.exp(-burst * 3) : 0) + (i ? 0 : 0.6 * sm(0.7, 1, f))); un.uWid.value = 9 * un.uR0.value; un.uPad.value = 4 * un.uR0.value; un.uTime.value = t;
+      un.uBright.value = pl.b * fadeOut * sm(0.0, 0.14, fh) * (burst >= 0 ? 1 + 2 * Math.exp(-burst * 5) : 1); un.uC.value.copy(STN.C);
+      // the rock itself: shown while it is whole (a fragment that burns up loses it at the burst), tumbling
+      rk.visible = m.visible && burst < 0.15; rk.position.copy(head); rk.scale.setScalar(r0 * 0.9 * (burst >= 0 ? 1 - sm(0, 0.15, burst) : 1)); rk.rotation.set(t * (0.7 + i * 0.13), t * (0.5 + i * 0.21), 0.3 * i); rk.material.uniforms.uHeat.value = clamp(un.uBright.value / 0.6, 0, 1.6) * sm(17, 7, head.distanceTo(STN.C) - 100);
       if (m.visible) { const br = pl.b * fadeOut * sm(0, 0.14, fh) * (0.3 + 0.7 * fh); if (br > lightK) { lightK = br; lightPos = head; } }
+      // chips: 22 per fragment, born along the path while it is in the air, each with its own sideways drift, fading in about a second
+      for (let j = 0; j < 22; j++) { const tb = T0 + pl.dly + (0.35 + 0.65 * hash(i * 31 + j, 61)) * Math.min(1, end) * travel, age = t - tb, idx = i * 22 + j; if (age < 0 || age > 1.4 || tb < T0 + pl.dly) { chipA[idx] = 0; continue; }
+        const fb = clamp((tb - T0 - pl.dly) / travel, 0, end), pb = a.clone().addScaledVector(dirv, fb), sd = hash(idx, 62) * 6.283, sp = (0.6 + 2.2 * hash(idx, 63)) * (0.5 + r0), side1 = V(-dn.z, 0, dn.x).normalize(), side2 = new T.Vector3().crossVectors(dn, side1);
+        pb.addScaledVector(side1, Math.cos(sd) * sp * age).addScaledVector(side2, Math.sin(sd) * sp * age).addScaledVector(dn, 6 * age * (hash(idx, 64) - 0.3)); chipP[idx * 3] = pb.x; chipP[idx * 3 + 1] = pb.y; chipP[idx * 3 + 2] = pb.z; chipA[idx] = Math.exp(-age * 2.6) * pl.b * sm(17, 7, pb.distanceTo(STN.C) - 100); chipS[idx] = 0.18 + 0.3 * hash(idx, 65); }
     });
+    // the ejecta of the ground hit: 150 grains thrown up out of the impact (ballistic: a fast cone along the normal that falls back over 3 s), a pure function of the time since the hit
+    for (let j = 0; j < 150; j++) { const idx = 132 + j, kk = k - 0.02 * hash(j, 70); if (kk < 0 || kk > 3.6) { chipA[idx] = 0; continue; }
+      const az = hash(j, 71) * 6.283, el = 0.45 + 1.1 * hash(j, 72), spd = 6 + 26 * Math.pow(hash(j, 73), 1.6), tl1 = V(0.8, 0, -0.45).addScaledVector(nrm, -V(0.8, 0, -0.45).dot(nrm)).normalize(), tl2 = new T.Vector3().crossVectors(nrm, tl1);
+      const dd = nrm.clone().multiplyScalar(Math.sin(el)).addScaledVector(tl1, Math.cos(el) * Math.cos(az)).addScaledVector(tl2, Math.cos(el) * Math.sin(az)), q = hitW.clone().addScaledVector(dd, spd * kk).addScaledVector(nrm, -2.4 * kk * kk);
+      chipP[idx * 3] = q.x; chipP[idx * 3 + 1] = q.y; chipP[idx * 3 + 2] = q.z; chipA[idx] = Math.exp(-kk * 0.9) * sm(0, 0.08, kk) * 0.9; chipS[idx] = 0.25 + 0.4 * hash(j, 74); }
+    S.chips.visible = true; S.chips.geometry.attributes.position.needsUpdate = true; S.chips.geometry.attributes.aA.needsUpdate = true; S.chips.geometry.attributes.aS.needsUpdate = true; S.chips.material.uniforms.uPx.value = st.renderer.getPixelRatio() * H / 720;
     // the station is lit by it (lightning from below); the ground and clouds under it too
     S.flashL.position.copy(lightPos).add(V(0, 6, 4)); S.flashL.color.setHex(0xffc890); S.flashL.intensity = 260 * lightK * lightK + (k > 0 ? 500 * Math.exp(-k * 1.8) : 0); S.hemi.color.setHex(0x1c2a48); S.hemi.groundColor.setHex(0x050607); S.hemi.intensity = 0.07;
     if (E.u.uFlashK) { E.u.uFlashPos.value.copy(lightPos); E.u.uFlashK.value = 3.2 * lightK * lightK + (k > 0 ? 11 * Math.exp(-k * 1.7) : 0); }
@@ -914,7 +957,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     // camera: a slow roll and drift, as a station turns
     const roll = mix(-0.1, 0.07, ease(u)) + 0.006 * Math.sin(t * 0.5), pitch = mix(1.03, 0.78, ease(u)), yaw = mix(0.22, -0.05, ease(u));      // the station turns in its orbit: the globe slides and tilts across the window for the whole shot (it was a near-static 14 s frame)
     const look = V(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(100);
-    const sk = k > 0 && k < 3 ? shake(t, 0.08 * Math.exp(-k * 1.5), 19) : V(0, 0, 0);
+    const sk = k > -0.2 && k < 4 ? shake(t, 0.05 * sm(0, 0.12, k) * Math.exp(-k * 1.5), 10) : V(0, 0, 0);      // round 8: smooth sines, a 0.12 s rise (it was value noise at 19 switched on at the impact)
     setCam(V(0, 0, 0).add(sk), look, 30, roll);
     // the station turns slowly in the window and drifts across it (a held frame for 14 s was dead); its lights blink on the film clock
     S.station.position.set(-2.6 + 0.09 * s, -1.9 - 0.015 * s, -13); S.stationG.rotation.set(0.1 * Math.sin(s * 0.21), 0.25 + 0.04 * s, -0.05 + 0.008 * s);
@@ -955,17 +998,17 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     S.earthL.color.setHex(0x6f95e8); S.earthL.position.set(13, -83, -40); S.earthL.target.position.set(0, 0, 0); S.earthL.intensity = 1.1;
     const ang = ringAng(t); ark.update(t); ark.ring.rotation.z = ang;
     const rz = new T.Matrix4().makeRotationZ(ang), tRel = t0 + 0.58 * (tl.shots.S6[1] - t0), angRel = ringAng(tRel);
-    const sway = V(noise1(t * 0.7) * 0.006, noise1(t * 0.9 + 9) * 0.007 + Math.sin(t * 1.57) * 0.003, noise1(t * 0.6 + 20) * 0.005);
+    const swayAt = tt => V(smn(tt * 0.7 * 1.6, 3) * 0.006, smn(tt * 0.9 * 1.6, 4) * 0.007 + Math.sin(tt * 1.57) * 0.003, smn(tt * 0.6 * 1.6, 5) * 0.005), sway = swayAt(t);      // round 8: smooth sines (value noise had cell edges)
     const seg = clamp(u / 0.58, 0, 1), wf = weldFrame(t), wfRel = weldFrame(tRel);
     const cLocal = camLocal(seg, sway), lookLocal = hoopPt(wf.phi).multiplyScalar(1).add(V(0, 0.004, 0));
     const c1 = [cLocal.clone().applyMatrix4(rz).add(ringAtV()), lookLocal.clone().applyMatrix4(rz).add(ringAtV())];
     const wide = sm(0.56, 1.0, u), w1 = ease(wide), pEnd = V(7.5, 5.2, 14), lEnd = V(0.2, 0.2, -1.2);
     // after the release the frame stops: the pose it had at the release is the start of the pull-back
-    const rel = [camLocal(1, V(0, 0, 0)).applyMatrix4(new T.Matrix4().makeRotationZ(angRel)).add(ringAtV()), hoopPt(wfRel.phi).applyMatrix4(new T.Matrix4().makeRotationZ(angRel)).add(ringAtV())];
+    const rel = [camLocal(1, swayAt(tRel)).applyMatrix4(new T.Matrix4().makeRotationZ(angRel)).add(ringAtV()), hoopPt(wfRel.phi).applyMatrix4(new T.Matrix4().makeRotationZ(angRel)).add(ringAtV())];
     // the helmet lifts away from the work: first straight out from the hoop (the weld stays in the middle of the picture), then round to the long view; a smooth start, so that the cut from the window to the open yard is one move
     const outv = rel[0].clone().sub(ringAtV()).setZ(0).normalize(), q0 = rel[0], q1 = rel[0].clone().addScaledVector(outv, 3.6).add(V(0, 0, 0.6)), q2 = pEnd.clone().add(V(-4.5, -2.0, -7)), bz = (a, b, c, d, k) => a.clone().multiplyScalar((1 - k) ** 3).addScaledVector(b, 3 * (1 - k) ** 2 * k).addScaledVector(c, 3 * (1 - k) * k * k).addScaledVector(d, k ** 3);
     const pos = u < 0.58 ? c1[0] : bz(q0, q1, q2, pEnd, w1), look = u < 0.58 ? c1[1] : rel[1].clone().lerp(lEnd, sm(0.3, 0.95, w1));
-    setCam(pos, look, mix(46, 34, w1), u < 0.58 ? 0.03 * Math.sin(t * 0.9) : 0); cam.near = 0.02; cam.updateProjectionMatrix();
+    setCam(pos, look, mix(46, 34, w1), 0.03 * Math.sin((u < 0.58 ? t : tRel) * 0.9) * (1 - w1));      // round 8: the helmet's roll and sway are held at the release and fade out in the pull-back (they were dropped in one frame at 69.83 s: a snap) cam.near = 0.02; cam.updateProjectionMatrix();
     // the seam: welded behind the torch, glowing while it is lit and cooling after
     const sunLocal = sunDir.clone().applyMatrix4(new T.Matrix4().makeRotationZ(-ang)); S.seam.set(wf.phi, wf.on, wf.off, sunLocal);
     // the torch in its glove: tip on the weld point, the hand up the barrel toward the lower right of the helmet camera
@@ -987,11 +1030,12 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   shot.S7 = function (u, s, t) {
     S.stars.visible = true; sky(1.4, s, 1.0); E.group.visible = true; ark.group.visible = true; const tl = TL(), ti = tl.ignite, tau = t - ti;
     E.group.position.set(-170, -60, -330); E.group.rotation.y = 3.3; E.setSun(V(0.7, 0.35, 0.62).normalize()); E.u.uLights.value = 0.5; E.u.uT.value = t; E.u.uPow.value = 1;
-    const sunDir = V(0.62, 0.33, 0.7).normalize(); sunRig(sunDir, 3.8, 0xfff0dc, true, V(0, 0, 0), 14); S.hemi.color.setHex(0x3a63b0); S.hemi.groundColor.setHex(0x080a10); S.hemi.intensity = 0.5;
+    const sunDir = V(0.62, 0.33, 0.7).normalize(); S.hemi.color.setHex(0x3a63b0); S.hemi.groundColor.setHex(0x080a10); S.hemi.intensity = 0.5;
     // the Ark's own motion: at rest, then thrust that builds over three seconds (a drive does not kick, it leans on you) and goes on
     const A = 5.2, x0 = -22, x = tau < 0 ? x0 + tau * 0.05 : tau < 3 ? x0 + A * tau * tau * tau / 18 : x0 + 1.5 * A + 1.5 * A * (tau - 3) + 0.5 * A * (tau - 3) * (tau - 3);
     ark.group.rotation.set(0, -Math.PI / 2, 0); ark.group.position.set(Math.min(x, 900), 0, 0); ark.update(t);
-    const pre = sm(-2.6, -0.05, tau) * 0.22, hot = tau > 0 ? sm(0, 0.35, tau) * (0.62 + 0.38 * sm(0.4, 2.6, tau)) : 0, k = Math.max(pre, hot) * (0.94 + 0.06 * Math.sin(t * 41) * Math.sin(t * 13));
+    sunRig(sunDir, 3.8, 0xfff0dc, true, ark.group.position.clone(), 14);      // round 8: the shadow box stayed at the origin while the Ark flew out of it (the ship's own shadows were cut off and popped at the box edge); it now travels with the ship
+    const pre = sm(-2.6, -0.05, tau) * 0.22, hot = tau > 0 ? sm(0, 0.35, tau) * (0.62 + 0.38 * sm(0.4, 2.6, tau)) : 0, k = Math.max(pre, hot) * (0.965 + 0.035 * Math.sin(t * 5.3) * Math.sin(t * 2.1 + 1));      // round 8: the drive flicker was sin(41 t) sin(13 t) (aliased against 30 and 60 fps: a strobe); now slow and shallow
     ark.setBurn(k);
     const nozzle = V(-5.9, 0, 0).add(ark.group.position);                          // the nozzle is at the Ark's -x side here (it faces +x when it moves off)
     S.torch.position.copy(nozzle).add(V(-1.6, 0.4, 0)); S.torch.color.setHex(0xb8ccff); S.torch.intensity = 55 * k; S.torch.distance = 40;
@@ -1000,8 +1044,8 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     const ax = ark.group.position.x, fol = sm(0.8, 4.0, tau) * 0.985, back = 3 * sm(0, 7, tau) + 13 * sm(3.5, 12.5, tau);
     const cp = V(x0 - 9.5 - back + (ax - x0) * fol, 1.1 + 0.9 * sm(0, 9, tau), 9.0 - 1.5 * sm(0, 6, tau) + 5 * sm(4, 12, tau));
     const tgt0 = V(x0 - 3.6 + (ax - x0 + 3) * (0.7 + 0.28 * sm(3, 8, tau)) * sm(0.3, 3.5, tau), 0.1, 0), tgt = tgt0.clone().lerp(V(ax - 1.0, 0.1, 0), sm(2.5, 6.5, tau));
-    const kick = tau > 0 ? Math.exp(-tau * 0.9) : 0;
-    setCam(cp.add(shake(t, 0.008 + 0.06 * kick + (tau > 0 ? 0.012 * k : 0), 13)), tgt, mix(36, 27, sm(0, 9, tau)), 0.02 * Math.sin(t * 0.3));
+    const kick = tau > 0 ? sm(0, 0.7, tau) * Math.exp(-tau * 0.9) : 0;      // round 8: rises over 0.7 s (it was 1 in the first frame after ignition: the whole frame snapped)
+    setCam(cp.add(shake(t, 0.006 + 0.04 * kick + (tau > 0 ? 0.008 * k : 0), 6)), tgt, mix(36, 27, sm(0, 9, tau)), 0.02 * Math.sin(t * 0.3));
     ui.flash.style.opacity = String(tau > -0.03 && tau < 0.9 ? (tau < 0.05 ? sm(-0.03, 0.05, tau) * 0.1 : 0.1 * Math.exp(-(tau - 0.05) * 9.0)) : 0);      // a short bright blink, not a grey veil (the veil at 80 s greyed the whole sky)
     st.bloom.strength = 0.5 + (tau > 0 ? 0.55 * Math.exp(-tau * 1.6) + 0.12 * k : 0); st.bloom.threshold = 1.2; lens({ ca: 0.0006, streak: 0.8 * k, thr: 2.4, sat: 1.0 });
   };

@@ -5,7 +5,7 @@
   const D = root.ExodusData, Wd = root.ExodusWorld, R = root.ExodusRules;
   const $ = (id) => document.getElementById(id);
   const UI = { app: null };
-  const touchy = () => !!(window.Mobile && window.Mobile.touch);
+  const touchy = () => !!(window.Mobile && window.Mobile.touch) || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);      // ROUND 11: a coarse primary pointer (a phone or tablet) gets the touch wording and tools even when core/mobile.js did not flag it
 
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
@@ -58,16 +58,16 @@
     $('r-pc').textContent = S.pc.toFixed(0); { const full = S.pc >= 30; $('rd-pc').classList.toggle('warn', full); $('rd-pc').dataset.tip = full ? 'Political Capital is at ' + Math.round(S.pc) + ' of 40 and is wasted at 40. Spend it: Emergency production (+35% Industry) and Crash research (+40% Knowledge) in Edicts (E), or press a point in a negotiation.' : 'Political Capital: edicts, pressing a point in a negotiation. It grows about one a quarter, up to 40.'; }
     const p = S.power; $('r-pow').textContent = Math.round(p.sup) + '/' + Math.round(p.dem); $('r-pow').className = p.ratio < 0.99 ? 'low' : '';
     $('rd-pow').dataset.tip = 'Power: supply over demand in MW. Under 100 percent, labs, pads and mines slow down.\nReactors give +14 each.';
-    const fb = S.d.food - S.d.eat; $('r-food').innerHTML = Math.round(S.food) + '<em>' + (fb >= 0 ? '+' : '') + Math.round(fb * 0.5) + '</em>'; $('r-food').className = S.food < 0 ? 'low' : ''; $('rd-food').dataset.tip = 'Food store, and balance per quarter. Below zero the blocs starve and stability falls.';
+    const fb = S.d.food - S.d.eat; $('r-food').innerHTML = Math.round(S.food) + '<em>' + (fb >= 0 ? '+' : '') + Math.round(fb * 0.5) + '</em>'; $('r-food').className = S.food < 0 ? 'low' : ''; $('rd-food').dataset.tip = 'Food store, and balance per quarter. Below zero the nations starve and stability falls.';
     $('r-stab').textContent = Math.round(S.d.stab); $('r-stab').className = S.d.stab < 30 ? 'low' : S.d.stab > 55 ? 'ok' : ''; $('rd-stab').dataset.tip = 'Average stability of the coalition, weighted by people. Below 8 after the first impact for a year and it falls apart.';
   };
 
   /* ---------- news strip ---------- */
-  const KIND = { impact: 'Impact', join: 'Bloc', fail: 'Setback', built: 'Built', launch: 'Launch', orbit: 'Orbit', science: 'Science', rival: 'Rival', raid: 'Route', relief: 'Relief', contact: 'Contact', edict: 'Edict', event: 'Decision', start: 'Briefing', end: 'End', note: 'Note' };
+  const KIND = { impact: 'Impact', join: 'Joined', fail: 'Setback', built: 'Built', launch: 'Launch', orbit: 'Orbit', science: 'Science', rival: 'Rival', raid: 'Route', relief: 'Relief', contact: 'Contact', edict: 'Edict', event: 'Decision', start: 'Briefing', end: 'End', note: 'Note' };
   UI.ticker = function (S) {
     const el = $('ticker'); el.innerHTML = '';
     const items = S.log.slice(-4).reverse();
-    items.forEach((m, i) => { const row = h('div', { class: m.k, style: 'opacity:' + (1 - 0.18 * i) }, h('span', { class: 'cl' }, h('b', null, 'Q' + R.dateOf(m.t).q + ' ' + R.dateOf(m.t).year + ' ' + (KIND[m.k] || '')), m.m)); if (m.hex >= 0) { row.style.cursor = 'pointer'; row.addEventListener('click', () => UI.app.focusHex(m.hex)); } el.appendChild(row); });
+    items.forEach((m, i) => { const row = h('div', { class: m.k + (i >= 2 ? ' old' : '') }, h('span', { class: 'cl' }, h('b', null, 'Q' + R.dateOf(m.t).q + ' ' + R.dateOf(m.t).year + ' ' + (KIND[m.k] || '')), m.m)); if (m.hex >= 0) { row.style.cursor = 'pointer'; row.addEventListener('click', () => UI.app.focusHex(m.hex)); } el.appendChild(row); });
   };
 
   /* ---------- the context plates ---------- */
@@ -85,7 +85,7 @@
       if (!ci && !m && !u) el.appendChild(hexPlate(S, hx));
       const o = Wd.owner[hx]; if (o >= 0) el.appendChild(blocPlate(S, o));
     } else if (!u) {
-      el.appendChild(plate('Orders', null, h('div', null, h('p', { class: 'hint' }, window.Mobile && window.Mobile.touch ? 'Tap a unit or a hex. With a unit selected, tap Move, then tap where it should go. Two fingers pan and zoom the board.' : 'Click a unit or a hex. Right click gives the selected unit a move order, or use Move. Space ends the turn.'))));
+      el.appendChild(plate('Orders', null, h('div', null, h('p', { class: 'hint' }, touchy() ? 'Tap a unit or a hex. With a unit selected, tap Move, then tap where it should go (or press and hold the hex). Two fingers pan and zoom the board.' : 'Click a unit or a hex. Right click gives the selected unit a move order, or use Move. Space ends the turn.'))));
     }
     el.appendChild(researchPlate(S)); el.appendChild(forecastPlate(S));
   };
@@ -137,14 +137,14 @@
         const tip = I.blurb + '\n' + o.turns + ' quarters of work. ' + (o.ok ? '' : 'Not now: ' + o.why + '.');
         lst.appendChild(h('div', { class: 'rowline', 'data-g': o.type === 'lab' && o.ok ? 'build-lab' : null }, icon(o.type, 20, o.ok ? '#e6ebf5' : '#4a5578'), h('div', { class: 'grow' }, h('b', null, nm), h('small', null, o.cost + ' Industry, ' + o.turns + ' q' + (o.ok ? '' : ' - ' + o.why))), h('button', { disabled: !o.ok, tip, onclick: () => { R.build(S, u.id, o.type, o.kind); app.refresh(); } }, 'Build')));
       }
-      if (!any && !S.imps[u.hex] && !u.build) lst.appendChild(h('p', { class: 'hint' }, opts.some((o) => o.why === 'city hex') ? 'This hex is a city. Buildings go on the open land beside it: Move to a neighbouring hex (right click it), then build.' : opts.some((o) => o.why === 'hex is taken') ? 'Something already stands on this hex. Move to a free hex.' : 'Nothing can be built on this hex. Move onto land of a bloc that stands with you.'));
+      if (!any && !S.imps[u.hex] && !u.build) lst.appendChild(h('p', { class: 'hint' }, opts.some((o) => o.why === 'city hex') ? 'This hex is a city. Buildings go on the open land beside it: Move to a neighbouring hex (' + (touchy() ? 'press Move, then tap it' : 'right click it, or press Move and click it') + '), then build.' : opts.some((o) => o.why === 'hex is taken') ? 'Something already stands on this hex. Move to a free hex.' : 'Nothing can be built on this hex. Move onto land of a nation that stands with you.'));
       body.appendChild(lst);
     }
     if (u.type === 'convoy') {
       btns.appendChild(h('button', { class: app.routeMode ? 'on' : '', tip: 'Pick a mine, then a launch pad. The convoy shuttles between them by itself.', onclick: () => app.beginRoute(u.id) }, app.routeMode ? 'Pick mine...' : 'Set route'));
       if (u.route) btns.appendChild(h('button', { onclick: () => { u.route = null; u.path = []; app.refresh(); } }, 'Stop'));
     }
-    if (!u.build) btns.appendChild(h('button', { 'data-g': 'move', class: app.moveMode ? 'on' : '', tip: 'Then tap or click the hex to go to. Right click does the same with the mouse.', onclick: () => app.toggleMove(u.id) }, app.moveMode ? 'Pick a hex...' : 'Move'));
+    if (!u.build) btns.appendChild(h('button', { 'data-g': 'move', class: app.moveMode ? 'on' : '', tip: touchy() ? 'Then tap the hex to go to. Pressing and holding a hex does the same.' : 'Then click the hex to go to. Right click does the same.', onclick: () => app.toggleMove(u.id) }, app.moveMode ? 'Pick a hex...' : 'Move'));
     btns.appendChild(h('button', { class: u.auto ? 'on' : '', tip: 'The unit chooses its own work, as a sensible player would.', onclick: () => { u.auto = !u.auto; if (u.auto) { u.route = null; } app.refresh(); } }, 'Auto'));
     btns.appendChild(h('button', { tip: 'Do nothing this turn and do not ask again.', onclick: () => { u.mp = 0; app.nextUnit(); } }, 'Skip'));
     body.appendChild(btns);
@@ -154,7 +154,7 @@
   function cityPlate(S, ci) {
     const c = Wd.CITIES[ci], b = Wd.BLOCS[c.bloc], sb = S.blocs[c.bloc], cs = S.cities[ci], y = S.d.cityYield[ci], co = sb.status === 'coalition', app = UI.app;
     const body = h('div', null);
-    body.appendChild(kv('Bloc', b.name)); body.appendChild(kv('Size', ['', 'Site', 'City', 'Large city', 'World city'][c.cls] + ', ' + (Wd.POPCLS[c.cls] * (1 - sb.popLost)).toFixed(1) + ' million'));
+    body.appendChild(kv('Nation', b.name)); body.appendChild(kv('Size', ['', 'Site', 'City', 'Large city', 'World city'][c.cls] + ', ' + (Wd.POPCLS[c.cls] * (1 - sb.popLost)).toFixed(1) + ' million'));
     if (y) { body.appendChild(kv('Production', y.prod.toFixed(1) + ' / quarter')); body.appendChild(kv('Knowledge', y.know.toFixed(1))); body.appendChild(kv('Food', (y.food - y.eat >= 0 ? '+' : '') + (y.food - y.eat).toFixed(1), y.food < y.eat ? 'bad' : '')); body.appendChild(kv('Mood', Math.round(y.mood * 100) + '%')); }
     else body.appendChild(h('p', { class: 'hint' }, 'Not yours yet. Send an Envoy to ' + b.cap + '.'));
     if (co) {
@@ -238,14 +238,14 @@
 
   /* ---------- decisions: the dossier ---------- */
   /* what an event option does, in numbers, shown under its description before the choice is made (ROUND3) */
-  const FAC = { corporates: 'Corporates', lotterists: 'Lotterists', faith: 'Faith blocs', stayers: 'Stayers', merit: 'Meritists' };
+  const FAC = { corporates: 'Corporates', lotterists: 'Lotterists', faith: 'Faith groups', stayers: 'Stayers', merit: 'Meritists' };
   function fxLine(fx) {
     if (!fx) return ''; const out = [], sg = (n) => (n > 0 ? '+' : '') + n;
     if (fx.ind) out.push(sg(fx.ind) + ' Industry'); if (fx.kp) out.push(sg(fx.kp) + ' Knowledge'); if (fx.pc) out.push(sg(fx.pc) + ' Capital');
     if (fx.levy) out.push('costs ' + fx.levy + ' Industry out of income' + (fx.pcs ? ' and ' + fx.pcs + ' Capital' : '')); if (fx.trust) out.push('trust ' + sg(fx.trust) + ' everywhere'); if (fx.stab) out.push('stability ' + sg(fx.stab)); if (fx.seats) out.push(fx.seats + ' berths owed to others');
     for (const k in (fx.fac || {})) out.push((FAC[k] || k) + ' ' + sg(fx.fac[k])); if (fx.cutClear) out.push('opens the cut lines');
     if (fx.ore) out.push('+' + fx.ore.kt + ' kt ' + (R.ORE_NAME[fx.ore.res] || fx.ore.res) + ' at your pad'); if (fx.boost) out.push('output ' + sg(Math.round((fx.boost.prod - 1) * 100)) + '% for ' + fx.boost.q + ' quarters'); if (fx.disc) out.push('the next crisis costs ' + Math.round(fx.disc * 100) + '% less to prepare for');
-    if (fx.blocTrust) out.push('that bloc\'s trust ' + sg(fx.blocTrust)); if (fx.blocStab) out.push('its stability ' + sg(fx.blocStab)); if (fx.food) out.push(sg(fx.food) + ' food'); if (fx.hold) out.push('pads idle ' + fx.hold + ' quarters'); if (fx.rob) out.push('a convoy loses half its load');
+    if (fx.blocTrust) out.push('that nation\'s trust ' + sg(fx.blocTrust)); if (fx.blocStab) out.push('its stability ' + sg(fx.blocStab)); if (fx.food) out.push(sg(fx.food) + ' food'); if (fx.hold) out.push('pads idle ' + fx.hold + ' quarters'); if (fx.rob) out.push('a convoy loses half its load');
     return out.length ? 'Effect: ' + out.join(', ') + '.' : '';
   }
   let shownAt = 0;
@@ -289,19 +289,19 @@
 
   /* ---------- how to play ---------- */
   UI.how = function () {
-    const T = window.Mobile && window.Mobile.touch, A = UI.app, inGame = !!(A && A.S && !$('game').hidden);
+    const T = touchy(), A = UI.app, inGame = !!(A && A.S && !$('game').hidden);
     const html = `
 <p>You head the Exodus Authority. A dark object has been found; impacts begin on a known date. You win by lifting an Ark into orbit, filling it with people and leaving before <b>Boarding Day</b>. The map is the real Earth, drawn as hexes. One turn is one quarter-year.</p>
 <p class="guidep">${inGame ? '<button id="how-guide">' + (A.S.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button> ' : ''}The guided tutorial walks through everything below, one step at a time (<b>Menu</b>, then <b>Replay tutorial</b>${inGame ? '' : '; tick <b>Guided tutorial</b> in the new-game box'}).</p>
 <h3>1. Select and move</h3>
 <ul>
-<li>${T ? '<b>Tap</b> a unit or a hex to select it. With a unit selected, press <b>Move</b> in the right-hand panel, then tap where it should go.' : '<b>Click</b> a unit or a hex to select it. <b>Right click</b> sends the selected unit there, or press <b>Move</b> in the right-hand panel and click.'} A ring on the board marks where a unit is when you press <b>Find Envoy</b> or <b>Find Engineer</b> in the Next strip.</li>
+<li>${T ? '<b>Tap</b> a unit or a hex to select it. With a unit selected, press <b>Move</b> in the right-hand panel, then tap where it should go, or press and hold the hex (that is the touch version of a right click).' : '<b>Click</b> a unit or a hex to select it. <b>Right click</b> sends the selected unit there, or press <b>Move</b> in the right-hand panel and click.'} A ring on the board marks where a unit is when you press <b>Find Envoy</b> or <b>Find Engineer</b> in the Next strip.</li>
 <li><b>Auto</b> lets a unit choose its own work. <b>Skip</b> leaves it idle for the quarter. <b>Next unit</b>${T ? '' : ' (<kbd>N</kbd>)'} jumps to the next unit with no orders.</li>
 </ul>
 <h3>2. Zoom, fit and centre</h3>
 <p>${T ? 'Pinch with two fingers, or use' : 'Use the wheel, or'} the <b>+</b> and <b>&minus;</b> buttons at the left${T ? '' : ' (<kbd>+</kbd> <kbd>-</kbd>)'}. <b>Fit</b>${T ? '' : ' (<kbd>F</kbd>)'} shows the whole world; <b>Centre</b>${T ? '' : ' (<kbd>C</kbd>)'} returns to what is selected. ${T ? 'Drag with one finger to pan.' : 'Drag or the arrow keys pan (<kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> also pan; <kbd>S</kbd> is Ark design).'} The little world map at the top right jumps anywhere.</p>
 <h3>3. Envoys and negotiation</h3>
-<p><b>Envoys</b> go to a bloc's capital and press <b>Negotiate</b>. Read the offer, then choose: each choice shows its chance of success, and one Political Capital adds 12 points. <b>Aid</b> raises trust first. A bloc that joins gives you its cities, ore, labs and people. A refusal closes the door for five quarters.</p>
+<p><b>Envoys</b> go to a bloc's capital and press <b>Negotiate</b>. Read the offer, then choose: each choice shows its chance of success, and one Political Capital adds 12 points. <b>Aid</b> raises trust first. A nation that joins gives you its cities, ore, labs and people. A refusal closes the door for five quarters.</p>
 <h3>4. Engineers: build</h3>
 <p>Select an <b>Engineer</b> on land of a bloc that stands with you, and its <b>Build</b> list appears in the panel: <b>Laboratory</b> (research, in four kinds), <b>Mines</b> (the hex decides the ore), <b>Reactors</b>, <b>Bunkers</b>, <b>Farms</b>, <b>Relief depots</b>, <b>Launch pads</b> (better near the equator), <b>Seed vaults</b>, <b>Archives</b>. <b>Convoys</b> carry ore from mines to pads; set a route with <b>Set route</b>.</p>
 <h3>5. Cities and the quarter</h3>

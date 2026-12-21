@@ -462,3 +462,24 @@ html.upright-play body.exodus #end-foot button { flex: 1 1 44%; min-height: 46px
 html.upright-play body.exodus #end-foot button.primary { flex: 1 1 100%; }
 /* decision sheets (Dealings and events) on small screens: the whole page runs at --u 0.68, so option text was 8 px at 781 x 498; the sheet alone is drawn 15 to 25 percent larger (it scrolls inside itself) */
 @media (max-height: 560px) { html:not(.upright-play) body.exodus #sheet-event .dossier { --u: clamp(0.8px, min(0.1vw, 0.18vh), 1.4px); } }
+
+/* ROUND 11 (author's playtest): the event log in the bottom-left sat over the map's city names with a see-through background, so two texts collided. Now: an opaque dark panel (no per-row fade), a clear edge, a sensible width, older rows dimmer in TEXT only. */
+body.exodus .ticker { width: min(calc(380 * var(--u)), calc(100% - 290 * var(--u)), 46%); gap: 0; }
+body.exodus .ticker > div { background: #0b0e19; color: var(--bone); border: 1px solid rgba(230, 235, 245, .16); border-bottom-width: 0; padding: calc(4 * var(--u)) calc(9 * var(--u)) calc(4 * var(--u)) calc(11 * var(--u)); opacity: 1; }
+body.exodus .ticker > div:last-child { border-bottom-width: 1px; }
+body.exodus .ticker > div + div { border-top-color: rgba(230, 235, 245, .08); }
+body.exodus .ticker > div.old { color: #aeb6cc; }
+body.exodus .ticker { box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, .55); }
+/* ROOT CAUSE of 'nothing is glowing': the studio buttons are cut with clip-path (chamfered corners), and clip-path also cuts off any outline and shadow outside the box. The lit control now drops its cut corners while it is lit. */
+.tut-glow, .flash15 { clip-path: none !important; }
+/* the guide's glow: a ring that never fades out, plus a breathing halo, so the lit control is unmistakable (it was a 2 px outline that faded to 25 percent) */
+.tut-glow { outline: max(3px, calc(3 * var(--u))) solid var(--ochre) !important; outline-offset: calc(2 * var(--u)); animation: tutglow 1.5s ease-in-out infinite !important; }
+@keyframes tutglow { 0%, 100% { box-shadow: 0 0 0 calc(3 * var(--u)) rgba(255, 138, 60, .28), 0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgba(255, 138, 60, .45); } 50% { box-shadow: 0 0 0 calc(6 * var(--u)) rgba(255, 138, 60, .45), 0 0 calc(26 * var(--u)) calc(7 * var(--u)) rgba(255, 150, 70, .9); } }
+.tut-glow.primary, .tut-glow.on { outline-color: var(--bone) !important; animation-name: tutglowb !important; }
+@keyframes tutglowb { 0%, 100% { box-shadow: 0 0 0 calc(3 * var(--u)) rgba(255, 255, 255, .25), 0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, .4); } 50% { box-shadow: 0 0 0 calc(6 * var(--u)) rgba(255, 255, 255, .42), 0 0 calc(26 * var(--u)) calc(7 * var(--u)) rgba(255, 255, 255, .85); } }
+@media (max-height: 560px) {
+  body.exodus .ticker { width: min(max(300px, calc(330 * var(--u))), calc(100% - 250 * var(--u) - 12px)); }
+  body.exodus .ticker > div { font-size: max(10.5px, calc(12.5 * var(--u))); }
+  body.exodus .ticker > div > .cl { -webkit-line-clamp: 2; }
+  body.exodus .ticker > div b { font-size: max(9px, calc(10.5 * var(--u))); }
+}
