@@ -163,7 +163,7 @@ vec3 tpw; vec3 paintEm;`,
  // dust storm veil on the ground
  base=mix(base,vec3(0.55,0.32,0.20),uDust*0.22);
  // painted ground: roads, zones, foundations
- vec2 pu=(vWp.xz+48.0)/96.0; float pcA=0.0; paintEm=vec3(0.0); if(pu.x>0.0&&pu.y>0.0&&pu.x<1.0&&pu.y<1.0){ vec4 pc=texture2D(uPaint,pu); base=mix(base,pc.rgb,pc.a); pcA=pc.a; paintEm=pc.rgb*pc.a*uNight*0.085; }
+ vec2 pu=(vWp.xz+48.0)/96.0; float pcA=0.0; paintEm=vec3(0.0); if(pu.x>0.0&&pu.y>0.0&&pu.x<1.0&&pu.y<1.0){ vec4 pc=texture2D(uPaint,pu); vec3 pq=pc.a>0.004?clamp(pc.rgb/pc.a,0.0,1.0):vec3(0.0); pq=mix(pq/12.92,pow((pq+0.055)/1.055,vec3(2.4)),step(0.04045,pq)); base=mix(base,pq,pc.a); pcA=pc.a; paintEm=pq*pc.a*uNight*0.085; }
  // surface relief for the normal: grain, ripples, dune faces, rock
  { vec3 gn=texture2D(uGN,wp*0.11).xyz*2.0-1.0; vec3 rn=tri(uRN,vWp,wn,0.09)*2.0-1.0;
    tpw=vec3(gn.x,0.0,gn.y)*0.42*(1.0-rockK)+vec3(rn.x,0.0,rn.y)*0.8*rockK;
@@ -282,7 +282,7 @@ void main(){
   const ZONE_RGB = ['', '78,170,98', '176,152,60', '150,92,60', '70,140,200', '176,112,214'];
   function makePaint() {
     const c = document.createElement('canvas'); c.width = c.height = N * PX; paintCtx = c.getContext('2d'); paint = c;
-    paintTex = new T.CanvasTexture(c); paintTex.colorSpace = T.SRGBColorSpace; paintTex.anisotropy = 8; paintTex.generateMipmaps = true; paintTex.minFilter = T.LinearMipmapLinearFilter;
+    paintTex = new T.CanvasTexture(c); paintTex.colorSpace = T.NoColorSpace; paintTex.premultiplyAlpha = true; paintTex.flipY = false; paintTex.anisotropy = 8;   // flipY false: the shader reads v = tile y / 96, so canvas row 0 must be v 0 (the default flipY put every paint row at the mirror tile, 95 - y: the dark squares came from the built blocks on the other side of the town)   // premultiplied and decoded in the shader: a straight-alpha map darkens every mip texel that mixes clear pixels (black rgb) with road, which painted crisp dark squares over empty blocks paintTex.generateMipmaps = true; paintTex.minFilter = T.LinearMipmapLinearFilter;
     U.uPaint.value = paintTex;
     LS.roadAtlas = window.LTex.roadAtlas();
     // G7/G8: two soft square sprites, drawn once. The contact sprite is a dark halo for the foot of every building (baked ambient occlusion on the ground),

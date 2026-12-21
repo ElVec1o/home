@@ -106,6 +106,10 @@
         const g1 = regmag(px, py, pz, 0.78, o.pitDepth || 0.11, 3), d1 = g1.d, dp1 = g1.deep, rg1 = g1.ridge, g2 = regmag(px, py, pz, 0.37, (o.pitDepth || 0.11) * 0.38, 9);
         disp += (d1 + g2.d) * flat; deep = clamp(dp1 * flat * 0.9 + g2.deep * flat * 0.3, 0, 1); rim = clamp(rg1 * 0.5 * flat + w.wb * 0.6 + o.ell.bare(px, py, pz) * flat, 0, 1);
       }
+      if (o.ell && o.batter) {                                                       // a battered iron: impact scars, creases, stepped plates (flat faces stay flat)
+        const px = c[0] + dx * r, py = c[1] + dy * r, pz = c[2] + dz * r, flat2 = clamp(1 - w.ws * 3, 0, 1) * clamp(1 - w.wf * 3, 0, 1);
+        disp += o.batter(px, py, pz) * flat2;
+      }
       if (!o.noPits && !o.ell) {
         const flat = clamp(1 - w.ws * 2.5, 0, 1) * clamp(1 - w.wf * 1.6, 0, 1);       // none on the saw-flat face, fewer on the fracture
         for (let j = 0; j < pit.length; j++) {
@@ -127,118 +131,110 @@
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aMask', new T.BufferAttribute(msk, 4)); g.setIndex(new T.BufferAttribute(S.index, 1));
     g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.center = c;
+    g.setAttribute('aCurv', new T.BufferAttribute(curvature(pos, g.attributes.normal.array, S.index), 2));
     return g;
+  }
+  /* curvature for the wear: x = convexity of the lightly smoothed surface (edges and corners, 1 on a sharp ridge), y = the surface minus a strongly smoothed copy along the normal (+ on bumps and rims, - in pits and hollows).
+     Both are scaled by their own 95th percentile, so that every mesh and every scale of shard uses the whole range. MODEL: a Laplacian on the mesh graph; TUNING: iterations. */
+  function curvature(pos, nor, idx) {
+    const nv = pos.length / 3, nb = new Int32Array(nv * 8).fill(-1), dg = new Uint8Array(nv);
+    const add = (a, b) => { const d = dg[a]; if (d >= 8) return; for (let k = 0; k < d; k++) if (nb[a * 8 + k] === b) return; nb[a * 8 + d] = b; dg[a] = d + 1; };
+    for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2]; add(a, b); add(b, a); add(b, c); add(c, b); add(c, a); add(a, c); }
+    const avg = (P, Q) => { for (let v = 0; v < nv; v++) { let x = 0, y = 0, z = 0; const d = dg[v]; for (let k = 0; k < d; k++) { const j = nb[v * 8 + k]; x += P[j * 3]; y += P[j * 3 + 1]; z += P[j * 3 + 2]; } if (d) { Q[v * 3] = 0.5 * P[v * 3] + 0.5 * x / d; Q[v * 3 + 1] = 0.5 * P[v * 3 + 1] + 0.5 * y / d; Q[v * 3 + 2] = 0.5 * P[v * 3 + 2] + 0.5 * z / d; } else { Q[v * 3] = P[v * 3]; Q[v * 3 + 1] = P[v * 3 + 1]; Q[v * 3 + 2] = P[v * 3 + 2]; } } };
+    let A = Float32Array.from(pos), Bf = new Float32Array(pos.length); for (let i = 0; i < 2; i++) { avg(A, Bf); const t = A; A = Bf; Bf = t; }
+    const P2 = Float32Array.from(A); for (let i = 0; i < 8; i++) { avg(A, Bf); const t = A; A = Bf; Bf = t; }
+    const ed = new Float32Array(nv), ca = new Float32Array(nv);
+    for (let v = 0; v < nv; v++) { let x = 0, y = 0, z = 0; const d = dg[v] || 1; for (let k = 0; k < dg[v]; k++) { const j = nb[v * 8 + k]; x += P2[j * 3]; y += P2[j * 3 + 1]; z += P2[j * 3 + 2]; }
+      const lx = x / d - P2[v * 3], ly = y / d - P2[v * 3 + 1], lz = z / d - P2[v * 3 + 2], n0 = nor[v * 3], n1 = nor[v * 3 + 1], n2 = nor[v * 3 + 2];
+      ed[v] = -(lx * n0 + ly * n1 + lz * n2); ca[v] = (pos[v * 3] - A[v * 3]) * n0 + (pos[v * 3 + 1] - A[v * 3 + 1]) * n1 + (pos[v * 3 + 2] - A[v * 3 + 2]) * n2; }
+    const pc = (arr, q) => { const t = Float32Array.from(arr, Math.abs).sort(); return Math.max(t[Math.floor(t.length * q)], 1e-6); };
+    const se = pc(ed, 0.95), sc = pc(ca, 0.95), out = new Float32Array(nv * 2);
+    for (let v = 0; v < nv; v++) { out[v * 2] = clamp(ed[v] / se, -1, 1); out[v * 2 + 1] = clamp(ca[v] / sc, -1, 1); }
+    return out;
   }
 
   /* ---------- GLSL ---------- */
-  const VS = `attribute vec4 aMask; varying vec3 vP; varying vec3 vN; varying vec4 vM; varying vec3 vWp;
-void main(){ vP=position; vN=normal; vM=aMask; vWp=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+  const VS = `attribute vec4 aMask; attribute vec2 aCurv; varying vec3 vP; varying vec3 vN; varying vec4 vM; varying vec2 vC; varying vec3 vWp;
+void main(){ vP=position; vN=normal; vM=aMask; vC=aCurv; vWp=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
   const FS = `
-uniform vec3 uSunO, uCamO, uSunCol, uFillO, uFillCol, uFT, uFB; uniform sampler2D uIron, uIron2; uniform float uPer; uniform mat3 uR, uEnvRot; uniform samplerCube uEnv; uniform vec3 uEarthW, uEarthCol, uRimCol; uniform float uEarthK, uRimK, uFocus, uAper; uniform float uEnvK, uMaxLod, uHeat, uTime, uSeed, uQ, uHotK, uTexK; uniform vec3 uHotPos;
-varying vec3 vP; varying vec3 vN; varying vec4 vM; varying vec3 vWp;
+uniform vec3 uSunO, uCamO, uSunCol, uFillO, uFillCol, uFT, uFB; uniform sampler2D uEtchA, uEtchB, uCrA, uCrB, uNet, uFac, uShadow; uniform float uPer; uniform mat3 uR, uEnvRot; uniform samplerCube uEnv; uniform vec3 uEarthW, uEarthCol, uRimCol; uniform float uEarthK, uRimK, uFocus, uAper;
+uniform float uEnvK, uMaxLod, uHeat, uTime, uSeed, uQ, uHotK, uTexK, uShOn, uShTx, uShN; uniform vec3 uHotPos; uniform mat4 uShM;
+varying vec3 vP; varying vec3 vN; varying vec4 vM; varying vec2 vC; varying vec3 vWp;
 const float PI=3.14159265;
-float h31(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.2,0.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
- return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ float a=0.57, s=0.0; for(int i=0;i<3;i++){ s+=a*n3(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }      // three octaves (it was four): the broad patches do not need the fourth, and it was a quarter of the cost
-float fbm4(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*n3(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }
-vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
-mat3 rot(vec3 a,float t){ float c=cos(t), s=sin(t), k=1.0-c; return mat3(k*a.x*a.x+c, k*a.x*a.y+s*a.z, k*a.x*a.z-s*a.y, k*a.x*a.y-s*a.z, k*a.y*a.y+c, k*a.y*a.z+s*a.x, k*a.x*a.z+s*a.y, k*a.y*a.z-s*a.x, k*a.z*a.z+c); }
-/* the etched iron: a baked 2-D texture (see BAKE below), rgb = albedo, a = etch relief. Planar on the flat face (two scales blended by a patch mask, so no tile repeats),
-   tri-planar and faint on the bare ridges and the fracture facets. */
-vec4 ironPl(vec2 uv, float bi){
- vec4 a=texture2D(uIron,uv,bi);      // a sharpening bias (bi): near, the etched plates keep their contrast instead of averaging to a flat grey; far it is 0, because a bias there only aliases
- vec4 b=texture2D(uIron,mat2(0.8,0.6,-0.6,0.8)*uv*1.37+vec2(0.31,0.57),bi);
- float m=smoothstep(0.25,0.75,fbm(vec3(uv*0.7,uSeed)));
- return mix(a,b,m);
-}
-vec4 ironTri(vec3 p, vec3 n){
- vec3 w=pow(abs(n),vec3(5.0)); w/=(w.x+w.y+w.z); float k=0.62;
- return texture2D(uIron,p.zy*k)*w.x+texture2D(uIron,p.xz*k+0.37)*w.y+texture2D(uIron,p.xy*k+0.71)*w.z;
-}
-vec3 vor(vec2 p,float sd){ vec2 i=floor(p), f=fract(p); float best=9.0; vec3 id=vec3(0.0); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec3 h=h33(vec3(i+g,sd)); vec2 o=g+0.15+0.7*h.xy-f; float d=dot(o,o); if(d<best){ best=d; id=h33(vec3(i+g+17.0,sd+3.0)); } } return id; }
-float cr3(vec3 p){ vec3 i=floor(p), f=fract(p); float d1=9.0,d2=9.0; for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec3 g=vec3(float(x),float(y),float(z)); vec3 r=g+h33(i+g)*0.8+0.1-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; } return sqrt(d2)-sqrt(d1); }      // distance to the nearest cell border (3-D Voronoi): the cracks
-vec3 bb(float x){ x=max(x,0.0); vec3 c=vec3(smoothstep(0.03,0.30,x), pow(smoothstep(0.16,1.05,x),1.5)*0.9, pow(smoothstep(0.62,1.45,x),1.8)*0.85); return c*(0.10+1.7*x*x)*(0.45+0.55*smoothstep(0.0,0.2,x)); }      // black body: dull red, orange, yellow, then white only at the very hottest (x is the temperature index); less saturated than v0.7
-vec3 temper(float x){ x=fract(x)*4.0; vec3 a=vec3(0.82,0.66,0.3), b=vec3(0.55,0.24,0.1), c=vec3(0.28,0.1,0.42), d=vec3(0.08,0.25,0.62), e=vec3(0.12,0.22,0.3);
- return x<1.0?mix(a,b,x):x<2.0?mix(b,c,x-1.0):x<3.0?mix(c,d,x-2.0):mix(d,e,x-3.0); }
+vec3 tw(vec3 n){ vec3 w=pow(abs(n),vec3(6.0)); return w/(w.x+w.y+w.z); }
+vec4 tri(sampler2D t, vec3 p, vec3 w, float k){ return texture2D(t,p.zy*k)*w.x+texture2D(t,p.xz*k+vec2(0.37,0.11))*w.y+texture2D(t,p.xy*k+vec2(0.71,0.43))*w.z; }
+vec4 triG(sampler2D t, vec3 p, vec3 w, float k, vec3 dx, vec3 dy){ return textureGrad(t,p.zy*k,dx.zy*k,dy.zy*k)*w.x+textureGrad(t,p.xz*k+vec2(0.37,0.11),dx.xz*k,dy.xz*k)*w.y+textureGrad(t,p.xy*k+vec2(0.71,0.43),dx.xy*k,dy.xy*k)*w.z; }
+vec3 bb(float x){ x=max(x,0.0); vec3 c=vec3(smoothstep(0.03,0.30,x), pow(smoothstep(0.16,1.05,x),1.5)*0.9, pow(smoothstep(0.62,1.45,x),1.8)*0.85); return c*(0.10+1.7*x*x)*(0.45+0.55*smoothstep(0.0,0.2,x)); }      // black body: dull red, orange, yellow, white only at the very hottest
+// the bump from a scalar that is itself a texture lookup: its screen-space gradient projected on the surface (no extra taps)
+vec3 bump(vec3 N, vec3 P, float h, float depth){ vec3 dpx=dFdx(P), dpy=dFdy(P); vec3 r1=cross(dpy,N), r2=cross(N,dpx); float det=dot(dpx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)/max(abs(det),1e-12); return normalize(N-depth*(g-N*dot(g,N))); }
+float shadowAt(vec3 wp, vec3 nw){ if(uShOn<0.5) return 1.0; vec4 q=uShM*vec4(wp+nw*uShN,1.0); vec3 c=q.xyz*0.5+0.5; if(c.x<0.0||c.x>1.0||c.y<0.0||c.y>1.0||c.z>1.0) return 1.0;
+ float s=0.0; vec2 tx=vec2(uShTx); const vec2 o[8]=vec2[8](vec2(-0.7,-0.2),vec2(0.3,-0.8),vec2(0.8,0.1),vec2(-0.2,0.7),vec2(-1.5,0.9),vec2(1.4,-1.1),vec2(0.9,1.5),vec2(-1.1,-1.5));
+ for(int i=0;i<8;i++) s+=step(c.z-0.0009,texture2D(uShadow,c.xy+o[i]*tx).r); return s/8.0; }
 void main(){
- vec3 N=normalize(vN), V=normalize(uCamO-vP), L=normalize(uSunO);
- float seam=smoothstep(0.28,0.66,vM.x), frac=smoothstep(0.28,0.66,vM.y), rim=vM.z, pit=vM.w;      // the weights come soft from the vertices: sharpened here, so the faces have clean edges
- vec3 p=vP*uTexK;
- float pxw=length(fwidth(vP))*uTexK; float lod=smoothstep(0.004,0.024,pxw);      // local units per pixel: the finest relief and the specks fade out when they would only sparkle
- // crust relief: fine hammering, finite-difference gradient of noise
- float f0=fbm4(p*10.0+uSeed);
- vec3 gr; { vec3 dpx0=dFdx(vP), dpy0=dFdy(vP), r10=cross(dpy0,N), r20=cross(N,dpx0); float det0=dot(dpx0,r10); gr=sign(det0)*(dFdx(f0)*r10+dFdy(f0)*r20)/max(abs(det0),1e-9)/max(uTexK,1e-3); gr=clamp(gr,-8.0,8.0)*0.22; }      // surface gradient of the hammering from screen derivatives: one noise lookup, not four
- float flatw=max(seam,frac);
- N=normalize(N+(gr-N*dot(gr,N))*0.16*(1.0-0.85*flatw)*uQ*(1.0-lod));
- // where the crust has been burnished away or never formed
- float patchm=smoothstep(0.30,0.46,fbm(p*1.3+uSeed*3.1));
- float scuff=clamp(rim*(0.45+0.7*patchm)*1.1+smoothstep(0.76,0.84,fbm(p*5.0+uSeed))*0.22*(1.0-pit),0.0,1.0);   // facets ground bright by the air, in patches, and bright specks on the ridges
- float ring=0.0;
- float bare=clamp(flatw+scuff,0.0,1.0);
- // ---- three surfaces
- vec3 albC; float rouC, metC, anC=0.12;
- float ox=smoothstep(0.64,0.84,fbm(p*4.6+uSeed*1.7));
- albC=mix(vec3(0.15,0.142,0.136),vec3(0.115,0.085,0.062),ox*0.45); rouC=mix(0.46,0.66,ox); metC=mix(0.88,0.62,ox);      // gunmetal fusion crust: high metalness, so it mirrors the stars and Earthshine instead of reading as rock
- albC=mix(albC,temper(fbm(p*5.0)*1.3+pit*0.4)*0.42,ring*0.5);
- float sp=step(0.993,h31(floor(p*60.0)))*(1.0-lod); albC+=vec3(0.7,0.68,0.6)*sp*0.22; rouC=mix(rouC,0.14,sp);   // schreibersite specks
- // the cut/fractured face: baked etched iron on planar uv (a natural fracture face, selectively etched by ablation and weathering: kamacite plates, bright taenite rims, grain boundaries)
- vec2 fuv=vec2(dot(p,uFT),dot(p,uFB))/uPer; float texPx=max(length(dFdx(fuv)),length(dFdy(fuv)))*float(textureSize(uIron,0).x); float nearK=1.0-smoothstep(1.5,9.0,texPx); vec4 fe=ironPl(fuv,-1.3*nearK); vec4 fd=texture2D(uIron,fuv*3.7+0.13,-0.6*nearK); fe.rgb*=mix(1.0,0.62+0.76*fd.a,nearK); fe.a=mix(fe.a,fd.a,0.3*nearK);
- vec4 ff=texture2D(uIron2,fuv*0.5+0.21); float farK=smoothstep(4.0,13.0,texPx); fe=mix(fe,vec4(ff.rgb*1.12,ff.a),farK*0.9);      // the coarse etch (plates five times wider) carries the pattern at middle distance, where the fine plates are under a pixel
- float eh=fe.a; float bumpK=1.0/(1.0+texPx*texPx*1.5);      // texels per pixel: the relief fades where it would only shimmer
- vec3 albS=fe.rgb; float rouS=mix(0.36,0.15,smoothstep(0.40,0.9,eh))+0.06*f0; float anS=0.35;
- // mid distance: the baked lamellae average out to one flat grey, so the crystal grains (about a tenth of the face) are shown by what survives the distance: each grain a different brightness, its own gloss and its own brushing direction (the face glints grain by grain as it turns, like etched metal)
- float mipK=smoothstep(0.3,2.0,texPx); vec3 gh=vec3(0.5), gh2=vec3(0.5); if(seam>0.01){ gh=vor(fuv*2.6,uSeed+4.0); gh2=vor(fuv*9.0,uSeed+9.0); }      // Voronoi grains (irregular, never a grid)
- albS=clamp((albS-0.36)*(1.0+0.5*mipK)+0.36,0.03,1.0); albS*=mix(1.0,0.92+0.16*gh.x,0.1+0.15*mipK)*mix(1.0,0.94+0.12*gh2.x,0.2*mipK); rouS=mix(rouS,0.2+0.18*gh.y,0.1+0.3*mipK); anS=mix(anS,0.45+0.25*gh.z,0.6*mipK);
- vec3 cell=vec3(n3(p*1.3+uSeed),n3(p*1.3+7.0+uSeed),n3(p*1.3+13.0+uSeed)); vec3 tilt=(cell-0.5)*0.34;      // smooth, not per-cube: the cubes showed as hard-edged rectangles on the faces
- vec3 albF=vec3(0.30,0.295,0.29)*(0.78+0.4*cell.x)*(0.8+0.2*f0*2.0); float rouF=0.34+0.2*cell.y;      // a fresh fracture is dull grey iron, not polish: it must not read as frosted glass
- float scT=smoothstep(0.35,0.75,fbm(p*6.0)); vec3 albB=mix(vec3(0.30,0.31,0.33),vec3(0.38,0.38,0.39),scT*0.5);
- vec4 tri=ironTri(p,normalize(vN)); albB=mix(albB,tri.rgb*1.1,0.3); albF=mix(albF,tri.rgb*1.25,0.3);
- vec3 alb=mix(albC,albB,scuff*(1.0-flatw));
- float rou=mix(rouC,0.27+0.12*f0,scuff*(1.0-flatw)); float met=mix(metC,0.88,scuff*(1.0-flatw)); float an=mix(anC,0.35,scuff);
- float ws=clamp(seam,0.0,1.0), wf=clamp(frac,0.0,1.0);
- { vec3 dpx=dFdx(vP), dpy=dFdy(vP); vec3 r1=cross(dpy,N), r2=cross(N,dpx); float det=dot(dpx,r1); vec3 gq=sign(det)*(dFdx(eh)*r1+dFdy(eh)*r2); N=normalize(abs(det)*N-gq*0.0007*ws*bumpK); }      // etch relief: kamacite eaten below the taenite rims
- alb=mix(alb,albS,ws); rou=mix(rou,rouS,ws); met=mix(met,0.96,ws); an=mix(an,anS,ws);
- N=normalize(N+tilt*wf*(1.0-ws)); alb=mix(alb,albF,wf*(1.0-ws)); rou=mix(rou,rouF,wf*(1.0-ws)); met=mix(met,0.85,wf*(1.0-ws)); an=mix(an,0.55,wf);
- // saw direction on the seam face, flow on the crust: a tangent that does not depend on the view
+ vec3 N=normalize(vN), N0=N, V=normalize(uCamO-vP), L=normalize(uSunO);
+ float ws=smoothstep(0.28,0.66,vM.x), wf=smoothstep(0.28,0.66,vM.y), pit=vM.w;      // the etched cut face, the fresh fracture; the weights come soft from the vertices and are sharpened here
+ float edge=clamp(vC.x,0.0,1.0), cav=clamp(-vC.y,0.0,1.0), ridge=clamp(vC.y,0.0,1.0);       // convexity: ridges and corners; cavity: pits and hollows
+ vec3 p=vP*uTexK; vec3 wt=tw(N0);
+ float flatw=max(ws,wf);
+ // ---- the crust: albedo and relief from the baked tile (three projections), a second tile at another scale for rust, roughness and scrape noise
+ vec4 ca=tri(uCrA,p+uSeed,wt,0.33); vec4 cb=tri(uCrB,p*1.0+vec3(1.7,0.3,2.9)+uSeed,wt,0.57);
+ float pxw=length(fwidth(vP))*uTexK; float lod=smoothstep(0.004,0.03,pxw);
+ N=bump(N,vP,ca.a,0.09/uTexK*uQ*(1.0-0.9*flatw));
+ // wear: bare metal on the edges and ridges, patchy (the scrape noise), and a few specks; soot and rust gather in the hollows
+ float scrape=clamp(smoothstep(0.55,0.95,edge*1.1+ridge*0.35+(cb.b-0.5)*1.1)*(1.0-0.8*cav)+smoothstep(0.86,0.97,cb.b)*0.18,0.0,1.0);
+ float rust=clamp(cb.g+cav*0.5,0.0,1.0);
+ vec3 albC=ca.rgb*mix(1.0,0.45,cav*0.7); float rouC=clamp(cb.r+0.14,0.3,1.0); float metC=mix(0.12,0.3,1.0-rust);
+ vec3 albB=vec3(0.40,0.385,0.36)*(0.7+0.5*cb.b); float rouB=0.40+0.14*cb.b;
+ vec3 alb=mix(albC,albB,scrape); float rou=mix(rouC,rouB,scrape); float met=mix(metC,0.96,scrape); float an=mix(0.10,0.40,scrape);
+ // ---- the cut face: etched iron from the baked plates, planar; the relief makes the lamellae stand proud; the highlight is brushed along each colony's plates
+ vec2 fuv=vec2(dot(p,uFT),dot(p,uFB))/uPer; vec2 gx=dFdx(fuv), gy=dFdy(fuv); vec4 ea=vec4(0.3,0.3,0.3,0.5), eb=vec4(0.5,0.5,0.6,0.5);
+ if(ws>0.01){ ea=textureGrad(uEtchA,fuv,gx,gy); eb=textureGrad(uEtchB,fuv,gx,gy); }
+ vec3 albS=ea.rgb; float rouS=eb.b; float anS=0.30+0.55*eb.a;
+ if(ws>0.01){ float e2=1.6/float(textureSize(uEtchA,0).x); float hx=textureGrad(uEtchA,fuv+vec2(e2,0.0),gx,gy).a-textureGrad(uEtchA,fuv-vec2(e2,0.0),gx,gy).a, hy=textureGrad(uEtchA,fuv+vec2(0.0,e2),gx,gy).a-textureGrad(uEtchA,fuv-vec2(0.0,e2),gx,gy).a;      // relief by central differences on the texels (not by screen derivatives: those made a bead on every lamella)
+   vec3 ge=(hx*uFT+hy*uFB)/(2.0*e2*uPer); ge-=N*dot(ge,N); N=normalize(N-0.0030/uTexK*ws*ge*uTexK*0.5); }
  vec3 T=normalize(cross(N,vec3(0.31,0.22,0.92))); T=normalize(T-N*dot(T,N)+1e-5); vec3 B=cross(N,T);
- float gang=(gh.z-0.5)*1.5*ws*(0.2+0.5*mipK); T=normalize(T*cos(gang)+B*sin(gang)); B=cross(N,T);
+ if(ws>0.01){ vec3 fT=normalize(uFT-N*dot(uFT,N)); vec3 fB=cross(N,fT); vec2 d2=eb.rg*2.0-1.0; float a2=atan(d2.y,d2.x)*0.5; vec3 tdir=normalize(fT*cos(a2)+fB*sin(a2)); T=mix(T,tdir,ws); B=cross(N,T); }
+ alb=mix(alb,albS,ws); rou=mix(rou,rouS,ws); met=mix(met,0.88,ws); an=mix(an,anS,ws);
+ // ---- the fresh fracture: grey iron in cleavage facets that each catch the light on their own
+ vec4 fa=vec4(0.5,0.5,1.0,0.0); if(wf>0.01) fa=triG(uFac,p,wt,0.45,dFdx(p),dFdy(p)); vec3 tl=(vec3(fa.rg-0.5,0.0))*0.22; vec3 ft=normalize(cross(N,vec3(0.0,1.0,0.31)+1e-4)); vec3 fb2=cross(N,ft);
+ float wff=wf*(1.0-ws);
+ N=normalize(N+(ft*tl.x+fb2*tl.y)*wff);
+ vec3 albF=vec3(0.40,0.39,0.38)*(0.93+0.14*fa.b)*(0.85+0.3*cb.b); float rouF=0.30+0.18*cb.r;
+ alb=mix(alb,albF,wff); rou=mix(rou,rouF,wff); met=mix(met,0.9,wff); an=mix(an,0.45,wff);
+ // ---- light
  float NL=max(dot(N,L),0.0), NV=max(dot(N,V),1e-3); vec3 H=normalize(L+V); float NH=max(dot(N,H),0.0), VH=max(dot(V,H),0.0);
- // roughness is never uniform: two scales of grain, broad oxide stains that are dull, and a floor so no face mirrors the sky
- float oxb=smoothstep(0.54,0.72,fbm(p*2.4+uSeed*2.3))*(1.0-0.85*ws); alb=mix(alb,alb*vec3(0.5,0.4,0.33)+vec3(0.01,0.008,0.006),oxb*0.35); met=mix(met,met*0.6,oxb); rou=mix(rou,0.7,oxb*0.5);
- rou+=((fbm(p*8.0+uSeed)-0.5)*0.22+(fbm(p*31.0)-0.5)*0.1)*(1.0-lod*0.8);
- float r=clamp(rou,0.12,1.0); float a=r*r; float at=max(0.012,a*(1.0+an*1.2)), ab=max(0.012,a*(1.0-an*0.85));
+ float r=clamp(rou,0.14,1.0); float a=r*r; float at=max(0.012,a*(1.0+an*1.2)), ab=max(0.012,a*(1.0-an*0.85));
  float TH=dot(T,H), BH=dot(B,H);
  float dd=TH*TH/(at*at)+BH*BH/(ab*ab)+NH*NH; float D=1.0/(PI*at*ab*dd*dd);
  float a2=at*ab; float Vv=0.5/(NL*sqrt(NV*NV*(1.0-a2)+a2)+NV*sqrt(NL*NL*(1.0-a2)+a2)+1e-4);
  vec3 F0=mix(vec3(0.045),alb*vec3(1.0,0.98,0.95),met); vec3 F=F0+(1.0-F0)*pow(1.0-VH,5.0);
- vec3 direct=uSunCol*NL*(alb*(1.0-met)*(1.0-F)/PI*2.0 + F*D*Vv);
+ float sh=shadowAt(vWp,normalize(uR*N0)); float terminator=smoothstep(0.0,0.12,dot(N0,L));
+ vec3 direct=uSunCol*NL*sh*terminator*(alb*(1.0-met)*(1.0-F)/PI*2.0+F*D*Vv*mix(1.0,0.5,ws));
  { vec3 Lf=normalize(uFillO); float NLf=max(dot(N,Lf),0.0); vec3 Hf=normalize(Lf+V); float NHf=max(dot(N,Hf),0.0), VHf=max(dot(V,Hf),0.0); float rf=max(r,0.5), af=rf*rf; float Df=af*af/(PI*pow(NHf*NHf*(af*af-1.0)+1.0,2.0)); vec3 Ff=F0+(1.0-F0)*pow(1.0-VHf,5.0);
    direct+=uFillCol*NLf*(alb*(1.0-met)/PI*2.0+Ff*Df*0.25); }
- // environment: split-sum, the cube is prefiltered by mip level
+ // environment: split-sum, the cube is prefiltered by mip level (the sky of the shot and its stars)
  vec3 Rw0=uR*reflect(-V,N), Nw0=uR*N; vec3 Rw=uEnvRot*Rw0; vec3 Nw=uEnvRot*Nw0;
  vec4 c0=vec4(-1.0,-0.0275,-0.572,0.022), c1=vec4(1.0,0.0425,1.04,-0.04); vec4 r4=r*c0+c1; float a004=min(r4.x*r4.x,exp2(-9.28*NV))*r4.x+r4.y; vec2 AB=vec2(-1.04,1.04)*a004+r4.zw;
- vec3 specW=F0*AB.x+AB.y; vec3 ecomp=vec3(1.0)+F0*(1.0/max(AB.x+AB.y,0.05)-1.0);   // multiple scattering puts back the energy a rough metal loses
- vec3 envS=textureLod(uEnv,Rw,r*uMaxLod).rgb*uEnvK;                                   // the sky of the shot (nebula and stars), prefiltered by mip level
- envS+=uEarthCol*pow(max(dot(normalize(Rw0),uEarthW),0.0),mix(70.0,2.2,r*r))*uEarthK*mix(1.0,0.5,r);      // the Earth: a broad cool-white lobe in the world direction of the globe
+ vec3 specW=F0*AB.x+AB.y; vec3 ecomp=vec3(1.0)+F0*(1.0/max(AB.x+AB.y,0.05)-1.0);
+ vec3 envS=textureLod(uEnv,Rw,r*uMaxLod).rgb*uEnvK;
+ envS+=uEarthCol*pow(max(dot(normalize(Rw0),uEarthW),0.0),mix(70.0,2.2,r*r))*uEarthK*mix(1.0,0.5,r);
  envS*=specW*ecomp;
  vec3 envD=(textureLod(uEnv,Nw,uMaxLod).rgb*uEnvK+uEarthCol*uEarthK*0.2*pow(0.5+0.5*dot(Nw0,uEarthW),2.0))*alb*(1.0-met);
- float ao=1.0-pit*0.55-0.25*(1.0-ws)*(1.0-wf)*smoothstep(0.4,0.8,f0);
- vec3 col=direct+(envS+envD)*ao;
+ float ao=clamp(1.0-pit*0.5-cav*0.55,0.15,1.0);
+ vec3 col=direct+(envS+envD+alb*(1.0-met)*vec3(0.02,0.022,0.03))*ao;
  float rimF=pow(1.0-NV,3.0), shade=smoothstep(0.3,-0.4,dot(N,L));      // cool light round the edge, strongest on the side the sun does not touch
  col+=uRimCol*uRimK*rimF*(0.3+0.7*shade)*(alb*0.5*(1.0-met)+F0*1.2)*ao;
  // a few bright stars as point lights, so the ridges catch glints that the blurred cube cannot give
  { mat3 Ri=transpose(uR); vec3 sd[3]; sd[0]=normalize(vec3(-0.62,0.55,0.56)); sd[1]=normalize(vec3(0.3,-0.7,0.65)); sd[2]=normalize(vec3(0.85,0.25,-0.46));
-   for(int i=0;i<3;i++){ vec3 Ls=Ri*sd[i]; float nl=max(dot(N,Ls),0.0); vec3 Hs=normalize(Ls+V); float nh=max(dot(N,Hs),0.0), vh=max(dot(V,Hs),0.0); float as=max(a,0.06); float Ds=as*as/(PI*pow(nh*nh*(as*as-1.0)+1.0,2.0)); col+=vec3(0.55,0.65,1.0)*nl*(F0+(1.0-F0)*pow(1.0-vh,5.0))*Ds*0.25*0.5; } }
+   for(int i=0;i<3;i++){ vec3 Ls=Ri*sd[i]; float nl=max(dot(N,Ls),0.0); vec3 Hs=normalize(Ls+V); float nh=max(dot(N,Hs),0.0), vh=max(dot(V,Hs),0.0); float as=max(a,0.06); float Ds=as*as/(PI*pow(nh*nh*(as*as-1.0)+1.0,2.0)); col+=vec3(0.55,0.65,1.0)*nl*(F0+(1.0-F0)*pow(1.0-vh,5.0))*Ds*0.25*0.35; } }
  // a hot seam nearby lights the metal orange (a point light written by hand: the metal is not a three material)
  vec3 th=uHotPos-vWp; float dh=length(th); col+=vec3(1.0,0.42,0.1)*uHotK*max(dot(normalize(uR*N),th/dh),0.0)/(1.0+dh*dh*0.05)*(alb*0.7+0.12);
- // fresh faces glow while they are still hot: a black-body ramp (white where the iron is hottest, yellow, orange, red at the cooling edges), in veins; the crust between stays dark
- if(uHeat>0.001){ float fm=wf+ws*0.6; float net=0.0;
- if(fm>0.02){ float e1=cr3(p*1.6+uSeed), e2=cr3(p*4.6+3.0); net=(1.0-smoothstep(0.0,0.10,e1))*0.9+(1.0-smoothstep(0.0,0.07,e2))*0.55; }      // fresh iron glows along a net of cracks; between them it is dull red and dark
- float cellG=0.16+0.5*smoothstep(0.35,0.8,fbm(p*3.0+vec3(0.0,uTime*0.04,uSeed)));
- float lum=dot(tri.rgb,vec3(0.3333)); float etch=0.8+0.3*smoothstep(0.10,0.62,lum);
- float Tn=0.52*uHeat*(fm*(cellG+net*(0.55+0.6*fbm(p*8.0+uTime*0.1)))+rim*0.2*cellG+0.04*(1.0-flatw))*etch; col+=bb(Tn)*(0.5+0.5*alb.r*2.0); }
+ // fresh faces glow while they are still hot: a black-body ramp in veins; the crust between stays dark
+ if(uHeat>0.001){ float fm=wf+ws*0.6; float net=0.0; vec4 nt=tri(uNet,p+uSeed,wt,0.3); vec4 nt2=tri(uNet,p*2.9+vec3(3.0),wt,0.3);
+ if(fm>0.02){ net=(1.0-smoothstep(0.0,0.10,nt.r))*0.9+(1.0-smoothstep(0.0,0.07,nt2.g))*0.55; }
+ float cellG=0.07+0.34*smoothstep(0.35,0.8,nt.b);
+ float etch=0.8+0.3*smoothstep(0.10,0.62,dot(ea.rgb,vec3(0.3333)));
+ float Tn=0.52*uHeat*(fm*(cellG+net*(0.55+0.6*nt2.b))+vM.z*0.2*cellG+0.04*(1.0-flatw))*etch; col+=bb(Tn)*(0.5+0.5*alb.r*2.0); }
  float coc=uAper>0.0?clamp(abs(length(cameraPosition-vWp)-uFocus)/max(length(cameraPosition-vWp),0.01)*uAper,0.0,1.0):0.0;      // depth of field: the circle of confusion goes in alpha for the DOF pass
  gl_FragColor=vec4(col,1.0-coc);
 }`;
@@ -255,105 +251,156 @@ void main(){
   }
 
 
-  /* ---------- BAKE: etched iron, drawn once into a texture (2-D, periodic, mip-mapped) ----------
-     Voronoi grains (one crystal orientation each, 10 across the tile); in a grain, three families of kamacite plates at the octahedral angles (spacing 4 to 16 px of 2048, i.e. about 25
-     plates per family across a grain), each plate its own width, grey and tint, bent a little and broken into patches so that no line runs straight across the whole face; a thin bright
-     taenite rim on each plate, dark mottled plessite between; a dark grain boundary; fine speckle, a few bright schreibersite flecks and dark pits.
-     rgb = albedo (iron, 0.25 to 0.68: never below 0.12, never black), a = etch relief (kamacite eaten low, taenite high). MODEL: structure; TUNING: tones. */
-  const BAKE_FS = `precision highp float;
-varying vec2 vUv; uniform float uG, uSeed, uSize, uFs;
+  /* ---------- BAKES: everything the visitor's surface needs is drawn once into textures (2-D, periodic, mip-mapped, half float), then only looked up per pixel ----------
+     (v0.9x: the shader used to evaluate 12 octaves of 3-D noise and a Voronoi per pixel; that was most of the cost of S2 and S4, and it looked like noise.)
+     ETCH A  : the cut face. rgb albedo, a relief.  ETCH B: rg = band direction as a doubled angle, b roughness, a sheen.
+     CRUST A : rgb albedo (fusion crust, rust, soot), a relief.  CRUST B: r roughness, g rust, b scrape noise, a soot.
+     NET     : crack network (two scales) and glow cells for the hot fracture.  FACET: cleavage facets of a fresh break (rg tilt, b tone). */
+  const BAKE_HEAD = `precision highp float;
+varying vec2 vUv; uniform float uSeed, uSize; uniform int uOut;
 float h21(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
-float pn(vec2 p, float per){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+float pn(vec2 p, vec2 per){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
  float a=h21(mod(i,per)+uSeed), b=h21(mod(i+vec2(1,0),per)+uSeed), c=h21(mod(i+vec2(0,1),per)+uSeed), d=h21(mod(i+vec2(1,1),per)+uSeed); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
-float pfbm(vec2 p, float per){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ s+=a*pn(p,per); p*=2.0; per*=2.0; a*=0.5; } return s; }
+float pfbm(vec2 p, vec2 per){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ s+=a*pn(p,per); p*=2.0; per*=2.0; a*=0.5; } return s/0.9375; }
+// periodic Voronoi with G cells across the tile: xy = vector to the nearest point, z = distance to it, w = distance to the border (second minus first)
+vec4 vor(vec2 u, float G, float sd, out vec2 id){ vec2 q=u*G, ic=floor(q), fp=fract(q); float d1=9.0,d2=9.0; vec2 r1=vec2(0.0); id=vec2(0.0);
+ for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 cid=mod(ic+g,G); vec2 o=0.12+0.76*h22(cid+sd+uSeed); vec2 r=g+o-fp; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; r1=r; id=cid; } else if(d<d2) d2=d; }
+ return vec4(r1,sqrt(d1),sqrt(d2)-sqrt(d1)); }`;
+
+  /* ETCH: Widmanstatten, built the way the metal is built. Large crystal grains (the old taenite crystals); in each grain, colonies of parallel kamacite plates (the octahedral planes cut by the face give
+     three directions at 60 degrees); a colony is one direction, its own plate spacing and its own tone (the etch reflects differently from each orientation), so the face reads as a woven field of
+     triangles and rhombs. Each plate: kamacite (matte silver, fine etch grain), a thin bright taenite lamella on one side, dark plessite between plates. Plates thin, thicken and stop along their length;
+     a few troilite nodules with a bright swathing rim; schreibersite flecks. The plate frequency is an integer vector, so the pattern tiles without a seam. */
+  const ETCH_FS = BAKE_HEAD + `
 void main(){
- vec2 p=vUv*uG; vec2 ic=floor(p), fp=fract(p);
- float d1=9.0, d2=9.0; vec2 r1=vec2(0.0), id1=vec2(0.0);
- for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 cid=mod(ic+g,uG); vec2 o=0.12+0.76*h22(cid+uSeed); vec2 r=g+o-fp; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; r1=r; id1=cid; } else if(d<d2) d2=d; }
- float edge=sqrt(d2)-sqrt(d1);
- vec3 hg=vec3(h22(id1+11.0+uSeed),h21(id1+5.5+uSeed)); float ang=0.35+(hg.x-0.5)*1.0; float scl=mix(0.75,1.35,hg.y);
- // the matrix between plates: dark mottled plessite
- float mott=pfbm(vUv*uG*6.0, uG*6.0);
- vec3 col=vec3(0.17,0.168,0.165)*(0.75+0.5*mott); float ht=0.30+0.1*mott;
- float px=1.0/uSize;
- for(int k=0;k<4;k++){
-  float fk=float(k); float fam=k==0?0.0:fk-1.0;      // k 0 is a coarse band set, parallel to the first fine family: it carries the pattern at middle distance
-  float a=ang+fam*1.0472+(h21(id1+fk*3.7+uSeed)-0.5)*0.22;
-  vec2 dir=vec2(cos(a),sin(a));
-  float F=(k==0?7.0:k==1?26.0:k==2?36.0:49.0)*scl*uFs;
-  float warp=(pfbm(vUv*uG*2.0+fk*17.0, uG*2.0)-0.5)*3.2*(0.6+0.4*fam);
-  float s=dot(r1,dir)*F+warp+h21(id1+fk)*50.0;
-  float id=floor(s), f=fract(s);
-  float fw=max(F*px*uG*1.0,0.02);
-  vec2 hq=vec2(id+fk*101.0,h21(id1+fk));
-  float hb=h21(hq), hc=h21(hq+7.3);
-  float bw=mix(0.30,0.82,hb*hb*(3.0-2.0*hb))*(k==0?1.0:0.8);
-  float thr=k==0?0.12:k==1?0.28:k==2?0.42:0.52;
-  float pres=smoothstep(thr,thr+0.12,pfbm(vUv*uG*3.0+fk*31.0+id1, uG*3.0));      // plates stop and start: broken into patches
-  float inB=smoothstep(0.0,fw+0.02,f)*(1.0-smoothstep(bw-fw-0.02,bw,f));
-  float rim=smoothstep(bw-fw,bw+0.01,f)*(1.0-smoothstep(bw+0.05,bw+0.05+fw+0.03,f));
-  float tone=k==0?0.19+0.26*hc:0.24+0.20*hc+0.05*(hg.z-0.5);
-  vec3 kam=vec3(tone)*vec3(1.0+0.05*(hb-0.5),1.0,1.0-0.06*(hb-0.5));
-  kam*=0.94+0.12*pn(vec2(s*0.15,dot(r1,vec2(-dir.y,dir.x))*F*0.08)*7.0+id1, 1e4);       // faint streaking along each plate
-  vec3 tae=vec3(0.64,0.635,0.62)*(0.92+0.16*hb);
-  col=mix(col,kam,inB*pres); ht=mix(ht,0.38+0.12*hc,inB*pres);
-  float rs=k==0?0.25:0.9; col=mix(col,tae,rim*pres*rs); ht=mix(ht,0.92,rim*pres*rs);
- }
- // each grain etches to its own overall tone
- col*=0.97+0.06*hg.z;
- // grain boundary: a thin dark groove
- float gb=1.0-smoothstep(0.0,0.025,edge); col*=1.0-0.16*gb; ht-=0.08*gb;
- // speckle, inclusions
- float sp=h21(floor(vUv*uSize)+uSeed); col*=0.96+0.08*sp; 
- vec2 q=vUv*uG*5.0; vec2 qc=floor(q); vec2 qo=h22(qc+uSeed*2.0); float rr=length(fract(q)-qo)/ (0.05+0.07*h21(qc+3.0));
- float fl=step(0.955,h21(qc+9.0)); col=mix(col,vec3(0.55,0.53,0.47),fl*(1.0-smoothstep(0.5,1.0,rr))); float pit=step(0.93,h21(qc+21.0)); col*=1.0-0.5*pit*(1.0-smoothstep(0.5,1.0,rr)); ht-=0.25*pit*(1.0-smoothstep(0.5,1.0,rr));
- col*=0.92+0.16*pfbm(vUv*uG*1.5+9.0,uG*1.5);
- col=clamp(col,0.07,0.78);
- gl_FragColor=vec4(col,clamp(ht,0.0,1.0)); }`;
-  function bakeIron(lib, renderer, size, G, seed, fs) {
-    const T = lib.T, rt = new T.WebGLRenderTarget(size, size, { type: T.UnsignedByteType, format: T.RGBAFormat, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false });
-    rt.texture.wrapS = rt.texture.wrapT = T.RepeatWrapping; rt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
-    const mat = new T.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: BAKE_FS, uniforms: { uG: { value: G || 12 }, uSeed: { value: seed || 3.7 }, uSize: { value: size }, uFs: { value: fs || 1 } }, depthTest: false, depthWrite: false });
-    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); const sc = new T.Scene(); sc.add(quad); const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, oc); renderer.setRenderTarget(prev);
-    quad.geometry.dispose(); mat.dispose();
+ vec2 u=vUv; vec2 wp=vec2(pfbm(u*vec2(5.0)+1.0,vec2(5.0)),pfbm(u*vec2(5.0)+8.0,vec2(5.0)))-0.5; vec2 gid, cid; vec4 g=vor(u+wp*0.05,4.0,3.0,gid); vec4 c=vor(u+wp*0.07+0.01*(vec2(pfbm(u*vec2(17.0)+3.0,vec2(17.0)),pfbm(u*vec2(17.0)+6.0,vec2(17.0)))-0.5),13.0,11.0,cid);
+ // colony: the grain gives the base angle, the colony picks one of the three plate families
+ float ang0=h21(gid+uSeed*2.0)*3.14159; float fam=floor(h21(cid+5.0)*3.0); float ang=ang0+fam*1.0472+(h21(cid+9.0)-0.5)*0.16;
+ float per=mix(0.0085,0.0145,h21(cid+17.0)); float mag=1.0/per; vec2 k=floor(mag*vec2(cos(ang),sin(ang))+0.5); if(abs(k.x)+abs(k.y)<1.0) k=vec2(1.0,0.0);
+ float s=dot(k,u)+h21(cid+31.0)*40.0+1.3*(pfbm(u*vec2(22.0)+cid,vec2(22.0))-0.5) /*plates are bent*/; float pid=floor(s), x=fract(s); float fw=max(fwidth(s),1.0/uSize*length(k))*1.2+0.004;
+ vec2 tn=normalize(vec2(-k.y,k.x));                                    // along the plates
+ float modl=pn(u*vec2(9.0)+pid*7.31,vec2(9.0));
+ float hp=h21(vec2(pid,h21(cid)*91.0)), hq=h21(vec2(pid+3.0,h21(cid+2.0)*57.0));
+ float wK=0.72+0.08*hp+0.14*(modl-0.5);                               // kamacite share of the period: thickens and thins along the plate
+ float tw=0.08+0.05*hq;
+ float present=smoothstep(0.10,0.22,pn(u*vec2(6.0)+pid*3.7,vec2(6.0)));   // a plate stops: the neighbour spreads into the gap
+ float kam=smoothstep(0.0,fw,x)*(1.0-smoothstep(wK-fw,wK,x));
+ float tae=smoothstep(wK-fw*0.5,wK+fw*0.5,x)*(1.0-smoothstep(wK+tw-fw*0.5,wK+tw+fw*0.5,x));
+ kam=mix(kam,smoothstep(0.0,fw,x)*(1.0-smoothstep(0.90-fw,0.90,x)),1.0-present);
+ float tone=0.43+0.17*h21(cid+23.0)+0.06*(hp-0.5);                     // colony tone: each orientation etches to its own grey
+ float mott=pfbm(u*vec2(40.0),vec2(40.0));
+ float grain=0.9+0.2*h21(floor(u*uSize*0.5)+uSeed);
+ vec3 ples=vec3(0.25,0.24,0.23)*(0.6+0.8*mott);
+ vec3 kc=vec3(tone)*vec3(1.02,1.0,0.97)*(0.88+0.24*pfbm(u*vec2(70.0,70.0)+pid,vec2(70.0)))*grain;
+ vec3 tc=vec3(0.80,0.79,0.76)*(0.92+0.12*hq);
+ vec3 col=ples; float ht=0.40+0.1*mott; float rgh=0.62; float shn=0.15;
+ col=mix(col,kc,kam); ht=mix(ht,0.30+0.14*tone+0.05*grain,kam); rgh=mix(rgh,0.40+0.22*(1.0-tone),kam); shn=mix(shn,0.55+0.45*tone,kam);
+ col=mix(col,tc,tae*present); ht=mix(ht,0.97,tae*present); rgh=mix(rgh,0.16,tae*present); shn=mix(shn,0.25,tae*present);
+ // colony and grain borders: a bright taenite seam where plates of different direction meet
+ float bd=1.0-smoothstep(0.0,0.004,c.w); col=mix(col,tc*0.85,bd*0.45); ht=mix(ht,0.9,bd*0.45); rgh=mix(rgh,0.22,bd*0.5);
+ float bg=1.0-smoothstep(0.0,0.007,g.w); col=mix(col,tc,bg*0.5); ht=mix(ht,0.95,bg*0.5);
+ // inclusions: troilite nodules (dark brown, bright swathing kamacite rim) on a coarse jittered grid, and schreibersite flecks
+ vec2 nid; vec4 nv=vor(u+0.13,5.0,41.0,nid); float has=step(0.82,h21(nid+13.0)); float rad=mix(0.007,0.018,h21(nid+19.0)); float rr=nv.z*0.2/rad*(1.0+0.4*(pn(u*vec2(60.0),vec2(60.0))-0.5));
+ float nod=has*(1.0-smoothstep(0.78,0.82,rr)); float ring=has*smoothstep(0.80,0.84,rr)*(1.0-smoothstep(1.0,1.08,rr));
+ col=mix(col,vec3(0.30,0.21,0.15)*(0.6+0.8*h21(floor(u*uSize*0.5)))*(0.6+0.8*mott),nod); ht=mix(ht,0.33,nod); rgh=mix(rgh,0.7,nod); shn=mix(shn,0.0,nod);
+ col=mix(col,vec3(0.74,0.72,0.66),ring); ht=mix(ht,0.9,ring); rgh=mix(rgh,0.2,ring);
+ vec2 fid; vec4 fv=vor(u,38.0,77.0,fid); float fl=step(0.965,h21(fid+9.0)); float fm=fl*(1.0-smoothstep(0.08,0.2,fv.z)); col=mix(col,vec3(0.86,0.82,0.62),fm); ht=mix(ht,0.99,fm); rgh=mix(rgh,0.2,fm);
+ col*=0.94+0.12*pfbm(u*vec2(3.0),vec2(3.0));
+ col=clamp(col,0.06,0.92);
+ if(uOut==0) gl_FragColor=vec4(col,clamp(ht,0.0,1.0));
+ else { float a2=atan(tn.y,tn.x)*2.0; gl_FragColor=vec4(0.5+0.5*cos(a2),0.5+0.5*sin(a2),clamp(rgh,0.05,1.0),clamp(shn,0.0,1.0)); } }`;
+
+  /* CRUST: the fusion crust of an iron that has been through the air and then through a long dark journey. Dull blackish-brown, hammered by cellular pits and low swells, fractured by sparse crevices;
+     rust-brown oxide runs in streaks and gathers low; soot darkens patches; the bare metal shows as bright specks. A = albedo and relief; B = roughness, rust, scrape noise, soot. */
+  const CRUST_FS = BAKE_HEAD + `
+void main(){
+ vec2 u=vUv; vec2 id1; vec4 w1=vor(u,22.0,5.0,id1); vec2 id2; vec4 w2=vor(u,6.0,9.0,id2);
+ float f1=pfbm(u*vec2(7.0),vec2(7.0)), f2=pfbm(u*vec2(4.0)+3.0,vec2(4.0)), f3=pfbm(u*vec2(19.0)+1.0,vec2(19.0));
+ float pres=step(0.38,h21(id1+7.0)); float bowl=(1.0-smoothstep(0.0,0.40,w1.z))*pres*(0.5+0.5*h21(id1+3.0)); float rim=exp(-w1.w*w1.w/0.01)*pres*0.25*smoothstep(0.3,0.6,f3);
+ float crack=(1.0-smoothstep(0.0,0.02,w2.w))*step(0.82,h21(id2+2.0))*smoothstep(0.5,0.7,f1);
+ float ht=0.52+0.30*(f1-0.5)+0.12*(f3-0.5)+0.16*(pn(u*vec2(95.0),vec2(95.0))-0.5)+0.07*(pn(u*vec2(210.0),vec2(210.0))-0.5)-0.34*bowl+0.12*rim-0.2*crack;
+ vec3 base=vec3(0.075,0.066,0.06)*(0.5+1.0*f2)*(0.75+0.5*f3)*(0.88+0.24*pn(u*vec2(110.0),vec2(110.0)));
+ float streak=smoothstep(0.58,0.86,pfbm(vec2(u.x*17.0,u.y*2.6)+7.0,vec2(17.0,2.6)))*(0.35+0.65*smoothstep(0.65,0.25,ht));
+ float rustN=pfbm(u*vec2(9.0)+11.0,vec2(9.0)); float rust=clamp(streak*(0.55+0.6*rustN)+smoothstep(0.66,0.85,f2)*0.25*smoothstep(0.7,0.3,ht),0.0,1.0);
+ vec3 rc=vec3(0.24,0.125,0.066)*(0.55+0.7*rustN);
+ float soot=smoothstep(0.56,0.80,pfbm(u*vec2(3.0)+5.0,vec2(3.0)));
+ vec3 col=mix(base,rc,rust*0.7); col*=1.0-0.62*soot;
+ float sp=step(0.992,h21(floor(u*uSize*0.5)+uSeed)); col=mix(col,vec3(0.5,0.47,0.42),sp*0.8);
+ col*=1.0-0.3*crack;
+ float rgh=clamp(0.66+0.20*(f1-0.5)+0.12*rust+0.10*soot-0.35*sp-0.1*rim,0.2,1.0);
+ if(uOut==0) gl_FragColor=vec4(col,clamp(ht,0.0,1.0)); else gl_FragColor=vec4(rgh,rust,pfbm(u*vec2(11.0)+9.0,vec2(11.0)),soot); }`;
+
+  const NET_FS = BAKE_HEAD + `
+void main(){ vec2 u=vUv, i1, i2, i3; vec4 a=vor(u,5.0,2.0,i1), b=vor(u,14.0,7.0,i2), f=vor(u,26.0,15.0,i3);
+ if(uOut==0) gl_FragColor=vec4(a.w,b.w,pfbm(u*vec2(6.0)+2.0,vec2(6.0)),pfbm(u*vec2(16.0),vec2(16.0)));
+ else { vec2 t=(h22(i3+3.0)-0.5); gl_FragColor=vec4(0.5+t,0.85+0.3*h21(i3+8.0),1.0-smoothstep(0.0,0.06,f.w)); } }`;
+
+  function bake(lib, renderer, size, fs, out, seed, hi, aniso) {
+    const T = lib.T, MO = window.__metalOpt || {}, rt = new T.WebGLRenderTarget(size, size, { type: (hi || MO.half) ? T.HalfFloatType : T.UnsignedByteType, format: T.RGBAFormat, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false });
+    rt.texture.wrapS = rt.texture.wrapT = T.RepeatWrapping; rt.texture.anisotropy = Math.min(aniso || 1, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+    const mat = new T.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: fs, uniforms: { uSeed: { value: seed || 3.7 }, uSize: { value: size }, uOut: { value: out || 0 } }, depthTest: false, depthWrite: false, extensions: { derivatives: true } });
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat), sc = new T.Scene(); sc.add(quad); const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, oc); renderer.setRenderTarget(prev); quad.geometry.dispose(); mat.dispose();
     return rt;
   }
 
   /* ---------- the public builder ---------- */
   function build(lib, o) {
-    o = o || {}; const T = lib.T, ironRT = o.renderer ? bakeIron(lib, o.renderer, (window.Mobile && window.Mobile.phone) ? 1024 : 2048) : null, ironRT2 = o.renderer ? bakeIron(lib, o.renderer, 1024, 6, 8.1, 0.2) : null, phone = !!(window.Mobile && window.Mobile.phone), touchy = !!(window.Mobile && window.Mobile.touch);
+    o = o || {}; const T = lib.T, phone = !!(window.Mobile && window.Mobile.phone), touchy = !!(window.Mobile && window.Mobile.touch), rd = o.renderer;
+    const BK = {};
+    if (rd) { const big = phone ? 1024 : 2048, mid = phone ? 512 : 1024;
+      // PERF: anisotropic filtering was most of the visitor's cost (8x: 20 ms for a full-screen close-up, 1x: 11 ms). Only the cut face is seen at a grazing angle and only there is it asked for (textureGrad, inside a branch);
+      // the triplanar crust needs none. Heights are half float, the rest 8-bit.
+      BK.etchA = bake(lib, rd, big, ETCH_FS, 0, 3.7, true, 8); BK.etchB = bake(lib, rd, mid, ETCH_FS, 1, 3.7, false, 4); BK.crA = bake(lib, rd, mid, CRUST_FS, 0, 6.1, true, 1); BK.crB = bake(lib, rd, mid, CRUST_FS, 1, 6.1, false, 1);
+      BK.net = bake(lib, rd, 512, NET_FS, 0, 2.3, false, 1); BK.fac = bake(lib, rd, 512, NET_FS, 1, 2.3, false, 2); }
     const N = phone ? 70 : touchy ? 90 : 112;                                       // sphere resolution per cube face (TUNING)
-    const AX = [4.7, 3.0, 2.5], R = mulberry(1977);      // MODEL/TUNING: a chunky iron fragment, 1.9 : 1.2 : 1 (it was 3.4 : 1.3 : 1, a pill)
+    const AX = [4.7, 3.0, 2.5], R = mulberry(1977);      // MODEL/TUNING: a chunky iron fragment, 1.9 : 1.2 : 1
     const nS = [0.93, 0.14, 0.34], l = Math.hypot(...nS); nS.forEach((_, i) => nS[i] /= l); const d0 = 0.55;
-    // the envelope: a lumpy, elongated, slightly bent ellipsoid (three octaves of lumps), a few shallow ablation facets, one saw-cut face (small, on half A), and the seam plane the body parts along (S4)
-    const lump = (x, y, z) => 0.32 * (vnoise(x * 0.25 + 3, y * 0.25, z * 0.25) - 0.5) * 2 + 0.11 * (vnoise(x * 0.55 + 9, y * 0.55, z * 0.55 + 4) - 0.5) * 2 + 0.04 * (vnoise(x * 1.3, y * 1.3 + 2, z * 1.3 + 7) - 0.5) * 2 + 0.09 * Math.sin(x * 0.5 + 0.8) * (z > 0 ? 1 : 0.35) - 0.07 * Math.exp(-((x - 1.2) * (x - 1.2) + (y + 2) * (y + 2) + z * z) / 3);      // lumps at three scales, a bend, one shallow scoop
+    // the envelope: a lumpy, elongated, slightly bent ellipsoid cut by many deep planes (fractured faces; the soft-max is sharp, K 34, so the edges between them are real edges)
+    const lump = (x, y, z) => 0.32 * (vnoise(x * 0.25 + 3, y * 0.25, z * 0.25) - 0.5) * 2 + 0.11 * (vnoise(x * 0.55 + 9, y * 0.55, z * 0.55 + 4) - 0.5) * 2 + 0.04 * (vnoise(x * 1.3, y * 1.3 + 2, z * 1.3 + 7) - 0.5) * 2 + 0.09 * Math.sin(x * 0.5 + 0.8) * (z > 0 ? 1 : 0.35) - 0.07 * Math.exp(-((x - 1.2) * (x - 1.2) + (y + 2) * (y + 2) + z * z) / 3);
     const ell = { ax: AX, lump, bare: (x, y, z) => 0.35 * Math.max(0, vnoise(x * 1.3 + 2, y * 1.3, z * 1.3 + 1) - 0.64) * 3 };
-    const facets = []; for (let i = 0; i < 8; i++) { let x = R() * 2 - 1, y = R() * 2 - 1, z = R() * 2 - 1; const q = Math.hypot(x, y, z) || 1; x /= q; y /= q; z /= q; facets.push({ n: [x, y, z], h: Math.hypot(AX[0] * x, AX[1] * y, AX[2] * z) * (0.88 + R() * 0.08), tag: 0, bare: 0 }); }      // ablation facets: deeper cuts than before, so the body is chunky and not a smooth ellipsoid
+    const facets = []; for (let i = 0; i < 15; i++) { let x = R() * 2 - 1, y = R() * 2 - 1, z = R() * 2 - 1; const q = Math.hypot(x, y, z) || 1; x /= q; y /= q; z /= q; facets.push({ n: [x, y, z], h: Math.hypot(AX[0] * x, AX[1] * y, AX[2] * z) * (0.72 + R() * 0.2), tag: 0, bare: 0 }); }
+    // impact scars: bowls with a steep wall, a flat floor and a raised lip, pressed into the facets; ridged creases between them; stepped plates (a fractured, battered body; the saw face and the seam stay flat)
+    const Rs = mulberry(4242), scoops = [];
+    for (let i = 0; i < 11; i++) { let x = Rs() * 2 - 1, y = Rs() * 2 - 1, z = Rs() * 2 - 1; const q = Math.hypot(x, y, z) || 1; x /= q; y /= q; z /= q; const k = 0.93; scoops.push({ c: [x * AX[0] * k, y * AX[1] * k, z * AX[2] * k], r: 0.55 + Rs() * 1.15, dep: 0.12 + Rs() * 0.26 }); }
+    const batter = (x, y, z) => {
+      let d = 0;
+      for (const s of scoops) { const dx = x - s.c[0], dy = y - s.c[1], dz = z - s.c[2], q = Math.sqrt(dx * dx + dy * dy + dz * dz) / s.r * (1 + 0.45 * (vnoise(x * 1.7 + s.r * 9, y * 1.7, z * 1.7) - 0.5)); if (q > 1.5) continue; const t = clamp((1 - q) / 0.35, 0, 1); d -= s.dep * t * t * (3 - 2 * t); d += 0.14 * s.dep * Math.exp(-Math.pow((q - 1.06) / 0.14, 2)); }
+      const r1 = 1 - Math.abs(2 * vnoise(x * 0.62 + 1, y * 0.62, z * 0.62 + 5) - 1), r2 = 1 - Math.abs(2 * vnoise(x * 1.5, y * 1.5 + 3, z * 1.5) - 1), tq = vnoise(x * 0.42 + 5, y * 0.42, z * 0.42 + 2) * 4, fl = Math.floor(tq);
+      d += 0.11 * (r1 * r1 * r1 - 0.28) + 0.04 * (r2 * r2 - 0.3) + 0.09 * (fl + clamp((tq - fl - 0.4) / 0.2, 0, 1)) - 0.14;
+      return d;
+    };
     const seamA = { n: nS.slice(), h: d0 - 0.015, tag: 2 }, seamB = { n: nS.map(v => -v), h: -d0 - 0.015, tag: 2 };
     const frac = { n: [-0.72, -0.38, 0.58], h: 3.05, tag: 1 };                       // the saw-flat cut face, on the far side of half A: Widmanstatten
     const fn = Math.hypot(...frac.n); frac.n = frac.n.map(v => v / fn);
     const PA = facets.concat([seamA, frac]), PB = facets.concat([seamB]);
-    const gA = makeGeometry(T, { planes: PA, ell, center: [-2.1, 0, 0], N, seed: 11, hackle: true, pitDepth: 0.10 });
-    const gB = makeGeometry(T, { planes: PB, ell, center: [2.6, 0, 0], N, seed: 12, hackle: true, pitDepth: 0.10 });
+    const gA = makeGeometry(T, { planes: PA, ell, center: [-2.1, 0, 0], N, seed: 11, hackle: true, pitDepth: 0.065, K: 46, batter });
+    const gB = makeGeometry(T, { planes: PB, ell, center: [2.6, 0, 0], N, seed: 12, hackle: true, pitDepth: 0.065, K: 46, batter });
 
     const faceN = new T.Vector3(...frac.n), faceT = new T.Vector3().crossVectors(faceN, new T.Vector3(0, 1, 0)).normalize(), faceB = new T.Vector3().crossVectors(faceN, faceT).normalize();
     const U = { uSunO: { value: new T.Vector3(1, 0, 0) }, uCamO: { value: new T.Vector3() }, uSunCol: { value: new T.Vector3(4, 3.8, 3.5) }, uR: { value: new T.Matrix3() }, uEnvRot: { value: new T.Matrix3() },
-      uEnv: { value: null }, uEnvK: { value: 1 }, uMaxLod: { value: 7 }, uHeat: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 3.7 }, uQ: { value: phone ? 0.5 : 1 }, uFillO: { value: new T.Vector3(0, 1, 0) }, uFillCol: { value: new T.Vector3() }, uHotK: { value: 0 }, uHotPos: { value: new T.Vector3() }, uTexK: { value: 1 }, uEarthW: { value: new T.Vector3(0, 1, 0) }, uEarthCol: { value: new T.Vector3(0.5, 0.68, 1.0) }, uRimCol: { value: new T.Vector3(0.28, 0.42, 0.95) }, uEarthK: { value: 0 }, uRimK: { value: 0.45 }, uFocus: { value: 10 }, uAper: { value: 0 }, uIron: { value: null }, uIron2: { value: null }, uFT: { value: new T.Vector3(1, 0, 0) }, uFB: { value: new T.Vector3(0, 1, 0) }, uPer: { value: 2.5 } };
-    const shared = { earthW: new T.Vector3(0, 1, 0), earthK: 0, rimK: 0.45, focus: 10, aper: 0, fill: new T.Vector3(0, 1, 0), fillCol: new T.Color(0, 0, 0), hotPos: new T.Vector3(), hotK: 0, sun: new T.Vector3(1, 0, 0), sunCol: new T.Color(1, 1, 1), envRot: new T.Matrix3(), env: null, envK: 1, maxLod: 7 };
-    const camPos = new T.Vector3(), inv = new T.Matrix4(), rm = new T.Matrix4();
+      uEnv: { value: null }, uEnvK: { value: 1 }, uMaxLod: { value: 7 }, uHeat: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 0.37 }, uQ: { value: phone ? 0.6 : 1 }, uFillO: { value: new T.Vector3(0, 1, 0) }, uFillCol: { value: new T.Vector3() }, uHotK: { value: 0 }, uHotPos: { value: new T.Vector3() }, uTexK: { value: 1 }, uEarthW: { value: new T.Vector3(0, 1, 0) }, uEarthCol: { value: new T.Vector3(0.5, 0.68, 1.0) }, uRimCol: { value: new T.Vector3(0.28, 0.42, 0.95) }, uEarthK: { value: 0 }, uRimK: { value: 0.45 }, uFocus: { value: 10 }, uAper: { value: 0 },
+      uEtchA: { value: null }, uEtchB: { value: null }, uCrA: { value: null }, uCrB: { value: null }, uNet: { value: null }, uFac: { value: null }, uShadow: { value: null }, uShM: { value: new T.Matrix4() }, uShOn: { value: 0 }, uShTx: { value: 1 / 1024 }, uShN: { value: 0.05 },
+      uFT: { value: new T.Vector3(1, 0, 0) }, uFB: { value: new T.Vector3(0, 1, 0) }, uPer: { value: 2.5 } };
+    const shared = { earthW: new T.Vector3(0, 1, 0), earthK: 0, rimK: 0.45, focus: 10, aper: 0, fill: new T.Vector3(0, 1, 0), fillCol: new T.Color(0, 0, 0), hotPos: new T.Vector3(), hotK: 0, sun: new T.Vector3(1, 0, 0), sunCol: new T.Color(1, 1, 1), envRot: new T.Matrix3(), env: null, envK: 1, maxLod: 7, shOn: 0, shM: new T.Matrix4(), shTx: 1 / 1024, shN: 0.05, shTex: null };
+    const camPos = new T.Vector3(), inv = new T.Matrix4(), rm = new T.Matrix4(), SHCAM = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
     function material(heat) {
       const m = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, extensions: { derivatives: true }, uniforms: {} });
       for (const k in U) m.uniforms[k] = { value: U[k].value && U[k].value.clone ? U[k].value.clone() : U[k].value };
-      m.uniforms.uHeat.value = heat || 0; m.uniforms.uIron.value = ironRT ? ironRT.texture : null; m.uniforms.uIron2.value = ironRT2 ? ironRT2.texture : null; m.uniforms.uFT.value.copy(faceT); m.uniforms.uFB.value.copy(faceB); m.defines = { }; m.userData.shared = shared; return m;
+      m.uniforms.uHeat.value = heat || 0; const tx = (k, rt) => { m.uniforms[k].value = rt ? rt.texture : null; };
+      tx('uEtchA', BK.etchA); tx('uEtchB', BK.etchB); tx('uCrA', BK.crA); tx('uCrB', BK.crB); tx('uNet', BK.net); tx('uFac', BK.fac);
+      m.uniforms.uFT.value.copy(faceT); m.uniforms.uFB.value.copy(faceB); m.defines = {}; m.userData.shared = shared; return m;
     }
     function dress(mesh) {                                                          // per mesh, every frame: the sun and the camera in the mesh's own frame
+      mesh.layers.enable(1);                                                         // layer 1: seen by the sun's shadow camera
       mesh.onBeforeRender = (renderer, scene, camera) => {
+        if (camera === SHCAM) return;
         const u = mesh.material.uniforms, s = shared; mesh.updateMatrixWorld();
         inv.copy(mesh.matrixWorld).invert(); camPos.setFromMatrixPosition(camera.matrixWorld); u.uCamO.value.copy(camPos).applyMatrix4(inv);
         rm.extractRotation(mesh.matrixWorld); u.uR.value.setFromMatrix4(rm); u.uSunO.value.copy(s.sun).transformDirection(inv.copy(rm).invert());
         u.uSunCol.value.set(s.sunCol.r, s.sunCol.g, s.sunCol.b); u.uEnvRot.value.copy(s.envRot); u.uEnv.value = s.env; u.uEnvK.value = s.envK; u.uEarthW.value.copy(s.earthW); u.uEarthK.value = s.earthK; u.uRimK.value = s.rimK; u.uFocus.value = s.focus; u.uAper.value = s.aper; u.uMaxLod.value = s.maxLod; u.uFillO.value.copy(s.fill).transformDirection(inv.copy(rm).invert()); u.uFillCol.value.set(s.fillCol.r, s.fillCol.g, s.fillCol.b); u.uHotK.value = s.hotK; u.uHotPos.value.copy(s.hotPos);
+        u.uShOn.value = s.shOn; u.uShM.value.copy(s.shM); u.uShadow.value = s.shTex; u.uShTx.value = s.shTx; u.uShN.value = s.shN;
       }; return mesh;
     }
     const group = new T.Group(), A = dress(new T.Mesh(gA, material())), B = dress(new T.Mesh(gB, material()));
@@ -370,8 +417,27 @@ void main(){
     }
     function shard(i, scale) { const m = dress(new T.Mesh(shardGeos[i % shardGeos.length], material(0))); m.scale.setScalar(scale || 1); m.material.uniforms.uTexK.value = 1 / Math.max(0.1, scale || 1); m.frustumCulled = false; return m; }
 
+    /* the sun's shadow: the visitor's own meshes (layer 1) drawn as depth from the sun, once a frame, into one small map (orthographic, fitted to the meshes that are visible); the shader looks it up with eight taps.
+       The body shades itself (the scars throw shadows, a half shades the other after the break) and the terminator is a real shadow, not only N.L. Phones: smaller map. */
+    const shRT = rd ? new T.WebGLRenderTarget(phone ? 768 : 1536, phone ? 768 : 1536, { depthBuffer: true, depthTexture: new T.DepthTexture(phone ? 768 : 1536, phone ? 768 : 1536, T.UnsignedIntType) }) : null;
+    if (shRT) { shRT.depthTexture.minFilter = shRT.depthTexture.magFilter = T.NearestFilter; shRT.texture.type = T.UnsignedByteType; }
+    const shMat = new T.MeshBasicMaterial({ colorWrite: false }), box = new T.Box3(), sph = new T.Sphere(), cen = new T.Vector3(), up = new T.Vector3(), tmpB = new T.Box3();
+    function shadowPass(renderer, scene, parts) {
+      if (!shRT || !group.visible) { shared.shOn = 0; return; }
+      box.makeEmpty(); group.updateMatrixWorld(true);
+      group.traverse(m => { if (m.isMesh && m.visible) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); tmpB.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(tmpB); } });
+      if (box.isEmpty()) { shared.shOn = 0; return; }
+      box.getBoundingSphere(sph); const rad = Math.max(sph.radius, 0.5);
+      const sd = shared.sun, cam = SHCAM; cen.copy(sph.center); up.set(0, 1, 0); if (Math.abs(sd.y) > 0.95) up.set(1, 0, 0);
+      cam.left = -rad; cam.right = rad; cam.top = rad; cam.bottom = -rad; cam.near = 0.1; cam.far = rad * 2 + 0.2; cam.position.copy(cen).addScaledVector(sd, rad + 0.1); cam.up.copy(up); cam.lookAt(cen); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); cam.layers.set(1);
+      const prev = renderer.getRenderTarget(), ov = scene.overrideMaterial, bg = scene.background, ac = renderer.autoClear; const cc = renderer.getClearAlpha();
+      scene.overrideMaterial = shMat; scene.background = null; renderer.autoClear = true; renderer.setRenderTarget(shRT); renderer.clearDepth(); renderer.render(scene, cam);
+      renderer.setRenderTarget(prev); scene.overrideMaterial = ov; scene.background = bg; renderer.autoClear = ac;
+      shared.shM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); shared.shTex = shRT.depthTexture; shared.shTx = 1 / shRT.width * 1.2; shared.shN = rad * 2 / shRT.width * 2.2; shared.shOn = 1;
+    }
+
     const api = {
-      group, halves: [A, B], shardGeos, shard, shared, seamNormal: new T.Vector3(...nS), axes: AX,
+      group, halves: [A, B], shardGeos, shard, shared, seamNormal: new T.Vector3(...nS), axes: AX, shadowPass,
       setEnv(env) { shared.env = env.tex; shared.maxLod = env.maxLod; shared.earthDir = env.earthDir; },
       setSun(dir, col, k) { shared.sun.copy(dir).normalize(); shared.sunCol.copy(col || new T.Color(1, 0.97, 0.92)).multiplyScalar(k == null ? 1 : k); },
       /* put the Earth (as seen in the env cube) in this world direction */

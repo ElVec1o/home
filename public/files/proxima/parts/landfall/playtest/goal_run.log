@@ -1,0 +1,21 @@
+world thin {"colonised":0.12,"pop":150000,"morale":50,"years":20}
+ok   planet: the goal panel (early)              1280x720 texts  28  below limit 0  lowest 7.26:1 "early"
+ok   planet: the goal panel (year 60, funds idle)1280x720 texts  29  below limit 0  lowest 7.26:1 "stalled"
+ok   found mode after Show me                    1280x720 texts  59  below limit 0  lowest 5.03:1 "Year"
+stagnant true sheet open true
+FAIL stagnation sheet                            1280x720 texts  26  below limit 2  worst "Morale" 13.62:1 (needs 4.5) COVERED BY div#toast.toast.bad < div#mapbox.mapbox.m-planet < div.stagecol < div.deck; "Lives lost over the year" 13.62:1 (needs 4.5) COVERED
+console []
+world thin {"colonised":0.12,"pop":150000,"morale":50,"years":20}
+ok   planet: the goal panel (early)              900x525  texts  19  below limit 0  lowest 7.26:1 "early"
+ok   planet: the goal panel (year 60, funds idle)900x525  texts  17  below limit 0  lowest 7.26:1 "stalled"
+ok   found mode after Show me                    900x525  texts  38  below limit 0  lowest 7.26:1 "stalled"
+stagnant true sheet open true
+FAIL stagnation sheet                            900x525  texts  14  below limit 1  worst "The colony lives, so thi" 13.62:1 (needs 4.5) COVERED BY div#toast.toast.bad < div#mapbox.mapbox.m-planet < div.stagecol < div.deck
+console []
+world thin {"colonised":0.12,"pop":150000,"morale":50,"years":20}
+ok   planet: the goal panel (early)              900x416  texts  17  below limit 0  lowest 7.26:1 "early"
+ok   planet: the goal panel (year 60, funds idle)900x416  texts  16  below limit 0  lowest 7.26:1 "stalled"
+ok   found mode after Show me                    900x416  texts  37  below limit 0  lowest 7.26:1 "stalled"
+stagnant true sheet open true
+FAIL stagnation sheet                            900x416  texts   8  below limit 3  worst "Land: 0.1% of 12%. Every" 13.62:1 (needs 4.5) COVERED BY div#toast.toast.bad < div#mapbox.mapbox.m-planet < div.stagecol < div.deck; "People: 7,429 of 150,000" 13.62:1 (
+console []

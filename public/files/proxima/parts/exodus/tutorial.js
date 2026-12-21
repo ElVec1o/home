@@ -21,6 +21,14 @@
   const firstOf = (s, type) => s.units.find((u) => u.type === type && !u.build) || s.units.find((u) => u.type === type);
   const envoy = (s, t) => unitById(s, t.env) || firstOf(s, 'envoy');
   const engineer = (s, t) => unitById(s, t.eng) || firstOf(s, 'engineer');
+  /* ROUND 6: the opening tiles sit side by side (Convoy, two Envoys and two Engineers on neighbouring hexes, in a dense city); a first-timer clicked the big Paris counter and got the Convoy while the
+     card said "Envoy". The card now says which unit was picked instead and points back at the ring; a tile with several units steps through them on a second click. */
+  function pickText(c, want, nm) {
+    const sel = c.app.sel.unit >= 0 ? unitById(c.s, c.app.sel.unit) : null, tap = touchy() ? 'tap' : 'click';
+    if (sel && sel.id !== want.id) return 'That was the ' + sel.type + '. The <b>' + nm + '</b> stands on the <b>ringed</b> tile: ' + tap + ' that one.';
+    return Tap(tap) + ' your <b>' + nm + '</b>: it stands on the <b>ringed</b> tile (a second ' + tap + ' on a crowded tile steps through its units).';
+  }
+  const Tap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const idle = (s) => { const u = []; s.units.forEach((x) => { if (x.type === 'engineer' && !x.build) u.push(x); }); return u; };
   /* the nearest bloc that is not with you yet: where the Envoy is sent (shortest road for that Envoy) */
   function nearestCapital(s, u) {
@@ -42,8 +50,9 @@
      mark: hexes to ring on the board. glow: controls to ring. enter: runs once on arrival. done: has the player done it? ---------- */
   const STEPS = [
     { id: 'welcome', title: 'Welcome', text: () => 'A comet shower is coming: win the blocs, build an Ark, and leave before Boarding Day.', board: true,
-      enter: (c) => { c.app.select(-1, -1); } },
-    { id: 'select', title: 'Select a unit', text: () => (touchy() ? 'Tap' : 'Click') + ' your <b>Envoy</b>, marked on the board.', board: true,
+      enter: (c) => { c.app.select(-1, -1); },
+      done: (c) => c.s.turn > 0 },      // ROUND 5: a player who simply pressed End turn used to stay on this card for good
+    { id: 'select', title: 'Select the Envoy', text: (c) => pickText(c, envoy(c.s, c.t), 'Envoy'), board: true,
       enter: (c) => { const u = firstOf(c.s, 'envoy'); c.t.env = u.id; c.app.select(-1, -1); c.app.frame([u.hex]); },
       mark: (c) => [envoy(c.s, c.t).hex],
       done: (c) => c.app.sel.unit === envoy(c.s, c.t).id },
@@ -53,13 +62,7 @@
       mark: (c) => [c.t.cap],
       glow: () => (touchy() ? ['[data-g="move"]'] : []),
       done: (c) => { const u = envoy(c.s, c.t); return c.t.cap >= 0 && (u.hex === c.t.cap || (u.goal === c.t.cap && u.path.length > 0)); } },
-    { id: 'zoom', title: 'Zoom', text: () => (touchy() ? 'Zoom out, then in: the <b>+</b> and <b>&minus;</b> buttons, or pinch with two fingers.' : 'Zoom out, then in: the <b>+</b> and <b>&minus;</b> buttons, the wheel or a pinch.'), board: true,
-      glow: (c) => [c.f.zoomOut ? null : '#z-out', c.f.zoomIn ? null : '#z-in'].filter(Boolean),
-      done: (c) => !!(c.f.zoomIn && c.f.zoomOut) },
-    { id: 'fit', title: 'Fit and centre', text: () => 'Press <b>Fit</b> to see the whole world, then <b>Centre</b> to come back to your unit.', board: true,
-      glow: (c) => [c.f.fit ? null : '#z-fit', c.f.centre ? null : '#z-ctr'].filter(Boolean),
-      done: (c) => !!(c.f.fit && c.f.centre) },
-    { id: 'engsel', title: 'Select an Engineer', board: true, text: () => (touchy() ? 'Tap' : 'Click') + ' your <b>Engineer</b>, marked on the board.',
+    { id: 'engsel', title: 'Select the Engineer', board: true, text: (c) => pickText(c, engineer(c.s, c.t), 'Engineer'),
       enter: (c) => { const u = firstOf(c.s, 'engineer'); c.t.eng = u.id; c.app.select(-1, -1); c.app.frame([u.hex]); },
       mark: (c) => [engineer(c.s, c.t).hex],
       done: (c) => c.app.sel.unit === engineer(c.s, c.t).id },
@@ -104,26 +107,11 @@
     { id: 'kclose', title: 'Close the map', text: () => 'Press <b>Close</b>' + (touchy() ? '.' : ' or Esc.'),
       glow: () => ['#k-close'],
       done: (c) => c.app.sheet !== 'know' },
-    { id: 'design', title: 'Ark design', text: () => 'Open <b>Ark design</b>' + key('S') + ': the Ark is drawn here, part by part.',
-      glow: () => ['#b-design'],
-      done: (c) => c.app.sheet === 'design' },
-    { id: 'dclose', title: 'Close the table', text: () => 'Press <b>Close</b>' + (touchy() ? '.' : ' or Esc.'),
-      glow: () => ['#d-close'],
-      done: (c) => c.app.sheet !== 'design' },
-    { id: 'globe', title: 'The globe', text: () => 'Press <b>Globe</b>' + key('G') + ' and drag to turn the planet.',
-      glow: () => ['[data-view="globe"]'],
-      done: (c) => c.app.mode === 'globe' },
-    { id: 'yard', title: 'The yard', text: () => 'Press <b>Yard</b>' + key('Y') + ': the Ark is put together in orbit.',
-      glow: () => ['[data-view="yard"]'],
-      done: (c) => c.app.mode === 'yard' },
-    { id: 'back', title: 'Back to the board', text: () => 'Press <b>Board</b>' + key('M') + '.',
-      glow: () => ['[data-view="flat"]'],
-      done: (c) => c.app.mode === 'flat' },
-    { id: 'finish', title: 'You are ready', text: () => 'The <b>Next</b> strip now says what to do; <b>Menu</b> brings this guide back.', finish: 'Finish', board: true },
+    { id: 'finish', title: 'You are ready', text: () => 'The <b>Next</b> strip now says what to do. Also on the bar: <b>Ark design</b>' + key('S') + ', <b>Globe</b>' + key('G') + ', <b>Yard</b>' + key('Y') + '. <b>Menu</b> brings this guide back.', finish: 'Finish', board: true },
   ];
   Guide.STEPS = STEPS;
   const at = (id) => STEPS.findIndex((s) => s.id === id);
-  const cur = () => { const t = T(); return t ? STEPS[at(t.step)] || null : null; };
+  const cur = () => { const t = T(); return t ? STEPS[at(t.step)] || STEPS[STEPS.length - 1] : null; };      // a save from the longer guide (a step that no longer exists) lands on the last card
   const ctx = () => { const t = T(); return { app: Guide.app, s: S(), t, f: t.flags || (t.flags = {}) }; };
 
   /* ---------- the card ---------- */

@@ -2,6 +2,7 @@
 const M = require('./model.js');
 const Sx = require('./settle.js');
 const C = require('./colony.js');
+const Pl = require('./plans.js');
 const YEARS = 400;
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /* =====================================================================================================
@@ -107,10 +108,10 @@ function works(S) {                                  // the late-game sink: buy 
   if (S.year < 40) return;
   for (const id of (process.env.BOT_WORKS === undefined ? 'vault,reactor,mirror,heat' : process.env.BOT_WORKS).split(',').filter(Boolean)) { const q = C.canWork(S, id); if (q.ok && S.colony.bank.funds > q.cost * 1.5 + 8000 && (S.colony.settlements.length >= 10 || S.year > 120)) { C.buildWork(S, id); return; } }
 }
-function expand(S, r) {
+function expand(S, r, cap) {                         // cap: how many settlements the bot will ever found (TUNING: 14 for the plain bots; the 'founder' plays on to 30, which a human can do)
   const K = S.colony; if (S.year % 3) return;
-  if (K.settlements.length >= 14) return;
-  if (S.ip < C.FOUND.ip + 40 || K.bank.funds < C.FOUND.funds + 200) return;
+  if (K.settlements.length >= (cap || 14)) return;
+  if (S.ip < C.FOUND.ip + 40 || K.bank.funds < C.foundCost(S) + 200) return;
   let best = -1, bs = -1;
   for (let k = 0; k < 120; k++) {
     const c = (r() * M.NC) | 0; const info = C.siteInfo(S, c); if (!info.ok) continue;
@@ -122,10 +123,30 @@ function expand(S, r) {
   if (best >= 0) C.found(S, best);
 }
 
+/* ROUND 11: the player who uses the new tools. Every action is the same call a button ends in: Plans.planTown / applyPlan (one confirm), domeGap, setSpec, addRoute, buyQueue. It plays the mid game the way a person with the blueprint tools would. */
+function wizard(S, r, cap) {
+  const K = S.colony;
+  for (const W of K.settlements) {
+    if (W.lost) continue;
+    const fresh = W.bot === undefined; if (fresh && W.pop < 1500) continue;
+    const gap = (W.wiz = (W.wiz || 0) + 1) % 2; if (gap) continue;                  // every second year, like a person who looks at each town now and then
+    if (W.bank.funds < 2500) continue;
+    const plan = Pl.planTown(W); if (plan.ok) { Pl.applyPlan(W, plan); Sx.recompute(W); }
+    if (!plan.ok && W.pop > W.beds * 0.93 && W.pop >= Sx.DENS.minPop && W.bank.funds > Sx.densCost(W) * 1.5 + 5000) C.buyDens(S, W);   // round 12: no free ground, so the district goes up
+    const g = Pl.domeGap(W); if (g && W.bank.funds > g.cost * 2 + 2000 && W.pop > W.beds * 0.7) { Sx.place(W, 'dome', g.x, g.y); }
+    if (S.year > 60 && !W.spec && W.pop >= C.SPEC_MIN_POP && W.bank.funds > C.specCost(W) * 4 + 8000) { const kinds = ['farm', 'industry', 'science', 'trade', 'home']; C.setSpec(S, W, kinds[(K.settlements.indexOf(W)) % 5]); }
+  }
+  if (S.year > 60 && S.year % 5 === 0) { const al = K.settlements.map((w, i) => [w, i]).filter(([w]) => !w.lost && w.pop >= 1500); for (let a = 0; a < al.length; a++) for (let b = a + 1; b < al.length; b++) if (C.canRoute(S, al[a][1], al[b][1]).ok && K.bank.funds > 15000 && (K.routes || []).length < 2 * al.length) C.addRoute(S, al[a][1], al[b][1]); }
+  if (S.year > 40) { const ids = Object.keys(C.WORKS), q = C.queueQuote(S, ids.concat(ids).concat(ids)); if (S.colony.bank.funds > 20000) { const n = S.colony.settlements.length; for (const id of ids) { const c = C.canWork(S, id); if (c.ok && K.bank.funds > c.cost * 1.5 + 8000 && (n >= 8 || S.year > 120)) { C.buildWork(S, id); break; } } } }
+  if (S.year > 20) expand(S, r, cap || 14);
+}
 const STRATS = {
+  wizard: (S, r) => { terraform(S); for (const W of S.colony.settlements) if (W.pop < 1200 || (S.year < 40)) mayor(S, W); wizard(S, r, 14); },
+  wizardf: (S, r) => { terraform(S); for (const W of S.colony.settlements) if (W.pop < 1200 || (S.year < 40)) mayor(S, W); wizard(S, r, 30); },
   idle: () => {},
   domes: (S, r) => { for (const W of S.colony.settlements) mayor(S, W); if (S.year > 20) expand(S, r); },        // build and expand, never terraform
   settler: (S, r) => { terraform(S); for (const W of S.colony.settlements) mayor(S, W); if (S.year > 20) expand(S, r); },
+  founder: (S, r) => { terraform(S); for (const W of S.colony.settlements) mayor(S, W); if (S.year > 20) expand(S, r, 30); },   // round 7: the settler that keeps founding (30 towns): what the closed worlds' goals ask for
   planner: (S, r) => { terraform(S); for (const W of S.colony.settlements) mayor(S, W); if (S.year > 20) expand(S, r); works(S); },   // the sensible plan plus the late great works
   reckless: (S) => { for (const k in S.levels) S.levels[k] = 3; S.buildingShield = true; },                       // all programs maxed, nobody builds
   spender: (S, r) => {                                                                                            // builds only domes and zones, no power, no water, no pipes
@@ -140,18 +161,19 @@ const STRATS = {
 
 function play(preset, seed, strat, kind) {
   const S = M.create(preset, seed); C.init(S, { kind }); const r = rng(seed * 7919 + 1);
-  let wonAt = 0, peakSet = 1;
-  for (let y = 0; y < YEARS; y++) {
+  let wonAt = 0, peakSet = 1, stagAt = 0;
+  for (let y = 0; y < (strat === 'founder' || strat === 'wizardf' ? 460 : YEARS); y++) {   // the founder plays 60 years longer: the closed worlds' goals are reached around year 330 to 400
     STRATS[strat](S, r);
     M.step(S); C.step(S);
     peakSet = Math.max(peakSet, S.colony.settlements.length);
     if (S.won && !wonAt) wonAt = S.year;
+    if (S.stagnant && !stagAt) stagAt = S.year;
     if (S.colony.lost) break;
     if (!Number.isFinite(S.colony.pop) || !Number.isFinite(S.diag.Tglob)) throw new Error(`NaN at year ${S.year} (${preset}/${seed}/${strat})`);
     if (wonAt && S.year > wonAt + 1) break;
   }
   const k = S.colony;
-  return { works: Object.values(S.works || {}).reduce((a, n) => a + n, 0), wonAt, lost: k.lost, pop: k.pop, col: k.colonised, rank: C.rank(S), openLand: S.diag.openOfLand, ip: S.ip, sets: peakSet, year: S.year, S };
+  return { stagAt, verdict: C.outlook(S).state, works: Object.values(S.works || {}).reduce((a, n) => a + n, 0), wonAt, lost: k.lost, pop: k.pop, col: k.colonised, rank: C.rank(S), openLand: S.diag.openOfLand, ip: S.ip, sets: peakSet, year: S.year, S };
 }
 
 

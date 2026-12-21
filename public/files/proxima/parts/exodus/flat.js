@@ -327,7 +327,7 @@
       const col = Wd.RES[r].color; const d = s * 0.16, cx = x + s * 0.24, cy = y + s * 0.2;
       c.fillStyle = COL.coal; c.beginPath(); c.arc(cx, cy, d + s * 0.035, 0, 6.2832); c.fill();
       c.fillStyle = col; c.beginPath(); c.arc(cx, cy, d, 0, 6.2832); c.fill();
-      if (s >= 22) { c.fillStyle = COL.ink; c.font = '700 ' + Math.round(s * 0.17) + 'px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(Wd.RES[r].short, cx, cy + 0.5); }
+      if (s >= 40) { const fs = Math.round(s * 0.2); c.font = '700 ' + fs + 'px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(2, fs * 0.28); c.strokeStyle = COL.coal; c.strokeText(Wd.RES[r].short, cx, cy + 0.5); c.fillStyle = COL.bone; c.fillText(Wd.RES[r].short, cx, cy + 0.5); }      // QA: ink on the ore colour was 3.6:1 at best and 4 px high at s = 22; the abbreviation now shows only when it can be 8 px or more, bone on a coal halo
     }
     for (const t of cities) drawCity(c, S, t[0], t[3], t[4], t[5], t[1], t[2], s);
     for (const [h, x, y] of imps) drawImp(c, S, h, S.imps[h], x, y, s);

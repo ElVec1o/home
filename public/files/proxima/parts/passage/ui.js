@@ -55,7 +55,7 @@
     h += e.ranked.map((t) => '<div class="row"' + tip(D.TRUTHS[t].name + ': ' + D.TRUTHS[t].brief) + '><span class="name">' + esc(D.TRUTHS[t].short) + '</span>' + meter(Math.min(100, e.H[t] / 14 * 100), t === e.lead && e.count ? 'mid' : 'plain') + '<span class="num">' + e.H[t].toFixed(0) + '</span></div>').join('');
     if (m.solved && m.solved.good) return h + '<div class="okc">Closed: ' + esc(D.TRUTHS[m.solved.hyp].name) + '.</div></div></div>';
     if (m.solved) return h + '<div class="wantc">You sealed it: ' + esc(D.TRUTHS[m.solved.hyp].name) + '. It may come out later.</div></div></div>';
-    h += '<div class="hint">The bars follow your corkboard: only clues you pinned to a cause count. Name a cause when one pulls clear. A wrong name costs order and trust and jails the person you name.</div>';
+    h += '<div class="hint">The bars follow your corkboard: only clues you pinned to a cause count. Name a cause when one pulls clear. A wrong name costs order and trust and jails the person you name. When the cause is a plot, also pick the person behind it (people you noted, or who confessed, are marked; a chip or a letter may name one). Naming no one lets them walk.</div>';
     h += '<div class="field"><label for="c-hyp">The cause</label><select id="c-hyp" data-sel="hyp">' + D.TRUTH_IDS.map((t) => '<option value="' + t + '"' + (t === cc.hyp ? ' selected' : '') + '>' + esc(D.TRUTHS[t].name) + '</option>').join('') + '</select></div>';
     h += '<div class="field"><label for="c-app">What to do about it</label><select id="c-app" data-sel="app">' + T0.resolutions.map((r) => '<option value="' + r.id + '"' + (r.id === cc.app ? ' selected' : '') + '>' + esc(r.label) + '</option>').join('') + '</select>';
     const ro = T0.resolutions.find((r) => r.id === cc.app); if (ro) h += '<div class="hint ' + (ro.check(S) ? '' : 'badc') + '">' + (ro.check(S) ? 'Available.' : esc(ro.need)) + '</div>';
@@ -80,6 +80,7 @@
   function sideB(S, ctx) {
     const tabs = ctx.tabs || TABS;
     let h = '<div class="plate"><div class="in"><div class="tabs">' + tabs.map((t, i) => '<button class="sm' + (ctx.tab === t[0] ? ' on' : '') + '" data-act="tab" data-id="' + t[0] + '">' + kbd(i + 1) + ' ' + t[1] + '</button>').join('') + '</div></div></div>';
+    { const care = R.shipCare && R.shipCare(S); if (care) h += '<div class="plate care"><div class="in"><div class="hint care">Ship: ' + esc(care) + '.</div></div></div>'; }      // session 6: what keeps the ship alive, at the top of the side, at every window size (the bottom line is hidden on short screens)
     return h + ({ table: tabTable, shipview: tabShipView, ship: tabShip, dept: tabDept, policy: tabPolicy, science: tabScience, crew: tabCrew, log: tabLog }[ctx.tab] || tabTable)(S, ctx);
   }
 
@@ -164,12 +165,20 @@
   /* ---------- the end ---------- */
   function ending(S) {
     const o = S.over, m = S.manifestOut, T0 = D.TRUTHS[S.truth], sol = S.myst.solved;
-    let b = '<p>' + esc(o.text) + '</p><div class="cost">' + esc(o.cost) + '</div>';
-    b += '<div class="kvp"><span>Years</span><div>' + (S.year - S.y0) + ' passed, from year ' + S.y0 + ' to ' + S.year + ' of ' + S.trip + '</div>' +
+    let b = '<p>' + esc(o.text) + '</p>';
+    if (o.id === 'presence') {      // v0.2: what happened, what it means, what to do differently (the three questions of a failure sheet)
+      const by = o.by || (S.world && S.world.pres && S.world.pres.kind), how = o.how === 'exposed' ? 'You stood in the dark with your lamp lit and your nerve gone, and it watched the light come closer until there was nothing between you.' : 'It had hold of you for the third time in one watch. This time nobody came to the medbay with a stretcher.';
+      const means = by === 'keeper' ? 'What lives behind the cage in Section 9 is not a person any more, and it was kept there for a reason. It does not answer; it only ever kept the door.' : by === 'saboteur' ? 'The hooded figure was one of the ship\'s own, someone who had decided how the voyage should end. With the investigator gone nobody is looking, and the work goes on unseen.' : 'Whatever walks the ring has no more to fear from the one person who was looking for it.';
+      b += '<h3>What happened</h3><p>' + esc(how) + '</p><h3>What it means</h3><p>' + esc(means) + ' The council chair stays empty, and the passage is not completed.</p>' +
+        '<h3>Next time</h3><p>Watch the GRIP and SEEN rows under your health. A lit room is safe ground; a dark one with your lamp on is not. Stun it with the rod (Space), step into a locker (E), or put the lamp out (F) when it turns toward you.</p>';
+    }
+    b += '<div class="cost">' + esc(o.cost) + '</div>';
+    const ran = S.year > S.y0 || S.burn.prog > 0, W0 = S.world, mins = W0 && W0.t ? Math.max(1, Math.round(W0.t / 60)) : 0;
+    b += '<div class="kvp">' + (ran ? '<span>Years</span><div>' + (S.year - S.y0) + ' passed, from year ' + S.y0 + ' to ' + S.year + ' of ' + S.trip + '</div>' : '<span>When</span><div>Year ' + S.year + ' of ' + S.trip + ', on foot' + (mins ? ', ' + mins + ' min into the walk' : '') + '</div>') +
       '<span>People</span><div>' + r0(S.pop).toLocaleString('en-US') + ' of ' + S.pop0.toLocaleString('en-US') + '</div><span>Hull</span><div>' + r0(S.dials.hull) + '</div><span>Order</span><div>' + r0(S.dials.order) + '</div>' +
-      '<span>The truth</span><div>' + esc(T0.name) + (o.solved ? ' (you named it)' : sol ? ' (you named another)' : ' (never named)') + '</div><span>Braking</span><div>' + r0(S.burn.prog) + ' of 100</div><span>Score</span><div>' + o.score + '</div></div>';
+      '<span>The truth</span><div>' + esc(T0.name) + (o.solved ? ' (you named it)' : sol ? ' (you named another)' : ' (never named)') + '</div>' + (ran ? '<span>Braking</span><div>' + r0(S.burn.prog) + ' of 100' + (S.burn.prog <= 0 ? ' (the burn had not begun)' : '') + '</div>' : '<span>Braking</span><div>not begun</div>') + '<span>Score</span><div>' + o.score + '</div></div>';
     b += '<div class="sum">Ark Manifest, as written: ' + esc(window.Manifest.summary(m)) + '</div>';
-    return { title: o.title, kind: o.kind === 'arrival' ? 'Arrival' : o.kind === 'partial' ? 'Arrival, at a price' : 'The end', body: b };
+    return { title: o.title, kind: o.kind === 'arrival' ? 'Arrival' : o.kind === 'partial' ? 'Arrival, at a price' : o.id === 'presence' ? 'Failure: taken in the dark' : 'The end', body: b };
   }
 
   window.PassageUI = { esc, dials, rail, sideB, dossier, ending, TABS, meter, tip, kbd, chip, r0, kv, tabScience, tabDept, tabShip, caseBox };

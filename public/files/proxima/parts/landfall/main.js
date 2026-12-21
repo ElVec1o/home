@@ -8,12 +8,13 @@
   const TUT_PREF = 'proxima-landfall-tutorial';   // 'off' when the player asked at the title for no tutorial
   const SAVE_KEY = 'proxima-landfall-v1';   // CONTRACT key; a save from the old one-building-per-cell build has no 'sets' and is refused in unpack()
   const RATES = [0, 0.5, 3, 24];            // months per second at each speed
-  const N = Sx.N;
+  const N = Sx.N, Pl = window.Plans;
 
   let camKeysUpdate = () => {}, lightLock = 'auto', syncLockBtn = () => {}, camFollow = true;
   let S = null, W = null, mode = 'planet', speedIx = 0, acc = 0, monthIx = 0, hour = 8, overlay = 'surface', tover = 'off';
   let worksFlash = 0, dirty = true, uiDirty = true, lastFrame = performance.now(), lastUI = 0, lastSave = 0, G = null, gdirty = true, townReady = false;
   let tool = null, hover = -1, hoverTile = null, drag = null, noClick = false, foundMode = false, pending = -1, kbd = false, cur = { b: 14, s: 0 }, manifest = null;
+  let undoRec = null, stamp = null, clipBP = null, planKey = '';
   let chosen = 'landfall', demo = null, dragging = null, toastT = 0, adviceKey = '', adviceT = 0, flashAt = null, lastMouse = { x: 0, y: 0 };
 
   /* ---------- storage that may be blocked ---------- */
@@ -124,6 +125,8 @@
       case 'school': P(-11, 5, 0, -9, 11, 5); ctx.stroke(); P(-7, 5, -7, 10, 7, 10, 7, 5); ctx.stroke(); P(0, -9, 0, -13); ctx.stroke(); break;
       case 'rescue': P(0, -11, 10, -6, 9, 4, 0, 11, -9, 4, -10, -6); ctx.closePath(); ctx.stroke(); P(0, -5, 0, 5); ctx.stroke(); P(-4.5, 0, 4.5, 0); ctx.stroke(); break;
       case 'shelter': ctx.beginPath(); ctx.arc(0, 8, 10, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#181c2b'; ctx.fillRect(-3, 3, 6, 5); break;
+      case 'copy': ctx.strokeRect(-10, -10, 13, 13); ctx.strokeRect(-3, -3, 13, 13); break;
+      case 'stamp': ctx.fillRect(-9, 4, 18, 5); ctx.fillRect(-3, -2, 6, 7); P(-6, -3, -6, -10, 6, -10, 6, -3); ctx.stroke(); break;
       case 'dozer': P(-9, -9, 9, 9); ctx.lineWidth = 3; ctx.stroke(); P(9, -9, -9, 9); ctx.stroke(); break;
       case 'look': ctx.beginPath(); ctx.arc(-2, -2, 7, 0, 7); ctx.stroke(); P(3, 3, 10, 10); ctx.lineWidth = 3; ctx.stroke(); break;
     }
@@ -221,7 +224,7 @@
       const Z = [['78,170,98', 'Housing'], ['176,152,60', 'Farms'], ['150,92,60', 'Industry'], ['70,140,200', 'Research'], ['176,112,214', 'Commerce']];
       $('legend').innerHTML = '<span class="zleg">' + Z.map(([c, n]) => `<span><i style="background:rgba(${c},.75);outline:1px solid rgb(${c})"></i>${n}</span>`).join('') + '</span><span class="zhint">Drag with a tool to build. Pick a map to see more.</span>'; return; }
     const o = LS.OVERLAYS[tover], g = o.stops.map((s) => `rgb(${s[1]},${s[2]},${s[3]}) ${Math.round(s[0] * 100)}%`).join(',');
-    $('legend').innerHTML = `<span>${o.lo}</span><span style="display:inline-block;width:calc(120*var(--u));height:calc(10*var(--u));background:linear-gradient(90deg,${g});vertical-align:middle"></span><span>${o.hi}</span>`;
+    $('legend').innerHTML = `<span>${o.lo}</span><span style="display:inline-block;width:calc(120*var(--u));height:calc(10*var(--u));background:linear-gradient(90deg,${g});vertical-align:middle"></span><span>${o.hi}</span>` + (tover === 'unrest' && W ? `<span class="unrestlegend">${Sx.unrestLevel(W) ? UNREST_WORD[Sx.unrestLevel(W)] + ' ' : ''}${Math.round(W.unrest * 100)}%: ` + (Sx.unrestWhy(W).slice(0, 3).map((w) => w.label + ' (-' + w.pts + ')').join(', ') || 'no cause above 2 points') + '</span>' : '');
   }
   function setTownOverlay(k) { tover = k; LS.town.setOverlay(k); LS.town.updateOverlay(); buildOverlays(); Tut.note('map:' + k); }
   function buildModes() {
@@ -278,32 +281,58 @@
     const K = S.colony;
     $('r-year').textContent = S.year; $('r-ip').textContent = fmt(S.ip); $('r-cr').textContent = K ? fmt(K.bank.funds) : '0';
     $('r-pop').textContent = K ? fmt(K.pop) : '0'; $('r-rank').textContent = K ? C.rank(S) : '';
-    $('r-goal').style.width = Math.min(100, S.goalYears / 20 * 100) + '%';
-    if (K) { const gc = $('r-goal').closest('.goal'); if (gc) gc.setAttribute('data-tip', `The clock runs only while all of these hold: ${Math.round(K.colonised * 100)}% of 30% land, ${Math.round(K.pop).toLocaleString('en-US')} of 400,000 people, food and power at 98%, morale ${Math.round(K.morale)} of 50. ${S.goalYears} of ${C.GOAL.years} years.`); }
+    $('r-goal').style.width = Math.min(100, S.goalYears / (S.colony ? C.goalOf(S).years : 20) * 100) + '%';
+    if (K) { const gc = $('r-goal').closest('.goal'); if (gc) gc.setAttribute('data-tip', `The clock runs only while all of these hold: ${Math.round(K.colonised * 100)}% of ${Math.round(C.goalOf(S).colonised * 100)}% land, ${Math.round(K.pop).toLocaleString('en-US')} of ${C.goalOf(S).pop.toLocaleString('en-US')} people, food and power at 98%, morale ${Math.round(K.morale)} of ${C.goalOf(S).morale}. ${S.goalYears} of ${C.goalOf(S).years} years.`); }
   }
   /* great works: credits into the planet. Re-drawn only when something changes, so the buttons are not rebuilt under a finger. */
   function renderWorks() {
-    const K = S.colony; if (!K) return; const wk = C.worksOf(S), f0 = Math.floor(K.bank.funds / 500);
-    const sig = Object.values(wk).join() + '|' + f0 + '|' + K.settlements.length; if (renderWorks.sig === sig) return; renderWorks.sig = sig;
+    const K = S.colony; if (!K) return; const wk = C.worksOf(S), f0 = Math.floor(K.bank.funds / 500), qu = C.queueOf(S);
+    const sig = Object.values(wk).join() + '|' + f0 + '|' + K.settlements.length + '|' + qu.join(); if (renderWorks.sig === sig) return; renderWorks.sig = sig;
     $('worksnote').textContent = fmt(K.bank.funds) + ' cr';
+    const queued = (id) => qu.filter((q) => q === id).length;
     $('works').innerHTML = Object.keys(C.WORKS).map((id) => {
-      const w = C.WORKS[id], n = wk[id], r = C.canWork(S, id), pips = '<span class="pips">' + Array.from({ length: w.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('') + '</span>';
-      return `<div class="work"><div class="wh"><b>${w.name}</b>${pips}</div><div class="hint">${w.text}</div><button data-w="${id}" class="wide" ${r.ok ? '' : 'disabled'}>${n >= w.max ? 'Finished' : `Build stage ${n + 1}: ${fmt(C.workCost(S, id))} cr`}</button>${!r.ok && n < w.max ? `<div class="hint why">${r.why}</div>` : ''}</div>`;
-    }).join('');
-    $('works').querySelectorAll('button[data-w]').forEach((b) => { b.onclick = () => { const r = C.buildWork(S, b.dataset.w); if (r.ok) { toast(C.WORKS[b.dataset.w].name + ' finished.'); worksFlash = 4; renderWorks.sig = ''; dirty = true; gdirty = true; uiDirty = true; } else toast(r.why, true); }; });
+      const w = C.WORKS[id], n = wk[id], r = C.canWork(S, id), pips = '<span class="pips">' + Array.from({ length: w.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('') + '</span>', room = n + queued(id) < w.max;
+      return `<div class="work"><div class="wh"><b>${w.name}</b>${pips}</div><div class="hint">${w.text}</div><div class="wbtn"><button data-w="${id}" class="wide" ${r.ok ? '' : 'disabled'}>${n >= w.max ? 'Finished' : `Build stage ${n + 1}: ${fmt(C.workCost(S, id))} cr`}</button>${n < w.max ? `<button data-qa="${id}" class="qadd" ${room ? '' : 'disabled'} data-tip="Put the next stage in the queue. The queue is bought in one go, after one confirmation.">Queue${queued(id) ? ' (' + queued(id) + ')' : ''}</button>` : ''}</div>${!r.ok && n < w.max ? `<div class="hint why">${r.why}</div>` : ''}</div>`;
+    }).join('') + (qu.length ? (() => { const qq = C.queueQuote(S, qu); return `<div class="queue"><b>Queue: ${qu.length} ${qu.length === 1 ? 'stage' : 'stages'}</b><ol>${qq.items.map((it, i) => `<li class="${it.ok ? 'ok' : ''}">${C.WORKS[it.id].name}${it.stage ? ', stage ' + it.stage + ': ' + fmt(it.cost) + ' cr' : ' (finished)'}<button data-qx="${i}" aria-label="Remove from the queue">x</button></li>`).join('')}</ol><button class="wide primary" id="q-buy" ${qq.count ? '' : 'disabled'}>Buy what the treasury covers: ${qq.count} ${qq.count === 1 ? 'stage' : 'stages'}, ${fmt(qq.total)} cr</button><button class="wide" id="q-clear">Clear the queue</button></div>`; })() : '');
+    $('works').querySelectorAll('button[data-w]').forEach((b) => { b.onclick = () => buyWork(b.dataset.w); });
+    $('works').querySelectorAll('button[data-qa]').forEach((b) => { b.onclick = () => { qu.push(b.dataset.qa); renderWorks.sig = ''; renderWorks(); }; });
+    $('works').querySelectorAll('button[data-qx]').forEach((b) => { b.onclick = () => { qu.splice(+b.dataset.qx, 1); renderWorks.sig = ''; renderWorks(); }; });
+    const qb = $('q-buy'); if (qb) qb.onclick = buyQueue; const qc = $('q-clear'); if (qc) qc.onclick = () => { qu.length = 0; renderWorks.sig = ''; renderWorks(); };
+  }
+  /* the goal panel (round 7): every condition as a bar, the forecast in one plain sentence, and the director's concrete spends */
+  function renderGoal() {
+    const K = S.colony; if (!K) return;
+    const v = C.outlook(S), D = C.director(S), sig = S.year + '|' + K.settlements.length + '|' + Math.floor(K.bank.funds / 400) + '|' + (S.stagnant ? 1 : 0) + '|' + D.items.map((i) => i.id + i.ok).join() + '|' + C.milestones(S).done + '|' + ((S.colony.routes || []).length);
+    if (renderGoal.sig === sig) return; renderGoal.sig = sig;
+    $('goalnote').textContent = v.state === 'won' ? 'complete' : v.state === 'holding' ? 'holding' : v.state;
+    $('goalplate').className = 'plate goal-' + v.state;
+    const bars = v.rows.map((r) => `<div class="gbar ${r.ok ? 'ok' : ''}"><span>${r.label}</span><em>${r.text}</em><i><u style="width:${Math.round(r.frac * 100)}%"></u></i></div>`).join('');
+    const dir = D.items.length ? `<div class="dir"><b>${D.idle ? 'Funds are piling up (' + fmt(D.funds) + ' cr). Spend them on' : 'Next best moves'}</b>` + D.items.map((it, i) => `<div class="dline"><span>${it.text}</span>${it.kind === 'found' ? `<button data-d="${i}" ${it.ok ? '' : 'disabled'}>Show me</button>` : it.kind === 'town' ? `<button data-d="${i}">Go there</button>` : it.kind === 'work' ? `<button data-d="${i}">Build it</button>` : it.kind === 'trade' ? `<button data-d="${i}">Open</button>` : ''}</div>`).join('') + '</div>' : '';
+    const MS = C.milestones(S), ms = `<div class="mstones"><b>Milestones ${MS.done} of ${MS.total}</b>` + MS.rows.map((r) => `<div class="gbar ${r.next == null ? 'ok' : ''}"><span>${r.label}</span><em>${r.next == null ? 'all done' : r.haveText + ' of ' + (r.id === 'land' ? Math.round(r.next * 100) + '%' : fmt(r.next))}</em><i><u style="width:${Math.round(r.frac * 100)}%"></u></i></div>`).join('') + '</div>';
+    $('goal').innerHTML = `<div class="verdict ${v.state}">${v.headline}</div>${bars}${ms}` + v.lines.slice(0, 3).map((l) => `<div class="hint gl">${l}</div>`).join('') + dir;
+    $('goal').querySelectorAll('button[data-d]').forEach((b) => {
+      const it = D.items[+b.dataset.d];
+      b.onclick = () => {
+        if (it.kind === 'found') { setFound(true); if (it.cell != null && G && G.lookAtCell) G.lookAtCell(it.cell); pending = it.cell; $('foundinfo').textContent = `The best site is marked. Click it (the dashed ring) to land ${fmt(C.FOUND.people)} settlers there, or pick another place.`; dirty = true; }
+        else if (it.kind === 'town') { const w = K.settlements.find((q) => q.name === it.town); if (w) enterTown(w); }
+        else if (it.kind === 'work') buyWork(it.work);
+        else if (it.kind === 'trade') { const e = $('tradeplate'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+      };
+    });
   }
   function updatePlanetUI() {
+    renderGoal();
     const d = S.diag, K = S.colony, r = d.rad;
     $('colrank').textContent = K ? C.rank(S) : '';
     if (K) {
       $('gauges').innerHTML = ring(K.foodRatio / 1.2, Math.round(K.foodRatio * 100) + '%', 'Food, worst', st(K.foodRatio, 1, 0.9)) + ring(K.powerRatio, Math.round(K.powerRatio * 100) + '%', 'Power, worst', st(K.powerRatio, 1, 0.9))
-        + ring(K.morale / 100, Math.round(K.morale), 'Morale', st(K.morale, 50, 25)) + ring(K.colonised / C.GOAL.colonised, (K.colonised * 100).toFixed(0) + '%', 'Land', K.colonised >= C.GOAL.colonised ? 'ok' : 'want');
-      $('colkv').innerHTML = kv('People', fmt(K.pop)) + kv('Land settled', (K.colonised * 100).toFixed(0) + '%', K.colonised >= C.GOAL.colonised ? 'ok' : '') + kv('Settlements', K.settlements.filter((w) => !w.lost).length)
-        + kv('Industry per year', '+' + Math.round(S.income)) + kv('Funds', fmt(K.bank.funds) + ' cr') + kv('Goal needs', fmt(C.GOAL.pop) + ' people', K.pop >= C.GOAL.pop ? 'ok' : '');
+        + ring(K.morale / 100, Math.round(K.morale), 'Morale', st(K.morale, 50, 25)) + ring(K.colonised / C.goalOf(S).colonised, (K.colonised * 100).toFixed(0) + '%', 'Land', K.colonised >= C.goalOf(S).colonised ? 'ok' : 'want');
+      $('colkv').innerHTML = kv('People', fmt(K.pop)) + kv('Land settled', (K.colonised * 100).toFixed(1) + '% of ' + Math.round(C.goalOf(S).colonised * 100) + '%', K.colonised >= C.goalOf(S).colonised ? 'ok' : '') + kv('Settlements', K.settlements.filter((w) => !w.lost).length)
+        + kv('Industry per year', '+' + Math.round(S.income)) + kv('Funds', fmt(K.bank.funds) + ' cr') + kv('Goal needs', fmt(C.goalOf(S).pop) + ' people', K.pop >= C.goalOf(S).pop ? 'ok' : '');
       $('setlist').innerHTML = K.settlements.map((w, i) => (() => { const tr = trouble(w); return `<button data-i="${i}" class="${w.lost ? 'lost' : tr ? 'trouble' + (tr.sev >= 3 ? ' bad' : '') : ''}">${w.name}<span>${w.lost ? 'died out' : tr ? tr.short : fmt(w.pop) + ' people'}</span><span>${w.env.open ? 'open air' : 'domes'}</span></button>`; })()).join('');
       $('setlist').querySelectorAll('button').forEach((b) => { b.onclick = () => { enterTown(K.settlements[+b.dataset.i]); }; });
     }
-    renderWorks();
+    renderWorks(); renderTrade();
     $('b-found').classList.toggle('on', foundMode);
     const o2ok = S.pO2 >= 0.15 && S.pO2 <= 0.4;
     $('atm').innerHTML = kv('Pressure', d.ptot.toFixed(2) + ' bar', d.ptot >= 0.5 ? 'ok' : 'want') + kv('N2', S.pN2.toFixed(2) + ' bar') + kv('O2', S.pO2.toFixed(3) + ' bar', o2ok ? 'ok' : 'want') + kv('CO2', S.pCO2.toFixed(3) + ' bar', S.pCO2 < 0.01 ? 'ok' : 'want')
@@ -332,15 +361,19 @@
       { id: 'pow', k: 'line', line: 'pow', name: 'Power line', tip: 'Power line (T). Drag it from a reactor or solar field to the town. 1 cr per tile.' },
       { id: 'pipe', k: 'line', line: 'pipe', name: 'Pipe', tip: 'Pipe (P). Carries water and air from the plants. 1 cr per tile.' }] },
     { g: 'Zones', sub: 'Drag a block beside a road. Builders fill it in.', items: [
-      { id: 'z1', k: 'zone', z: 1, name: 'Housing', tip: 'Homes. Built once road, power, water (and a dome on a closed world) reach them.' },
-      { id: 'z2', k: 'zone', z: 2, name: 'Farms', tip: 'Glasshouses and growing racks. Food for everyone.' },
-      { id: 'z3', k: 'zone', z: 3, name: 'Industry', tip: 'Foundries and plants. Make Industry for the whole planet. Smoke hurts nearby homes.' },
-      { id: 'z4', k: 'zone', z: 4, name: 'Research', tip: 'Labs. Knowledge, and eventually survey results. Tall labs want a school nearby.' },
-      { id: 'z5', k: 'zone', z: 5, name: 'Commerce', tip: 'Shops and offices: jobs and taxes.' }] },
+      { id: 'z1', k: 'zone', z: 1, name: 'Housing', tip: 'Housing (H). Homes. Built once road, power, water (and a dome on a closed world) reach them.' },
+      { id: 'z2', k: 'zone', z: 2, name: 'Farms', tip: 'Farms (F). Glasshouses and growing racks. Food for everyone.' },
+      { id: 'z3', k: 'zone', z: 3, name: 'Industry', tip: 'Industry (I). Foundries and plants. Make Industry for the whole planet. Smoke hurts nearby homes.' },
+      { id: 'z4', k: 'zone', z: 4, name: 'Research', tip: 'Research (L). Labs. Knowledge, and eventually survey results. Tall labs want a school nearby.' },
+      { id: 'z5', k: 'zone', z: 5, name: 'Commerce', tip: 'Commerce (C). Shops and offices: jobs and taxes.' }] },
     { g: 'Power, water, air', sub: 'Click once to place. Join them to lines and pipes.', items: ['reactor', 'solar', 'water', 'oxygen', 'dome'].map((t) => ({ id: t, k: 'struct', t })) },
     { g: 'Services', sub: 'Each covers everyone inside its ring.', items: ['clinic', 'school', 'rescue', 'shelter'].map((t) => ({ id: t, k: 'struct', t })) },
+    { g: 'Blueprints', sub: 'Copy a block you built, stamp it again here or in another town. Ready-made quarters are in the Plans panel.', items: [
+      { id: 'copy', k: 'copy', name: 'Copy block', tip: 'Copy block (K). Drag a box over roads, lines, zones and buildings. The copy can be stamped here or in any other town.' },
+      { id: 'stamp', k: 'stamp', name: 'Stamp', tip: 'Stamp (X). Place the copied block or a ready-made quarter. Y turns it a quarter turn.' }] },
     { g: 'Clear and look', sub: '', items: [{ id: 'dozer', k: 'dozer', name: 'Bulldoze', tip: 'Bulldoze (B). Drag a block to clear it. A little of the cost comes back.' }, { id: 'look', k: 'look', name: 'Inspect', tip: 'Click a tile to read it. Downed buildings can be repaired here.' }] },
   ];
+  const ZKEY = { h: 'z1', f: 'z2', i: 'z3', l: 'z4', c: 'z5' };
   const TOOL = {}; for (const g of TOOLS) for (const it of g.items) { TOOL[it.id] = it; if (it.t) it.name = Sx.STRUCT[it.t].name; }
   const toolPrice = (it) => (it.k === 'line' ? Sx.COST[it.line === 'pow' ? 'power' : it.line] : it.k === 'zone' ? 1 : it.k === 'struct' ? Sx.structCost(W, it.t) : 0);
   function toolCost(it) {
@@ -359,29 +392,40 @@
         icon(b.querySelector('canvas').getContext('2d'), it.k === 'struct' ? it.t : it.id, 56, 48, '#e6ebf5');
         b.dataset.tip = (it.k === 'struct' ? Sx.STRUCT[it.t].blurb : it.tip); b.onclick = () => setTool(tool === it.id ? null : it.id); row.appendChild(b);
       }
+      if (g.g === 'Blueprints') { const pb = document.createElement('div'); pb.id = 'plansbox'; pb.className = 'plansbox'; d.appendChild(pb); }
       box.appendChild(d);
     }
   }
   function toolCard() {                         // what the held tool does, needs, costs and makes, in plain words
     const box = $('toolcard'), it = tool && TOOL[tool];
     $('buildinfo').hidden = !!it; box.hidden = !it; if (!it || !W) return;
+    if (it.k === 'copy' || it.k === 'stamp') { const sb = it.k === 'stamp' && stamp ? Pl.turned(stamp.bp, stamp.rot) : null; box.innerHTML = it.k === 'copy' ? `<h3>Copy block<i>free</i></h3><dl><dt>Does</dt><dd>Drag a box (up to ${Pl.MAXSIDE} tiles a side) over a part of any town. Its roads, power lines, pipes, zones and buildings become your copy.</dd><dt>Then</dt><dd>The Stamp tool puts the copy down again, here or in another town. A copy is kept between games.</dd></dl>` : `<h3>${sb ? sb.name : 'Stamp'}<i>${sb ? Math.ceil(Pl.quote(W, sb, 0, 0).cost).toLocaleString('en-US') + ' cr on empty ground' : ''}</i></h3><dl><dt>Does</dt><dd>${sb ? Pl.describe(sb) + '.' : 'Nothing to stamp yet: copy a block (K), or pick a ready-made quarter in the Plans panel.'}</dd><dt>Keys</dt><dd>Click the ground to stamp. Y turns it. The pointer holds the middle of the block${sb && sb.lib ? '; ready-made quarters snap to the street grid' : ''}.</dd></dl><div class="key"><i class="g"></i>will be built <i class="a"></i>already there <i class="r"></i>blocked</div>`; return; }
     const o = BC.info(W, it);
     box.innerHTML = `<h3>${o.name}<i>${o.cost}</i></h3><dl><dt>Does</dt><dd>${o.does}</dd><dt>Needs</dt><dd>${o.needs}</dd><dt>Makes</dt><dd>${o.makes}</dd></dl><div class="key"><i class="g"></i>can be built <i class="a"></i>built, idle until fixed <i class="r"></i>blocked</div>`;
   }
   function refreshTools() {
-    document.querySelectorAll('#tools button').forEach((b) => { const it = TOOL[b.dataset.t]; b.classList.toggle('on', tool === it.id); b.classList.toggle('poor', !!W && toolPrice(it) > W.bank.funds); const i = b.querySelector('[data-cost]'); if (i) i.textContent = toolCost(it); });
+    document.querySelectorAll('#tools .toolrow button').forEach((b) => { const it = TOOL[b.dataset.t]; b.classList.toggle('on', tool === it.id); b.classList.toggle('poor', !!W && toolPrice(it) > W.bank.funds); const i = b.querySelector('[data-cost]'); if (i) i.textContent = toolCost(it); });
     $('buildmode').textContent = tool ? TOOL[tool].name : '';
     $('mapbox').classList.toggle('tool', !!tool && tool !== 'look'); toolCard(); stripTool();
   }
   function setTool(t) {
-    if (pendingBuild) clearConfirm(); tool = t; foundMode = false; if ((!t || t === 'look') && townReady) { LS.town.ghostClear(); whyClear(); } refreshTools(); toastClear(); drag = null;
+    if (pendingBuild) clearConfirm(); tool = t; foundMode = false; if ((!t || t === 'look') && townReady) { LS.town.ghostClear(); whyClear(); Shell.hideTip(); } refreshTools(); toastClear(); drag = null;
     if (t && t !== 'look' && townReady && mode === 'town') {          // show where it works at once, around the middle of the picture, before the pointer has moved
       if (!hoverTile || !hoverTile.inside) { const r = tc.getBoundingClientRect(), p = LS.pick(r.left + r.width / 2, r.top + r.height / 2); if (p && p.inside) { hoverTile = p; ghostHold = true; } }
       fieldKey = ''; previewTool();
     }
   }
-  function toast(msg, bad, secs) { if (bad && window.LSfx) LSfx.play('nope'); const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; toastT = secs || Math.max(3.2, Math.min(7, msg.length / 18)); }   // longer sentences stay longer (3.2 s was too short to read two lines)
-  function toastClear() { $('toast').hidden = true; toastT = 0; }
+  /* Toasts (round 4): short, at most three lines, bottom left, never longer than 6 s. What the player just did replaces the toast at once; what the game reports on its own
+     (far-town alerts, alarms, the ten-year note) waits in a queue of at most four, one after another, so a run at 3x never stacks them over the map. TUNING: 6 s, 4 queued, 2.4 s least. */
+  let toastQueue = [];
+  function toast(msg, bad, secs) { if (bad && window.LSfx) LSfx.play('nope'); const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; toastT = Math.min(6, secs || Math.max(3.2, Math.min(6, msg.length / 20))); }
+  function toastQ(msg, bad, secs) {
+    const t = $('toast'); if ((!t.hidden && t.textContent === msg) || toastQueue.some((q) => q.msg === msg)) return;
+    if (toastQueue.length >= 4) { const i = toastQueue.findIndex((q) => !q.bad); toastQueue.splice(i < 0 ? 0 : i, 1); }
+    toastQueue.push({ msg, bad, secs }); if (t.hidden) toastNext();
+  }
+  function toastNext() { const q = toastQueue.shift(); if (q) toast(q.msg, q.bad, Math.max(2.4, q.secs || 0) || undefined); }
+  function toastClear() { $('toast').hidden = true; toastT = 0; if (toastQueue.length) toastNext(); }
 
   /* the drag preview and the commit, for each kind of tool */
   function tilesFor(it, a, b) {
@@ -397,11 +441,12 @@
   function stripTool() {
     const it = tool && TOOL[tool], row = $('ms-tool'), ms = $('mapstrip');
     row.hidden = !it || it.k === 'look' || mode !== 'town';
-    if (!row.hidden) { $('ms-tname').textContent = it.name; const o = BC.info(W, it); $('ms-tinfo').textContent = o.cost; if (status.kind === 'idle' || !status.text) setStatus('idle', it.k === 'line' ? 'Drag on open ground to build. Ends that touch the network show a green ring.' : it.k === 'zone' ? 'Drag a block beside a road. Green is ready, amber waits for something.' : it.k === 'dozer' ? 'Drag over what you want cleared.' : 'Point at open ground: green means it can go there.'); }
+    if (!row.hidden) { $('ms-tname').textContent = it.k === 'stamp' && stamp ? stamp.bp.name : it.name; const o = it.k === 'copy' || it.k === 'stamp' ? { cost: it.k === 'copy' ? 'free' : '' } : BC.info(W, it); $('ms-tinfo').textContent = o.cost; if (status.kind === 'idle' || !status.text) setStatus('idle', it.k === 'line' ? 'Drag on open ground to build. Ends that touch the network show a green ring.' : it.k === 'zone' ? 'Drag a block beside a road. Green is ready, amber waits for something.' : it.k === 'dozer' ? 'Drag over what you want cleared.' : it.k === 'copy' ? 'Drag a box over what you want to copy.' : it.k === 'stamp' ? 'Point where the middle of the block should go. Y turns it.' : 'Point at open ground: green means it can go there.'); }
     document.documentElement.style.setProperty('--stripH', ms.hidden ? '0px' : ms.offsetHeight + 'px');
   }
   const short = (r) => r.replace(/:.*$/, '');
-  const tally = (m) => Object.keys(m).sort((x, y) => m[y] - m[x]).map((k) => `${m[k]} ${short(k)}`).join(', ');
+  const tallyC = (m) => Object.keys(m).sort((x, y) => m[y] - m[x]).map((k) => `${short(k)} (${m[k]})`).join(', ');
+  const tally = (m) => Object.keys(m).sort((x, y) => m[y] - m[x]).map((k) => `${m[k]} ${m[k] === 1 ? 'tile' : 'tiles'} (${short(k)})`).join(', ');   // playtest r3: it read "1 a building stands here"
   const FIELD_R = 14;                              // TUNING: tiles around the pointer that are tinted while a tool is held
   let fieldKey = '', buildVer = 0, ghostHold = false;
   let whyDiv = [], whyData = [];
@@ -409,7 +454,7 @@
   function buildField(it, t) {
     const key = tool + ',' + t.x + ',' + t.y + ',' + W.month + ',' + buildVer;
     if (key === fieldKey) return; fieldKey = key;
-    const list = [], why = new Map(); if (it.k === 'dozer') { LS.town.ghostField([]); whyData = []; return; }
+    const list = [], why = new Map(); if (it.k === 'dozer' || it.k === 'stamp' || it.k === 'copy') { LS.town.ghostField([]); whyData = []; return; }
     for (let y = Math.max(0, t.y - FIELD_R); y <= Math.min(N - 1, t.y + FIELD_R); y++) for (let x = Math.max(0, t.x - FIELD_R); x <= Math.min(N - 1, t.x + FIELD_R); x++) {
       if (Math.hypot(x - t.x, y - t.y) > FIELD_R) continue;
       const r = it.k === 'line' ? BC.lineTile(W, it.line, x, y) : it.k === 'zone' ? BC.zoneTile(W, it.z, x, y) : BC.groundTile(W, x, y);
@@ -430,11 +475,19 @@
     const box = $('whys'); if (!whyData.length || mode !== 'town' || !tool || tool === 'look' || !townReady) { for (const d of whyDiv) d.style.display = 'none'; return; }
     const r = $('town').getBoundingClientRect(), mb = $('mapbox').getBoundingClientRect();
     while (whyDiv.length < whyData.length) { const d = document.createElement('div'); d.className = 'why'; box.appendChild(d); whyDiv.push(d); }
+    const msb = $('mapstrip'), stripPx = msb.hidden ? 0 : msb.offsetHeight, placed = [];   // round 4: labels that would overlap an earlier (larger) one slide down, or are dropped when there is no room
     whyDiv.forEach((d, i) => {
       const q = whyData[i]; if (!q) { d.style.display = 'none'; return; }
       const p = LS.project(q.x + 0.5, q.y + 0.5);
       if (!p.front || p.x < r.left + 6 || p.x > r.right - 6 || p.y < r.top + 6 || p.y > r.bottom - 6) { d.style.display = 'none'; return; }
-      if (d.textContent !== q.text) d.textContent = q.text; d.className = 'why' + (q.s === 2 ? ' warn' : ''); d.style.display = 'block'; d.style.transform = `translate(${Math.round(p.x - mb.left)}px, ${Math.round(p.y - mb.top)}px) translate(-50%, -50%)`;
+      if (d.textContent !== q.text) d.textContent = q.text; d.className = 'why' + (q.s === 2 ? ' warn' : ''); d.style.display = 'block';
+      const w = d.offsetWidth || 120, h = d.offsetHeight || 16; let x = p.x, y = p.y, ok = false;
+      for (let k = 0; k < 6 && !ok; k++) {
+        const bx = x - w / 2, by = y - h / 2 + k * (h + 3);
+        if (!placed.some((o) => bx < o.x + o.w + 3 && bx + w + 3 > o.x && by < o.y + o.h + 2 && by + h + 2 > o.y) && by + h < r.bottom - stripPx - 4 && bx > r.left + 2 && bx + w < r.right - 2) { placed.push({ x: bx, y: by, w, h }); y = y + k * (h + 3); ok = true; }
+      }
+      if (!ok) { d.style.display = 'none'; return; }
+      d.style.transform = `translate(${Math.round(x - mb.left)}px, ${Math.round(y - mb.top)}px) translate(-50%, -50%)`;
     });
   }
   const joinsAt = (kind, x, y) => {
@@ -446,6 +499,7 @@
     }
     return false;
   };
+  const tipOver = (txt, x, y) => { if (tc.matches(":hover")) Shell.showTip(txt, x, y); else Shell.hideTip(); };        // playtest r3: Show me or a key press left a price tag floating where the pointer was last over the map
   function previewTool() {
     if (!W || !LS.town) return;
     const T = LS.town, it = tool && TOOL[tool];
@@ -453,6 +507,17 @@
     const t = hoverTile; if (!t || !t.inside) { T.ghostClear(); whyClear(); setStatus('idle', 'Move the pointer over the town.'); return; }
     if (it.k === 'struct' && placedKey === t.x + ',' + t.y) { T.ghostClear(); Shell.hideTip(); return; }
     buildField(it, t);
+    if (it.k === 'stamp') {
+      T.ghostStruct(null); T.ghostRange(0, 0, 0); T.ghostMarks([]);
+      if (!stamp) { T.ghostClear(); setStatus('idle', 'Nothing to stamp: copy a block (K) or pick a quarter in the Plans panel.'); return; }
+      const b = Pl.turned(stamp.bp, stamp.rot), o = Pl.origin(b, t.x, t.y), q = Pl.quote(W, b, o.x, o.y);
+      T.ghostTiles(q.tiles.map((c) => [c[0], c[1], c[2]]));
+      const pct = Math.round(100 * q.cost / Math.max(1, W.bank.funds));
+      if (!q.total) setStatus('bad', q.blocked.length ? 'Nothing can be built here: ' + Pl.whyText(q) + '.' : 'Everything in this block is already built here.');
+      else if (q.short) setStatus('bad', `Not enough funds: ${fmt(q.cost)} cr needed, ${fmt(W.bank.funds)} cr in the treasury.`);
+      else setStatus(q.blocked.length ? 'warn' : 'ok', `${b.name}: ${q.total} things, ${fmt(q.cost)} cr (${pct}% of your funds).` + (q.blocked.length ? ` ${q.blocked.length} tiles blocked: ${Pl.whyText(q)}.` : ' Click to build; Y turns it.'));
+      return;
+    }
     const fundsNow = W.bank.funds; let lines;
     if (it.k === 'struct') {
       const o = footOrigin(it, t), res = BC.structCheck(W, it.t, o.x, o.y), B = Sx.STRUCT[it.t], rc = BC.reach(it.t), st = !res.ok ? 0 : res.warns.length ? 2 : 1;
@@ -465,7 +530,7 @@
             if (!res.ok) setStatus('bad', 'Cannot build here: ' + res.why + '.');
       else if (res.warns.length) setStatus('warn', 'Can be placed, but ' + res.warns.join('; ') + '.');
       else setStatus('ok', 'Ready to build here' + (rc && rc.label ? ': ' + rc.label : '') + '.');
-      Shell.showTip(`${B.name}, ${res.cost} cr` + (!res.ok ? '\n' + res.why : res.warns.length ? '\n' + res.warns[0] : ''), lastMouse.x, lastMouse.y);
+      tipOver(`${B.name}, ${res.cost} cr` + (!res.ok ? '\n' + res.why : res.warns.length ? '\n' + res.warns[0] : ''), lastMouse.x, lastMouse.y);
       return;
     }
     T.ghostStruct(null); T.ghostRange(0, 0, 0);
@@ -485,7 +550,7 @@
       else if (!n) lines = ['bad', `Nothing can be built along this run: ${tally(blocked) || 'no free tiles'}.`];
       else lines = [nb ? 'warn' : 'ok', `${n} ${nm} ${n === 1 ? 'tile' : 'tiles'}, ${spent} cr. ` + (j0 ? 'Starts joined to the network. ' : 'The start touches nothing yet (amber ring). ') + (j1 ? 'Ends joined.' : '') + (nb ? ` ${nb} blocked: ${tally(blocked)}.` : '')];
       setStatus(lines[0], lines[1]);
-      if (n) Shell.showTip(`${n} ${n === 1 ? 'tile' : 'tiles'}, ${spent} cr` + (nb ? `\n${nb} blocked: ${tally(blocked)}` : ''), lastMouse.x, lastMouse.y); else if (lines[0] === 'bad') Shell.showTip(lines[1], lastMouse.x, lastMouse.y); else Shell.hideTip();
+      if (n) tipOver(`${n} ${n === 1 ? 'tile' : 'tiles'}, ${spent} cr` + (nb ? `\n${nb} blocked: ${tallyC(blocked)}` : ''), lastMouse.x, lastMouse.y); else if (lines[0] === 'bad') tipOver(lines[1], lastMouse.x, lastMouse.y); else Shell.hideTip();
     } else if (it.k === 'zone') {
       let g = 0, am = 0, same = 0; const red = {}, amb = {};
       for (const [x, y] of tiles) { const r = BC.zoneTile(W, it.z, x, y); list.push([x, y, r.s]); if (r.s === 1) g++; else if (r.s === 2) { am++; amb[r.why] = (amb[r.why] || 0) + 1; } else if (r.s === 3) same++; else red[r.why] = (red[r.why] || 0) + 1; }
@@ -495,13 +560,16 @@
       else if (!n) lines = ['bad', nr ? `Nothing can be zoned here: ${tally(red)}.` : 'Already zoned.'];
       else { const cost = n; const why = []; if (am) why.push(`${am} idle (${short(Object.keys(amb).sort((x, y) => amb[y] - amb[x])[0])})`); if (nr) why.push(`${nr} blocked (${tally(red)})`); lines = [cost > fundsNow ? 'bad' : (am || nr) ? 'warn' : 'ok', cost > fundsNow ? `Not enough funds: ${cost} tiles cost ${cost} cr, you have ${Math.floor(fundsNow)} cr.` : `${n} tiles of ${nm}, ${cost} cr: ${g} ready${why.length ? ', ' + why.join(', ') : ''}.`]; }
       setStatus(lines[0], lines[1]);
-      if (n) Shell.showTip(`${n} ${n === 1 ? 'tile' : 'tiles'} of ${nm}, ${n} cr` + (am ? `\n${am} amber: ${short(Object.keys(amb)[0])}` : '') + (nr ? `\n${nr} red: ${tally(red)}` : ''), lastMouse.x, lastMouse.y); else if (lines[0] === 'bad') Shell.showTip(lines[1], lastMouse.x, lastMouse.y); else Shell.hideTip();
+      if (n) tipOver(`${n} ${n === 1 ? 'tile' : 'tiles'} of ${nm}, ${n} cr` + (am ? `\n${am} amber: ${short(Object.keys(amb)[0])}` : '') + (nr ? `\n${nr} red: ${tallyC(red)}` : ''), lastMouse.x, lastMouse.y); else if (lines[0] === 'bad') tipOver(lines[1], lastMouse.x, lastMouse.y); else Shell.hideTip();
+    } else if (it.k === 'copy') {
+      T.ghostMarks([]); const lst = tiles.map(([x, y]) => [x, y, 3]); T.ghostTiles(lst);
+      setStatus('ok', drag ? `Copy a box of ${Math.abs(drag.last.x - drag.a.x) + 1} x ${Math.abs(drag.last.y - drag.a.y) + 1} tiles: let go to copy it.` : 'Press at one corner and drag over the part you want to copy.'); Shell.hideTip();
     } else if (it.k === 'dozer') {
       let n = 0; T.ghostMarks([]);
       for (const [x, y] of tiles) { const t2 = y * N + x, has = W.road[t2] || W.pow[t2] || W.pipe[t2] || W.zone[t2] || W.zb[t2] || W.stc[t2]; list.push([x, y, has ? 2 : 3]); if (has) n++; }
       T.ghostTiles(list);
       setStatus(n ? 'warn' : 'idle', n ? `Clear ${n} ${n === 1 ? 'tile' : 'tiles'}. A little of the cost comes back.` : 'Nothing here to clear. Drag over roads, lines, zones or buildings.');
-      if (n) Shell.showTip(`Clear ${n} ${n === 1 ? 'tile' : 'tiles'}`, lastMouse.x, lastMouse.y); else Shell.hideTip();
+      if (n) tipOver(`Clear ${n} ${n === 1 ? 'tile' : 'tiles'}`, lastMouse.x, lastMouse.y); else Shell.hideTip();
     }
   }
   /* what went wrong, in a sentence, when a drag builds nothing */
@@ -514,22 +582,31 @@
   function commitTool() {
     const it = TOOL[tool]; if (!it || !drag || !hoverTile) return;
     const a = drag.a, b = hoverTile.inside ? hoverTile : drag.last || a, tiles = tilesFor(it, a, b);
+    if (it.k === 'copy') { const bp = Pl.capture(W, a.x, a.y, b.x, b.y); if (!bp) { toast('Nothing to copy in that box: no roads, lines, zones or buildings.', true); return; } setClip(bp); toast(`Copied ${Pl.describe(bp)}. Stamp it with the Stamp tool (X); it costs ${fmt(Pl.quote(W, bp, 0, 0).cost)} cr on empty ground.`); setStamp(bp); return; }
+    batch(it.name, () => commitTool2(it, a, b, tiles));
+  }
+  function commitTool2(it, a, b, tiles) {
     if (it.k === 'line') {
+      let gaps = 0; for (const [x, y] of tiles) if (BC.lineTile(W, it.line, x, y).s === 0) gaps++;   // playtest r4: a pipe dragged through a shelter skipped 2 tiles without a word and the dome got no air
       const q = Sx.lineQuote(W, it.line, tiles), r = Sx.lineBuild(W, it.line, tiles);
-      if (r.n) toast(`Built ${r.n} ${it.name.toLowerCase()} ${r.n === 1 ? 'tile' : 'tiles'}.` + (r.n < q.n ? ` Stopped: not enough funds (${Math.floor(W.bank.funds)} cr left).` : ''), r.n < q.n); else toast(whyNot(it, tiles), true);
+      if (r.n) toast(`Built ${r.n} ${it.name.toLowerCase()} ${r.n === 1 ? 'tile' : 'tiles'}.` + (gaps ? ` ${gaps} ${gaps === 1 ? 'tile was' : 'tiles were'} blocked by something standing there: the line has a gap, go round it.` : '') + (r.n < q.n ? ` Stopped: not enough funds (${Math.floor(W.bank.funds)} cr left).` : ''), r.n < q.n || gaps > 0); else toast(whyNot(it, tiles), true);
     } else if (it.k === 'zone') {
       const r = Sx.zoneRect(W, it.z, a.x, a.y, b.x, b.y);
       if (r.n) toast(`Zoned ${r.n} tiles for ${it.name.toLowerCase()}.${roadHint(a, b)}`); else toast(whyNot(it, tiles), true);
     } else if (it.k === 'dozer') {
-      const n = Sx.bulldozeRect(W, a.x, a.y, b.x, b.y); toast(n ? `Cleared ${n} tiles.` : 'Nothing to clear there.', !n);
+      const n = Sx.bulldozeRect(W, a.x, a.y, b.x, b.y); toast(n ? `Cleared ${n} ${n === 1 ? 'tile' : 'tiles'}.` : 'Nothing to clear there.', !n);
     }
     afterAction();
   }
-  function roadHint(a, b) { const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Sx.inb(x, y) && W.road[y * N + x]) return ''; return ' No road touches it yet: builders only come to land with a road within 2 tiles.'; }
+  function roadHint(a, b) {                                   // round 4: the old test looked one tile out and said "no road touches it" for blocks with a road two tiles away, which is exactly where builders do come
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y); let far = 0, all = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (!Sx.inb(x, y) || W.zone[y * N + x] === 0) continue; all++; let ok = false; for (let dy = -2; dy <= 2 && !ok; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (Sx.inb(xx, yy) && W.road[yy * N + xx]) { ok = true; break; } } if (!ok) far++; }
+    return far === 0 ? '' : far === all ? ' No road within 2 tiles yet: builders only come to land that is that close to a road.' : ` ${far} of those tiles have no road within 2 tiles, so builders will skip them.`;
+  }
   function placeAt(t) {
     const it = TOOL[tool]; const o = footOrigin(it, t), chk = BC.structCheck(W, it.t, o.x, o.y);
     if (!chk.ok) { toast(`Cannot build the ${Sx.STRUCT[it.t].name.toLowerCase()} here: ${chk.why}.`, true); return; }
-    const r = Sx.place(W, it.t, o.x, o.y);
+    const h = Pl.begin(W), r = Sx.place(W, it.t, o.x, o.y); const rec = Pl.end(h, Sx.STRUCT[it.t].name); if (rec) { undoRec = rec; syncUndo(); }
     if (r.ok) { toast(`${Sx.STRUCT[it.t].name} built.` + (chk.warns.length ? ' But ' + chk.warns.join('; ') + '.' : ' It is connected.')); placedKey = t.x + ',' + t.y; Shell.hideTip(); afterAction(); followBuild(o, Sx.STRUCT[it.t]); } else toast(r.why, true);
   }
   /* P1-07: a big new structure (a dome, a plant, a field) that would land near the edge of the picture, or off it, eases the view towards it. Optional (Follow button, saved). Never while a pinch or drag is going on. */
@@ -542,6 +619,150 @@
     LS.cam.look(cx, cy);                         // the camera already eases to its goal
   }
   function afterAction() { if (window.LSfx) LSfx.play('build'); if (W && W.dirty) Sx.recompute(W); LS.town.dirty(); dirty = uiDirty = true; buildVer++; fieldKey = ''; previewTool(); save(); if (Tut) Tut.check(); }          // the rules re-read the town now, so lines, pipes and domes show their effect while the game is paused
+
+
+  /* ======================= ROUND 11: the spend gate, undo, blueprints, plans =======================
+     GATE (TUNING): a single action asks first when it costs 20,000 cr or more, or at least 3,000 cr and at least 10% of the treasury. The gate shows cost, share of the funds and what is left.
+     The last build batch (a drag, a structure, a stamp, a plan) can be undone for its full price. */
+  const GATE = { abs: 20000, frac: 0.10, min: 3000 };
+  const fundsNow = () => (S && S.colony ? S.colony.bank.funds : W ? W.bank.funds : 0);
+  const pctOf = (c) => Math.round(100 * c / Math.max(1, fundsNow()));
+  const needsGate = (cost) => cost >= GATE.abs || (cost >= GATE.min && cost >= GATE.frac * fundsNow());
+  function spendDialog(title, lines, cost, yesText, onYes) {
+    const f = fundsNow();
+    Shell.sheet(title, lines.map((l) => `<p>${l}</p>`).join('') + `<table class="endtab"><tr><td>Cost</td><td><b>${fmt(cost)} cr</b> (${pctOf(cost)}% of the treasury)</td></tr><tr><td>In the treasury now</td><td><b>${fmt(f)} cr</b></td></tr><tr><td>Left afterwards</td><td><b>${fmt(f - cost)} cr</b></td></tr></table><p class="hint">Escape or Cancel keeps your credits. Anything that costs 20,000 cr, or a tenth of the treasury, asks first.</p><div class="spendrow"><button class="primary" id="sp-yes">${yesText}</button><button id="sp-no">Cancel</button></div>`);
+    $('sp-no').onclick = () => Shell.closeSheet(); $('sp-yes').onclick = () => { Shell.closeSheet(); onYes(); }; $('sp-no').focus();
+  }
+  function batch(label, fn) { const h = Pl.begin(W); let r; try { r = fn(); } finally { const rec = Pl.end(h, label); if (rec) { undoRec = rec; } syncUndo(); } return r; }
+  function syncUndo() {
+    const b = $('h-undo'); if (!b) return; const ok = undoRec && undoRec.W === W && undoRec.W.st; b.hidden = !ok;
+    if (ok) { b.textContent = 'Undo'; b.dataset.tip = `Undo the last build (${undoRec.label}) and get ${fmt(Math.max(0, undoRec.spent))} cr back (Ctrl+Z)`; }
+  }
+  function doUndo() {
+    if (!undoRec || undoRec.W !== W) { toast('Nothing to undo.', true); return; }
+    const rec = undoRec, r = Pl.undo(rec); undoRec = null; syncUndo();
+    if (r.ok) { toast(`Undone: ${rec.label}. ${fmt(Math.max(0, rec.spent))} cr back in the treasury.`); afterAction(); }
+  }
+  $('h-undo').onclick = doUndo;
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && mode === 'town' && !$('game').hidden && !Shell.isSheetOpen()) { e.preventDefault(); doUndo(); } });
+  /* the clipboard lives between games and between towns */
+  const CLIP_KEY = 'proxima-landfall-clip';
+  try { const j = store.get(CLIP_KEY); if (j) clipBP = JSON.parse(j); } catch (e) { clipBP = null; }
+  function setClip(bp) { clipBP = bp; store.set(CLIP_KEY, JSON.stringify(bp)); planKey = ''; }
+  function setStamp(bp, noTool) { stamp = { bp, rot: 0 }; planKey = ''; if (!noTool) setTool('stamp'); else refreshTools(); }
+  function stampText(t) { const b = Pl.turned(stamp.bp, stamp.rot), o = Pl.origin(b, t.x, t.y), q = Pl.quote(W, b, o.x, o.y); return `${b.name}: ${fmt(q.cost)} cr (${pctOf(q.cost)}% of your funds)` + (q.blocked.length ? `, ${q.blocked.length} tiles blocked` : '') + '. Build?'; }
+  function stampAt(t, ok) {
+    if (!stamp) { toast('Nothing to stamp: copy a block (K) or pick a quarter in the Plans box.', true); return; }
+    const b = Pl.turned(stamp.bp, stamp.rot), o = Pl.origin(b, t.x, t.y), q = Pl.quote(W, b, o.x, o.y);
+    if (!q.total) { toast(q.blocked.length ? 'Nothing can be built there: ' + Pl.whyText(q) + '.' : 'Everything in that block is already built there.', true); return; }
+    if (q.short) { toast(`Not enough funds: ${fmt(q.cost)} cr needed, ${fmt(W.bank.funds)} cr in the treasury.`, true); return; }
+    if (!ok && needsGate(q.cost)) { askBuild('stamp', { tile: t }, stampText(t)); return; }
+    const r = batch(b.name, () => Pl.apply(W, b, o.x, o.y));
+    if (r && r.ok) { toast(`${b.name} stamped: ${fmt(r.cost)} cr, ${r.q.total} things.` + (r.blocked ? ` ${r.blocked} tiles were blocked (${Pl.whyText(r.q)}).` : '') + ' Undo is at the top of the map (Ctrl+Z).'); LS.town.ghostClear(); afterAction(); followBuild({ x: o.x, y: o.y }, { w: b.w, h: b.h }); } else toast(r ? r.why : 'Could not build.', true);
+  }
+  function gatedPlace(t) {
+    const it = TOOL[tool]; if (!it) return;
+    if (it.k === 'stamp') { stampAt(t, false); return; }
+    const cost = Sx.structCost(W, it.t); if (needsGate(cost)) { const chk = BC.structCheck(W, it.t, footOrigin(it, t).x, footOrigin(it, t).y); if (chk.ok) { askBuild('struct', { tile: t }, `${Sx.STRUCT[it.t].name}, ${fmt(cost)} cr (${pctOf(cost)}% of your funds). Build?`); return; } }
+    placeAt(t);
+  }
+  /* "Plan this town": the planner reads the town and lays out the next quarters; one picture, one cost, one confirm */
+  function planThisTown() {
+    if (!W || mode !== 'town') return;
+    const p = Pl.planTown(W);
+    if (!p.steps.length) { if (p.notes[0] && /No free ground/.test(p.notes[0])) { fullTownSheet(p.notes[0]); return; } toast(p.notes[0] || 'Nothing to plan: the town has what it needs for now.', true); return; }
+    setTool(null); LS.town.ghostTiles(p.tiles); LS.town.ghostStruct(null); LS.town.ghostMarks([]);
+    frameTiles(p.tiles);
+    const text = `Plan for ${W.name}, ${fmt(p.cost)} cr (${pctOf(p.cost)}% of your funds): ` + p.steps.map((s) => s.name.toLowerCase().replace(' quarter', '').replace(' and water pack', ' pack') + (s.why ? ` (${s.why})` : '')).join(', ') + '.' + (p.notes.length ? ' ' + p.notes[0] : '') + (p.ok ? ' Build it all?' : '');
+    if (!p.ok) { toast(text, true); return; }
+    askBuild('plan', { plan: p }, text);
+  }
+  function frameTiles(tiles) {                     // the camera shows everything built plus these tiles (a plan or a dome that is about to go up)
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const add = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+    for (let t = 0; t < N * N; t++) if (W.road[t] || W.zb[t] || W.stc[t]) add(t % N, (t / N) | 0);
+    for (const d of W.domes) if (!d.gone) { add(d.x - d.r, d.y - d.r); add(d.x + d.r, d.y + d.r); }
+    for (const q of tiles) add(q[0], q[1]);
+    if (x0 > x1) return; const lim = LS.cam.limits;
+    LS.cam.set({ gx: (x0 + x1) / 2 + 0.5 - 48, gz: (y0 + y1) / 2 + 0.5 - 48, gdist: Math.max(lim.min, Math.min(lim.max, Math.max(x1 - x0, y1 - y0) * 1.15 + 6)), gpitch: 0.78 });
+  }
+  function runPlan(p) {
+    const r = batch('Plan for ' + W.name, () => Pl.applyPlan(W, p));
+    if (r && r.ok) { toast(`Plan built: ${r.n} quarters, ${fmt(r.cost)} cr. Builders move in as the lines come alive; Undo is at the top of the map.`); afterAction(); } else toast('The plan could not be built any more (the ground changed).', true);
+  }
+  function domeGapAsk() {
+    if (!W || mode !== 'town') return; const g = Pl.domeGap(W);
+    if (!g) { toast(W.env.open ? 'This air is open: no dome needed.' : 'Every zoned home, lab and shop already sits under a dome (or too little zoned ground lies outside).', true); return; }
+    setTool(null); LS.town.ghostTiles(g.tiles); frameTiles(g.tiles);
+    if (W.bank.funds < g.cost) { toast(`A dome at ${g.x}, ${g.y} would cover ${g.covers} zoned tiles, but costs ${fmt(g.cost)} cr.`, true); return; }
+    askBuild('dgap', { g }, `Dome over ${g.covers} zoned tiles that have no glass: ${fmt(g.cost)} cr (${pctOf(g.cost)}% of your funds)` + (g.warn ? `; ${g.warn}` : '') + '. Build?');
+  }
+  function runGap(g) { const r = batch('Dome', () => Sx.place(W, 'dome', g.x, g.y)); if (r && r.ok) { toast('Dome built over the gap.' + (g.warn ? ' But ' + g.warn + '.' : '')); afterAction(); } else toast(r ? r.why : 'Cannot build.', true); }
+  const nominal = (bp) => { let c = (bp.road.length * Sx.COST.road + bp.pow.length * Sx.COST.power + bp.pipe.length * Sx.COST.pipe) + bp.zone.length * Sx.COST.zone; for (const [t] of bp.st) c += Sx.structCost(W, t); return c; };
+  function renderPlans() {
+    const box = $('plansbox'); if (!box || !W) return;
+    const g = W.env.open ? null : Pl.domeGap(W), nd = Pl.needs(W);
+    const sig = W.name + '|' + Math.floor(W.bank.funds / 400) + '|' + (stamp ? stamp.bp.name + stamp.rot : '') + '|' + (clipBP ? clipBP.name + clipBP.n : '') + '|' + (g ? g.covers : 0) + '|' + nd.list.join() + '|' + tool + '|' + (W.dens || 0) + '|' + Math.floor(W.pop / 500);
+    if (sig === planKey) return; planKey = sig;
+    const lib = Pl.library(!!W.env.open);
+    const q = (k) => lib[k];
+    box.innerHTML = `<button class="wide primary" id="pl-plan" data-tip="Reads this town and lays out the next quarters (farms, homes, industry, shops, a power pack) on its street grid. You see the picture and the price first.">Plan this town</button>`
+      + `<div class="hint">${nd.list.length ? 'The town needs: ' + nd.list.map((k) => nd.why[k]).join('; ') + '.' : 'Nothing is lacking: it will add homes.'}</div>`
+      + `<button class="wide" id="pl-raise" ${C.canDens(S, W).ok ? '' : 'disabled'} data-tip="${C.canDens(S, W).ok ? '' : C.canDens(S, W).why + ' '}No free ground left? Build UP: every home, farm, factory, lab and shop of this town gives ${Math.round(Sx.DENS.per * 100)}% more per stage, plants included. Dearer with every stage and with the size of the town.">Raise the district${(W.dens || 0) >= Sx.DENS.max ? ' (done)' : ` (stage ${(W.dens || 0) + 1}, ${fmt(Sx.densCost(W))} cr)`}</button>`
+      + (W.env.open ? '' : `<button class="wide" id="pl-gap" ${g ? '' : 'disabled'} data-tip="One more dome where it covers the most zoned ground that has no glass yet.">Dome the gap${g ? ` (covers ${g.covers} tiles, ${fmt(g.cost)} cr)` : ''}</button>`)
+      + `<div class="hint">Ready-made quarters, 11 x 11 tiles, on the street grid. Click one, then the ground. Y turns it.</div><div class="qrow">${Pl.LIB_KEYS.map((k) => `<button data-q="${k}" class="${stamp && stamp.bp.key === k ? 'on' : ''}" data-tip="${q(k).blurb}">${q(k).name.replace(' quarter', '').replace(' and ', ' &amp; ')}<i>${fmt(nominal(q(k)))} cr</i></button>`).join('')}</div>`
+      + (clipBP ? `<div class="hint">Your copy, ${Pl.describe(clipBP)}.</div><div class="qrow"><button id="pl-clip" class="${stamp && stamp.bp === clipBP ? 'on' : ''}">Stamp my copy<i>${fmt(nominal(clipBP))} cr</i></button><button id="pl-turn" ${stamp ? '' : 'disabled'}>Turn (Y)</button></div>` : '<div class="hint">Copy block (K) copies part of any town for stamping in another.</div>');
+    $('pl-plan').onclick = planThisTown; $('pl-raise').onclick = raiseDistrict; const gb = $('pl-gap'); if (gb) gb.onclick = domeGapAsk;
+    box.querySelectorAll('button[data-q]').forEach((b) => { b.onclick = () => setStamp(lib[b.dataset.q]); });
+    const cb = $('pl-clip'); if (cb) cb.onclick = () => setStamp(clipBP); const tb = $('pl-turn'); if (tb) tb.onclick = turnStamp;
+  }
+  /* ROUND 12: REDEVELOPMENT: the way out for a town with no free ground (and a sink that grows with the town) */
+  function raiseDistrict() {
+    if (!W || !S || !S.colony) return; const r = C.canDens(S, W), n = (W.dens || 0) + 1, D = Sx.DENS;
+    if (!r.ok) { toast(r.why, true); return; }
+    const go = () => { const q = C.buyDens(S, W); if (q.ok) { toast(`${W.name} raised its districts (stage ${W.dens}): beds ${fmt(W.beds)}, jobs ${fmt(W.jobs)}.`); planKey = ''; renderGoal.sig = ''; afterAction(); save(); } else toast(q.why, true); };
+    spendDialog(`Raise the district of ${W.name}, stage ${n} of ${D.max}?`, [`Taller blocks, terraces and hydroponic decks on the SAME ground: every home, farm, factory, lab and shop of this town gives ${Math.round(D.per * 100)}% more, and its power and water plants run ${Math.round(D.per * 100)}% harder (now +${Math.round(D.per * (W.dens || 0) * 100)}%, then +${Math.round(D.per * n * 100)}%). Use it when the town is full and there is no ground left for a new quarter.`, 'Each stage costs more than the last, and a bigger town pays more.'], r.cost, `Spend ${fmt(r.cost)} cr`, go);
+  }
+  function fullTownSheet(note) {
+    const r = C.canDens(S, W), n = (W.dens || 0) + 1, D = Sx.DENS, nag = C.foundNag(S);
+    Shell.sheet(`${W.name} has no free ground`, `<p>${note}</p><p>Three ways out:</p><ol><li><b>Raise the district</b> (${fmt(Sx.densCost(W))} cr, stage ${n} of ${D.max}): ${Math.round(D.per * 100)}% more homes, jobs, farms and industry on the same ground.${r.ok ? '' : ' <i>' + r.why + '</i>'}</li><li><b>Found a new town</b> on fresh ground: it takes ${fmt(C.FOUND.people)} settlers off a big town and adds land to the goal.</li><li><b>Clear space</b>: bulldoze old blocks (a shelter, an unused field) and press Plan this town again.</li></ol><div class="spendrow"><button class="primary" id="ft-raise" ${r.ok ? '' : 'disabled'}>Raise the district</button><button id="ft-found">Found a new town</button></div>`);
+    $('ft-raise').onclick = () => { Shell.closeSheet(); raiseDistrict(); };
+    $('ft-found').onclick = () => { Shell.closeSheet(); setMode('planet'); setFound(true); const b = C.bestSite(S); if (b && G && G.lookAtCell) { G.lookAtCell(b.cell); pending = b.cell; $('foundinfo').textContent = 'The best site is marked (the dashed ring). Click it to land settlers there.'; } dirty = true; updateUI(); };
+    (r.ok ? $('ft-raise') : $('ft-found')).focus();
+  }
+  function turnStamp() { if (!stamp) return; stamp.rot = (stamp.rot + 1) % 4; fieldKey = ''; previewTool(); toolCard(); }
+  /* ---------- great works: a gate, a queue; trade and focus ---------- */
+  function buyWork(id) {
+    const r = C.canWork(S, id); if (!r.ok) { toast(r.why, true); return; } const w = C.WORKS[id], n = C.worksOf(S)[id] + 1;
+    const go = () => { const q = C.buildWork(S, id); if (q.ok) { const qi = C.queueOf(S).indexOf(id); if (qi >= 0) C.queueOf(S).splice(qi, 1); toast(w.name + ' finished.'); worksFlash = 4; renderWorks.sig = ''; renderGoal.sig = ''; dirty = gdirty = uiDirty = true; save(); } else toast(q.why, true); };
+    if (needsGate(r.cost)) spendDialog(`${w.name}, stage ${n} of ${w.max}?`, [w.text, 'One purchase, one stage. You will see the next stage at its new price afterwards.'], r.cost, `Spend ${fmt(r.cost)} cr`, go); else go();
+  }
+  function buyQueue() {
+    const ids = C.queueOf(S).slice(), qq = C.queueQuote(S, ids); if (!qq.count) { toast(qq.items[0] ? 'The first stage in the queue cannot be paid yet.' : 'The queue is empty.', true); return; }
+    const got = qq.items.filter((i) => i.ok), list = got.map((i) => `${C.WORKS[i.id].name}, stage ${i.stage}: ${fmt(i.cost)} cr`);
+    const go = () => { const r = C.buyQueue(S, ids); for (const id of r.bought) { const i = C.queueOf(S).indexOf(id); if (i >= 0) C.queueOf(S).splice(i, 1); } toast(`Bought ${r.bought.length} stages for ${fmt(r.spent)} cr.`); worksFlash = 4; renderWorks.sig = ''; renderGoal.sig = ''; dirty = gdirty = uiDirty = true; save(); };
+    if (qq.total >= 1 || true) spendDialog(`Buy ${qq.count} queued ${qq.count === 1 ? 'stage' : 'stages'}?`, ['In this order: ' + list.join('; ') + '.'], qq.total, `Spend ${fmt(qq.total)} cr`, go);
+  }
+  let tradePick = { a: 0, b: 1 };
+  function renderTrade() {
+    const K = S.colony; if (!K || !$('trade')) return;
+    const al = K.settlements.map((w, i) => [w, i]).filter(([w]) => !w.lost);
+    const sig = al.map(([w]) => w.name + (w.spec || '') + (w.pop >= C.SPEC_MIN_POP ? 1 : 0)).join() + '|' + (K.routes || []).length + '|' + Math.floor(K.bank.funds / 500) + '|' + tradePick.a + tradePick.b;
+    if (renderTrade.sig === sig) return; renderTrade.sig = sig;
+    const nR = (K.routes || []).length, foc = al.filter(([w]) => w.spec).length; $('tradenote').textContent = `${nR} routes, ${foc} focused`;
+    const opts = (sel) => al.map(([w, i]) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${w.name} (${fmt(w.pop)})</option>`).join('');
+    let pre = '<span class="hint">Pick two towns.</span>', can = { ok: false };
+    if (al.length >= 2 && tradePick.a !== tradePick.b) { can = C.canRoute(S, tradePick.a, tradePick.b); const A = K.settlements[tradePick.a], B = K.settlements[tradePick.b]; pre = can.ok || can.cost ? `Costs ${fmt(C.routeCost(S, A, B))} cr and pays about ${fmt(C.routeIncome(A, B))} cr a year; the town with spare food feeds the one that is short.` + (can.ok ? '' : ' ' + can.why) : can.why; }
+    $('trade').innerHTML = al.map(([w, i]) => `<div class="trow"><b>${w.name}</b><span>${fmt(w.pop)}</span><select data-f="${i}" aria-label="Focus of ${w.name}"><option value="">${w.spec ? Sx.SPEC[w.spec].name : (w.pop >= C.SPEC_MIN_POP ? 'Choose a focus' : 'needs ' + fmt(C.SPEC_MIN_POP))}</option>${w.pop >= C.SPEC_MIN_POP ? Object.keys(Sx.SPEC).filter((k) => k !== w.spec).map((k) => `<option value="${k}">${Sx.SPEC[k].name}: ${fmt(C.specCost(w))} cr</option>`).join('') : ''}</select></div>`).join('')
+      + `<div class="hint">A focus gives one bonus (breadbasket +20% food, foundry +20% Industry, college +25% knowledge, market +25% shop tax, garden +12% beds and +15% births). Changing it costs again.</div>`
+      + `<div class="trow rt"><select id="rt-a" aria-label="First town">${opts(tradePick.a)}</select><span>to</span><select id="rt-b" aria-label="Second town">${opts(tradePick.b)}</select></div><div class="hint" id="rt-pre">${pre}</div><button class="wide" id="rt-go" ${can.ok ? '' : 'disabled'}>Open the trade route</button>`
+      + ((K.routes || []).length ? '<div class="hint">' + K.routes.map(([i, j]) => `${K.settlements[i].name} and ${K.settlements[j].name} (${fmt(C.routeIncome(K.settlements[i], K.settlements[j]))} cr/yr)`).join('; ') + '.</div>' : '');
+    $('trade').querySelectorAll('select[data-f]').forEach((sel) => { sel.onchange = () => { const k = sel.value; sel.value = ''; if (!k) return; const w = K.settlements[+sel.dataset.f], r = C.canSpec(S, w, k); if (!r.ok) { toast(r.why, true); return; }
+      const go = () => { const q = C.setSpec(S, w, k); if (q.ok) { toast(`${w.name} is now a ${Sx.SPEC[k].name}.`); renderTrade.sig = ''; renderGoal.sig = ''; uiDirty = gdirty = true; save(); } };
+      spendDialog(`${w.name}: ${Sx.SPEC[k].name}?`, [Sx.SPEC[k].text, w.spec ? `It gives up its present focus (${Sx.SPEC[w.spec].name}).` : 'A town has one focus at a time.'], r.cost, `Spend ${fmt(r.cost)} cr`, go); }; });
+    $('rt-a').onchange = () => { tradePick.a = +$('rt-a').value; renderTrade.sig = ''; renderTrade(); }; $('rt-b').onchange = () => { tradePick.b = +$('rt-b').value; renderTrade.sig = ''; renderTrade(); };
+    $('rt-go').onclick = () => { const c = C.canRoute(S, tradePick.a, tradePick.b); if (!c.ok) { toast(c.why, true); return; } const A = K.settlements[tradePick.a], B = K.settlements[tradePick.b];
+      spendDialog(`Trade route, ${A.name} and ${B.name}?`, ['They share food (a town short of food takes what the other has beyond its own need) and the route pays credits every month.'], c.cost, `Spend ${fmt(c.cost)} cr`, () => { const q = C.addRoute(S, tradePick.a, tradePick.b); if (q.ok) { toast('Trade route opened.'); renderTrade.sig = ''; renderGoal.sig = ''; uiDirty = gdirty = true; save(); } }); };
+  }
 
   /* town hover, click, drag on the canvas */
   const tc = $('town');
@@ -598,6 +819,9 @@
   $('c-ok').onclick = () => {
     const pb = pendingBuild; if (!pb) return; $('confirm').hidden = true; pendingBuild = null; document.documentElement.classList.remove('asking');
     if (pb.kind === 'struct') { if (TOOL[tool] && TOOL[tool].k === 'struct') placeAt(pb.payload.tile); }
+    else if (pb.kind === 'stamp') stampAt(pb.payload.tile, true);
+    else if (pb.kind === 'plan') runPlan(pb.payload.plan);
+    else if (pb.kind === 'dgap') runGap(pb.payload.g);
     else { drag = { a: pb.payload.a, last: pb.payload.b }; hoverTile = Object.assign({ inside: true }, pb.payload.b); commitTool(); drag = null; }
     if (townReady) LS.town.ghostClear();
   };
@@ -613,7 +837,7 @@
     if (e.button === 2) dragging = { kind: 'orbit', x: e.clientX, y: e.clientY, moved: 0, t0: performance.now(), rc: true };
     else if (e.button === 1 || (e.button === 0 && (e.shiftKey || !it || it.k === 'look'))) { dragging = { kind: e.button === 0 && e.shiftKey ? 'orbit' : 'pan', x: e.clientX, y: e.clientY, moved: 0, look: e.button === 0 && !e.shiftKey }; $('mapbox').classList.add('pan'); }
     else if (e.button === 0 && it && hoverTile && hoverTile.inside) {
-      if (it.k === 'struct') { if (isTouch(e)) { drag = { a: hoverTile, last: hoverTile, struct: true }; previewTool(); return; } placeAt(hoverTile); return; }
+      if (it.k === 'struct' || it.k === 'stamp') { if (isTouch(e)) { drag = { a: hoverTile, last: hoverTile, struct: true }; previewTool(); return; } gatedPlace(hoverTile); return; }
       drag = { a: hoverTile, last: hoverTile }; previewTool();
     } else if (e.button === 0 && it && it.k !== 'look') toast('That ground is outside the settlement patch. Build inside the marked area.', true);
   });
@@ -640,9 +864,10 @@
       setHover(e);
       if (isTouch(e) && tool && TOOL[tool]) {
         const it = TOOL[tool];
-        if (drag.struct) { const t = hoverTile && hoverTile.inside ? hoverTile : drag.last; const B = Sx.STRUCT[it.t]; askBuild('struct', { tile: t }, `${B.name}, ${Sx.structCost(W, it.t)} cr`); drag = null; return; }
-        const q = quoteDrag(); if (q.n && q.c >= TOUCH_CONFIRM) { const a = drag.a, b = hoverTile && hoverTile.inside ? hoverTile : drag.last || a; askBuild('area', { a, b }, q.text); drag = null; return; }
+        if (drag.struct) { const t = hoverTile && hoverTile.inside ? hoverTile : drag.last; if (it.k === 'stamp') { if (stamp) askBuild('stamp', { tile: t }, stampText(t)); drag = null; return; } const B = Sx.STRUCT[it.t]; askBuild('struct', { tile: t }, `${B.name}, ${fmt(Sx.structCost(W, it.t))} cr (${pctOf(Sx.structCost(W, it.t))}% of your funds). Build?`); drag = null; return; }
+        const q = quoteDrag(); if (it.k !== 'copy' && q.n && q.c >= TOUCH_CONFIRM) { const a = drag.a, b = hoverTile && hoverTile.inside ? hoverTile : drag.last || a; askBuild('area', { a, b }, `${q.text} (${pctOf(q.c)}% of your funds). Build?`); drag = null; return; }
       }
+      else if (tool && TOOL[tool] && (TOOL[tool].k === 'line' || TOOL[tool].k === 'zone')) { const q = quoteDrag(); if (q.n && needsGate(q.c)) { const a = drag.a, b = hoverTile && hoverTile.inside ? hoverTile : drag.last || a; askBuild('area', { a, b }, `${q.text} (${pctOf(q.c)}% of your funds). Build?`); drag = null; return; } }
       commitTool(); drag = null; previewTool();
     }
   };
@@ -718,7 +943,7 @@
     if (at) {
       const list = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = at.x + i, y = at.y + j; if (x < N && y < N && Sx.canZone(W, x, y) && !W.zone[y * N + x]) list.push([x, y, 1]); }
       LS.town.ghostTiles(list); LS.town.ghostRange(at.x + 2, at.y + 2, 3.2, true); hintOn = true;
-    } else if (hintOn) { if (!tool || tool === 'look') LS.town.ghostClear(); hintOn = false; }
+    } else if (hintOn) { if ((!tool || tool === 'look') && !pendingBuild) LS.town.ghostClear(); hintOn = false; }
   }
   function renderAdvisors(force) {
     for (const A of Sx.ADVISORS) portrait(A.id);
@@ -748,6 +973,27 @@
     const bind = (id, fn) => { $(id).oninput = (e) => { fn(+e.target.value); renderBudget.key = [W.tax, W.fund.health, W.fund.edu, W.fund.safe].join(); const row = e.target.parentElement; row.querySelector('b').textContent = Math.round(+e.target.value * 100) + '%'; }; };
     bind('bd-tax', (v) => { W.tax = v; }); bind('bd-h', (v) => { W.fund.health = v; }); bind('bd-e', (v) => { W.fund.edu = v; }); bind('bd-s', (v) => { W.fund.safe = v; });
   }
+  const UNREST_WORD = ['', 'restless', 'strike', 'riots'];
+  /* the Unrest plate (round 7): how hot the town is against the three marks (restless, strike, riots), the fair causes in points of happiness, and what to do about it */
+  function renderUnrest() {
+    const lv = Sx.unrestLevel(W), U = Sx.UNREST, p = Math.round(W.unrest * 100), why = Sx.unrestWhy(W), cost = Sx.arrestCost(W);
+    $('unrestnote').textContent = (lv ? UNREST_WORD[lv] + ' ' : 'calm ') + p + '%';
+    $('unrestplate').classList.toggle('alarmp', lv >= 2);
+    const sig = [p, lv, W.curfew, W.arrestCool, W.calm, W.resent, Math.round(W.strike * 100), why.map((w) => w.k + w.pts).join(), W.bank.funds >= cost].join('|');
+    if (renderUnrest.sig === sig) return; renderUnrest.sig = sig;
+    const mark = (v) => `<i class="mk" style="left:${v * 100}%"></i>`;
+    let h = `<div class="unrestbar" role="img" aria-label="Unrest ${p} percent"><i class="fill lv${lv}" style="width:${p}%"></i>${mark(U.restless)}${mark(U.strike)}${mark(U.riot)}</div><div class="unrestkey"><span>calm</span><span style="left:${U.restless * 100}%">restless</span><span class="l2" style="left:${U.strike * 100}%">strike</span><span style="left:${U.riot * 100}%">riots</span></div>`;
+    h += lv === 0 && !why.length ? '<div class="hint">No one is angry. Taxes, services, jobs, homes, food and power all keep the town calm.</div>' : '';
+    if (W.strikeOn) h += `<div class="unrestline bad">Strike: industry, labs and shops run at ${Math.round((1 - W.strike) * 100)}%, farms at ${Math.round((1 - W.strike * 0.5) * 100)}%.</div>`;
+    if (W.riotMonths > 0) h += `<div class="unrestline bad">A riot burned part of the town ${6 - W.riotMonths + 1 > 0 ? 'recently' : ''}. Unrest stays raised for ${W.riotMonths} more months.</div>`;
+    if (why.length) h += '<div class="unrestwhy"><b>Causes</b>' + why.slice(0, 5).map((w) => `<div><span>${w.label}</span><em>-${w.pts} pts</em><small>${w.fix}</small></div>`).join('') + '</div>';
+    h += `<div class="unrestbtns"><button id="u-curfew" class="${W.curfew ? 'on' : ''}" data-tip="A curfew eases unrest at once and makes riots 70% less likely, but shops close early (income -${Math.round((1 - U.curfewShops) * 100)}%) and people resent it (-4 points of happiness).">Curfew: ${W.curfew ? 'on' : 'off'}</button>`
+      + `<button id="u-arrest" ${lv < 1 || W.arrestCool > 0 || W.bank.funds < cost ? 'disabled' : ''} data-tip="Police detain agitators: ${cost.toLocaleString('en-US')} cr. Calm for ${U.arrestMonths} months, then ${U.resentMonths} months of resentment (-5 points of happiness). Once a year. It does not cure the causes.">Arrests ${cost.toLocaleString('en-US')} cr</button></div>`;
+    h += '<div class="hint">What calms a town for good: lower taxes, funding at 100% or more, jobs and homes for everyone, food, power, water, a rescue station (it is the police too) near the homes.' + (W.arrestCool > 0 ? ` Next arrests in ${W.arrestCool} months.` : '') + (W.calm > 0 ? ` Calm after arrests: ${W.calm} more months.` : '') + '</div>';
+    $('unrest').innerHTML = h;
+    $('u-curfew').onclick = () => { Sx.setCurfew(W, !W.curfew); renderUnrest.sig = ''; dirty = uiDirty = true; updateUI(); };
+    $('u-arrest').onclick = () => { const r = Sx.arrest(W); toast(r.ok ? `Arrests made (${r.cost.toLocaleString('en-US')} cr). Calm for ${U.arrestMonths} months. Fix the causes now.` : r.why, !r.ok); renderUnrest.sig = ''; dirty = uiDirty = true; updateUI(); };
+  }
   function clockText() { const h = Math.floor(hour) % 24, m = Math.floor((hour % 1) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
   function chipsList() {
     const out = [], A = (txt, cls, at) => out.push({ txt, cls, at });
@@ -760,6 +1006,10 @@
     if (W.foodRatio < 0.95) A(W.ration > 0 ? 'Ration ' + Math.round(W.ration / Math.max(1, W.pop)) + ' mo' : 'Food short', W.ration > 0 && W.foodRatio > 0.5 ? '' : 'bad', null);
     if (W.power.dem > 0 && W.power.ratio < 0.95) A('Power short', 'bad', null);
     if (W.waterN.dem > 0 && W.waterN.ratio < 0.95 && W.st.some((q) => !q.gone && q.type === 'water')) A('Water short', 'bad', null);
+    { const lv = Sx.unrestLevel(W), at = W.lastRiot && W.riotMonths > 0 ? { x: W.lastRiot.x, y: W.lastRiot.y } : null;
+      if (W.riotMonths > 0 && lv >= 3) A('Riots', 'bad', at); else if (lv >= 3) A('Riots possible', 'bad', at);
+      if (W.strikeOn) A('Strike: output -' + Math.round(W.strike * 100) + '%', 'bad', null); else if (lv === 1) A('Restless ' + Math.round(W.unrest * 100) + '%', '', null);
+      if (W.curfew) A('Curfew', '', null); }
     if (W.bank.funds < 100) A('Funds low', '', null);
     if (W.env.open && !W.openFlag) { /* air is breathable here */ }
     return out.slice(0, 5);
@@ -774,12 +1024,14 @@
     const names = ['', 'Homes', 'Farms', 'Industry', 'Labs', 'Shops'];
     $('demand').innerHTML = [1, 2, 3, 4, 5].map((z) => { const v = Math.max(-1, Math.min(1, W.demand[z] || 0)); return `<div><div class="bar"><i class="${v < 0 ? 'neg' : ''}" style="${v >= 0 ? `bottom:50%;height:${v * 50}%` : `top:50%;height:${-v * 50}%`}"></i></div>${names[z]}</div>`; }).join('');
     $('tkv').innerHTML = kv('People', fmt(W.pop)) + kv('Beds', fmt(W.beds), W.pop > W.beds * 1.02 ? 'bad' : '') + kv('Jobs / workers', fmt(W.jobs) + ' / ' + fmt(W.workers), W.stats.unemployment > 0.25 ? 'want' : '') + kv('Funds', fmt(W.bank.funds) + ' cr', W.bank.funds < 150 ? 'bad' : '')
-      + (W.ration > 0 ? kv('Landing ration', Math.max(1, Math.round(W.ration / Math.max(1, W.pop))) + ' months', W.ration / Math.max(1, W.pop) < 3 ? 'want' : '') : '') + kv('Land value', Math.round(W.stats.lv * 100) + '%') + kv('Unrest', Math.round(W.stats.crime * 100) + '%', W.stats.crime > 0.45 ? 'bad' : '') + kv('Reach', W.reach.toFixed(1) + ' deg') + kv('Buildings', W.built.reduce((a, b) => a + b, 0));
+      + (W.ration > 0 ? kv('Landing ration', Math.max(1, Math.round(W.ration / Math.max(1, W.pop))) + ' months', W.ration / Math.max(1, W.pop) < 3 ? 'want' : '') : '') + kv('Land value', Math.round(W.stats.lv * 100) + '%') + kv('Unrest', Math.round(W.unrest * 100) + '%' + (Sx.unrestLevel(W) ? ' ' + UNREST_WORD[Sx.unrestLevel(W)] : ''), Sx.unrestLevel(W) >= 2 ? 'bad' : Sx.unrestLevel(W) === 1 ? 'want' : '') + kv('Reach', W.reach.toFixed(1) + ' deg') + kv('Buildings', W.built.reduce((a, b) => a + b, 0));
+    renderPlans(); syncUndo();
     updateNext();                                                  // one priority: NOW and the Next line say the same thing (see updateNext)
     const pri = Tut.active ? { text: 'The lesson card on the map says what to do. The town\'s own advice comes back when the lesson ends.', sev: 0 } : priority;
-    $('now').textContent = Tut.active ? pri.text : pri && pri.sev > 0 ? pri.text : C.now(S);
+    $('now').textContent = Tut.active ? pri.text : S.colony && S.colony.lost ? 'The colony is lost. Go back to the title to start a new landing.' : pri && pri.sev > 0 ? pri.text : C.now(S);
     $('nowplate').className = 'plate now' + (pri && pri.sev >= 3 ? ' alarm' : '');
-    renderAdvisors(); renderBudget(); updateInspect();
+    renderAdvisors(); renderBudget(); renderUnrest(); updateInspect();
+    if (tover === 'unrest') { const k = Math.round(W.unrest * 100) + Sx.unrestWhy(W).slice(0, 3).map((w) => w.k + w.pts).join(); if (updateTownUI.lg !== k) { updateTownUI.lg = k; legendTown(); } }
     const chips = chipsList(); const sig = chips.map((c) => c.txt).join('|');
     if (updateTownUI.sig !== sig) { updateTownUI.sig = sig; $('chips').innerHTML = ''; chips.forEach((c) => { const e = document.createElement('div'); e.className = 'chip ' + c.cls; e.textContent = c.txt; if (c.at) e.onclick = () => focusTile(c.at); $('chips').appendChild(e); }); }
     $('tlog').innerHTML = W.log.slice(-50).reverse().map((l) => `<div class="${l.kind}">${Math.floor(l.month / 12)}.${String(l.month % 12 + 1).padStart(2, '0')} ${l.msg}</div>`).join('');
@@ -796,8 +1048,9 @@
     else if (S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) { ban.className = 'banner warn'; ban.textContent = 'Flare warning: a superflare is expected within two years.'; }
     else { ban.className = 'banner'; ban.textContent = ''; }
     if (mode !== 'town') $('mapstrip').hidden = true;                      // the Next line is about one town: it stayed on the planet view with the last town's advice
-    if (mode === 'planet') { $('now').textContent = K ? C.now(S) : ''; $('nowplate').className = 'plate now' + (K && (K.lost || K.foodRatio < 0.95 || K.powerRatio < 0.9) ? ' alarm' : '') + (S.won ? ' done' : ''); updatePlanetUI(); drawCharts(); }
+    if (mode === 'planet') { $('now').textContent = K ? C.now(S) : ''; $('nowplate').className = 'plate now' + (K && (K.lost || K.foodRatio < 0.95 || K.powerRatio < 0.9) ? ' alarm' : '') + (S.won && !(K && K.lost) ? ' done' : ''); updatePlanetUI(); drawCharts(); }
     else if (W) { refreshTools(); updateTownUI(); updateHint(); }
+    updateNag();
   }
 
 
@@ -860,7 +1113,7 @@
   /* "Next": what to do now, from the real state of the town, with a button that takes the view there and picks the tool */
   let nextNow = null, priority = null;
   function updateNext() {
-    const ms = $('mapstrip'); ms.hidden = mode !== 'town' || !W; if (ms.hidden) return;
+    const ms = $('mapstrip'); ms.hidden = mode !== 'town' || !W || !!(S.colony && S.colony.lost); if (ms.hidden) { document.documentElement.style.setProperty('--stripH', '0px'); return; }
     nextNow = BC.next(W, { spot: spotFor() });
     // ONE priority for NOW and Next: the more serious of the build check and the advisors; on a tie the build check wins (it has a tool and a place)
     const adv = advList.find((q) => q.sev > 0);
@@ -880,7 +1133,7 @@
   function cellTip(c) {
     const th = (((c / NS) | 0) + 0.5) * DTH * 180 / Math.PI;
     let t = `${TYPE[S.cellType[c]]}, ${th.toFixed(0)} deg from the star point\n${S.cellT[c].toFixed(0)} K (${(S.cellT[c] - 273.15).toFixed(0)} C), life ${(S.bio[c] * 100).toFixed(0)}%\n${['Not habitable', 'Domes only', 'Open-air habitable'][S.hab[c]]}`;
-    if (S.colony) { const w = S.colony.settlements.find((q) => q.cell === c); if (w) t += `\n${w.name}, ${fmt(w.pop)} people (click to enter)`; if (foundMode) { const r = C.canFound(S, c); t += r.ok ? `\nFound here: ${C.FOUND.people} settlers, ${C.FOUND.ip} Industry, ${C.FOUND.funds} cr` : '\n' + r.why; } }
+    if (S.colony) { const w = S.colony.settlements.find((q) => q.cell === c); if (w) t += `\n${w.name}, ${fmt(w.pop)} people (click to enter)`; if (foundMode) { const r = C.canFound(S, c); t += r.ok ? `\nFound here: ${C.FOUND.people} settlers, ${C.FOUND.ip} Industry, ${fmt(C.foundCost(S))} cr` : '\n' + r.why; } }
     return t;
   }
   const pmap = $('map'); let pdrag = null, pnoClick = false; const pts = new Map(); let pinch = 0, pz = {};
@@ -902,11 +1155,43 @@
   function planetAct(c) {
     if (!S || !S.colony || c < 0) return;
     if (foundMode) {
-      if (pending === c) { const r = C.found(S, c); if (r.ok) { setSpeed(0); if (window.LSfx) LSfx.play('found'); toast('Landing craft down at ' + r.W.name + '. Time is paused: open it and zone farms before you press play.'); pending = -1; setFound(false); dirty = uiDirty = gdirty = true; save(); } else Shell.showTip(r.why, lastMouse.x, lastMouse.y); }
+      if (pending === c) { tryFound(c); }
       else { const r = C.canFound(S, c); if (r.ok) { pending = c; $('foundinfo').textContent = `Click the same place again to land ${fmt(C.FOUND.people)} settlers here. They arrive with a reactor, water, a street grid and a landing ration of ${Sx.RATION_MONTHS} months of food, but no farms: zone farms in the first months or the ration runs out and they go hungry.`; } else { pending = -1; Shell.showTip(r.why, lastMouse.x, lastMouse.y); } }
-      dirty = true; return;
+      dirty = uiDirty = true; return;
     }
     const w = S.colony.settlements.find((q) => q.cell === c); if (w) enterTown(w);
+  }
+  /* ROUND 12: founding a town you cannot feed is the commonest way to stall (round 11, run 1: twelve towns, no money for farms). Before the landing the game says what the new town will cost and who is hungry; the player decides. */
+  function doFound(c) {
+    const r = C.found(S, c);
+    if (r.ok) { setSpeed(0); if (window.LSfx) LSfx.play('found'); toast('Landing craft down at ' + r.W.name + '. Time is paused: press Plan this town (Build panel, Blueprints) to lay out farms, homes, industry and power in one click, then press play.'); pending = -1; setFound(false); nagSig = ''; dirty = uiDirty = gdirty = true; save(); }
+    else Shell.showTip(r.why, lastMouse.x, lastMouse.y);
+  }
+  function tryFound(c) {
+    const ok = C.canFound(S, c); if (!ok.ok) { Shell.showTip(ok.why, lastMouse.x, lastMouse.y); return; }
+    const warn = C.foundWarn(S, c);
+    if (!warn.length) { doFound(c); return; }
+    Shell.sheet('Found a town you may not be able to feed?', warn.map((l) => `<p>${l}</p>`).join('') + `<table class="endtab"><tr><td>The landing costs</td><td><b>${fmt(C.foundCost(S))} cr</b>, ${C.FOUND.ip} Industry, ${fmt(C.FOUND.people)} settlers</td></tr><tr><td>In the treasury now</td><td><b>${fmt(S.colony.bank.funds)} cr</b></td></tr></table><p class="hint">Close keeps the settlers and the credits: feed the towns you have, let the treasury recover, then land. Or land now if you accept the risk.</p><div class="spendrow"><button id="ff-yes">Land anyway</button></div>`);
+    $('ff-yes').onclick = () => { Shell.closeSheet(); doFound(c); }; const cl = document.getElementById('modal-close'); if (cl) cl.focus();
+  }
+  /* ROUND 12: the "found more towns" strip. The land goal is the long pole and nothing near the main view said so (round 11: 280 years stuck at 14 towns with the answer one panel down). It speaks only when you can really pay (landing + reserve), at most every NAG_GAP years, and Later snoozes it. */
+  let nagSig = '', nagData = null;
+  function updateNag() {
+    const el = $('foundnag'); if (!el) return;
+    const K = S && S.colony; const sig = K ? S.year + '|' + K.settlements.length + '|' + Math.floor(K.bank.funds / 2000) + '|' + (K.nagSnooze || 0) + '|' + (K.lastFound || 0) : '';
+    if (sig !== nagSig) { nagSig = sig; nagData = K && !K.lost && !S.won ? C.foundNag(S) : null; }
+    const picking = !!K && foundMode && mode === 'planet';
+    const show = picking || (!!nagData && !foundMode && (!tool || tool === 'look') && !Shell.isSheetOpen() && !tutOn() && $('revstrip').hidden && (mode === 'town' || mode === 'planet'));
+    if (el.hidden === show) el.hidden = !show; if (!show) return;
+    const txt = picking ? (pending >= 0 ? `Click the dashed ring to land ${fmt(C.FOUND.people)} settlers there (${fmt(C.foundCost(S))} cr), or click another place. Esc cancels.` : `Click a place on the land to found a town (${fmt(C.foundCost(S))} cr). Turn the globe by dragging it; the ground is often on the far side.`) : (SMALL() ? nagData.short : nagData.text);
+    if (el.dataset.t !== txt) { el.dataset.t = txt; $('fn-text').textContent = txt; }
+    $('fn-go').hidden = picking; $('fn-no').textContent = picking ? 'Cancel' : 'Later'; el.classList.toggle('picking', picking);
+  }
+  const tutOn = () => !!(window.Tut && Tut.active);
+  function nagGo() {
+    if (!nagData) return; const d = nagData;
+    setMode('planet'); setFound(true); if (G && G.lookAtCell) G.lookAtCell(d.cell); pending = d.cell;
+    $('foundinfo').textContent = `The best site is marked (the dashed ring). Click it to land ${fmt(C.FOUND.people)} settlers there, or pick another place.`; dirty = true; updateUI();
   }
   /* the far ground is usually round the back of the globe: turn it to the nearest place a settlement could go, and say so */
   function turnToSite() {
@@ -922,11 +1207,12 @@
     return best >= 0 ? Math.round(bd) : null;
   }
   function setFound(on) {
-    foundMode = on; pending = -1; if (on) { tool = null; } $('mapbox').classList.toggle('found', on);
+    foundMode = on; pending = -1; if (on) { tool = null; } $('mapbox').classList.toggle('found', on); nagSig = '';
     let turned = null; if (on) turned = turnToSite();
-    $('foundinfo').textContent = on ? `Pick a place: land, 225 to 335 K, at least ${C.FOUND.apart} degrees from other settlements. Costs ${C.FOUND.people} settlers from a town of ${fmt(C.FOUND.donorMin)}+, ${C.FOUND.ip} Industry, ${C.FOUND.funds} cr.` + (turned != null ? ` The globe has turned to the nearest open ground, ${turned} degrees from home; drag to turn it further, scroll or pinch to zoom.` : ' Drag the globe to turn it: open ground is on the far side.') : ''; dirty = uiDirty = true;
+    $('foundinfo').textContent = on ? `Pick a place: land, 225 to 335 K, at least ${C.FOUND.apart} degrees from other settlements. Costs ${C.FOUND.people} settlers from a town of ${fmt(C.FOUND.donorMin)}+, ${C.FOUND.ip} Industry, ${fmt(C.foundCost(S))} cr.` + (turned != null ? ` The globe has turned to the nearest open ground, ${turned} degrees from home; drag to turn it further, scroll or pinch to zoom.` : ' Drag the globe to turn it: open ground is on the far side.') : ''; dirty = uiDirty = true;
   }
   $('b-found').onclick = () => setFound(!foundMode);
+  $('fn-go').onclick = nagGo; $('fn-no').onclick = () => { if (foundMode) { setFound(false); pending = -1; dirty = true; updateNag(); return; } if (S && S.colony) { S.colony.nagSnooze = S.year; nagSig = ''; updateNag(); save(); } };
   pmap.addEventListener('keydown', (ev) => {
     const k = ev.key; let used = true;
     if (k === 'ArrowUp') cur.b = Math.max(0, cur.b - 1); else if (k === 'ArrowDown') cur.b = Math.min(NB - 1, cur.b + 1);
@@ -962,7 +1248,7 @@
     $('mapbox').className = 'mapbox m-' + m + (tool && tool !== 'look' ? ' tool' : '') + (foundMode ? ' found' : '');
     $('town-panels').hidden = m !== 'town'; $('planet-panels').hidden = m !== 'planet'; $('hud').hidden = m !== 'town';
     if (m === 'town') {
-      if (G) G.stop(); if (LS.W !== W) { if (veilFrames < 0 && $('veil').hidden) veilOn(); LS.setTown(W); LS.refresh({ env: true, paint: true }); setTownOverlay(tover); }
+      if (G) G.stop(); Sx.refresh(W); if (LS.W !== W) { if (veilFrames < 0 && $('veil').hidden) veilOn(); LS.setTown(W); LS.refresh({ env: true, paint: true }); setTownOverlay(tover); }
       LS.stage.start(); LS.stage.size(); LS.setClock(hour); LS.refresh({ env: true }); refreshTools();
       $('b-step').textContent = '+1 mo'; $('b-step').dataset.tip = 'One month (.)'; renderAdvisors.sig = ''; renderBudget.force = true; advList = Sx.advise(W);
     } else {
@@ -973,7 +1259,7 @@
   }
 
   /* ---------- controls ---------- */
-  function setSpeed(i) { speedIx = i; if (i >= 2) Tut.note('fast'); document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.sp === i)); }
+  function setSpeed(i) { if (i === 0 && W && townReady && S && S.colony) { try { Sx.refresh(W); } catch (e) { /* the numbers re-read when the clock stops: no stale Water 0% */ } } if (i >= 2 && speedIx === 0) acc = Math.max(acc, 1); speedIx = i; if (i >= 2) Tut.note('fast'); document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.sp === i)); }
   document.querySelectorAll('#speeds button').forEach((b) => { b.onclick = () => setSpeed(+b.dataset.sp); });
   $('b-step').onclick = () => { advance(true); dirty = uiDirty = true; };
   $('sh-btn').onclick = () => { S.buildingShield = !S.buildingShield; updateUI(); };
@@ -992,9 +1278,12 @@
     if (e.key === ' ') { e.preventDefault(); setSpeed(speedIx ? 0 : 1); }
     else if (e.key === '1') setSpeed(1); else if (e.key === '2') setSpeed(2); else if (e.key === '3') setSpeed(3);
     else if (e.key === '.') { advance(true); dirty = uiDirty = true; }
+    else if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && S && S.colony) openReview();
     else if (mode === 'town' && !e.ctrlKey && !e.metaKey) {
       const k = e.key.toLowerCase();
       if (k === 'r') setTool(tool === 'road' ? null : 'road'); else if (k === 't') setTool(tool === 'pow' ? null : 'pow'); else if (k === 'p') setTool(tool === 'pipe' ? null : 'pipe'); else if (k === 'b') setTool(tool === 'dozer' ? null : 'dozer');
+      else if (k === 'k') setTool(tool === 'copy' ? null : 'copy'); else if (k === 'x') { if (!stamp && clipBP) setStamp(clipBP); else setTool(tool === 'stamp' ? null : 'stamp'); } else if (k === 'y') turnStamp();
+      else if (ZKEY[k]) setTool(tool === ZKEY[k] ? null : ZKEY[k]);   // playtest r3: the build panel scrolls away, so zones get keys too
       else if (k === 'o') { const ks = ['off'].concat(Object.keys(LS.OVERLAYS)); setTownOverlay(ks[(ks.indexOf(tover) + 1) % ks.length]); }
     }
   });
@@ -1008,7 +1297,7 @@
     if (monthIx === 0) { M.step(S); C.begin(S); }
     C.month(S, monthIx, { live: single || speedIx < 3 });
     monthIx++;
-    if (monthIx >= 12) { monthIx = 0; C.end(S); if (S.year - lastSave >= 10) { save(); yearReview(); } if (S.colony.lost || (S.won && !S._wonSaved)) { const first = S.colony.lost ? !S._lostShown : true; if (S.won) S._wonSaved = true; save(); if (S.colony.lost) setSpeed(0); if (first) { if (S.won) setSpeed(0); S.colony.lost ? (S._lostShown = true) : 0; endScreen(S.colony.lost ? 'lose' : 'win'); } } gdirty = true; }
+    if (monthIx >= 12) { monthIx = 0; C.end(S); if (S.year - lastSave >= 10) { save(); yearReview(); } if (S.colony.lost || (S.won && !S._wonSaved)) { const first = S.colony.lost ? !S._lostShown : true; if (S.won) S._wonSaved = true; save(); if (S.colony.lost) setSpeed(0); if (first) { if (S.won) setSpeed(0); S.colony.lost ? (S._lostShown = true) : 0; endScreen(S.colony.lost ? 'lose' : 'win'); } } gdirty = true; if (S.stagnant && !S._stagShown) { S._stagShown = true; setSpeed(0); save(); endScreen('stagnant'); } if (!S.stagnant && S._stagShown && S.colony.stall < 20) S._stagShown = false; }
     drainEvents(); autoSlow(); watchFar();
   }
   /* a plain summary every ten years, so a long run at fast speed still tells the player how it is going (TUNING: every 10 years, with the autosave) */
@@ -1017,44 +1306,80 @@
     const K = S.colony, w = K.settlements, alive = w.filter((x) => !x.lost), pop = Math.round(K.pop), land = Math.round((K.colonised || 0) * 100);
     const rows = [['Year', S.year], ['People', pop.toLocaleString('en-US')], ['Peak population', Math.round(K.popPeak).toLocaleString('en-US')], ['Settlements standing', alive.length + ' of ' + w.length], ['Land settled', land + '%'], ['Morale', Math.round(K.morale)], ['Lives lost over the years', Math.round(K.deaths).toLocaleString('en-US')], ['Great works', Object.values(S.works || {}).reduce((a, n) => a + n, 0) + ' of 12 stages']];
     const table = '<table class="endtab">' + rows.map((r) => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('') + '</table>';
-    const win = kind === 'win';
+    const win = kind === 'win', stag = kind === 'stagnant';
+    if (stag) {
+      const v = C.outlook(S), why = v.lines.map((l) => `<li>${l}</li>`).join('');
+      Shell.sheet('The colony stagnates', `<p>Year ${S.year}. For ${S.colony.stall} years the colony has not gained half a point towards the goal (about 20,000 more people, or more land: slow growth does not count). ${v.headline}</p><p><b>Why, as the numbers stand:</b></p><ul>${why}</ul><p>The colony lives, so this is not a loss. You can change course: found more settlements, fix the money, feed and power every town. The game will tell you the moment it moves again.</p>` + table + '<p class="endrow"><button class="primary" id="end-keep">Keep playing</button> <button id="end-menu">Back to the title</button></p>');
+      $('end-keep').onclick = () => Shell.closeSheet(); $('end-menu').onclick = () => { Shell.closeSheet(); setSpeed(0); save(); showTitle(); };
+      if (window.LSfx) LSfx.play('alarm'); return;
+    }
+    const btns = '<p class="endrow">' + (win ? '<button class="primary" id="end-keep">Keep playing</button> <button id="end-menu">Back to the title</button>' : '<button class="primary" id="end-menu">Back to the title</button> <button id="end-keep">Look around</button>') + '</p>';
     Shell.sheet(win ? 'Landfall complete' : 'The colony is lost',
       (win ? `<p>Year ${S.year}. ${alive.length} settlements hold ${pop.toLocaleString('en-US')} people, fed and powered, across ${land}% of the land, and they have held it for ${GOAL_YEARS} years. The world that always faces its star is a home.</p>`
-        : `<p>${K.lostWhy || 'The settlers are gone.'} The last autosave is the lost town, so a new landing starts from the title.</p>`) + table +
-      '<p class="endrow"><button class="primary" id="end-keep">' + (win ? 'Keep playing' : 'Look around') + '</button> <button id="end-menu">Back to the title</button></p>');
+        : `<p>${K.lostWhy || 'The settlers are gone.'} Nobody is left to play, so start a new landing from the title. Look around lets you read the log and the map first.</p>`) + (win ? table + btns : btns + table));   // the buttons come first: on a 420 px screen the table pushed them below the fold
     $('end-keep').onclick = () => Shell.closeSheet(); $('end-menu').onclick = () => { Shell.closeSheet(); setSpeed(0); save(); showTitle(); };
     if (window.LSfx) LSfx.play(win ? 'found' : 'alarm');
   }
-  const GOAL_YEARS = 20;                           // the goal's holding time (colony.js GOAL.years), said in the end sheet
-  let lastRev = null;
-  function yearReview() {
-    const K = S.colony, pop = Math.round(K.pop), w = K.settlements;
-    if (lastRev && lastRev.s === S) {
-      const d = pop - lastRev.pop, worst = w.reduce((m, x) => (x.foodRatio < m.foodRatio ? x : m), w[0]);
-      const bad = w.filter((x) => x.foodRatio < 0.9 || x.power.ratio < 0.9 || x.happy < 0.4);
-      const msg = `Year ${S.year}, saved. ${pop.toLocaleString('en-US')} people (${d >= 0 ? '+' : ''}${d.toLocaleString('en-US')} in ten years), ${w.length} ${w.length === 1 ? 'settlement' : 'settlements'}, ${Math.round(K.bank.funds).toLocaleString('en-US')} cr.` + (bad.length ? ` Trouble in ${bad.slice(0, 2).map((x) => x.name).join(' and ')}: see the NOW card.` : ' All towns are fed and powered.');
-      toast(msg, bad.length > 0, 7); S.log.push({ year: S.year, msg, kind: bad.length ? 'warn' : 'info' });
-    }
-    lastRev = { s: S, pop };
+  const GOAL_YEARS = 20;                           // the goal's holding time (colony.js GOAL.years, the same on every map), said in the end sheet
+  /* The ten-year note (round 4: it was a 7 s toast every 10 years, which at 3x is one every 3 s of play). It always goes to the log and the autosave; on screen it is a small
+     strip bottom right that never stops the clock and never waits for a click: at 3x only every 30 years, at 2x every 20, otherwise every 10, and at once for a notable change
+     (new rank, a town newly in trouble). A rank change also opens the full sheet (once, with a pause); otherwise the sheet opens from the strip button or the V key. TUNING: REV_GAP. */
+  const REV_GAP = [10, 10, 20, 30];
+  let lastRev = null, revHide = 0, revShown = -99, lastRank = null, revData = null, revTrouble = '';
+  function reviewData() {
+    const K = S.colony, w = K.settlements, alive = w.filter((x) => !x.lost), pop = Math.round(K.pop);
+    const worst = alive.reduce((m, x) => (!m || x.foodRatio < m.foodRatio ? x : m), null);
+    const bad = alive.filter((x) => x.foodRatio < 0.9 || x.power.ratio < 0.9 || x.happy < 0.4);
+    return { year: S.year, pop, d: lastRev && lastRev.s === S ? pop - lastRev.pop : null, n: alive.length, funds: Math.round(K.bank.funds), land: Math.round((K.colonised || 0) * 100), morale: Math.round(K.morale), worst, bad, rank: C.rank(S) };
   }
+  function yearReview() {
+    const r = reviewData(); const sign = (d) => (d >= 0 ? '+' : '') + d.toLocaleString('en-US');
+    const rankNow = r.rank, rankUp = lastRank !== null && rankNow !== lastRank; lastRank = rankNow;
+    const troubleKey = r.bad.map((x) => x.name).sort().join(',');
+    const newTrouble = troubleKey && troubleKey !== revTrouble; revTrouble = troubleKey;
+    revData = r;
+    if (r.d !== null) {
+      const msg = `Year ${r.year}, saved. ${r.pop.toLocaleString('en-US')} people (${sign(r.d)} in ten years), ${r.n} ${r.n === 1 ? 'town' : 'towns'}, ${r.funds.toLocaleString('en-US')} cr.` + (r.bad.length ? ` Trouble in ${r.bad.slice(0, 2).map((x) => x.name).join(' and ')}.` : ' All fed and powered.');
+      S.log.push({ year: S.year, msg, kind: r.bad.length ? 'warn' : 'info' });
+      const notable = rankUp || newTrouble, due = S.year - revShown >= REV_GAP[speedIx] || r.year % 100 === 0;
+      if ((notable || due) && !(Tut && Tut.active)) {
+        revShown = S.year; const el = $('revstrip'); el.hidden = false; el.className = 'revstrip' + (rankUp ? ' big' : r.bad.length ? ' bad' : '');
+        $('rev-text').textContent = (rankUp ? `New rank: ${rankNow}. ` : '') + msg.replace(/^Year \d+, saved\. /, `Year ${r.year}: `); revHide = notable ? 9 : 6;
+      }
+      if (rankUp && !(Tut && Tut.active) && !Shell.isSheetOpen()) openReview(true);
+    }
+    lastRev = { s: S, pop: r.pop };
+  }
+  function openReview(rankUp) {
+    if (!S || !S.colony || Shell.isSheetOpen()) return;
+    const r = reviewData(); r.d = revData && revData.year === r.year ? revData.d : null; const ch = r.d === null ? 'n/a' : (r.d >= 0 ? '+' : '') + r.d.toLocaleString('en-US');
+    const rows = [['Year', r.year], ['Rank', r.rank], ['People', r.pop.toLocaleString('en-US') + ' (' + ch + ' since the last ten-year note)'], ['Settlements standing', r.n], ['Land settled', r.land + '%'], ['Funds', r.funds.toLocaleString('en-US') + ' cr'], ['Morale', r.morale], ['Hungriest town', r.worst ? r.worst.name + ', food ' + Math.round(r.worst.foodRatio * 100) + '%' : 'none'], ['Towns in trouble', r.bad.length ? r.bad.map((x) => x.name).join(', ') : 'none']];
+    $('revstrip').hidden = true; revHide = 0;
+    Shell.sheet(rankUp ? 'New rank: ' + r.rank : 'Review, year ' + r.year, '<table class="endtab">' + rows.map((q) => `<tr><td>${q[0]}</td><td><b>${q[1]}</b></td></tr>`).join('') + '</table><p>The game is paused while this is open. Press Escape to go on. V opens it again.</p><p class="endrow"><button class="primary" id="rev-close">Go on</button></p>');
+    const b = $('rev-close'); if (b) { b.onclick = () => Shell.closeSheet(); b.focus(); }
+  }
+  $('rev-go').onclick = () => openReview();
   /* fast time must never outrun a decision: a flare, a dome breach or a starving town stops or slows it, once per cause, and says why */
-  const slowed = {};
+  /* ROUND 7 (the 'first speed click after a flare pause does nothing' report): the memory of which alerts already stopped the clock lived only in this page, so a reload or Continue forgot it
+     and the first Fastest click was paused again at once by the same warning (the toast said so, but a 40 s stare at a paused clock looks like a dead button). It is now saved with the game (S.slowed). */
+  const slowedOf = () => (S.slowed || (S.slowed = {}));
   const MANY_TOWNS = 6;
   let slowBack = null;                           // set when the clock was slowed (not paused) for an alert: { to, at } so a flare no longer leaves the whole game at 1x for good (playtest: it did, for 20 minutes)
   function autoSlow() {
     if (slowBack && S && S.colony) {
       if (speedIx !== 1) slowBack = null;                                  // the player took the clock: leave it
-      else if (S.year * 12 + monthIx >= slowBack.at && !S.colony.settlements.some((w) => w.alert)) { const to = slowBack.to; slowBack = null; setSpeed(to); toast('The alert is over. Back to ' + (to >= 3 ? 'fastest' : 'fast') + ' speed.'); }
+      else if (S.year * 12 + monthIx >= slowBack.at && !S.colony.settlements.some((w) => w.alert)) { const to = slowBack.to; slowBack = null; setSpeed(to); toastQ('The alert is over. Back to ' + (to >= 3 ? 'fastest' : 'fast') + ' speed.'); }
     }
     if (speedIx < 2 || !S || !S.colony) return;
-    const stop = (key, text, pause, note) => { if (slowed[key]) return; slowed[key] = 1; if (note) { toast(text + ' Open it from the Planet list.', true); return; } if (!pause) slowBack = { to: speedIx, at: S.year * 12 + monthIx + 2 }; setSpeed(pause ? 0 : 1); if (window.LSfx) LSfx.play('alarm'); toast(text + (pause ? ' Time is paused.' : ' Speed lowered to 1x until it has passed.'), true); };
+    const stop = (key, text, pause, note) => { const slowed = slowedOf(); if (slowed[key]) return; slowed[key] = 1; if (note) { toastQ(text + ' Open it from the Planet list.', true); return; } if (!pause) slowBack = { to: speedIx, at: S.year * 12 + monthIx + 2 }; setSpeed(pause ? 0 : 1); if (window.LSfx) LSfx.play('alarm'); toastQ(text + (pause ? ' Time is paused.' : ' Speed lowered to 1x until it has passed.'), true); };
     if (S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) stop('f' + Math.round(S.nextFlare), 'Flare warning: a superflare is expected within two years. Place radiation shelters.', true);
     for (const w of S.colony.settlements) {
       if (w.lost) continue;                                  // a town that has died raises no alarms
       /* a flare slows the clock only where the player can still do something (shelters hold less than nine tenths of the people who would be exposed), and once per town per eight years.
          It used to slow every alert in every town: with ten towns that was nearly every year, and the fast speeds ran at 1x for good. TUNING: 0.9, 8 years. */
       if (w.alert && w.alert.type === 'flare' && w.shelterCap < 0.9 * w.pop * (w.env.open ? 1 : 0.18)) stop('a' + w.name + Math.floor(S.year / 8), 'Radiation alert at ' + w.name + ': a flare arrives next month and its shelters would hold only ' + Math.round(100 * w.shelterCap / Math.max(1, w.pop * (w.env.open ? 1 : 0.18))) + '% of the people outside. Build radiation shelters now.', false);
-      for (const d of w.domes) if (d.breach) stop('b' + w.name + ':' + Math.round(d.x) + ',' + Math.round(d.y) + ':' + Math.floor(w.month / 12), 'Dome breach at ' + w.name + '.', true, S.colony.settlements.length >= MANY_TOWNS);   /* TUNING MANY_TOWNS: from six towns a breach is a message, not a stop: somewhere is always breached, and the clock paused so often that the fast speeds were unusable */   // one pause per dome per year (the key used to carry the month, so a breach that lasted five months paused the clock five times)
+      /* ROUND 12 (playtest: a new player's years 40 to 150 paused at a breach about every year; a breach seals itself in 3 to 5 months and nothing the player does in that time changes it, so the stop only taught people to press play again): from now on a breach is a toast, once per town per 4 years, never a pause. The cure is rescue cover BEFORE it, which the advisor already names. */
+      for (const d of w.domes) if (d.breach) stop('b' + w.name + ':' + Math.floor(w.month / 48), 'Dome breach at ' + w.name + ' (it seals itself in a few months; rescue stations near the dome save lives).', false, true);
       if (w.pop > 300 && w.ration === 0 && w.fed < 0.5 && w.foodRatio < 0.5) stop('h' + w.name + Math.floor(w.month / 24), w.name + ' is starving.', true);
     }
   }
@@ -1064,6 +1389,7 @@
     const mo = w.ration > 0 ? w.ration / Math.max(1, (1 - Math.min(1, w.foodRatio)) * w.pop) : 0;   // months the ration lasts at today's shortfall
     if (w.pop > 20 && w.ration === 0 && w.foodRatio < 0.5) return { sev: 3, key: 'starve', short: 'starving', long: w.name + ' is starving: its farms make ' + Math.round(w.foodRatio * 100) + '% of the food.' };
     if (w.foodRatio < 0.95 && w.ration > 0 && mo <= 4) return { sev: 3, key: 'ration', short: 'food in ~' + Math.max(1, Math.round(mo)) + ' mo', long: w.name + ' will run out of food in about ' + Math.max(1, Math.round(mo)) + ' months. Zone farms there.' };
+    if (Sx.unrestLevel(w) >= 2) return { sev: Sx.unrestLevel(w) >= 3 ? 3 : 2, key: 'unrest', short: Sx.unrestLevel(w) >= 3 ? 'riots' : 'strike', long: w.name + (Sx.unrestLevel(w) >= 3 ? ' is rioting' : ' is on strike') + ' (unrest ' + Math.round(w.unrest * 100) + '%). ' + (Sx.unrestWhy(w)[0] ? 'Main cause: ' + Sx.unrestWhy(w)[0].label + '.' : '') };
     if (w.domes.some((d) => d.breach)) return { sev: 3, key: 'breach', short: 'dome breach', long: 'A dome at ' + w.name + ' is breached.' };
     if (w.power && w.power.dem > 0 && w.power.ratio < 0.5) return { sev: 2, key: 'power', short: 'no power', long: w.name + ' has ' + Math.round(w.power.ratio * 100) + '% of the power it needs.' };
     return null;
@@ -1072,10 +1398,10 @@
   function watchFar() {
     if (!S || !S.colony) return;
     for (const w of S.colony.settlements) {
-      if (w.lost) { if (!told['x' + w.name]) { told['x' + w.name] = 1; toast(w.name + ' has died out. The settlers are gone.', true, 8); S.log.push({ year: S.year, msg: w.name + ' has died out.', kind: 'bad' }); } continue; }
+      if (w.lost) { if (!told['x' + w.name]) { told['x' + w.name] = 1; toastQ(w.name + ' has died out. The settlers are gone.', true, 6); S.log.push({ year: S.year, msg: w.name + ' has died out.', kind: 'bad' }); } continue; }
       const tr = trouble(w); if (!tr || (w === W && mode === 'town')) continue;
       const k = w.name + tr.key + Math.floor(S.year / 5); if (told[k]) continue; told[k] = 1;
-      toast(tr.long + ' Open it from the Planet list.', true, 7); S.log.push({ year: S.year, msg: tr.long, kind: 'bad' });
+      toastQ(tr.long + ' Open it from the Planet list.', true, 6); S.log.push({ year: S.year, msg: tr.long, kind: 'bad' });
       // no speed change: with many towns in trouble that would pull the clock down for good (the same pacing bug as the flare alerts)
     }
   }
@@ -1088,6 +1414,7 @@
   function startGame(preset, seed, fromSave, opts) {
     S = fromSave || (() => { const s = M.create(preset, seed); C.init(s, opts); return s; })();
     window.Proxima = { get S() { return S; }, get W() { return W; }, get G() { return G; }, M, C, Sx, LS, step: (n) => { for (let i = 0; i < (n || 1); i++) advance(true); dirty = uiDirty = true; } };
+    lastRank = null; revShown = -99; revTrouble = ''; revData = null; $('revstrip').hidden = true; toastQueue = [];
     tool = null; hover = -1; kbd = false; acc = 0; lastSave = S.year; foundMode = false; pending = -1; inspected = null;
     const ui = S._ui || {}; monthIx = ui.monthIx || 0; hour = ui.hour == null ? 8 : ui.hour; lightLock = ui.lock || 'auto'; camFollow = ui.follow !== false; syncLockBtn();
     W = S.colony.settlements[ui.cur >= 0 && S.colony.settlements[ui.cur] ? ui.cur : 0];
@@ -1141,7 +1468,7 @@
   $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; document.body.classList.toggle('newopen', !$('newbox').hidden); buildWorlds(); if (!$('newbox').hidden) requestAnimationFrame(() => requestAnimationFrame(() => $('m-go').scrollIntoView({ block: 'end' }))); };
   $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
   $('m-go').onclick = () => { const P = PACKAGES[chosen]; store.set(TUT_PREF, $('tut-on').checked ? 'on' : 'off'); store.del(SAVE_KEY); startGame(P.preset, Math.max(1, parseInt($('seed').value, 10) || 1), null, opts(P.kind, P.sandbox ? { funds: 250000, ip: 60000 } : {})); };
-  $('m-continue').onclick = () => { const s = loadSave(); if (s) startGame(null, null, s); else { store.del(SAVE_KEY); showTitle(); } };
+  $('m-continue').onclick = () => { const s = loadSave(); if (s) { startGame(null, null, s); setTimeout(() => { if (S && S.colony && S.colony.lost) { setSpeed(0); endScreen('lose'); } }, 900); } else { store.del(SAVE_KEY); showTitle(); } };   // playtest r4: Continue on a lost colony opened a dead town with no word; it shows the end sheet again
   $('m-chain').onclick = () => { if (!manifest) return; store.del(SAVE_KEY); const h = (JSON.stringify(manifest).length * 7919) % 99991 + 1; const o = C.fromManifest(manifest); o.kind = manifest.kind || 'standard'; startGame('random', h, null, o); };
   $('m-tut').onclick = () => { const s = loadSave(); if (!s) { showTitle(); return; } startGame(null, null, s); enterTown(W, () => { Tut.start(); updateUI(); }); };
   $('m-how').onclick = () => howto();
@@ -1153,7 +1480,7 @@
 <h3>Building in the town (Settlement view)</h3>
 <p>Pick a tool and point at the ground. The tiles around the pointer tell you at once:</p>
 <ul>
-<li><b style="color:#3fe08f">Green</b>: it can be built here. <b style="color:#ff8a3c">Amber</b>: it can be built but will sit idle until something is fixed (a zone with no road, power, pipe or dome). <b style="color:#ff4d7d">Red, hatched</b>: blocked (water, too steep, something already there, not enough funds). A small tag and the line under the picture say <i>why</i>.</li>
+<li><b class="sw g">Green</b>: it can be built here. <b class="sw a">Amber</b>: it can be built but will sit idle until something is fixed (a zone with no road, power, pipe or dome). <b class="sw r">Red, hatched</b>: blocked (water, too steep, something already there, not enough funds). A small tag and the line under the picture say <i>why</i>.</li>
 <li><b>Roads first.</b> Zones need a road within 2 tiles. A green ring at the end of a line means it joins the network; amber means it touches nothing yet.</li>
 <li><b>Power.</b> Place a <i>reactor</i> or <i>solar field</i> within 2 tiles of a <i>power line</i>. A zone has power when a line is right beside it.</li>
 <li><b>Water and air.</b> A <i>water plant</i> and an <i>oxygen plant</i> must sit within 2 tiles of a <i>pipe</i>. A zone gets water from a pipe within 2 tiles. Where the air is not breathable, homes, labs and shops must stand under a live <i>pressure dome</i> (power, pipes and an oxygen plant on the same pipes).</li>
@@ -1165,7 +1492,7 @@
 <p><i>Terraforming programs</i> change the air for as long as you pay in Industry. Build the <i>magnetic shield</i> or the star slowly strips the atmosphere. Life turns CO2 into oxygen, which also cools the planet. When the air is breathable, towns need no domes, and each town reaches further over the land. <b>Found a settlement</b> on the globe to claim new ground.</p>
 <p><i>Great works</i> are the late sink for credits (Planet view, panel below the settlements): reactors and a seed vault lift every town; orbital mirrors and a heat-pump grid warm the whole world. Each stage costs more than the last.</p>
 <h3>Winning and losing</h3>
-<p>Hold <b>30% of the land settled, 400,000 people, food and power in balance, morale 50 or more</b>, for 20 years. You lose if the colony dies out.</p>
+<p>Hold the goal for 20 years: <b>enough of the land settled, enough people, food and power in balance, morale 50 or more</b>. The numbers depend on the world (Sheltered 30% and 400,000; Lost Ocean 22% and 400,000; Thin Air 12% and 150,000; Bare Rock 6% and 60,000) and the Planet view's <i>The goal</i> panel shows every one of them as a bar, with a forecast. You lose if the colony dies out. If the colony stops growing for a hundred years, the game says so and tells you why.</p>
 <h3>Controls</h3>
 <p><b>Mouse and keyboard:</b> drag with a tool to build. Right-drag turns the view, middle-drag or <kbd>Arrows</kbd> / <kbd>W A S D</kbd> move it, the wheel or <kbd>+</kbd> <kbd>-</kbd> zooms, <kbd>Q</kbd> <kbd>E</kbd> turn. <kbd>R</kbd> road, <kbd>T</kbd> power line, <kbd>P</kbd> pipe, <kbd>B</kbd> bulldoze, <kbd>O</kbd> next map, <kbd>Esc</kbd> put the tool away. <kbd>Space</kbd> pause, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed, <kbd>.</kbd> one month, <kbd>Tab</kbd> planet or town.<br>
 <b>Touch:</b> with a tool held, one finger drags out roads, zones and lines; anything dear asks <b>Build?</b> first, and buildings wait for you to confirm. With no tool held, one finger moves the view and a tap reads a tile. <b>Two fingers</b> move, turn and pinch-zoom the town; on the globe, one finger turns it and two pinch. The <b>+</b> <b>-</b> and turn buttons on the picture do the same.<br>
@@ -1237,7 +1564,9 @@ The game saves every ten years and when you leave.</p>`);
       if (lightLock !== 'auto') { if (mode === 'town' && townReady) { const tgt = LS.lockHour(lightLock); let dh = ((tgt - hour + 36) % 24) - 12; hour = (hour + Math.sign(dh) * Math.min(Math.abs(dh), dt * 8) + 24) % 24; } }
       else if (speedIx > 0 && !Shell.isSheetOpen()) hour = (hour + dt * 24 / DAY_SECONDS) % 24;
       keyMove(dt); camKeysUpdate();
-      evToast -= dt; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
+      { const mb = $('mapbox'), hc = !$('coach').hidden && !$('coach').classList.contains('inside') && $('coach').parentNode === mb, ha = !$('advice').hidden; if (mb.classList.contains('hascoach') !== hc) mb.classList.toggle('hascoach', hc); if (mb.classList.contains('hasadv') !== ha) mb.classList.toggle('hasadv', ha); }   // contrast: chips never sit under a card
+      evToast -= dt; if (toastT > 0) { toastT -= dt; if (toastT <= 0) { $('toast').hidden = true; toastNext(); } } else if ($('toast').hidden && toastQueue.length) toastNext();
+      if (revHide > 0) { revHide -= dt; if (revHide <= 0) $('revstrip').hidden = true; }
       if (adviceT > 0) { adviceT -= dt; if (adviceT <= 0) $('advice').hidden = true; }
       if (mode === 'planet' && G) { renderGlobeMarks(); dirty = false; }
       else if (mode === 'town' && townReady) { placeTutMark(); placeWhys(); LS.setClock(hour); if (Math.floor(now / 1000) !== frame.sec) { frame.sec = Math.floor(now / 1000); LS.refresh({ env: true }); } $('h-clock').textContent = clockText(); }

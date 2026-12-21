@@ -1,0 +1,197 @@
+[
+ {
+  "sel": "#todo-x",
+  "text": "×",
+  "rest": {
+   "ratio": 7.08,
+   "bg": "#121622",
+   "fg": "#98a2bd",
+   "glyphpx": 33,
+   "share": 0.55
+  },
+  "hover": {
+   "ratio": 15.1,
+   "bg": "#121622",
+   "fg": "#e6ebf5",
+   "glyphpx": 33,
+   "share": 0.55
+  }
+ },
+ {
+  "sel": "#todo-list > button.more",
+  "text": "Show fewer",
+  "rest": {
+   "ratio": 7.08,
+   "bg": "#121622",
+   "fg": "#98a2bd",
+   "glyphpx": 216,
+   "share": 0.57
+  },
+  "hover": {
+   "ratio": 15.1,
+   "bg": "#121622",
+   "fg": "#e6ebf5",
+   "glyphpx": 257,
+   "share": 0.57
+  }
+ },
+ {
+  "sel": "#todo-list .ti span[1]",
+  "text": "151 of your cities have nothin",
+  "rest": {
+   "ratio": 10.42,
+   "bg": "#121622",
+   "fg": "#c0c5cf",
+   "glyphpx": 3030,
+   "share": 0.72
+  }
+ },
+ {
+  "sel": "#todo-list .ti button",
+  "text": "Ark design",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 399,
+   "share": 0.65
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 396,
+   "share": 0.65
+  }
+ },
+ {
+  "sel": "#side .rowline",
+  "text": "Park MissionDiplomat - moves 3",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 898,
+   "share": 0.79
+  },
+  "hover": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 898,
+   "share": 0.79
+  }
+ },
+ {
+  "sel": "#b-end",
+  "text": "End turn",
+  "rest": {
+   "ratio": 7.93,
+   "bg": "#fe8a3e",
+   "fg": "#10121c",
+   "glyphpx": 510,
+   "share": 0.68
+  },
+  "hover": {
+   "ratio": 9.1,
+   "bg": "#fe9e56",
+   "fg": "#10121c",
+   "glyphpx": 511,
+   "share": 0.68
+  }
+ },
+ {
+  "sel": "#b-run",
+  "text": "Run",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 143,
+   "share": 0.63
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 142,
+   "share": 0.64
+  }
+ },
+ {
+  "sel": "#b-next",
+  "text": "Next unit9",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 342,
+   "share": 0.67
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 335,
+   "share": 0.67
+  }
+ },
+ {
+  "sel": "#hud *",
+  "missing": true
+ },
+ {
+  "sel": ".rowline",
+  "text": "Park MissionDiplomat - moves 3",
+  "rest": {
+   "ratio": 15.53,
+   "bg": "#12121e",
+   "fg": "#e6ebf5",
+   "glyphpx": 373,
+   "share": 0.49
+  },
+  "hover": {
+   "ratio": 15.53,
+   "bg": "#12121e",
+   "fg": "#e6ebf5",
+   "glyphpx": 373,
+   "share": 0.49
+  }
+ },
+ {
+  "sel": ".rowline[3]",
+  "text": "Composite hullsIndustrial to M",
+  "rest": {
+   "ratio": 13.91,
+   "bg": "#1a1e2a",
+   "fg": "#e6ebf5",
+   "glyphpx": 223,
+   "share": 0.68
+  },
+  "hover": {
+   "ratio": 13.91,
+   "bg": "#1a1e2a",
+   "fg": "#e6ebf5",
+   "glyphpx": 223,
+   "share": 0.68
+  }
+ },
+ {
+  "sel": ".rowline button[1]",
+  "text": "+",
+  "rest": {
+   "ratio": 6.1,
+   "bg": "#12121e",
+   "fg": "#8a93b2",
+   "glyphpx": 14,
+   "share": 0.75
+  },
+  "hover": {
+   "ratio": 6.1,
+   "bg": "#12121e",
+   "fg": "#8a93b2",
+   "glyphpx": 14,
+   "share": 0.75
+  }
+ }
+]

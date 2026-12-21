@@ -56,6 +56,19 @@
     corporates: { name: 'Corporates', taste: [-0.4, 0.4, 0.3, 0.1, -0.4], note: 'Want production and fewer rules.' },
     faith: { name: 'Faith', taste: [0, -0.2, 0.6, 0.1, 0.8], note: 'Want births and rites.' }
   };
+  /* session 7: what a named person says when they have no clue to give (it used to be "keeps a neutral face. Nothing useful for the case." for everyone). Chosen by faction and by how they feel about the council
+     (loyalty over 65 warm, under 35 bitter), never at random, so the same person says the same thing in the same mood and the rules' random stream is untouched. */
+  D.VOICE = {
+    stayers: { warm: ['"The lamps were lit on Landing Day. My mother would have wept. Ask what you like."', '"You kept the rites. People remember who kept them."'], cool: ['"I keep the old calendar in my head. Earth\'s seasons. The rest is other people\'s business."', '"We buried our dead gently here. I would like that to go on."'], bitter: ['"You cut the rites and called it order. Do not ask me for favours."', '"There are people who stopped lighting lamps because of you."'] },
+    leavers: { warm: ['"Forty more years and the burn. Whatever helps us get there, I will do."', '"At last, a council that counts the distance."'], cool: ['"I do my shift and I count the years. That is all I have to say."', '"The mission does not care if we are comfortable."'], bitter: ['"Too slow and too soft. The Ark needs a captain, not a committee."', '"Every week you dither is a week of fuel."'] },
+    lotterists: { warm: ['"At least this table listens. Nobody here was born better than anyone else."', '"Open courts. I said it would work and it is working."'], cool: ['"Equal shares, open courts. Everything else is a story the strong tell."', '"I draw my lot like everyone. I do not complain."'], bitter: ['"The draw is rigged and you know it."', '"Say one thing about fairness and I will laugh."'] },
+    meritists: { warm: ['"Competence is finally being counted. Ask. I will give you facts."', '"Put the right people on the right jobs. You are doing that."'], cool: ['"Give the work to those who can do it. The rest follows."', '"I read the dials, not the rumours."'], bitter: ['"You hand out power like rations. Something will break."', '"Half your appointees could not fix a latch."'] },
+    corporates: { warm: ['"Output is up. I will say that for you."', '"You cut a rule last quarter. Three hundred hours came back."'], cool: ['"Fewer rules, more throughput. Write that on your wall."', '"Ask me about the numbers. I never lie about the numbers."'], bitter: ['"Every new rule costs me a shift. Do your sums."', '"You are strangling the yards and calling it care."'] },
+    faith: { warm: ['"The children are being born. That is the only prayer that counts."', '"The garden is green and the rites are kept. Thank you."'], cool: ['"We keep the rites, and the rites keep us."', '"Some things cannot be counted. Birth is one."'], bitter: ['"You treat us as a cost line. The ship has a soul and you are starving it."', '"We pray for you. Mostly we pray you leave."'] }
+  };
+  D.VOICE_PRESS = ['"You are leaning on me. I have said what I know."', '"Is this an interrogation? Then say so."', '"Press all you like. I was asleep."'];
+  D.VOICE_FAVOUR = ['"A spare, from you. I will not forget it."', '"That was kind. People will hear of it."', '"Nobody has done that for me in years."'];
+  D.VOICE_SHUT = ['"I have nothing to say."', '"Not here. Not to you."', '"Ask me when the lights are on."', '"I was asleep. Ask the log."'];
   D.FACTION_IDS = ['stayers', 'leavers', 'lotterists', 'meritists', 'corporates', 'faith'];
 
   /* ---------- people ---------- */
@@ -486,6 +499,7 @@
     arrive_message_reply: { kind: 'arrival', title: 'The Reply', text: 'An answer went home and the crew arrives knowing it is not alone. It will be four years before they know if anyone heard.', cost: 'Trust in the council is high and the ship is thin from the effort.' },
     arrive_fault: { kind: 'arrival', title: 'Old Iron, Honest Hands', text: 'There was no plot. Faults were mended and the ship came home to its hope in good order.', cost: 'The scare cost credibility with the shift that was falsely feared.' },
     arrive_unsolved: { kind: 'arrival', title: 'What the Ship Kept', text: 'The ship arrives. The mystery was never named, and its answer lies in a locked section.', cost: 'Whatever was wrong still is, and the colony will inherit it.' },
+    arrive_harmed: { kind: 'arrival', title: 'The Price of the Answer', text: 'The ship arrives, and you named the cause. But on the way an innocent crew was punished for it, and the colony will remember who paid.', cost: 'Order never fully recovered. The colony starts with a grievance.' },      // session 6: the cause was right, the verdicts on the way were not; "the true one was never found" contradicted the sheet's own "you named it"
     arrive_wrong: { kind: 'arrival', title: 'The Wrong Hands', text: 'The ship arrives. Somewhere on the way an innocent crew paid for a false answer, and the true one was never found.', cost: 'Order never fully recovered. The colony starts with a grievance.' },
     partial: { kind: 'partial', title: 'Orbit, at a Price', text: 'The ship reaches orbit, but the hull is scarred, the ring is thin and the crew is tired beyond words.', cost: 'Heavy losses. The colony will start with too few hands and too little of everything.' },
     capture_late: { kind: 'partial', title: 'The Long Capture', text: 'The braking falls short. The ship takes a long, looping orbit and spends years coming back to Proxima b.', cost: 'Four more years aboard, and a third of the stores.' },
@@ -495,6 +509,7 @@
     breach: { kind: 'fail', title: 'Breach', text: 'The hull fails section by section. The ring goes dark.', cost: 'Everything.' },
     collapse: { kind: 'fail', title: 'The Ring Falls Silent', text: 'Order breaks and does not mend. The ship is run by whoever holds the corridor.', cost: 'The mission, and the crew\'s trust in the idea of a mission.' },
     extinct: { kind: 'fail', title: 'The Last Lights', text: 'There are too few left to run the ship. The lamps go out one by one.', cost: 'Everything.' },
+    presence: { kind: 'fail', title: 'The Presence', text: 'Something aboard the Ark decided about you, and you were not quick enough. Nobody found the lamp.', cost: 'The investigation, and everyone who was waiting for its answer.' },
     blackout: { kind: 'fail', title: 'Blackout', text: 'The reactors fail and cannot be restarted. The ship drifts with its crew in the dark.', cost: 'Everything.' }
   };
 

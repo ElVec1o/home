@@ -46,6 +46,19 @@
   const RATION_MONTHS = 8;                                         // TUNING: a landing shipment carries this many months of food for its settlers (person-months in W.ration); see colony.js outpost()
   const FOOD_PER = 1;                                              // MODEL: one person-ration per person per month
   const TAX = 0.016;                                               // TUNING: cr per resident per month at tax 100%
+  /* ---- UNREST (round 7: it never exceeded 38% and never did anything; tax had no effect on happiness at all) ----
+     Every constant below is TUNING unless a line says MODEL. Pain is in points of happiness (1.0 = 100 points). */
+  const UNREST = {
+    taxNeutral: 1.0, taxLow: 0.9, taxPain: 0.36, taxCut: 0.10,     // TUNING: tax above 100% costs 0.36 happiness per 100 points; below 90% gives back 0.10 per 100 points; between 90% and 100% nothing (the default and the bots' usual rate)
+    fundPain: 0.25,                                                // TUNING: clinics, schools and rescue/police funded under 100% cost 0.25 happiness per 100 points missing
+    curfewPain: 0.04, resentPain: 0.05, riotPain: 0.04,            // TUNING: a curfew, the aftermath of arrests (18 months) and of a riot (6 months)
+    tension: { hap: 1.5, crime: 0.8, base: 0.40 },                 // MODEL: tension = 1.5 (1 - happy) + 0.8 crime - 0.40
+    curfewCalm: 0.12, arrestCalm: 0.25,                            // TUNING: how much a curfew / fresh arrests take off the tension
+    restless: 0.30, strike: 0.48, riot: 0.66,                      // TUNING: unrest levels: restless (warning), strikes (output down), riots (buildings burn)
+    strikeMax: 0.55,                                               // TUNING: the largest share of industry, labs and shops that stays at home (at unrest 0.88)
+    curfewShops: 0.8,                                              // TUNING: shop income under a curfew
+    arrestCost: 120, arrestPerPop: 0.015, arrestCool: 12, arrestMonths: 6, resentMonths: 18, riotMonths: 6,
+  };
   const BIRTH_YEAR = 0.012, BIRTH_BONUS = 0.018;                   // TUNING: yearly birth rate = BIRTH_YEAR + BIRTH_BONUS * happiness
   const ADVISORS = [
     { id: 'eng', name: 'Ilse Brandt', role: 'Engineer', look: 'f05' },
@@ -54,6 +67,20 @@
     { id: 'plan', name: 'Tomas Reyes', role: 'Planner', look: 'm07' },
   ];
 
+  /* ROUND 11: a town can take a FOCUS (a sink for credits and a reason to make towns differ). All TUNING; no focus, no trade and no research tier means every multiplier is 1, so the bots' bands do not move. */
+  const SPEC = {
+    farm:     { name: 'Breadbasket', text: 'Farms give 20% more food.', food: 1.2 },
+    industry: { name: 'Foundry town', text: 'Industry gives 20% more.', ind: 1.2 },
+    science:  { name: 'College town', text: 'Labs give 25% more knowledge.', know: 1.25 },
+    trade:    { name: 'Market town', text: 'Shops pay 25% more tax.', tax: 1.25 },
+    home:     { name: 'Garden town', text: '12% more beds per home and 15% more births.', beds: 1.12, birth: 1.15 },
+  };
+  const specOf = (W) => (W.spec && SPEC[W.spec]) || null;
+  /* ROUND 12 (TUNING): REDEVELOPMENT, the way out for a town with no free ground. Each stage raises the district: homes, jobs, farms, industry, labs and shops of the town give 12% more, and its power and water plants run 12% harder (towers, terraces, hydroponic decks).
+     The price scales with the size of the town (so late money has a use that grows with the colony), each stage dearer than the last. With no stage every factor is 1: old saves and the bots' bands are untouched. */
+  const DENS = { max: 6, per: 0.12, base: 4000, perBed: 1.2, g: 1.5, minPop: 4000 };
+  const densOf = (W) => 1 + DENS.per * (W.dens || 0);
+  const densCost = (W) => Math.round((DENS.base + DENS.perBed * Math.max(W.beds || 0, W.pop || 0)) * Math.pow(DENS.g, W.dens || 0) / 100) * 100;
   const REACH_POP = 30000;       // TUNING: a settlement of this many people claims its full reach on the globe (was 650 housing buildings; people now, so a few tall blocks reach as far as many huts)
   /* ---------- small tools ---------- */
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -138,6 +165,7 @@
       svc: new Uint8Array(NT), pwr: new Uint8Array(NT), wtr: new Uint8Array(NT), air: new Uint8Array(NT),
       cov: { health: new Float32Array(NCT), edu: new Float32Array(NCT), safe: new Float32Array(NCT), poll: new Float32Array(NCT), lv: new Float32Array(NCT), crime: new Float32Array(NCT), happy: new Float32Array(NCT) },
       pop: o.pop == null ? 10000 : o.pop, popPeak: 0, happy: 0.7, tax: 0.9, fund: { health: 1, edu: 1, safe: 1 },
+      unrest: 0.1, tension: 0.1, strike: 0, strikeOn: false, riotCool: 0, riotMonths: 0, calm: 0, resent: 0, arrestCool: 0, curfew: false, riots: 0, lastRiot: null,
       food: 0, foodRatio: 1, fed: 1, ration: 0, beds: 0, jobs: 0, workers: 0, staffed: 1, power: { sup: 0, dem: 0, ratio: 1 }, waterN: { sup: 0, dem: 0, ratio: 1 }, airN: { sup: 0, dem: 0, ratio: 1 },
       ind: 0, know: 0, indTotal: 0, knowTotal: 0, commerce: 0, shopCap: 0, tiles: [0, 0, 0, 0, 0, 0], built: [0, 0, 0, 0, 0, 0],
       demand: [0, 0, 0, 0, 0, 0], income: 0, expense: 0, taxIn: 0, upkeepOut: 0, lastNet: 0,
@@ -223,16 +251,23 @@
       if (!free && funds(W) < structCost(W, type)) return { ok: false, why: 'Needs ' + structCost(W, type) + ' cr.' };
       return { ok: true, why: '' };
     }
+    let rd = 0, ln = 0, pp = 0;
     for (const [fx, fy] of footprint(type, x, y)) {
       if (!inb(fx, fy)) return { ok: false, why: 'Off the map.' };
       if (!buildable(W, fx, fy)) return { ok: false, why: 'Water, ice or too steep.' };
       const t = ix(fx, fy);
       if (W.stc[t] !== 0 && W.st[W.stc[t] - 1].type !== 'dome') return { ok: false, why: 'Occupied.' };
       if (W.zb[t]) return { ok: false, why: 'A building stands there. Bulldoze it first.' };
+      if (W.road[t]) rd++; if (W.pow[t]) ln++; if (W.pipe[t]) pp++;
     }
+    // round 11 (playtest r4): a rescue station was placed on a road, a line and pipes and quietly cut them (a dome lost its air). A player's structure now REFUSES ground that carries roads, lines or pipes
+    // (the landing party, 'free', still lays its structures over its own grid). The caller says which tiles to clear.
+    if (!free && (rd || ln || pp)) return { ok: false, why: 'A ' + [rd ? rd + ' road' : '', ln ? ln + ' power line' : '', pp ? pp + ' pipe' : ''].filter(Boolean).join(', ') + ' tile' + (rd + ln + pp === 1 ? '' : 's') + ' would be cut. Clear them first (bulldozer) or build beside them.', lines: true };
     if (!free && funds(W) < structCost(W, type)) return { ok: false, why: 'Needs ' + structCost(W, type) + ' cr.' };
     return { ok: true, why: '' };
   }
+  /* the same checks without the funds test (blueprints quote a whole batch against the funds once) */
+  function canPlaceAt(W, type, x, y) { const f0 = W.bank.funds; W.bank.funds = 1e12; try { return canPlace(W, type, x, y, false); } finally { W.bank.funds = f0; } }
   function place(W, type, x, y, free) {
     const c = canPlace(W, type, x, y, free); if (!c.ok) return c;
     const B = STRUCT[type]; if (!pay(W, structCost(W, type), free)) return { ok: false, why: 'Needs ' + structCost(W, type) + ' cr.' };
@@ -307,7 +342,7 @@
       const B = STRUCT[s.type], t = ix(s.x, s.y), c = comp[t]; if (c < 0) continue;
       s.net = c;
       let p = B.power;
-      if (p > 0) p = dying(s) ? 0 : (B.solar ? p * sun * W.effic.power : p * W.effic.power * (s.type === 'reactor' ? (W.effic.reactor || 1) : 1)); else p = p;
+      if (p > 0) p = dying(s) ? 0 : (B.solar ? p * sun * W.effic.power : p * W.effic.power * (s.type === 'reactor' ? (W.effic.reactor || 1) : 1)) * densOf(W); else p = p;   // round 12: a raised district also runs its plants harder (a full town short of power has no ground for another reactor)
       if (p > 0) psup[c] += p; else pdem[c] -= p;
     }
     for (const d of W.domes) { const c = domeComp(W, d, comp); d.net = c; if (c >= 0) pdem[c] += STRUCT.dome.power * -1; }
@@ -348,7 +383,7 @@
     const wsup = new Float64Array(pn), wdem = new Float64Array(pn), asup = new Float64Array(pn), adem = new Float64Array(pn);
     for (const s of W.st) {
       if (s.gone || s.type === 'dome') continue; const B = STRUCT[s.type]; const ids = s.pnet; if (!ids.length) continue; const r = find(ids[0]);
-      if (B.waterOut) { const out = B.waterOut * waterSource(W, s) * (s.pr > 0.3 ? Math.min(1, s.pr) : 0) * (dying(s) ? 0 : 1); wsup[r] += out; s.wout = out; }
+      if (B.waterOut) { const out = B.waterOut * waterSource(W, s) * (W.effic.waterX || 1) * densOf(W) * (s.pr > 0.3 ? Math.min(1, s.pr) : 0) * (dying(s) ? 0 : 1); wsup[r] += out; s.wout = out; }
       if (B.airOut) { const out = B.airOut * (s.pr > 0.3 ? Math.min(1, s.pr) : 0) * (dying(s) ? 0 : 1); asup[r] += out; s.aout = out; }
       if (B.waterOut || B.airOut) { wdem[r] += 0; }
       else if (s.type !== 'lander' && s.type !== 'camp') wdem[r] += 1;
@@ -391,6 +426,10 @@
   function domeComp(W, d, comp) { for (let y = Math.max(0, Math.floor(d.y - d.r)); y <= Math.min(N - 1, Math.ceil(d.y + d.r)); y++) for (let x = Math.max(0, Math.floor(d.x - d.r)); x <= Math.min(N - 1, Math.ceil(d.x + d.r)); x++) { const t = ix(x, y); if (comp[t] >= 0 && Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y) <= d.r && (W.pow[t] || W.stc[t])) return comp[t]; } return -1; }
   const airUse = (z, l) => (z === 1 ? ZS[1].beds[l] * 0.012 : ZS[z].jobs[l] * 0.01);
   function solarFactor(W) { return clamp(W.env.light, 0, 1) * (W.storm > 0 ? 0.15 : 1); }
+  /* playtest r3: the advice said "beside the lake or ice" in a town with none (First Landing has no wet tile at all), where every water plant makes 30% */
+  const DRY_CACHE = new WeakMap();
+  function noLake(W) { if (DRY_CACHE.has(W)) return DRY_CACHE.get(W); let any = false; for (let y = 20; y < 76 && !any; y++) for (let x = 20; x < 76; x++) if (W.wet[y * N + x]) { any = true; break; } DRY_CACHE.set(W, !any); return !any; }
+  const WATER_FIX = (W, r) => noLake(W) ? 'There is no lake or ice near this town, so each water plant makes only a third of its water. Build more of them (260 cr each) and join them with pipes.' : 'Place another water plant beside the lake or ice and join it with a pipe.';
   const WS_CACHE = new WeakMap();                                   // the wet map never changes, so a structure's distance to water is computed once
   function waterSource(W, s) { const hit = WS_CACHE.get(s); if (hit !== undefined && hit.W === W) return hit.v; const v = waterSource0(W, s); WS_CACHE.set(s, { W, v }); return v; }
   function waterSource0(W, s) { let best = 99; for (let y = s.y - 6; y <= s.y + s.h + 5; y++) for (let x = s.x - 6; x <= s.x + s.w + 5; x++) if (inb(x, y) && W.wet[ix(x, y)]) { const d = Math.hypot(x - s.cx, y - s.cy); if (d < best) best = d; } return best < 6.5 ? 1 : 0.3; }
@@ -403,7 +442,7 @@
       if (s.gone || s.dead) continue; const B = STRUCT[s.type]; if (!B) continue;
       const on = s.type !== 'dome' && (s.pr > 0.4) && s.off <= 0, f = (B.cover === 'health' ? W.fund.health : B.cover === 'edu' ? W.fund.edu : W.fund.safe);
       if (B.cover && on) {
-        const arr = C[B.cover], r = B.radius / 2, cx = s.cx / 2, cy = s.cy / 2;
+        const arr = C[B.cover], r = B.radius * (W.effic['rad_' + B.cover] || 1) / 2, cx = s.cx / 2, cy = s.cy / 2;
         for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(NC - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(NC - 1, Math.ceil(cx + r)); x++) {
           const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > r) continue; const v = (1 - d / r * 0.7) * f * s.hp; const i = y * NC + x; if (v > arr[i]) arr[i] = v;
         }
@@ -447,7 +486,7 @@
 
   /* ---------- aggregates, demand, money ---------- */
   function aggregate(W) {
-    const E = W.effic, env = W.env;
+    const E = W.effic, env = W.env, fx = specOf(W), dn = densOf(W);
     let beds = 0, jobs = 0, food = 0, ind = 0, know = 0, shop = 0, taxC = 0, poll = 0, up = 0, shelter = 0;
     W.tiles = [0, 0, 0, 0, 0, 0]; W.built = [0, 0, 0, 0, 0, 0];
     const oreBoost = (x, y) => { for (const o of W.ore) if (Math.hypot(x - o.x, y - o.y) < o.r) return 1.5; return 1; };
@@ -461,14 +500,14 @@
       const live = z === 1 ? (f & 8) !== 0 : true;                        // housing, shops and labs need a place people can live
       const needsLive = (z === 1 || z === 4 || z === 5);
       if (needsLive && !live) { W.zbad[t] = Math.min(255, W.zbad[t] + 1); continue; }
-      if (z === 1) { beds += ZS[1].beds[l] * (ok > 0.3 ? 1 : 0.4); }
+      if (z === 1) { beds += ZS[1].beds[l] * (ok > 0.3 ? 1 : 0.4) * (E.bedsX || 1) * (fx && fx.beds || 1) * dn; }
       else {
-        const j = ZS[z].jobs[l]; jobs += j * (ok > 0.3 ? 1 : 0);
+        const j = ZS[z].jobs[l]; jobs += j * (ok > 0.3 ? 1 : 0) * dn;
         // MODEL: in open air a dome over a field no longer matters (the starter dome is big enough to cover the first farms)
-        if (z === 2) { const inD = W.dome[t] ? 1 : 0; const soil = env.open ? (1 + 0.25 * Math.min(1, env.bio * 3)) : 0.85; food += ZS[2].food[l] * ok * soil * E.farm * (E.vault || 1); }
-        if (z === 3) ind += ZS[3].ind[l] * ok * oreBoost(x, y) * E.ind;
-        if (z === 4) know += ZS[4].know[l] * ok * E.know;
-        if (z === 5) { shop += ZS[5].shop[l] * ok; taxC += ZS[5].tax[l] * ok; }
+        if (z === 2) { const inD = W.dome[t] ? 1 : 0; const soil = env.open ? (1 + 0.25 * Math.min(1, env.bio * 3)) : 0.85; food += ZS[2].food[l] * ok * soil * E.farm * (E.vault || 1) * (fx && fx.food || 1) * dn; }
+        if (z === 3) ind += ZS[3].ind[l] * ok * oreBoost(x, y) * E.ind * (E.indX || 1) * (fx && fx.ind || 1) * dn;
+        if (z === 4) know += ZS[4].know[l] * ok * E.know * (E.knowX || 1) * (fx && fx.know || 1) * dn;
+        if (z === 5) { shop += ZS[5].shop[l] * ok * dn; taxC += ZS[5].tax[l] * ok * (fx && fx.tax || 1) * dn; }
       }
     }
     for (const s of W.st) {
@@ -478,6 +517,9 @@
       if (B.shelter && on) shelter += B.shelter;
       if (B.beds) beds += (s.beds0 == null ? B.beds : s.beds0);
     }
+    W.food0 = food; food += (W.imp || 0);                              // round 11: food that arrives on a trade route (colony.js tradeStep) counts like food from a farm
+    // strikes: part of the workforce stays at home (UNREST.strikeMax), a curfew closes the shops early
+    { const k = 1 - (W.strike || 0); ind *= k; know *= k; shop *= k; taxC *= k * (W.curfew ? UNREST.curfewShops : 1); food *= 1 - 0.5 * (W.strike || 0); }
     for (let t = 0; t < NCT; t++) poll += W.cov.poll[t];
     W.beds = beds; W.jobs = jobs; W.food = food; W.ind = ind; W.know = know; W.shopCap = shop; W.commerce = taxC; W.shelterCap = shelter; W.upkeepOut = up;
     W.workers = W.pop * WORKER_SHARE; W.staffed = jobs > 0 ? Math.min(1, W.workers / jobs) : 1;
@@ -490,6 +532,7 @@
     for (let t = 0; t < NT; t++) if (W.zb[t] && W.zone[t] === 1) { const c = cidx(t % N, (t / N) | 0), b = ZS[1].beds[W.zl[t] - 1]; sl += W.cov.lv[c] * b; sc += W.cov.crime[c] * b; sed += W.cov.edu[c] * b; shl += W.cov.health[c] * b; sh += W.cov.poll[c] * b; n += b; }
     if (n > 0) { W.stats.lv = sl / n; W.stats.crime = sc / n; W.stats.edu = sed / n; W.stats.health = shl / n; W.stats.poll = sh / n; } else { W.stats.lv = 0.4; W.stats.crime = 0.2; W.stats.edu = 0; W.stats.health = 0; W.stats.poll = 0; }
     W.stats.safe = 0; { let q = 0, m = 0; for (let t = 0; t < NT; t += 7) { q += W.cov.safe[cidx(t % N, (t / N) | 0)]; m++; } W.stats.safe = q / m; }
+    { const U = UNREST; W.tension = clamp(U.tension.hap * (1 - W.happy) + U.tension.crime * W.stats.crime - U.tension.base - (W.curfew ? U.curfewCalm : 0) - (W.calm > 0 ? U.arrestCalm : 0), 0, 1); }
     W.openShare = Math.min(1, env.open ? 1 : 0);
     // reach on the planet (degrees of arc): grows with the PEOPLE who live there (not the number of buildings), wider when they can live in the open
     W.reach = 2.5 + 14 * Math.pow(Math.min(1, W.pop / REACH_POP), 0.7) * (0.5 + 0.5 * (env.open ? 1 : 0));        // TUNING: REACH_POP people reach the full 16.5 degrees
@@ -526,9 +569,10 @@
     if (W.ration > 0 && W.foodRatio < 1 && W.pop > 0) { const need = (1 - W.foodRatio) * W.pop * FOOD_PER, use = Math.min(W.ration, need); W.ration -= use; W.fed = W.foodRatio + use / (W.pop * FOOD_PER); if (W.ration < 1) W.ration = 0; }
     const happyT = happiness(W);
     W.happy += (happyT - W.happy) * 0.25;
+    unrestStep(W, o);
     let pop = W.pop;
     const cap = W.beds;
-    const birth = (BIRTH_YEAR + BIRTH_BONUS * W.happy) / 12 * W.effic.birth;
+    const birth = (BIRTH_YEAR + BIRTH_BONUS * W.happy) / 12 * W.effic.birth * (specOf(W) && specOf(W).birth || 1);
     if (W.fed >= 0.95 && pop < cap) pop += Math.min(cap - pop, pop * birth);
     if (pop > cap) pop -= (pop - cap) * 0.05 + 0;                              // no roof: people drift away or die
     if (W.fed < 1) pop -= pop * (1 - Math.min(1, W.fed)) * 0.04;    // hunger
@@ -555,16 +599,110 @@
     W.clockHour = (W.clockHour + 24 / 4) % 24;
     if (W.pop < 50 && W.month > 6) { W.lost = true; logW(W, 'The settlement has died out.', 'bad'); }
     W.zl_dirty = false;
+    // round 12: a reactor that trips or comes back, a sealed breach, a storm: the networks are re-read at the END of the month, so the numbers a player sees are never a month behind (the stale 'Water 0%' with a working plant: the flag was set after this month's re-read and the screen showed last month's networks)
+    if (W.dirty) { recompute(W); W.dirtyB = false; aggregate(W); }
     return W;
   }
   function domePop(W, d) { let n = 0; for (let y = Math.max(0, Math.floor(d.y - d.r)); y <= Math.min(N - 1, Math.ceil(d.y + d.r)); y++) for (let x = Math.max(0, Math.floor(d.x - d.r)); x <= Math.min(N - 1, Math.ceil(d.x + d.r)); x++) { const t = ix(x, y); if (W.zb[t] && W.zone[t] === 1 && W.dome[t] && Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y) <= d.r) n += ZS[1].beds[W.zl[t] - 1]; } return Math.min(W.pop, n); }
+  /* what hurts the town, in points of happiness (1.0 = 100 points). The same numbers feed happiness() and the "why" list the player reads (fair causes) */
+  function pains(W) {
+    const s = W.stats, U = UNREST, avgFund = (W.fund.health + W.fund.edu + W.fund.safe) / 3, fed = Math.min(1, W.fed == null ? W.foodRatio : W.fed);
+    return {
+      food: 0.22 * (1 - fed), power: 0.12 * (1 - Math.min(1, W.power.ratio)), water: 0.10 * (1 - Math.min(1, W.waterN.ratio)),
+      smoke: 0.25 * s.poll, jobs: 0.3 * s.unemployment, homes: 0.3 * Math.min(1, s.homeless / Math.max(2000, W.pop)), crime: 0.15 * s.crime,
+      tax: W.tax > U.taxNeutral ? U.taxPain * (W.tax - U.taxNeutral) : W.tax < U.taxLow ? -U.taxCut * (U.taxLow - W.tax) : 0,
+      services: U.fundPain * Math.max(0, 1 - avgFund),
+      disease: W.disease > 0 ? 0.1 : 0, curfew: W.curfew ? U.curfewPain : 0, resent: W.resent > 0 ? U.resentPain : 0, riot: W.riotMonths > 0 ? U.riotPain : 0,
+    };
+  }
   function happiness(W) {
-    const s = W.stats;
+    const s = W.stats, P = pains(W);
     let h = 0.35 + 0.22 * Math.min(1, W.fed == null ? W.foodRatio : W.fed) + 0.12 * Math.min(1, W.power.ratio) + 0.1 * (W.waterN.ratio) + 0.12 * s.lv;
-    h += 0.08 * (s.health + s.edu) / 2 - 0.25 * s.poll - 0.3 * s.unemployment - 0.3 * Math.min(1, s.homeless / Math.max(2000, W.pop)) - 0.15 * s.crime;
+    h += 0.08 * (s.health + s.edu) / 2 - P.smoke - P.jobs - P.homes - P.crime;
     h += 0.08 * (W.env.open ? 1 : 0) + 0.05 * (W.effic.trust || 0);
-    if (W.disease > 0) h -= 0.1; if (W.storm > 0) h -= 0.03;
+    h -= P.disease + P.tax + P.services + P.curfew + P.resent + P.riot; if (W.storm > 0) h -= 0.03;
     return clamp(h, 0, 1);
+  }
+  /* ---------- unrest: causes, levels, strikes, riots, and what the player can do ---------- */
+  /* round 4: the 'no job' advice used to say 'zone industry' while industry, shops or labs were already zoned and waiting for builders. Counts the job zones (3 industry, 4 research, 5 commerce) with no building yet. */
+  const jobsWait = (W) => { let n = 0; for (let t = 0; t < W.zone.length; t++) { const z = W.zone[t]; if (z >= 3 && z <= 5 && !W.zb[t]) n++; } return n; };
+  const jobsLine = (W) => { const n = jobsWait(W), u = Math.round(W.stats.unemployment * 100); return n >= 8 ? `${u}% of workers have no job. ${n} tiles of industry, shops or labs are zoned and waiting: builders fill them as roads, power and water allow.` : `${u}% of workers have no job. Zone industry, commerce or research.`; };
+  const unrestLevel = (W) => (W.unrest >= UNREST.riot ? 3 : W.unrest >= UNREST.strike ? 2 : W.unrest >= UNREST.restless ? 1 : 0);
+  function unrestWhy(W) {                                           // the causes, biggest first: { k, pts, label, fix }
+    const P = pains(W), s = W.stats, pc = (v) => Math.round(v * 100), out = [];
+    const add = (k, v, label, fix) => { const pts = Math.round(v * 100); if (pts >= 2) out.push({ k, pts, label, fix }); };
+    add('tax', P.tax, `taxes at ${pc(W.tax)}%`, 'cut the tax rate in the Budget');
+    add('services', P.services, `clinics, schools and rescue stations funded at ${pc((W.fund.health + W.fund.edu + W.fund.safe) / 3)}%`, 'put the funding sliders back to 100%');
+    add('food', P.food, `food at ${pc(W.foodRatio)}% of need`, 'zone farms');
+    add('power', P.power, `power at ${pc(W.power.ratio)}%`, 'add a reactor or solar field');
+    add('water', P.water, `water at ${pc(W.waterN.ratio)}%`, 'add a water plant and a pipe');
+    add('jobs', P.jobs, `${pc(s.unemployment)}% of workers have no job`, jobsWait(W) >= 8 ? 'wait for the zoned job blocks to be built (check their road, power and water)' : 'zone industry, shops or labs');
+    add('homes', P.homes, `${Math.round(s.homeless).toLocaleString('en-US')} people have no bed`, 'zone more housing');
+    add('smoke', P.smoke, 'smoke over the homes', 'move industry away from the homes');
+    add('crime', P.crime, 'crime in blocks with no rescue or police cover', 'build a rescue station (it is the police too) near the homes');
+    add('disease', P.disease, 'an outbreak', 'build a clinic');
+    add('curfew', P.curfew, 'the curfew', 'lift the curfew once the town is calm');
+    add('resent', P.resent, `resentment after the arrests (${W.resent} more months)`, 'give it time, and fix the real causes');
+    add('riot', P.riot, 'the aftermath of a riot', 'repair what was burned');
+    return out.sort((a, b) => b.pts - a.pts);
+  }
+  function unrestText(W) {                                          // one plain paragraph for the advisor, the NOW card and the log
+    const lvl = unrestLevel(W), why = unrestWhy(W).slice(0, 3), p = Math.round(W.unrest * 100), U = UNREST;
+    const causes = why.length ? 'Causes: ' + why.map((w) => `${w.label} (-${w.pts})`).join(', ') + '.' : 'No single cause: many small ones.';
+    const fixes = why.length ? ' Fix: ' + why.map((w) => w.fix).join('; ') + '.' : '';
+    if (lvl === 0) return '';
+    const quick = ` For a quick calm: a curfew (free, but shops lose ${Math.round((1 - U.curfewShops) * 100)}%) or arrests (${arrestCost(W)} cr, calm for ${U.arrestMonths} months, then resentment).`;
+    if (lvl === 1) return `The town is restless (unrest ${p}%). At ${Math.round(U.strike * 100)}% workers strike, at ${Math.round(U.riot * 100)}% there are riots. ${causes}${fixes}`;
+    if (lvl === 2) return `STRIKE: workers are out and industry, labs and shops run at ${Math.round((1 - W.strike) * 100)}% (unrest ${p}%, riots at ${Math.round(U.riot * 100)}%). ${causes}${fixes}${quick}`;
+    return `RIOTS: unrest ${p}%. Crowds burn homes and close services. ${causes}${fixes}${quick}`;
+  }
+  const arrestCost = (W) => Math.round(UNREST.arrestCost + UNREST.arrestPerPop * W.pop);
+  function setCurfew(W, on) { on = !!on; if (on === W.curfew) return; W.curfew = on; W.dirty = true; logW(W, on ? 'CURFEW declared: shops close early (income -' + Math.round((1 - UNREST.curfewShops) * 100) + '%), unrest eases, and people resent it.' : 'The curfew is lifted.', on ? 'warn' : 'good'); }
+  function arrest(W) {
+    const U = UNREST;
+    if (W.unrest < U.restless) return { ok: false, why: 'Nothing to put down: the town is calm.' };
+    if (W.arrestCool > 0) return { ok: false, why: `The police need ${W.arrestCool} more months before another sweep.` };
+    const c = arrestCost(W); if (W.bank.funds < c) return { ok: false, why: `Arrests cost ${c.toLocaleString('en-US')} cr; the treasury has ${Math.floor(W.bank.funds).toLocaleString('en-US')}.` };
+    W.bank.funds -= c; W.calm = U.arrestMonths; W.resent = U.resentMonths; W.arrestCool = U.arrestCool; W.unrest *= 0.7;
+    logW(W, `ARRESTS: agitators are detained (${c.toLocaleString('en-US')} cr). Calm for ${U.arrestMonths} months, but resentment lasts ${U.resentMonths}. Fix the causes meanwhile.`, 'warn');
+    return { ok: true, cost: c };
+  }
+  function unrestStep(W, o) {                                       // once a month, after happiness (riots are random events: like disasters they are off when the caller passes events:false)
+    const U = UNREST;
+    W.unrest = clamp(W.unrest + (W.tension - W.unrest) * 0.25, 0, 1);
+    W.strike = clamp((W.unrest - U.strike) / 0.4, 0, 1) * U.strikeMax * (W.curfew ? 0.8 : 1);
+    if (W.strike > 0.02 && !W.strikeOn) { W.strikeOn = true; logW(W, unrestText(W), 'bad'); }
+    else if (W.strike <= 0.02 && W.strikeOn) { W.strikeOn = false; logW(W, 'The strike is over. Work is back to normal.', 'good'); }
+    if (W.unrest >= U.restless && !W.restlessOn) { W.restlessOn = true; if (!W.strikeOn) logW(W, unrestText(W), 'warn'); }
+    else if (W.unrest < U.restless - 0.05) W.restlessOn = false;
+    if (W.calm > 0) W.calm--; if (W.resent > 0) W.resent--; if (W.riotMonths > 0) W.riotMonths--; if (W.arrestCool > 0) W.arrestCool--;
+    if (W.riotCool > 0) W.riotCool--;
+    else if (W.unrest >= U.riot && W.pop > 500 && !(o && o.events === false)) {
+      const p = (0.06 + 0.9 * (W.unrest - U.riot)) * (W.curfew ? 0.3 : 1);
+      if (rnd(W) < p) riot(W);
+    }
+  }
+  function riot(W) {                                                // a crowd burns a neighbourhood; rescue/police cover and curfew soften it
+    const U = UNREST; let best = -1, bs = -1;
+    for (let k = 0; k < 60; k++) { const t = (rnd(W) * NT) | 0; if (!W.zb[t] && !W.stc[t]) continue; const sc = W.cov.crime[cidx(t % N, (t / N) | 0)] + 0.25 * rnd(W) + (W.zone[t] === 1 ? 0.1 : 0); if (sc > bs) { bs = sc; best = t; } }
+    if (best < 0) return;
+    const cx = best % N, cy = (best / N) | 0, r = 3 + 3 * clamp((W.unrest - U.riot) / 0.3, 0, 1), safe = W.cov.safe[cidx(cx, cy)];
+    let burned = 0, closed = 0, lines = 0;
+    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(N - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(N - 1, Math.ceil(cx + r)); x++) {
+      const d = Math.hypot(x - cx, y - cy); if (d > r) continue; const t = ix(x, y), k = (1 - d / r) * (1 - 0.55 * safe) * 0.7;
+      if (W.zb[t] && rnd(W) < k) { if (W.zl[t] > 1) W.zl[t]--; else { W.zb[t] = 0; W.zl[t] = 0; } burned++; }
+      if ((W.road[t] || W.pow[t] || W.pipe[t]) && rnd(W) < k * 0.25) { W.pow[t] = 0; lines++; }
+    }
+    for (const s of W.st) {
+      if (s.gone || s.type === 'dome' || STRUCT[s.type].fixed) continue; const d = Math.hypot(s.cx - cx, s.cy - cy); if (d > r + 1) continue;
+      const hit = STRUCT[s.type].group === 'service' ? 1 : 0.4;                       // services (clinics, schools, rescue stations, shelters) are what a crowd goes for
+      if (rnd(W) < (1 - d / (r + 1)) * hit * (1 - 0.5 * safe) + 0.1 * hit) { s.hp = Math.max(0.05, s.hp - 0.35); s.off = Math.max(s.off, 2 + ((rnd(W) * 2) | 0)); closed++; }
+    }
+    const dead = W.pop * 0.0004 * Math.min(20, burned) / 10 * (1 - 0.6 * safe); W.pop = Math.max(0, W.pop - dead); W.deaths += dead;
+    W.riotCool = 3; W.riotMonths = U.riotMonths; W.riots = (W.riots || 0) + 1; W.lastRiot = { x: cx, y: cy, month: W.month };
+    W.dirty = W.dirtyZ = W.dirtyC = true;
+    logW(W, `RIOT near (${cx}, ${cy}): ${burned} buildings burned or damaged, ${closed} installations closed${lines ? ', power lines cut' : ''}${dead >= 1 ? ', ' + Math.round(dead) + ' dead' : ''}. Unrest ${Math.round(W.unrest * 100)}%: see the Budget panel and the Advisors.`, 'bad', { x: cx, y: cy });
+    W.events.push({ kind: 'riot', at: { x: cx, y: cy }, r, month: W.month, msg: '' });
   }
 
   /* ---------- growth ---------- */
@@ -645,6 +783,8 @@
   }
 
   /* ---------- advisors: concrete requests ---------- */
+  // playtest r4: with 250,000 cr idle and every dome full, 'zone more housing inside a dome' sent the player round in circles; count the free dome ground
+  function domeRoom(W) { let n = 0; for (let t = 0; t < NT; t++) if (W.dome[t] && !W.road[t] && !W.zone[t] && !W.stc[t] && !W.pow[t] && !W.pipe[t]) n++; return n; }
   function advise(W) {
     const out = [], A = (who, sev, text, at, key) => out.push({ who, sev, text, at: at || null, key });
     const find = (fn) => { for (let t = 0; t < NT; t++) if (fn(t)) return { x: t % N, y: (t / N) | 0 }; return null; };
@@ -653,10 +793,11 @@
     for (const d of W.domes) if (d.breach) A('sec', 3, 'The dome is breached. Dispatch a crew from the structure panel, and keep a rescue station nearby.', { x: d.x, y: d.y }, 'breach' + d.k);
     for (const s of W.st) if (!s.gone && s.off > 0) A('eng', 3, `${STRUCT[s.type].name} is down for ${s.off} more months. Pay 80 cr for a crew, or add power from elsewhere.`, { x: s.cx, y: s.cy }, 'down' + s.id);
     if (W.power.dem > 0 && W.power.ratio < 0.95) A('eng', W.power.ratio < 0.6 ? 3 : 2, `Power is ${Math.round(W.power.ratio * 100)}% of demand. Build a reactor or a solar field and connect it with a power line.`, find(t => W.zb[t] && W.pwr[t] < 90), 'power');
-    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95 && W.st.some(q => !q.gone && q.type === 'water')) A('eng', W.waterN.ratio < 0.6 ? 3 : 2, `Water is ${Math.round(W.waterN.ratio * 100)}% of demand. Build another water plant, best beside the lake or ice, and join it with a pipe.`, hub, 'waterlow');
+    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95 && W.st.some(q => !q.gone && q.type === 'water')) A('eng', W.waterN.ratio < 0.6 ? 3 : 2, `Water is ${Math.round(W.waterN.ratio * 100)}% of demand. ` + (noLake(W) ? WATER_FIX(W) : 'Build another water plant, best beside the lake or ice, and join it with a pipe.'), hub, 'waterlow');
     const noDome = !W.env.open && find(t => (W.zone[t] === 1 || W.zone[t] === 4 || W.zone[t] === 5) && W.zb[t] === 0 && (W.svc[t] & 7) === 7 && !(W.svc[t] & 8));
     if (noDome) A('eng', 2, 'Homes, labs and shops zoned here stand outside every live dome, so nobody will build them: the air is not breathable. Raise a pressure dome over them (it needs power, a pipe and an oxygen plant), or zone them inside the glass. Click here to see it.', noDome, 'nodome');
-    const noPow = find(t => W.zone[t] && W.zb[t] === 0 && (W.svc[t] & 1) && !(W.svc[t] & 2));
+    const lineNear2 = (t) => { const x = t % N, y = (t / N) | 0; for (let yy = Math.max(0, y - 2); yy <= Math.min(N - 1, y + 2); yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(N - 1, x + 2); xx++) if (W.pow[yy * N + xx]) return true; return false; };
+    const noPow = find(t => W.zone[t] && W.zb[t] === 0 && (W.svc[t] & 1) && !(W.svc[t] & 2) && !lineNear2(t));
     if (noPow) A('eng', 2, 'Some zoned land is out of reach of a power line (a line powers the tiles right beside it), so nothing will be built there. Click here to see it, then run a line next to it.', noPow, 'nopow');
     const noPipe = find(t => W.zb[t] && W.zone[t] !== 1 && W.wtr[t] < 60) || find(t => W.zb[t] && W.zone[t] === 1 && W.wtr[t] < 20);
     if (noPipe) A('eng', 2, 'Buildings here are dry. Lay a pipe from a water plant.', noPipe, 'dry');
@@ -664,18 +805,18 @@
     if (!W.env.open && W.domes.length && W.airN.dem > 0 && W.airN.ratio < 0.9) A('eng', 3, 'The domes are short of air. Build an oxygen plant and join it to the pipes.', hub, 'air');
     if (W.foodRatio < 0.95) A('plan', 3, `Farms make ${Math.round(W.foodRatio * 100)}% of the food the town needs.` + (W.ration > 0 ? ` The landing ration covers the rest for about ${Math.max(1, Math.round(W.ration / Math.max(1, (1 - W.foodRatio) * W.pop)))} more months.` : '') + ' Zone farms beside a road, with power and water.', null, 'food');
     if (W.bank.funds > 6000 && W.month > 60) A('plan', 1, `${Math.round(W.bank.funds).toLocaleString('en-US')} cr are sitting in the treasury. Spend them: more homes and jobs, a clinic or school, a dome, a great work in the Planet view (second-generation reactors, a seed vault, orbital mirrors, a heat-pump grid), or found another settlement (500 cr and 400 Industry).`, null, 'idlecash');
-    if (W.pop > W.beds * 0.8 && W.beds > 0) A('plan', W.pop > W.beds * 0.95 ? 3 : 2, `Beds are ${Math.round(W.pop / W.beds * 100)}% full.` + (W.st.some(q => !q.gone && q.type === 'camp') ? ' The landing camp loses about 2% of its beds a year.' : '') + ` Zone more housing${W.env.open ? '' : ' inside a dome'} before people are left out.`, null, 'beds');
+    if (W.pop > W.beds * 0.8 && W.beds > 0) A('plan', W.pop > W.beds * 0.95 ? 3 : 2, `Beds are ${Math.round(W.pop / W.beds * 100)}% full.` + (W.st.some(q => !q.gone && q.type === 'camp') ? ' The landing camp loses about 2% of its beds a year.' : '') + (!W.env.open && domeRoom(W) < 12 ? ' Every dome is full: build a pressure dome (999 cr) on open ground next to the town, then zone homes inside it.' : ` Zone more housing${W.env.open ? '' : ' inside a dome'} before people are left out.`), null, 'beds');
     else if (W.beds > 0 && W.month > 6 && W.pop > 500 && !W.zone.some(z => z === 1) && W.st.some(q => !q.gone && q.type === 'camp')) A('plan', 2, 'Everyone sleeps in the landing camp, and its beds wear out. Zone housing now (inside a dome) so there are homes before the camp is full.', null, 'beds0');
-    if (W.stats.unemployment > 0.25) A('plan', 2, `${Math.round(W.stats.unemployment * 100)}% of workers have no job. Zone industry, commerce or research.`, null, 'jobs');
+    if (W.stats.unemployment > 0.25) A('plan', 2, jobsLine(W), null, 'jobs');
     if (W.bank.funds < 150) A('plan', 2, 'The treasury is low. Raise taxes in the Budget, or stop building for a while.', null, 'cash');
     if (W.stats.health < 0.3 && W.pop > 2500) A('doc', W.disease ? 3 : 2, W.disease ? 'The outbreak is spreading. A clinic in the crowded blocks is the only cure.' : 'Most homes are beyond a clinic. Place one in the middle of the housing.', find(t => W.zb[t] && W.zone[t] === 1 && W.cov.health[cidx(t % N, (t / N) | 0)] < 0.15), 'clinic');
     if (W.stats.edu < 0.25 && W.pop > 5000) A('doc', 1, 'Taller blocks and labs need a school within 15 tiles.', find(t => W.zb[t] && W.zone[t] === 1 && W.cov.edu[cidx(t % N, (t / N) | 0)] < 0.1), 'school');
-    if (W.stats.crime > 0.45) A('sec', 2, 'Unrest is high in the poorer blocks. A rescue station and jobs would calm it.', find(t => W.zb[t] && W.cov.crime[cidx(t % N, (t / N) | 0)] > 0.5), 'unrest');
+    { const lv = unrestLevel(W); if (lv >= 2) out.pri = 1; if (lv >= 1) A('sec', lv === 1 ? 2 : 3, unrestText(W), W.lastRiot && W.riotMonths > 0 ? { x: W.lastRiot.x, y: W.lastRiot.y } : find(t => W.zb[t] && W.cov.crime[cidx(t % N, (t / N) | 0)] > 0.35), 'unrest' + lv); }
     if (W.stats.poll > 0.35) A('doc', 2, 'Smoke from industry is sitting over the homes. Move housing, or put industry downwind.', find(t => W.zb[t] && W.zone[t] === 1 && W.cov.poll[cidx(t % N, (t / N) | 0)] > 0.4), 'smoke');
     if (W.pop > 2000 && W.shelterCap < W.pop * 0.3 && W.env.rad > 0.2) A('sec', 1, 'Flares will come. Shelters hold 4,000 each; today we could shelter ' + Math.round(W.shelterCap / Math.max(1, W.pop) * 100) + '% of us.', hub, 'shelter');
     if (W.env.open && W.domes.length) A('eng', 0, 'The air outside is breathable now. Domes are optional: you can zone homes anywhere.', hub, 'open');
     if (!out.length) A('plan', 0, 'All quiet. Keep zoning, and widen the roads of the district that grows fastest.', null, 'quiet');
-    out.sort((a, b) => b.sev - a.sev);
+    out.sort((a, b) => b.sev - a.sev || (b.who === 'sec' && out.pri ? 1 : 0) - (a.who === 'sec' && out.pri ? 1 : 0));
     return out;
   }
 
@@ -733,7 +874,7 @@
       switch (kind) {
         case 'lv': v = W.wet[t] ? -1 : W.cov.lv[c]; break;
         case 'pollution': v = W.wet[t] ? -1 : W.cov.poll[c]; break;
-        case 'unrest': v = W.wet[t] ? -1 : W.cov.crime[c]; break;
+        case 'unrest': v = W.wet[t] ? -1 : clamp(W.cov.crime[c] * (0.4 + 1.6 * W.unrest) + 0.25 * W.unrest, 0, 1); break;   // the local crime, scaled by how hot the whole town is (round 7)
         case 'happy': v = W.wet[t] ? -1 : clamp(W.happy * 0.5 + W.cov.lv[c] * 0.6 - W.cov.crime[c] * 0.4 - W.cov.poll[c] * 0.4 + 0.1, 0, 1); break;
         case 'power': v = (W.pow[t] || W.zb[t] || W.stc[t]) ? W.pwr[t] / 255 : (W.zone[t] ? 0 : -1); break;
         case 'water': v = (W.pipe[t] || W.zb[t] || W.stc[t]) ? W.wtr[t] / 255 : (W.zone[t] ? 0 : -1); break;
@@ -743,7 +884,9 @@
     }
     return out;
   }
-  const stats = (W) => ({ ration: W.ration > 0 ? W.ration / Math.max(1, W.pop) : 0, pop: W.pop, beds: W.beds, jobs: W.jobs, workers: W.workers, food: W.foodRatio, power: W.power.ratio, water: W.waterN.ratio, air: W.airN.ratio, happy: W.happy, funds: W.bank.funds, net: W.lastNet, ind: W.ind, know: W.know, built: W.built.slice(), tiles: W.tiles.slice(), demand: W.demand.slice(), unemployment: W.stats.unemployment, lv: W.stats.lv, crime: W.stats.crime, poll: W.stats.poll, reach: W.reach, shelter: W.shelterCap });
+  // playtest r4: a town stepped in the background for years can show networks that are out of date (Water 0% with a working plant) until a recompute; opening a town re-reads them
+  function refresh(W) { W.dirty = true; recompute(W); coverage(W); landvalue(W); aggregate(W); W.dirty = false; return W; }
+  const stats = (W) => ({ ration: W.ration > 0 ? W.ration / Math.max(1, W.pop) : 0, pop: W.pop, beds: W.beds, jobs: W.jobs, workers: W.workers, food: W.foodRatio, power: W.power.ratio, water: W.waterN.ratio, air: W.airN.ratio, happy: W.happy, funds: W.bank.funds, net: W.lastNet, ind: W.ind, know: W.know, built: W.built.slice(), tiles: W.tiles.slice(), demand: W.demand.slice(), unemployment: W.stats.unemployment, lv: W.stats.lv, crime: W.stats.crime, unrest: W.unrest, strike: W.strike, poll: W.stats.poll, reach: W.reach, shelter: W.shelterCap });
   function describe(W, x, y) {
     if (!inb(x, y)) return null; const t = ix(x, y), c = cidx(x, y), f = W.svc[t];
     const o = { x, y, zone: W.zone[t] ? ZONE_NAMES[W.zone[t]] : '', level: W.zb[t] ? W.zl[t] : 0, road: !!W.road[t], pow: W.pwr[t] / 255, wtr: W.wtr[t] / 255, lv: W.cov.lv[c], poll: W.cov.poll[c], crime: W.cov.crime[c], health: W.cov.health[c], edu: W.cov.edu[c], safe: W.cov.safe[c], lit: !!(f & 2), press: !!(f & 8), wet: !!W.wet[t], dome: !!W.dome[t], struct: W.stc[t] ? W.st[W.stc[t] - 1] : null, slope: W.slope[t] };
@@ -776,8 +919,8 @@
     return W;
   }
 
-  const API = { N, NT, G, OFF, NC, ZONE, ZONE_NAMES, ZS, STRUCT, COST, ADVISORS, create, genTerrain, hAt, hAtV, buildable, canLine, setLine, runTiles, pathTiles, lineQuote, lineBuild, canZone, zoneRect, zoneQuote,
-    RATION_MONTHS, footprint, canPlace, place, bulldoze, bulldozeRect, removeStruct, month, recompute, coverage, landvalue, aggregate, flareWarning, repair, advise, starter, grid, seedBuild, overlayData, stats, describe, serialize, deserialize,
-    cidx, ix, inb, structCost, solarFactor, rnd, logW, rebuildDomeMask, STARTER_DOME_R, WORKER_SHARE, domePop, mulberry };
+  const API = { noLake, N, NT, G, OFF, NC, ZONE, ZONE_NAMES, ZS, STRUCT, COST, ADVISORS, create, genTerrain, hAt, hAtV, buildable, canLine, setLine, runTiles, pathTiles, lineQuote, lineBuild, canZone, zoneRect, zoneQuote,
+    DENS, densOf, densCost, SPEC, specOf, RATION_MONTHS, refresh, footprint, canPlace, canPlaceAt, place, bulldoze, bulldozeRect, removeStruct, month, recompute, coverage, landvalue, aggregate, flareWarning, repair, advise, starter, grid, seedBuild, overlayData, stats, describe, serialize, deserialize,
+    cidx, ix, inb, structCost, solarFactor, rnd, logW, rebuildDomeMask, UNREST, unrestLevel, jobsWait, jobsLine, unrestWhy, unrestText, setCurfew, arrest, arrestCost, riot, pains, STARTER_DOME_R, WORKER_SHARE, domePop, mulberry };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Settle = API;
 })(typeof window !== 'undefined' ? window : globalThis);

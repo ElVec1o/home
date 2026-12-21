@@ -213,11 +213,11 @@
     if (!open && !dead) b.sph(0.4, K.emit('#9fd8ff', 0.07, 'podglowv'), 0, 0.62, 0, { sx: 2.2, sy: 0.35, sz: 0.9, seg: 10, cast: false, recv: false });
   };
   P.bed = (b, p) => {
-    b.box(2.0, 0.06, 0.9, steel(), 0, 0.46, 0); b.box(1.9, 0.12, 0.8, K.solid('#d9dcd6', 0.85, 0, 'matt'), 0, 0.52, 0); b.box(0.5, 0.08, 0.5, K.solid('#e8e6dc', 0.9, 0, 'pill2'), 0.7, 0.64, 0);
+    b.box(2.0, 0.06, 0.9, steel(), 0, 0.46, 0); b.box(1.9, 0.12, 0.8, K.solid('#9c9f98', 0.9, 0, 'matt'), 0, 0.52, 0); b.box(0.5, 0.08, 0.5, K.solid('#b4b1a4', 0.9, 0, 'pill2'), 0.7, 0.64, 0);
     for (const sx of [-0.9, 0.9]) for (const sz of [-0.38, 0.38]) b.cyl(0.03, 0.03, 0.46, steel(), sx, 0.23, sz, { seg: 8 });
     for (const sz of [-0.46, 0.46]) b.box(1.5, 0.03, 0.03, steel(), 0.1, 0.78, sz);
     b.cyl(0.015, 0.015, 1.7, steel(), -1.05, 0.85, -0.3, { seg: 6 }); b.box(0.26, 0.2, 0.05, new T.MeshStandardMaterial({ color: 0xbcd6e0, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.6, emissive: 0x20323a, emissiveIntensity: 0.6 }), -1.05, 1.55, -0.3); b.box(0.02, 0.5, 0.02, K.solid('#c8d4d8', 0.4, 0, 'iv_tube'), -1.05, 1.0, -0.3);
-    if (p.dead) b.box(1.6, 0.14, 0.5, K.solid('#c9d2cf', 0.9, 0, 'sheet'), -0.0, 0.6, 0);
+    if (p.dead) b.box(1.6, 0.14, 0.5, K.solid('#939c99', 0.9, 0, 'sheet'), -0.0, 0.6, 0);
   };
   P.drawers = (b, p) => {
     const body = K.plate('#9aa5a3', { wear: 0.6 }), dk = steelD(), cols = 4, rows = 3; b.box(2.8, 1.9, 0.7, dk, 0, 0, 0);
@@ -227,9 +227,10 @@
       b.box(0.22, 0.03, 0.03, K.solid('#c9ccc4', 0.3, 0.9, 'hdl'), x, y + 0.32, 0.4 + pull); b.plane(0.18, 0.07, labelMat(String(n + 8), null, { bg: '#e6e0cc' }), x, y + 0.42, 0.385 + pull);
     }
   };
-  P.stack = (b, p) => {
-    const dk = steelD(); b.box(2.8, 2.3, 0.56, dk, 0, 0, 0); const R = K.rng(((p.x || 1) * 31 + (p.z || 1) * 17) | 0);
-    for (let s = 0; s < 6; s++) { const y = 0.08 + s * 0.38; b.box(2.7, 0.03, 0.54, steel(), 0, y, 0.01); let x = -1.3; while (x < 1.25) { const w = 0.05 + R() * 0.16, h = 0.22 + R() * 0.12, col = ['#b8b09a', '#a89c80', '#8b8b7a', '#6e5b48', '#9aa090', '#c4bba4'][(R() * 6) | 0]; b.box(w, h, 0.38 + R() * 0.1, K.solid(col, 0.9, 0, 'pap' + col), x + w / 2, y + 0.03, 0.04 + (R() - 0.5) * 0.03); x += w + 0.01 + R() * 0.02; } }
+  P.stack = (b, p) => {      // session 6: an OPEN rack. It was a solid dark block with the paper boxes buried inside it, so the eye walk saw black monoliths with pale squares stuck to their sides (floating labels, crushed black)
+    const dk = steelD(); const R = K.rng(((p.x || 1) * 31 + (p.z || 1) * 17) | 0);
+    for (const sx of [-1.37, 1.37]) b.box(0.06, 2.3, 0.56, dk, sx, 0, 0); b.box(2.8, 2.3, 0.04, dk, 0, 0, -0.26); b.box(2.8, 0.05, 0.56, dk, 0, 2.25, 0);
+    for (let s = 0; s < 6; s++) { const y = 0.08 + s * 0.38; b.box(2.7, 0.03, 0.54, steel(), 0, y, 0.0); let x = -1.3; while (x < 1.25) { const w = 0.05 + R() * 0.16, h = 0.2 + R() * 0.12, col = ['#b8b09a', '#a89c80', '#8b8b7a', '#6e5b48', '#9aa090', '#c4bba4'][(R() * 6) | 0]; if (R() < 0.12) { x += w * 2; continue; } b.box(w, h, 0.38 + R() * 0.1, K.solid(col, 0.9, 0, 'pap' + col), x + w / 2, y + 0.03, -0.02 + (R() - 0.5) * 0.04); x += w + 0.01 + R() * 0.02; } }
   };
   P.desk = (b, p) => { b.box(1.8, 0.06, 0.9, K.wood('#8c6c4a', 'dk'), 0, 0.74, 0); b.box(0.5, 0.74, 0.8, steelD(), 0.65, 0, 0); b.box(0.5, 0.74, 0.8, steelD(), -0.65, 0, 0); for (let i = 0; i < 5; i++) b.box(0.28, 0.01 + i * 0.002, 0.2, K.solid('#d9d4c0', 0.9, 0, 'paper'), -0.4 + i * 0.12, 0.8 + i * 0.002, 0.1 - i * 0.03, { rz: 0.0 }); b.cyl(0.05, 0.07, 0.04, steel(), 0.2, 0.8, -0.2); b.cyl(0.012, 0.012, 0.3, steel(), 0.2, 0.95, -0.2, { seg: 6 }); b.box(0.2, 0.05, 0.12, led('#ffd9a0', 0.9), 0.2, 1.12, -0.12, { cast: false }); b.cyl(0.04, 0.04, 0.08, K.solid('#d4d0c0', 0.5, 0.2, 'mug'), -0.7, 0.83, 0.2); };
   P.counter = (b, p) => { b.box(3.2, 0.9, 0.78, K.plate('#8c9296'), 0, 0, 0); b.box(3.26, 0.05, 0.84, K.solid('#c4c8c8', 0.35, 0.8, 'steeltop'), 0, 0.9, 0); for (let i = 0; i < 4; i++) b.box(0.7, 0.55, 0.03, steelD(), -1.17 + i * 0.78, 0.15, 0.4); for (let i = 0; i < 5; i++) b.cyl(0.07, 0.08, 0.08 + (i % 2) * 0.06, K.solid(['#b9b4a2', '#8f9498', '#6d5a46'][i % 3], 0.5, 0.4, 'pot' + (i % 3)), -1.2 + i * 0.6, 0.97, 0.1); };
@@ -368,7 +369,10 @@
     b.plane(1.0, 1.0, new T.MeshBasicMaterial({ map: K.tex(c, { clamp: true }), transparent: true, depthWrite: false, toneMapped: false, color: new T.Color(0.6, 0.6, 0.58), polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0.012, 0).rotation.x = -Math.PI / 2;
   };
   P.cable = (b, p) => { const len = p.len || 3, y = p.y || 0.03, m = rubber(); for (let k = 0; k < 3; k++) b.mesh(new T.CylinderGeometry(0.015, 0.015, len, 6), m, len / 2, y + k * 0.025, (k - 1) * 0.04, { rz: Math.PI / 2 }); };
-  P.scratch = (b, p) => { const c = K.cv(512, 256), g = c.getContext('2d'); g.strokeStyle = 'rgba(210,225,240,0.7)'; g.lineWidth = 2; for (let g2 = 0; g2 < 5; g2++) for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(40 + g2 * 90 + i * 8, 30 + (i % 2) * 6); g.lineTo(30 + g2 * 90 + i * 8, 200 + (g2 % 2) * 20); g.stroke(); } const w = p.w || 1.6; b.plane(w, w * 0.5, new T.MeshBasicMaterial({ map: K.tex(c, { clamp: true }), transparent: true, depthWrite: false, toneMapped: false, color: new T.Color(0.55, 0.65, 0.75), polygonOffset: true, polygonOffsetFactor: -2 }), 0, 1.3, 0.012); };
+  P.scratch = (b, p) => {      // session 6: tally marks (four strokes and the one across them, five times), thick enough to survive being minified: the old 2 px hairlines were a moire of violet stripes at 2 to 5 m (seen in the eye walk, ring A)
+    const c = K.cv(1024, 512), g = c.getContext('2d'); g.lineCap = 'round'; let sd = 5; const R = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }; g.strokeStyle = 'rgba(214,220,226,0.82)'; g.lineWidth = 7;
+    for (let gp = 0; gp < 5; gp++) { const x0 = 70 + gp * 190; for (let i = 0; i < 4; i++) { const x = x0 + i * 30 + (R() - 0.5) * 6; g.beginPath(); g.moveTo(x + 4, 90 + R() * 14); g.lineTo(x - 6, 330 + R() * 24); g.stroke(); } g.beginPath(); g.moveTo(x0 - 24, 300 + R() * 10); g.lineTo(x0 + 120, 120 + R() * 10); g.stroke(); }
+    const w = p.w || 1.6; b.plane(w, w * 0.5, new T.MeshBasicMaterial({ map: K.tex(c, { clamp: true }), transparent: true, depthWrite: false, toneMapped: false, color: new T.Color(0.7, 0.72, 0.74), polygonOffset: true, polygonOffsetFactor: -2 }), 0, 1.3, 0.012); };
   /* v0.41: the cold-store hatch (it was drawn as 'INNER DOOR' in a bright frame and read as the exit). A dull bolted hatch with a wheel, hazard bars and a cold label: not a way out. */
   P.vdoor = (b, p) => { b.box(1.5, 2.0, 0.14, K.plate('#4a525a', { wear: 1.2, dark: true }), 0, 0, 0); b.box(1.62, 0.1, 0.18, steelD(), 0, 2.0, 0); b.box(0.08, 2.0, 0.18, steelD(), -0.8, 0, 0); b.box(0.08, 2.0, 0.18, steelD(), 0.8, 0, 0);
     for (let i = 0; i < 8; i++) b.cyl(0.025, 0.025, 0.03, steel(), (i < 4 ? -0.66 : 0.66), 0.2 + (i % 4) * 0.52, 0.09, { seg: 8, rx: Math.PI / 2 });

@@ -76,6 +76,7 @@
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const wheelF = (e, gain) => { const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); return clampN(Math.exp(-dy * (e.ctrlKey ? gain * 7 : gain)), 0.8, 1.25); };   // by deltaY (P2-01): a trackpad's many small events and a wheel's few large ones give the same zoom per distance scrolled
   function sideInset() { const sd = $('side'); F.inset = (!sd || document.body.classList.contains('noside') || sd.offsetParent === null) ? 0 : Math.round(sd.offsetWidth + 8); }
+  const sfx = (k) => { if (window.ESfx) ESfx.play(k); };
   const note = (f) => { if (window.ExodusGuide) window.ExodusGuide.note(f); };      // the guide (tutorial.js) is told what the player did
   function viewZoom(f) { if (app.mode === 'flat') { F.zoomBy(F.w / 2, F.h / 2, f); note(f > 1 ? 'zoomIn' : 'zoomOut'); } else if (app.mode === 'globe') G.zoom(1 / f); else if (Y.ready) Y.zoom(1 / f); }
   function viewFit() { if (app.mode === 'flat') { F.fitWorld(); note('fit'); } else if (app.mode === 'globe') G.fit(); else if (Y.ready && Y.fit) Y.fit(); }
@@ -126,7 +127,7 @@
     const ready = R.readyToBoard(S); const be = $('b-end'); be.textContent = ready ? 'Board' : 'End turn'; be.classList.toggle('alert', !att && !ready); be.dataset.tip = ready ? 'Board the Ark now and leave (Space)' : 'End the quarter (Space or Enter)';
     $('b-select').innerHTML = 'Selection'; $('b-run').classList.toggle('on', app.running); $('b-run').textContent = app.running ? 'Stop' : 'Run';
     const hv = F.ui.hover >= 0 ? F.ui.hover : app.sel.hex; $('hexline').innerHTML = app.moveMode ? '<b>Move:</b> tap the hex to go to' : hv >= 0 ? hexText(S, hv) : '<span class="dim">' + (touchy() ? 'Tap a hex or a unit. Move orders the selected unit.' : 'Click a hex or a unit. Right click orders the selected unit.') + '</span>';
-    todo(S);
+    todo(S); try { charter(S); } catch (e) { console.warn(e); }
     const live = R.forecast(S).length; $('b-know').innerHTML = 'Knowledge' + (R.slotsUsed(S) < 3 && S.d.kp > 0 ? '<span class="n">' + (3 - R.slotsUsed(S)) + '</span>' : '');
     $('mm-sub').textContent = live ? live + ' threat' + (live > 1 ? 's' : '') : '';
   }
@@ -183,7 +184,7 @@
     const addStep = addStepFn(S, add);
     if (S.pending.length) add('A decision is waiting. Read it and choose.', 'Open', () => openPending());
     const rnx = (lockedU.length && S.d.labs > 0 && R.slotsUsed(S) < 3) ? R.researchNext(S, lockedU).slice(0, 3 - R.slotsUsed(S)) : [];
-    if (R.readyToBoard(S)) add('The Ark can fly. Choose who boards in Selection, then press Board.', 'Selection', openSelect);
+    if (R.readyToBoard(S)) add('The Ark can fly' + (R.shipStats(S).rel < 0.7 ? ' but reliability is ' + Math.round(R.shipStats(S).rel * 100) + ' percent: under 70 it departs WOUNDED. Test the modules first.' : '. Choose who boards in Selection, then press Board.'), R.shipStats(S).rel < 0.7 ? 'Ark design' : 'Selection', R.shipStats(S).rel < 0.7 ? openDesign : openSelect);
     if ((S.resIdle || 0) >= 3 && lockedU.length && !rnx.length && R.researchNext(S, lockedU).length) add('Nothing is being researched, so Knowledge (' + Math.round(S.d.kp) + ' a quarter) is being wasted. Switch on up to three projects.', 'Knowledge Map', openKnow);
     if (lockedU.length && S.d.labs === 0 && S.active.length === 0 && !Object.values(S.imps).some((m) => m.type === 'lab')) {
       const lc = R.costOf(S, 'lab');
@@ -218,7 +219,15 @@
     if (S.active.length === 0 && S.d.kp >= 100 && S.turn < 6 && !items.some((i) => i.lab === 'Knowledge Map')) add('Nothing is being researched. Switch on up to three projects.', 'Knowledge Map', openKnow);
     if (wanted.some((i) => S.ark.mods[i] && S.ark.mods[i].stage === 'built' && !S.ark.mods[i].tested)) add('Parts are built. Testing them in orbit raises reliability.', 'Ark design', openDesign);
     if (free > 0 && S.units.some((u) => u.type === 'envoy')) add(free + (free > 1 ? ' blocs are' : ' bloc is') + ' not with you. Send an Envoy to a capital and negotiate.', 'Find Envoy', findU('envoy'));
-    if (fittable.length) { const fi = items.findIndex((i) => /^(Fit |The Ark has no design yet)/.test(i.t)), at = S.pending.length ? 1 : 0; if (fi > at) items.splice(at, 0, items.splice(fi, 1)[0]); }      // playtest: a finished research left the part unfitted for 80 quarters, the item sat fifth; nothing lifts until it is on the truss
+    if (fittable.length) { const fi = items.findIndex((i) => /^(Fit |The Ark has no design yet)/.test(i.t)); let at = S.pending.length ? 1 : 0; while (at < fi && items[at] && (items[at].lab === 'Switch on' || items[at].lab === 'Knowledge Map')) at++; if (fi > at) items.splice(at, 0, items.splice(fi, 1)[0]); }      // QA: idle research stays above the fit item (on a small screen only one row shows, and Fit sent the player to a drawing table that could not help while the drive was unresearched)      // playtest: a finished research left the part unfitted for 80 quarters, the item sat fifth; nothing lifts until it is on the truss
+    if (S.pc >= 37) { const pi = items.findIndex((i) => /^Political Capital /.test(i.t)), at0 = S.pending.length ? 1 : 0; if (pi > at0) items.splice(at0, 0, items.splice(pi, 1)[0]); }      // ROUND 5: about to be wasted (40 is the cap): it goes to the top, it used to sit under three plan rows (TUNING: 37)
+    { // ROUND4 (Hard and Cruel): scripted crises. Every announced one is a row with its countdown, what it does, what it costs to prepare and the free answer; then what is still hurting.
+      const at = S.pending.length ? 1 : 0, ci = R.crisisInfo(S).filter((c) => c.state === 'open').sort((x, y) => x.left - y.left);
+      ci.forEach((c, k) => items.splice(at + k, 0, { t: 'CRISIS in ' + c.left + ' q: ' + c.title + '. If it hits: ' + c.pen + '. Prepare for ' + c.cost + ' Industry out of income' + (c.pcs ? ' and ' + c.pcs + ' Capital' : '') + (c.ok ? ', or reach ' + c.ok + ' (now ' + c.now + ')' : '') + '.', lab: 'Prepare', go: () => { if (R.crisisPrepare(S, c.key)) { app.say('Prepared. ' + c.cost + ' Industry will come out of income.'); } else app.say('You need ' + c.pcs + ' Capital for that.'); app.refresh(); } }));
+      const hurt = (S.slump || []).filter((x) => x.until > S.turn).map((x) => ({ famine: 'famine', grid: 'grid failure', plague: 'plague' })[x.key] + ' (output ' + Math.round((x.prod - 1) * 100) + '%' + (x.kp < 1 ? ', Knowledge ' + Math.round((x.kp - 1) * 100) + '%' : '') + ' until Q' + R.dateOf(x.until).q + ' ' + R.dateOf(x.until).year + ')');
+      if (hurt.length) items.splice(at + ci.length, 0, { t: 'Still hurting: ' + hurt.join('; ') + '.', lab: '', go: null });
+      if ((S.debt || 0) > 0.5) items.splice(at + ci.length + (hurt.length ? 1 : 0), 0, { t: 'Crisis levy: ' + Math.round(S.debt) + ' Industry is still taken from income before it reaches the pool.', lab: '', go: null });
+    }
     if (!items.length) add('Press End turn. The Ark is lifting.', '', null);
     const list = $('todo-list'); list.innerHTML = '';
     if (S.pending.length) app.todoHidden = false;
@@ -314,7 +323,7 @@
   function autoUnits() { const S = app.S; if (S.autoQueue) queueEmpty(S); if (S.autoNew) for (const u of S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true; for (const u of S.units) if (u.auto && window.ExodusBots) { try { ExodusBots.unit(S, u, 'sensible'); u.auto = true; } catch (e) { u.auto = false; } } }
   function openPending() {
     const S = app.S; if (!S.pending.length || app.over) return false; if (!$('sheet-event').hidden) return true;
-    const ev = S.pending[0]; UI.showEvent(S, ev, (res, ev2) => {
+    const ev = S.pending[0]; sfx(/^crisis_/.test(ev.key || '') ? 'alarm' : 'ask'); UI.showEvent(S, ev, (res, ev2) => {
       note('decided'); if (res && ev2.kind === 'neg') { /* rules.js already logs the join or the refusal; a second line here printed it twice */ if (res.win) { F.addAnim('ping', Wd.BLOCS[res.bloc].capHex, 1, 1.5); } }
       app.refresh(); if (!openPending()) { if (app.running) loopRun(); }
     }); return true;
@@ -327,7 +336,7 @@
   }
   /* P1-04: after End turn, a line says what the quarter did (it used to give nothing but a ping) */
   function quarterReport(S, b) {
-    if (S.over) return; const d = R.dateOf(S.turn), di = Math.round(S.ind - b.ind), parts = ['Q' + d.q + ' ' + d.year + ':', 'Industry ' + (di >= 0 ? '+' : '') + di, 'Knowledge ' + Math.round(S.d.kp), 'food ' + (S.d.food - S.d.eat >= 0 ? '+' : '') + Math.round((S.d.food - S.d.eat) * 0.5)];
+    if (S.over || app.mileAt === S.turn) return; const d = R.dateOf(S.turn), di = Math.round(S.ind - b.ind), parts = ['Q' + d.q + ' ' + d.year + ':', 'Industry ' + (di >= 0 ? '+' : '') + di, 'Knowledge ' + Math.round(S.d.kp), 'food ' + (S.d.food - S.d.eat >= 0 ? '+' : '') + Math.round((S.d.food - S.d.eat) * 0.5)];
     const news = S.log.slice(b.log).filter((l) => l.k !== 'note' && l.k !== 'impact').map((l) => l.m); let t = parts[0] + ' ' + parts.slice(1).join(', ') + '.'; if (news.length) t += ' ' + news[0] + (news.length > 1 ? ' (+' + (news.length - 1) + ' more)' : '');
     toast(t.length > 190 ? t.slice(0, 187) + '...' : t, 4200);
   }
@@ -337,26 +346,71 @@
     for (const w of [40, 20, 10]) if (left <= w && left > 0 && !S.warned[w]) { S.warned[w] = 1; hit = w; }
     if (!hit) return; app.running = false; bar(S);
     const txt = app.boardWarn(); if (!txt) return;
-    Shell.sheet('Boarding Day in ' + left + ' quarters', '<p>' + txt.replace(/^Boarding Day in \d+ quarters\. /, '') + '</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bw-design">Ark design</button><button id="bw-yard">Yard</button><button id="bw-ok">Keep playing</button></div>');
+    Shell.sheet('Boarding Day in ' + left + ' quarters', '<p>' + txt.replace(/^Boarding Day in \d+ quarters\. /, '') + '</p><p class="hint">Whatever happens, when the Ark leaves with a reliability under 70 percent it departs wounded: Part II then starts with a damaged ship. Test the modules in orbit to raise it.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bw-design">Ark design</button><button id="bw-yard">Yard</button><button id="bw-ok">Keep playing</button></div>');
     $('bw-design').onclick = () => { Shell.closeSheet(); openDesign(); }; $('bw-yard').onclick = () => { Shell.closeSheet(); if (app.stage) setMode('yard'); }; $('bw-ok').onclick = () => Shell.closeSheet();
+  }
+  /* ROUND 6: the Charter. Twelve goals for the whole run, in the order a good game meets them (the quarters 10 to 100 used to have no named goals at all, only the Next strip's tactics). One rung is shown
+     under the top bar; finishing one pulses the plate, plays a chime and says what is next. Read from the state only; no reward changes the rules (so no band moves). have/need are the bar. */
+  function charterRungs(S) {
+    const rep = R.arkReport(S), cn = R.counts(S), nb = R.coalitionBlocs(S).length, pct = rep.pct, st = R.shipStats(S), wanted = R.wanted(S).filter((i) => i !== 'yardcore');
+    const unfit = st.missing.filter((m) => m !== 'yardcore' && !S.ark.want[m]), oresNeeded = rep.ores.filter((o) => o.need > 1), oresMined = oresNeeded.filter((o) => o.mines > 0 || o.miss <= 0.5);
+    const empty = emptyCities(S).length, cities = Wd.CITIES.filter((c, i) => S.blocs[c.bloc].status === 'coalition' && S.cities[i]).length;
+    return [
+      { t: 'Win 3 blocs: send an Envoy to a capital and negotiate.', have: nb, need: 3 },
+      { t: 'Build a laboratory with an Engineer.', have: cn.lab || 0, need: 1 },
+      { t: 'Switch on three research projects in the Knowledge Map (K).', have: Math.min(3, S.active.length), need: 3 },
+      { t: 'Give every city something to build (or tick Keep queues full).', have: S.autoQueue ? cities : cities - empty, need: Math.max(1, cities) },
+      { t: 'Open a mine on every ore the Ark needs.', have: oresMined.length, need: Math.max(1, oresNeeded.length) },
+      { t: 'Build the first launch pad.', have: cn.pad || 0, need: 1 },
+      { t: 'Fit every part of the Ark in Ark design (S).', have: wanted.length, need: Math.max(1, wanted.length + unfit.length) },
+      { t: 'Win 12 blocs: half the world.', have: nb, need: 12 },
+      { t: 'Lift a quarter of the Ark.', have: Math.round(pct * 100), need: 25 },
+      { t: 'Lift half of the Ark.', have: Math.round(pct * 100), need: 50 },
+      { t: 'Lift three quarters of the Ark.', have: Math.round(pct * 100), need: 75 },
+      { t: 'Finish the Ark, test it to 70 percent reliability and board.', have: Math.min(100, Math.round(pct * 60 + Math.min(1, st.rel / 0.7) * 40)), need: 100 }
+    ].map((r) => (r.ok = r.have >= r.need, r));
+  }
+  function charter(S) {
+    const el = $('charter'); if (!el) return; if (!S || S.over) { el.hidden = true; return; }
+    const rs = charterRungs(S), c = app.charterDone || (app.charterDone = { init: false, got: {} }), fresh = [];
+    rs.forEach((r, i) => { if (r.ok && !c.got[i]) { c.got[i] = 1; fresh.push(i); } });      // a goal once met stays met (the queue goal flickers when a city finishes a building)
+    const cur = rs.find((r, i) => !c.got[i]), done = Object.keys(c.got).length; el.hidden = !cur;
+    if (cur) { const i = rs.indexOf(cur); el.querySelector('.chn').textContent = 'Charter ' + (i + 1) + ' of ' + rs.length; el.querySelector('.cht').textContent = cur.t; el.querySelector('.chbar i').style.width = Math.round(100 * Math.min(1, cur.have / cur.need)) + '%'; el.dataset.tip = done + ' of ' + rs.length + ' goals done. This one: ' + cur.have + ' of ' + cur.need + '.'; }
+    if (c.init && fresh.length && cur) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); app.mileAt = S.turn; toast('CHARTER  Goal done. Next: ' + cur.t, 5200); sfx('good'); }
+    c.init = true;
+  }
+  /* ROUND 5: progress you can feel. A short banner (and a rising chime) when the game passes a mark: the first pad, blocs won, and each quarter of the Ark lifted. Read from the state only; marks already
+     passed when a game is opened (Continue) are not announced again. TUNING: the marks. */
+  function milestones(S) {
+    const m = app.mile || (app.mile = { init: false }), rep = R.arkReport(S), pct = Math.round(rep.pct * 100), nb = R.coalitionBlocs(S).length, pads = R.counts(S).pad || 0, hit = [];
+    const lab = R.counts(S).lab || 0, marks = [['b2', nb >= 2, 'Your first ally: a second bloc joins the coalition.'], ['lab1', lab >= 1, 'First laboratory built. Switch on research in the Knowledge Map (K).'], ['pad1', pads >= 1, 'First launch pad stands. Ore can now leave the ground.'], ['b6', nb >= 6, 'Six blocs stand with you.'], ['b12', nb >= 12, 'Half the world is with you: ' + nb + ' blocs.'], ['b24', nb >= 24, 'Every bloc stands with you.'],
+      ['l25', pct >= 25, 'A quarter of the Ark is in orbit.'], ['l50', pct >= 50, 'Half the Ark is in orbit. Keep the convoys moving.'], ['l75', pct >= 75, 'Three quarters of the Ark is in orbit.'], ['l100', pct >= 100, 'Every part is lifted. Test the modules, then board.']];
+    for (const [k, ok, msg] of marks) { if (ok && !m[k]) { m[k] = 1; if (m.init) hit.push(msg); } }
+    m.init = true; if (hit.length && !S.over) { app.mileAt = S.turn; toast('MILESTONE  ' + hit[hit.length - 1], 5200); sfx('good'); }
   }
   function afterStep() {
     const S = app.S;
     for (let i = app.seenLog; i < S.log.length; i++) { const l = S.log[i]; if (l.k === 'impact' && l.hex >= 0) { F.addAnim('impact', l.hex, 3, 3); if (G.ready) G.addAnim('impact', l.hex, 3); } }
     for (let i = app.seenLaunch; i < S.launches.length; i++) { const l = S.launches[i]; F.addAnim('launch', l.hex); if (G.ready) G.addAnim('launch', l.hex); if (Y.ready) Y.shuttleIn(); }
+    { let snd = '', rank = { turn: 0, build: 1, good: 2, lift: 3, impact: 4, alarm: 5 };      // round 5: one sound per quarter, the strongest thing that happened
+      const pick = (k) => { if ((rank[k] || 0) >= (rank[snd] == null ? -1 : rank[snd])) snd = k; };
+      for (let i = app.seenLog; i < S.log.length; i++) { const k = S.log[i].k; if (k === 'impact') pick('impact'); else if (k === 'crisis' || k === 'fail') pick('alarm'); else if (k === 'join' || k === 'science') pick('good'); else if (k === 'built' || k === 'orbit') pick('build'); }
+      if (S.launches.length > app.seenLaunch) pick('lift'); if (snd) sfx(snd); }
     app.seenLog = S.log.length; app.seenLaunch = S.launches.length;
     if (app.sel.unit >= 0 && !S.units.find((u) => u.id === app.sel.unit)) { app.sel.unit = -1; F.ui.selUnit = -1; }
-    select(app.sel.hex, app.sel.unit); app.refresh(); persist();
+    select(app.sel.hex, app.sel.unit); app.refresh(); persist(); try { milestones(S); } catch (e) { console.warn(e); }
     if (S.over) return finish(); if (!S.pending.length) boardSheet(); openPending();
   }
   function endTurn() {
     const S = app.S; if (!S || S.over) return;
     if (R.readyToBoard(S)) { if (confirmBoard()) return; }
-    app.running = false; advance();
+    app.running = false; sfx('turn'); advance();
   }
   function confirmBoard() {
     const S = app.S; const st = R.shipStats(S), r = R.selectionResult(S);
-    Shell.sheet('Board the Ark?', '<p>The Ark is ready: ' + Math.round(st.berths).toLocaleString('en') + ' berths, reliability ' + Math.round(st.rel * 100) + ' percent, trip ' + Math.round(st.trip) + ' years. You have chosen ' + r.total.toLocaleString('en') + ' people.</p><p>Once you board, there is no coming back. You can also keep building: more tests raise reliability, more farms and shields make the voyage safer, but the shower keeps coming.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bd-go">Board and leave</button><button id="bd-sel">Review selection</button><button id="bd-no">Keep building</button></div>');
+    const why = []; if (st.rel < 0.7) why.push('reliability is ' + Math.round(st.rel * 100) + ' percent (under 70)'); if (r.cap && r.total < 0.4 * r.cap) why.push('only ' + r.total.toLocaleString('en') + ' of ' + r.cap.toLocaleString('en') + ' berths are filled (under 40 percent)'); if (r.owed > r.total) why.push('seats promised to blocs are not met');
+    const wound = why.length ? '<p class="banner warn" id="bd-wound"><b>If you board now, the Ark departs WOUNDED:</b> ' + why.join('; ') + '. It still leaves, but Part II starts with a damaged ship and fewer people. ' + (st.rel < 0.7 ? 'Test the built modules in Ark design (each Test button raises reliability) and board when it reads 70 percent or more.' : '') + '</p>' : '';
+    Shell.sheet('Board the Ark?', wound + '<p>The Ark is ready: ' + Math.round(st.berths).toLocaleString('en') + ' berths, reliability ' + Math.round(st.rel * 100) + ' percent, trip ' + Math.round(st.trip) + ' years. You have chosen ' + r.total.toLocaleString('en') + ' people.</p><p>Once you board, there is no coming back. You can also keep building: more tests raise reliability, more farms and shields make the voyage safer, but the shower keeps coming.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="bd-go">Board and leave</button><button id="bd-sel">Review selection</button><button id="bd-no">Keep building</button></div>');
     $('bd-go').onclick = () => { Shell.closeSheet(); app.S.sel = app.S.sel || R.defaultSel(app.S); R.board(app.S); afterStep(); };
     $('bd-sel').onclick = () => { Shell.closeSheet(); openSelect(); }; $('bd-no').onclick = () => { Shell.closeSheet(); app.running = false; app.S.pending.length || advance(); };
     return true;
@@ -384,7 +438,13 @@
     setTimeout(() => { if (!app.running) return; advance(); loopRun(); bar(app.S); }, 140);
   }
   /* P1-05: Run used to refuse with one log line when any unit was idle. Now it asks: set them all to Auto and run, or skip them this quarter, or cancel. */
+  /* ROUND 6: the first Run just works. Outside the guide, idle units go to Auto at once and one plain line says so (it used to open a three-button sheet at the first Run of every game).
+     While the guide is running the sheet stays (an Auto Envoy would walk off and negotiate before the guide has taught it). */
   function runPrompt(n) {
+    if (!(window.ExodusGuide && ExodusGuide.active) && !app.S.runAsked) {
+      const S = app.S; S.runAsked = 1; S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; }
+      app.refresh(); app.running = true; loopRun(); bar(S); toast(n + ' idle unit' + (n > 1 ? 's' : '') + ' set to Auto so Run can go on. They follow the Ark plan; give one an order to take it back.', 6000); return;
+    }
     Shell.sheet('Run needs your units', '<p>' + n + ' unit' + (n > 1 ? 's have' : ' has') + ' no orders, so Run would stop at once. Run ends quarters one after another until something needs you.</p><div class="btnrow" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><button class="primary" id="rn-auto">Set them to Auto, then run</button><button id="rn-skip">Skip them this quarter and end it</button><button id="rn-no">Cancel</button></div>');
     $('rn-auto').onclick = () => { Shell.closeSheet(); const S = app.S; S.autoNew = true; for (const u of S.units) if (!u.build && !u.route && !u.auto) { u.auto = true; u.route = null; } app.refresh(); app.running = true; loopRun(); bar(S); };
     $('rn-skip').onclick = () => { Shell.closeSheet(); for (const u of app.S.units) if (!u.path.length && !u.build && !u.route && !u.auto) u.mp = 0; app.refresh(); endTurn(); };
@@ -448,11 +508,17 @@
   function finish() {
     const S = app.S; if (app.over) return; app.over = true; app.running = false; clearSave();      // a finished game is not offered under Continue (the Manifest is stored separately)
     if (S.manifest) { try { Manifest.save(Manifest.fix(S.manifest)); } catch (e) { console.warn(e); } }
-    const win = S.manifest && ['ark_full', 'ark_comp', 'shared'].includes(S.over) || S.over === 'stayer';
+    const win = S.manifest && ['ark_full', 'ark_comp', 'shared'].includes(S.over) || S.over === 'stayer'; sfx(win ? 'win' : 'lose'); if (window.ESfx) ESfx.theme(null); { const g = $('guide'); if (g) g.hidden = true; }      // ROUND 5: the guide card used to sit on top of the end sheet when the tutorial was still running
     const titles = { ark_full: 'The Ark departs', ark_comp: 'The Ark departs, wounded', shared: 'A shared ship departs', stayer: 'The sky is turned', rival: 'The corporate ark leaves without you', collapse: 'The coalition falls apart' };
     setTimeout(() => {
       closeSheets(); $('sheet-event').hidden = true; $('end-title').textContent = (S.over === 'collapse' && /Boarding Day/.test(S.overText || '')) ? 'Boarding Day passes' : titles[S.over] || 'The end'; $('end-date').textContent = R.dateStr(S.turn);
       const body = $('end-body'); body.innerHTML = ''; body.appendChild(h('div', { class: 'banner ' + (win ? 'win' : 'lose') }, S.overText || ''));
+      /* ROUND 5: the sheet opens with the run itself (what you played, how it ended, how close it was) so a win feels earned and a loss says how near it was */
+      { const df = D.DIFF[S.diff] || D.DIFF.standard, rep = R.arkReport(S), pads = R.counts(S).pad || 0, left = S.deadline - S.turn;
+        body.appendChild(UI.kv('Played', df.name + ', ' + df.years + ' years of warning, seed ' + S.seed));
+        if (win && S.over !== 'stayer') body.appendChild(UI.kv('Departed', R.dateStr(S.turn) + (S.doomTurn > S.turn ? ', ' + (S.doomTurn - S.turn) + ' quarters before the first impact' : ', ' + (S.turn - S.doomTurn) + ' quarters after the first impact'), 'ok'));
+        else if (!win) body.appendChild(UI.kv('Ark lifted', Math.round(rep.pct * 100) + ' percent' + (rep.eta != null && /Boarding Day/.test(S.overText || '') ? ', about ' + rep.eta + ' quarters of work left' : ''), rep.pct < 0.6 ? 'bad' : ''));
+        if (!win) app.endPads = pads; }
       const c = R.counts(S); body.appendChild(UI.kv('Blocs with you', String(R.coalitionBlocs(S).length)));
       body.appendChild(UI.kv('Built', Object.entries(c).map(([k, v]) => { const nm = D.IMPROVEMENTS[k].name.toLowerCase(); return v + ' ' + (v > 1 ? (/[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : nm + 's') : nm); }).join(', ') || 'nothing'));
       body.appendChild(UI.kv('Impacts', S.stat.impacts + ' fell, ' + (S.stat.deflected || 0) + ' turned aside')); body.appendChild(UI.kv('People lost', Math.round(S.stat.popLost) + ' million'));
@@ -480,9 +546,21 @@
           for (const w of why) body.appendChild(h('p', null, w));
         }
       }
-      const foot = $('end-foot'); foot.innerHTML = '';
-      if (S.manifest) foot.appendChild(h('button', { class: 'primary', onclick: () => { location.href = '../passage/index.html'; } }, 'On to Part II: The Passage'));
-      foot.appendChild(h('button', { onclick: () => { clearSave(); location.reload(); } }, 'Play again')); foot.appendChild(h('button', { onclick: () => { location.href = '../../index.html'; } }, 'Back to PROXIMA'));
+      if (!win && !S.manifest) {      // ROUND 5: what to change next time, read from the state only (no rule is touched)
+        const tips = [], cn = R.counts(S), pads = cn.pad || 0, mines = cn.mine || 0;
+        if (pads < 2) tips.push('You built ' + (pads ? 'one launch pad' : 'no launch pad') + '. Ore reaches orbit through the pads, so a second pad (and a third on Cruel) is the fastest way to lift more.');
+        if (mines < 5) tips.push((mines ? 'Only ' + mines + ' mine' + (mines === 1 ? '' : 's') + ' stood.' : 'No mine stood.')+' Each missing ore needs its own mine, early; then Convoys on Auto carry it.');
+        if (S.pc >= 30) tips.push('You ended with ' + Math.round(S.pc) + ' Political Capital unspent. Emergency production (Edicts, E) turns it into Industry.');
+        if (S.ind >= 300) tips.push(Math.round(S.ind) + ' Industry sat unspent in the pool at the end.');
+        if (S.stat.impacts > 3) tips.push(S.stat.impacts + ' impacts fell. Telescopes and the Knowledge Map decide how many are turned aside.');
+        if (!tips.length) tips.push('Start the Ark earlier: open Ark design in the first quarters and keep the Next strip empty.');
+        body.appendChild(h('h3', { style: 'margin:10px 0 4px;font:700 15px var(--sign);letter-spacing:.08em' }, 'NEXT TIME'));
+        for (const t of tips.slice(0, 3)) body.appendChild(h('p', null, t));
+      }
+      const foot = $('end-foot'); foot.innerHTML = ''; const sm = !!(window.matchMedia && window.matchMedia('(max-height: 560px)').matches);      // short labels on a small screen so the four buttons stay on one row
+      if (S.manifest) foot.appendChild(h('button', { class: 'primary', onclick: () => { location.href = '../passage/index.html'; } }, (sm ? 'On to Part II' : 'On to Part II: The Passage')));
+      foot.appendChild(h('button', { class: S.manifest ? '' : 'primary', onclick: () => { clearSave(); app.over = false; $('sheet-end').hidden = true; newGame({ pkg: S.pkg, difficulty: S.diff, seed: S.seed }); } }, S.manifest ? (sm ? 'Same seed' : 'Same seed again') : (sm ? 'Try again' : 'Try this seed again')));
+      foot.appendChild(h('button', { onclick: () => { clearSave(); location.reload(); } }, 'New game')); foot.appendChild(h('button', { onclick: () => { location.href = '../../index.html'; } }, sm ? 'Back' : 'Back to PROXIMA'));
       $('sheet-end').hidden = false; endPicture(win); app.endWin = win;
     }, 700);
   }
@@ -524,7 +602,7 @@
 
   /* ---------- title and menus ---------- */
   function showTitle() {
-    document.body.classList.add('intro'); $('title').hidden = false; $('game').hidden = true; closeSheets(); $('sheet-end').hidden = true; $('sheet-event').hidden = true; setModeSafe('globe');
+    if (window.ESfx) ESfx.theme('title'); document.body.classList.add('intro'); $('title').hidden = false; $('game').hidden = true; closeSheets(); $('sheet-end').hidden = true; $('sheet-event').hidden = true; setModeSafe('globe');
     const sv = loadSave(); { const sn = $('savenote'); sn.hidden = !app.lostSave; sn.textContent = app.lostSave ? 'An older or unreadable saved game was found and could not be opened. Quick start begins a new one.' : ''; } $('m-continue').hidden = !sv; if (sv) $('m-continue').textContent = 'Continue, ' + R.dateStr(sv.turn); $('m-new').hidden = false; $('m-new').classList.toggle('primary', !sv);       // one orange button: Continue when there is a save, else Quick start
     $('newbox').hidden = true;
   }
@@ -533,7 +611,9 @@
     $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; if (!$('newbox').hidden) $('m-go').scrollIntoView({ block: 'nearest' }); };
     const packs = $('packs'); packs.innerHTML = '';
     for (const id of Object.keys(D.PACKAGES)) { const p = D.PACKAGES[id]; const b = h('button', { class: id === pkgSel ? 'on' : '', 'data-id': id, onclick: () => { pkgSel = id; [...packs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); $('diffrow').hidden = !p.diffs; } }, p.name, h('small', null, p.blurb)); packs.appendChild(b); }
-    const diffs = $('diffs'); diffs.innerHTML = ''; for (const id of Object.keys(D.DIFF)) { const d = D.DIFF[id]; diffs.appendChild(h('button', { class: id === diffSel ? 'on' : '', 'data-id': id, tip: d.years + ' years of warning', onclick: () => { diffSel = id; [...diffs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); } }, d.name)); }
+    const diffs = $('diffs'); diffs.innerHTML = ''; for (const id of Object.keys(D.DIFF)) { const d = D.DIFF[id]; diffs.appendChild(h('button', { class: id === diffSel ? 'on' : '', 'data-id': id, tip: d.years + ' years of warning' + (d.crisis ? '. Boarding Day comes ' + d.crisis.grace + ' quarters after the first impact. ' + d.crisis.list.length + ' scripted crises, each announced ' + d.crisis.lead + ' quarters ahead.' : ''), onclick: () => { diffSel = id; [...diffs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); diffNote(); } }, d.name, h('small', { class: 'yrs' }, d.years + ' yr'))); }
+    function diffNote() { const d = D.DIFF[diffSel], n = $('diffnote'); if (n && d) n.textContent = d.blurb; }       // round 5: the tooltip never shows on a phone and nobody read it; the line under the row says what the choice means
+    diffNote();
     $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
     $('g-guide').checked = ExodusGuide.wanted(); $('m-new').addEventListener('click', () => { $('g-guide').checked = ExodusGuide.wanted(); });
     $('m-go').onclick = () => {
@@ -549,8 +629,8 @@
   async function newGame(o) { const S = R.create(o); await ensureBoard(); startGame(S, true); }
   async function startGame(S, fresh) {
     await ensureBoard();
-    app.S = S; app.over = false; app.running = false; app.seenLog = S.log.length; app.seenLaunch = S.launches.length; app.sel = { hex: -1, unit: -1 }; rosterCache = null;
-    document.body.classList.remove('intro'); $('title').hidden = true; $('game').hidden = false; closeSheets(); document.body.classList.toggle('noside', touchy());
+    app.S = S; app.over = false; app.running = false; app.mile = null; app.charterDone = null; app.seenLog = S.log.length; app.seenLaunch = S.launches.length; app.sel = { hex: -1, unit: -1 }; rosterCache = null;
+    if (window.ESfx) ESfx.theme('exodus'); document.body.classList.remove('intro'); $('title').hidden = true; $('game').hidden = false; closeSheets(); document.body.classList.toggle('noside', touchy());
     R.derive(S); if (app.stage) G.sync(S, true); setMode('flat'); F.resize();
     const u = S.units[0]; const cap = Wd.BLOCS[S.blocs.findIndex((b) => b.status === 'coalition')].capHex;
     F.view.s = Math.max(F.minScale() * 2.6, 9); F.centerOn(u ? u.hex : cap, F.view.s); if (u) select(u.hex, u.id); else select(-1, -1);
@@ -562,8 +642,8 @@
   }
   function menu() {
     const S0 = app.S;
-    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-aq">Keeping city queues full: ' + (S0 && S0.autoQueue ? 'on' : 'off') + '</button><button id="mn-guide">' + (S0 && S0.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
-    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-aq').onclick = () => { if (S0) { S0.autoQueue = !S0.autoQueue; if (S0.autoQueue) queueEmpty(S0); } Shell.closeSheet(); app.refresh(); app.say(S0 && S0.autoQueue ? 'Empty cities will queue the next building by themselves.' : 'City queues are yours to fill again.'); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-guide').onclick = () => { Shell.closeSheet(); if (S0 && S0.tut) ExodusGuide.skip(); else ExodusGuide.replay(); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
+    Shell.sheet('Menu', '<div style="display:flex;flex-direction:column;gap:8px"><button id="mn-save" class="primary">Save and continue</button><p class="hint" style="margin:0">The game also saves itself after every move. One save slot.</p><button id="mn-how">How to play</button><button id="mn-aq">Keeping city queues full: ' + (S0 && S0.autoQueue ? 'on' : 'off') + '</button><button id="mn-guide">' + (S0 && S0.tut ? 'Skip the tutorial' : 'Replay tutorial') + '</button><button id="mn-snd">Sound: ' + (window.ESfx && ESfx.on ? 'on' : 'off') + '</button><button id="mn-cred">Credits</button><button id="mn-title">Save and go to the start screen</button><button id="mn-back">Back to PROXIMA</button></div>');
+    $('mn-save').onclick = () => { persist(); Shell.closeSheet(); }; $('mn-aq').onclick = () => { if (S0) { S0.autoQueue = !S0.autoQueue; if (S0.autoQueue) queueEmpty(S0); } Shell.closeSheet(); app.refresh(); app.say(S0 && S0.autoQueue ? 'Empty cities will queue the next building by themselves.' : 'City queues are yours to fill again.'); }; $('mn-how').onclick = () => { Shell.closeSheet(); setTimeout(UI.how, 20); }; $('mn-guide').onclick = () => { Shell.closeSheet(); if (S0 && S0.tut) ExodusGuide.skip(); else ExodusGuide.replay(); }; $('mn-snd').onclick = () => { if (window.ESfx) ESfx.toggle(); Shell.closeSheet(); app.say(window.ESfx && ESfx.on ? 'Sound on.' : 'Sound off.'); }; $('mn-cred').onclick = () => { Shell.closeSheet(); setTimeout(() => UI.credits(VERSION), 20); }; $('mn-title').onclick = () => { persist(); Shell.closeSheet(); showTitle(); }; $('mn-back').onclick = () => { persist(); location.href = '../../index.html'; };
   }
 
   /* ---------- wiring ---------- */

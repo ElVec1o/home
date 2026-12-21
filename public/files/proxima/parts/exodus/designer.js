@@ -24,6 +24,13 @@
   }
   function loadImg(url) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; }); }
 
+  /* v0.84 round 3: every refusal on the drafting table is said HERE, on the sheet. The toast of the board sits under the full-screen sheet, so the old
+     messages (drop on the wrong slot, a locked part, a drag that stopped short) were never seen: the part simply stayed where it was. */
+  X.say = function (msg, kind) {
+    let n = X.note; if (!n) { n = X.note = document.createElement('div'); n.id = 'd-note'; n.className = 'dnote'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); X.cv.parentElement.appendChild(n); }
+    n.textContent = msg; n.className = 'dnote ' + (kind || 'warn'); n.hidden = false; clearTimeout(X.noteT); X.noteT = setTimeout(() => { n.hidden = true; }, kind === 'ok' ? 4000 : 9000);
+  };
+  const nameOf = (id) => D.MODULES[id].name.split(' and ')[0];
   X.init = function (cv, side, app) {
     X.cv = cv; X.side = side; X.app = app;
     Promise.all([loadImg('../../assets/surf/wood_table_001_diff.jpg'), loadImg('../../assets/surf/wood_table_001_nor_gl.jpg')]).then(([d, n]) => { if (d && n) X.wood = bakeWood(d, n); else if (d) X.wood = d; X.dirty = true; });
@@ -55,15 +62,16 @@
       if (d.kind === 'card') {
         if (tap) X.pickUp(d.id);                                                         // a tap picks the part up: its slot blinks, tap the slot to fit it
         else if (X.overSlot(d.id, x, y)) X.fit(d.id, true);
-        else X.app.say('Drop it on its slot, the blinking one.');
+        else { const other = X.slotAt(x, y); X.say(other && other.id !== d.id ? 'Not there: that slot is for the ' + nameOf(other.id).toLowerCase() + '. The ' + nameOf(d.id).toLowerCase() + ' goes in the blinking slot (' + nameOf(d.id).toUpperCase() + ' on the truss).' : 'Dropped short: the ' + nameOf(d.id).toLowerCase() + ' was not over its slot. Drag the card up onto the blinking ' + nameOf(d.id).toUpperCase() + ' slot, or tap the card and then the slot.'); }
       } else if (d.kind === 'slot') {
         if (tap) { X.sel = d.id; X.hold = null; X.build(X.S); }
         else if (y > SLOTY + SLOTH + 14) X.fit(d.id, false);                             // dragged down off the truss
+        else X.say('To take the ' + nameOf(d.id).toLowerCase() + ' off the truss, drag it further down, below the truss line. (Tap it to see its details.)', 'info');
       } else if (tap) {
         const sl = X.slotAt(x, y), c = X.cardAt(x, y);
         if (X.hold && sl && sl.id === X.hold) X.fit(X.hold, true);
-        else if (X.hold && sl) X.app.say('That slot belongs to another part. The ' + D.MODULES[X.hold].name.toLowerCase() + ' goes in the blinking one.');
-        else if (c && !c.free) X.app.say(D.MODULES[c.id].name + ': ' + (c.fitted ? 'already fitted. Drag it down off the truss to drop it.' : 'not available yet. Needs ' + (R.modInfo(X.S, c.id).miss.join(', ') || 'more research') + '.'));
+        else if (X.hold && sl) X.say('That slot belongs to another part. The ' + nameOf(X.hold).toLowerCase() + ' goes in the blinking slot (' + nameOf(X.hold).toUpperCase() + ').');
+        else if (c && !c.free) X.say(D.MODULES[c.id].name + ': ' + (c.fitted ? 'already fitted. Drag it down off the truss to take it off.' : 'not available yet. Needs ' + (R.modInfo(X.S, c.id).miss.join(', ') || 'more research') + ' (Knowledge Map).'), 'info');
         else if (sl) { X.sel = sl.id; X.build(X.S); } else X.hold = null;
       }
       X.dirty = true;
@@ -91,7 +99,8 @@
   X.fit = function (id, on) {
     const S = X.S; X.hold = null; X.sel = id; if (id === 'yardcore') { X.build(S); X.dirty = true; return; }
     const ok = R.setWant(S, id, on); X.flash = { id, t: performance.now(), ok };
-    if (!ok) X.app.say(on ? D.MODULES[id].name + ' is not available yet (' + (R.modInfo(S, id).miss.join(', ') || 'blocked') + ').' : 'Already lifted: it cannot be taken off.');
+    if (!ok) X.say(on ? D.MODULES[id].name + ' cannot be fitted yet: it needs ' + (R.modInfo(S, id).miss.join(', ') || 'more research') + '.' : D.MODULES[id].name + ' is already being lifted, so it cannot be taken off.');
+    else X.say(on ? D.MODULES[id].name + ' fitted. The pads lift it ore by ore from now on.' : D.MODULES[id].name + ' taken off the truss.', 'ok');
     X.build(S); X.dirty = true; X.app.refresh(true);
   };
   X.pick = function (id) { X.fit(id, !X.S.ark.want[id]); };      // the side list: one tap toggles
@@ -137,7 +146,7 @@
     const st = R.shipStats(S), want = new Set(R.wanted(S));
     c.fillStyle = 'rgba(16,18,28,0.92)'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = '700 20px "Source Serif Pro", Georgia, serif'; c.letterSpacing = '2px'; c.fillText('ARK  /  ' + D.DRIVES[S.ark.drive].short.toUpperCase(), 24, 32); c.letterSpacing = '0px';
     c.font = '700 15px "Source Sans Pro", "Segoe UI", sans-serif'; const empty = want.size === 0 || ![...want].some((m) => m !== 'yardcore'), tb = [['MASS', empty ? '-' : Math.round(st.mass) + ' kt'], ['TRIP', empty ? '-' : st.trip.toFixed(0) + ' yr'], ['BERTHS', Math.round(st.berths).toLocaleString('en')], ['RELIABILITY', empty || !Object.keys(st.built).length ? '-' : Math.round(st.rel * 100) + '%']];      // P1-11: nothing fitted, nothing to measure
-    tb.forEach(([a, b], i) => { const x = 420 + i * 140; c.fillStyle = 'rgba(16,18,28,0.6)'; c.font = '600 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(a, x, 22); c.fillStyle = (a === 'TRIP' && st.trip > 70) || (a === 'RELIABILITY' && st.rel < 0.5) ? 'rgba(176,33,79,0.95)' : 'rgba(16,18,28,0.95)'; c.font = '700 18px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(b, x, 42); });
+    tb.forEach(([a, b], i) => { const x = 420 + i * 140; c.fillStyle = 'rgba(16,18,28,0.8)'; c.font = '600 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(a, x, 22); c.fillStyle = (a === 'TRIP' && st.trip > 70) || (a === 'RELIABILITY' && st.rel < 0.5) ? 'rgba(120,10,44,1)' : 'rgba(16,18,28,0.95)'; c.font = '700 18px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(b, x, 42); });
     c.strokeStyle = 'rgba(16,18,28,0.6)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(14, 58); c.lineTo(PW - 14, 58); c.stroke();
     // truss
     X.slots = []; X.cards = [];
@@ -157,9 +166,11 @@
       c.textAlign = 'center'; c.textBaseline = 'top';
       if (fitted) {
         c.fillStyle = 'rgba(16,18,28,0.92)'; c.font = '700 12px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(NAME(id), x + SLOTW / 2, SLOTY + SLOTH + 6, SLOTW);
-        c.fillStyle = 'rgba(16,18,28,0.65)'; c.font = '500 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(id === 'yardcore' ? (stage === 'plan' ? 'ASSEMBLY YARD' : stage.toUpperCase()) : stage === 'plan' ? D.MODULES[id].mass + ' kt' : stage === 'lifting' ? Math.round(100 * ms.lifted / ms.mass) + '% LIFTED' : stage.toUpperCase(), x + SLOTW / 2, SLOTY + SLOTH + 20, SLOTW);
-        if (id !== 'yardcore') { c.strokeStyle = 'rgba(16,18,28,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, SLOTY - 12); c.lineTo(x + SLOTW, SLOTY - 12); c.moveTo(x, SLOTY - 17); c.lineTo(x, SLOTY - 7); c.moveTo(x + SLOTW, SLOTY - 17); c.lineTo(x + SLOTW, SLOTY - 7); c.stroke(); c.fillStyle = 'rgba(16,18,28,0.8)'; c.font = '500 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.textBaseline = 'bottom'; c.fillText(D.MODULES[id].mass + ' kt', x + SLOTW / 2, SLOTY - 14); c.textBaseline = 'top'; }
-      } else { c.fillStyle = 'rgba(16,18,28,0.3)'; c.font = '600 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('EMPTY SLOT', x + SLOTW / 2, SLOTY + SLOTH - 16, SLOTW); }
+        c.font = '500 11px "Source Sans Pro", "Segoe UI", sans-serif'; { const lab = id === 'yardcore' ? (stage === 'plan' ? 'ASSEMBLY YARD' : stage.toUpperCase()) : stage === 'plan' ? D.MODULES[id].mass + ' kt' : stage === 'lifting' ? Math.round(100 * ms.lifted / ms.mass) + '% LIFTED' : stage.toUpperCase(), tw = Math.min(SLOTW, c.measureText(lab).width) + 8;
+          /* contrast round 3: the label sat on whatever was under it (grey part, 2.4:1); it now carries its own light plate so it reads on any ground */
+          c.fillStyle = 'rgba(243,244,248,0.94)'; c.fillRect(x + SLOTW / 2 - tw / 2, SLOTY + SLOTH + 18, tw, 15); c.fillStyle = 'rgba(16,18,28,1)'; c.fillText(lab, x + SLOTW / 2, SLOTY + SLOTH + 20, SLOTW); }
+        if (id !== 'yardcore') { c.strokeStyle = 'rgba(16,18,28,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, SLOTY - 12); c.lineTo(x + SLOTW, SLOTY - 12); c.moveTo(x, SLOTY - 17); c.lineTo(x, SLOTY - 7); c.moveTo(x + SLOTW, SLOTY - 17); c.lineTo(x + SLOTW, SLOTY - 7); c.stroke(); c.font = '500 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.textBaseline = 'bottom'; { const dl = D.MODULES[id].mass + ' kt', dw = c.measureText(dl).width + 6; c.fillStyle = 'rgba(243,244,248,0.94)'; c.fillRect(x + SLOTW / 2 - dw / 2, SLOTY - 28, dw, 14); c.fillStyle = 'rgba(16,18,28,1)'; c.fillText(dl, x + SLOTW / 2, SLOTY - 14); } c.textBaseline = 'top'; }
+      } else { c.fillStyle = 'rgba(16,18,28,0.72)'; c.font = '600 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('EMPTY SLOT', x + SLOTW / 2, SLOTY + SLOTH - 16, SLOTW); }
       // the part on its card, below its own slot (the yard core is part of the truss and has no card)
       if (id !== 'yardcore') {
         const cy = CARDY, lifted = drag === id || X.hold === id; X.cards.push({ id, x, y: cy, w: SLOTW, h: CARDH, free, fitted });
@@ -168,8 +179,8 @@
         c.fillStyle = fitted ? 'rgba(205,210,226,0.55)' : '#e4e7ef'; c.fillRect(x, cy, SLOTW, CARDH);
         c.strokeStyle = lifted ? 'rgba(255,138,60,0.95)' : 'rgba(16,18,28,' + (fitted ? 0.2 : 0.55) + ')'; c.lineWidth = lifted ? 2.6 : 1.2; if (fitted) c.setLineDash([4, 4]); c.strokeRect(x, cy, SLOTW, CARDH); c.setLineDash([]);
         if (!(drag === id)) draw1(c, id, x + 6, cy + 6, SLOTW - 12, CARDH - 52, free, false, true);
-        c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = 'rgba(16,18,28,' + (locked ? 0.45 : 0.92) + ')'; c.font = '700 12px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(NAME(id), x + SLOTW / 2, cy + CARDH - 44, SLOTW - 6);
-        c.font = '600 10.5px "Source Sans Pro", "Segoe UI", sans-serif'; if (locked) { c.fillStyle = 'rgba(176,33,79,0.95)'; const ws = ('needs ' + (info.miss[0] || 'research')).split(' '); let l1 = '', l2 = ''; for (const wd of ws) { if (!l2 && c.measureText((l1 + ' ' + wd).trim()).width <= SLOTW - 8) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); } c.fillText(l1, x + SLOTW / 2, cy + CARDH - 29, SLOTW - 6); if (l2) c.fillText(l2, x + SLOTW / 2, cy + CARDH - 16, SLOTW - 6); } else { c.fillStyle = 'rgba(16,18,28,0.6)'; c.fillText(fitted ? 'FITTED' : D.MODULES[id].mass + ' kt, ' + (touchy() ? 'tap' : 'drag'), x + SLOTW / 2, cy + CARDH - 29, SLOTW - 6); }
+        c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = 'rgba(16,18,28,' + (locked ? 0.74 : 0.92) + ')'; c.font = '700 12px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(NAME(id), x + SLOTW / 2, cy + CARDH - 44, SLOTW - 6);
+        c.font = '600 10.5px "Source Sans Pro", "Segoe UI", sans-serif'; if (locked) { c.fillStyle = 'rgba(120,10,44,1)'; const ws = ('needs ' + (info.miss[0] || 'research')).split(' '); let l1 = '', l2 = ''; for (const wd of ws) { if (!l2 && c.measureText((l1 + ' ' + wd).trim()).width <= SLOTW - 8) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); } c.fillText(l1, x + SLOTW / 2, cy + CARDH - 29, SLOTW - 6); if (l2) c.fillText(l2, x + SLOTW / 2, cy + CARDH - 16, SLOTW - 6); } else { c.fillStyle = 'rgba(16,18,28,0.78)'; c.fillText(fitted ? 'FITTED' : D.MODULES[id].mass + ' kt, ' + (touchy() ? 'tap' : 'drag'), x + SLOTW / 2, cy + CARDH - 29, SLOTW - 6); }
         c.restore();
       }
     });
@@ -179,13 +190,21 @@
     c.fillStyle = 'rgba(16,18,28,0.82)'; c.font = '600 14px "Source Sans Pro", "Segoe UI", sans-serif';
     c.fillText(cap ? D.MODULES[cap].name + ': ' + D.MODULES[cap].blurb : (touchy() ? 'Tap a part, then tap its blinking slot. Tap a fitted part to read it.' : 'Drag a part up into its slot. Drag a fitted part down to drop it. Or tap a part, then its slot.'), capX, PH - 36, capW);
     const unfit = st.missing.filter((m) => !want.has(m)), tolift = st.missing.filter((m) => want.has(m));
-    if (unfit.length) { c.fillStyle = 'rgba(176,33,79,0.95)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('STILL TO FIT: ' + unfit.map((m) => D.MODULES[m].name.toUpperCase()).join(', '), capX, PH - 16, capW); }
-    else if (tolift.length) { c.fillStyle = 'rgba(14,110,74,0.95)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('DESIGN COMPLETE. THE PADS NOW LIFT IT: ' + tolift.length + ' MODULE' + (tolift.length > 1 ? 'S' : '') + ' TO GO. END TURNS.', capX, PH - 16, capW); }
+    if (unfit.length) { c.fillStyle = 'rgba(120,10,44,1)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('STILL TO FIT: ' + unfit.map((m) => D.MODULES[m].name.toUpperCase()).join(', '), capX, PH - 16, capW); }
+    else if (tolift.length) { c.fillStyle = 'rgba(8,88,58,1)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('DESIGN COMPLETE. THE PADS NOW LIFT IT: ' + tolift.length + ' MODULE' + (tolift.length > 1 ? 'S' : '') + ' TO GO. END TURNS.', capX, PH - 16, capW); }
     c.restore();
     // the part in the hand, drawn last, tilted, with its shadow
     if (X.drag && X.drag.kind === 'card' && X.drag.moved > 5) { const d = X.drag; c.save(); c.translate(d.x, d.y); c.rotate(0.05); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(-SLOTW / 2 + 6, -CARDH / 2 + 9, SLOTW, CARDH); c.fillStyle = '#eef0f6'; c.fillRect(-SLOTW / 2, -CARDH / 2, SLOTW, CARDH); c.strokeStyle = 'rgba(255,138,60,0.95)'; c.lineWidth = 2.4; c.strokeRect(-SLOTW / 2, -CARDH / 2, SLOTW, CARDH); draw1(c, d.id, -SLOTW / 2 + 6, -CARDH / 2 + 6, SLOTW - 12, CARDH - 40, true, false, true); c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = 'rgba(16,18,28,0.92)'; c.font = '700 12px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText(NAME(d.id), 0, CARDH / 2 - 31, SLOTW - 6); c.restore(); }
     if (X.drag && X.drag.kind === 'slot' && X.drag.moved > 5) { const d = X.drag; c.save(); c.translate(d.x, d.y); c.globalAlpha = 0.85; draw1(c, d.id, -SLOTW / 2, -SLOTH / 2, SLOTW, SLOTH, true, false, true); c.restore(); }
     c.restore();
+    // QA: at 720 x 420 and on phones the sheet is wider than the window and nothing said so (the Dust and Drive cards sat out of sight, and a tester never fitted them).
+    // A fade and an arrow on each edge that has more beyond it, the same on touch and mouse.
+    if (v.cw > w + 2) for (const side of [-1, 1]) {
+      const more = side > 0 ? v.ox > v.minx + 2 : v.ox < -2; if (!more) continue; const x0 = side > 0 ? w : 0, g = c.createLinearGradient(x0, 0, x0 - side * 44, 0);
+      g.addColorStop(0, 'rgba(16,18,28,0.78)'); g.addColorStop(1, 'rgba(16,18,28,0)'); c.fillStyle = g; c.fillRect(side > 0 ? w - 44 : 0, 0, 44, hh);
+      c.fillStyle = '#ff8a3c'; c.beginPath(); c.moveTo(x0 - side * 16, hh / 2 - 11); c.lineTo(x0 - side * 4, hh / 2); c.lineTo(x0 - side * 16, hh / 2 + 11); c.closePath(); c.fill();
+      c.fillStyle = '#e6ebf5'; c.font = '700 10px "Source Sans Pro", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MORE', x0 - side * 22, hh / 2 + 24);
+    }
     X.dirty = false;
   };
   Object.defineProperty(X, 'drawn', { get() { return !X.dirty; } });
@@ -202,6 +221,8 @@
     el.appendChild(pl('Drive', null, drv));
     const none = !R.wanted(S).some((m) => m !== 'yardcore'), b = h('div', null, UI.kv('Total mass', none ? '-' : Math.round(st.mass) + ' kt'), UI.kv('Cruise speed', none ? '-' : (st.cruise * 100).toFixed(1) + ' percent of light'), UI.kv('Trip', none ? '-' : st.trip.toFixed(0) + ' years', !none && st.trip > 70 ? 'bad' : ''), UI.kv('Reliability', none || !Object.keys(st.built).length ? '-' : Math.round(st.rel * 100) + '%', !none && st.rel < 0.5 ? 'bad' : 'ok'), UI.kv('Berths', Math.round(st.berths).toLocaleString('en')), UI.kv('Fed by farms', Math.round(st.feeds).toLocaleString('en')), UI.kv('Power needed', Math.round(st.power) + ' MW'));
     const uf = st.missing.filter((m) => !S.ark.want[m]); b.appendChild(h('p', { class: 'hint' }, st.viable ? 'The design can fly.' : uf.length ? 'Still to fit: ' + uf.map((m) => D.MODULES[m].name).join(', ') + '.' : 'Design complete. It flies once the pads have lifted every module (' + st.missing.length + ' to go).'));
+    const relBad = Object.keys(st.built).length && st.rel < 0.7;     // v0.84 round 3: say what a low reliability costs, in the designer, before anyone boards
+    b.appendChild(h('p', { class: 'hint' + (relBad ? ' warnline' : '') }, (relBad ? 'Reliability is ' + Math.round(st.rel * 100) + ' percent. ' : '') + 'Below 70 percent the Ark still leaves, but WOUNDED: Part II starts with a damaged ship. Test every built module in orbit (Test button in the list below) to raise it.'));
     el.appendChild(pl('Budget', null, b));
     const ml = h('div', null);
     for (const id of ORDER.filter((x) => x !== 'yardcore')) {

@@ -1,0 +1,466 @@
+[
+ {
+  "label": "planet: the goal panel (early)",
+  "viewport": "1280x720",
+  "n": 28,
+  "fails": [],
+  "worst": [
+   {
+    "text": "early",
+    "where": "em#goalnote < h2.fold-h < div#goalplate.plate.goal-early < div#planet-panels",
+    "px": 11,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     1198,
+     55,
+     35,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     1198,
+     55,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land settled",
+    "where": "span < div.gbar < div#goal.in < div#goalplate.plate.goal-early",
+    "px": 12.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 9.49,
+    "median": 9.49,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     855,
+     142,
+     65,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     855,
+     143,
+     24,
+     28,
+     43
+    ]
+   },
+   {
+    "text": "People",
+    "where": "span < div.gbar < div#goal.in < div#goalplate.plate.goal-early",
+    "px": 12.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 9.49,
+    "median": 9.49,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     855,
+     170,
+     36,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     855,
+     171,
+     24,
+     28,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet: the goal panel (year 60, funds idle)",
+  "viewport": "1280x720",
+  "n": 29,
+  "fails": [],
+  "worst": [
+   {
+    "text": "stalled",
+    "where": "em#goalnote < h2.fold-h < div#goalplate.plate.goal-stalled < div#planet-panels",
+    "px": 11,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     1184,
+     55,
+     49,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     1184,
+     55,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land settled",
+    "where": "span < div.gbar < div#goal.in < div#goalplate.plate.goal-stalled",
+    "px": 12.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 9.49,
+    "median": 9.49,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     855,
+     161,
+     65,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     855,
+     162,
+     24,
+     28,
+     43
+    ]
+   },
+   {
+    "text": "People",
+    "where": "span < div.gbar < div#goal.in < div#goalplate.plate.goal-stalled",
+    "px": 12.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 9.49,
+    "median": 9.49,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     855,
+     189,
+     36,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     855,
+     190,
+     24,
+     28,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "label": "found mode after Show me",
+  "viewport": "1280x720",
+  "n": 59,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     252,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     253,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     328,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     329,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     404,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     405,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "stagnation sheet",
+  "viewport": "1280x720",
+  "n": 26,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Keep playing",
+    "where": "button#end-keep.primary < p.endrow < div#modal-body.in < div.paper.sheet",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     297,
+     588,
+     100,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     297,
+     589,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "Close",
+    "where": "button#modal-close.primary < div.foot2 < div.paper.sheet < div#modal",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     950,
+     655,
+     45,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     951,
+     655,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "Back to the title",
+    "where": "button#end-menu < p.endrow < div#modal-body.in < div.paper.sheet",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 12.15,
+    "median": 12.15,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     34,
+     40,
+     64
+    ],
+    "rect": [
+     441,
+     588,
+     135,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     441,
+     589,
+     34,
+     40,
+     64
+    ]
+   }
+  ]
+ }
+]

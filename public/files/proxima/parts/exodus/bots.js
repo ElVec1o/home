@@ -48,6 +48,8 @@
     }
     if (style !== 'idle') for (const c of homes.slice(0, 14)) { const cs = S.cities[c.k]; if (!cs.queue.length) for (const b of ['workshop', 'academy', 'clinic', 'granary']) { if (R.queueCity(S, c.k, b)) break; } }
     if (style !== 'idle') { for (const c of homes) { const q = S.cities[c.k].queue[0]; if (q && q.kind === 'unit' && S.ind > (style === 'sensible' ? 140 : 300) + (q.cost - q.prog) * 2) R.buyCity(S, c.k); } }
+    // ROUND4 crises (Hard and Cruel): the sensible and stayer bots prepare unless the free answer already holds, as a careful player does
+    if (style !== 'idle' && style !== 'reckless') for (const c of R.crisisInfo(S)) if (c.state === 'open' && (!c.met || c.left <= 1 || c.key === 'sabotage' || c.key === 'early')) R.crisisPrepare(S, c.key);
     // edicts
     if (style !== 'idle') { if (S.pc >= 9 && !(S.edicts.crash_kp > S.turn)) R.edict(S, 'crash_kp'); else if (S.pc >= 9 && !(S.edicts.crash_ind > S.turn)) R.edict(S, 'crash_ind'); if (S.d.stab < 35 && S.pc >= 5) R.edict(S, 'order'); }
   };
@@ -199,7 +201,8 @@
       const ev = S.pending[0];
       if (ev.kind === 'neg') { R.answerNegotiation(S, 0, false); continue; }
       let idx = 0;
-      if (ev.key === 'selection') idx = style === 'reckless' ? 2 : 1;
+      if (ev.crisisKey !== undefined && /^crisis_/.test(ev.key)) { const c = ev.crisisKey ? R.crisisInfo(S).find((x) => x.key === ev.crisisKey) : null; idx = c && c.met && c.key !== 'sabotage' && c.key !== 'early' ? 1 : 0; }
+      else if (ev.key === 'selection') idx = style === 'reckless' ? 2 : 1;
       else if (ev.key === 'bid') idx = style === 'reckless' ? 0 : 1;
       else { let bestV = -1e9; ev.options.forEach((o, i) => { const f = o.fx || {}; let v = (f.pc || 0) * 8 + (f.ind || 0) * 0.3 + (f.stab || 0) * 5 + (f.trust || 0) * 4 - (f.risk || 0) * 3 - (f.hold || 0) * 4 + (f.kp || 0) * 0.3; if (style === 'reckless') v = (f.ind || 0) + (f.hold ? -9 : 0); if (v > bestV) { bestV = v; idx = i; } }); }
       R.answerEvent(S, idx);

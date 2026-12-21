@@ -12,8 +12,10 @@
   D.DIFF = {                    // years = SOURCE (GAME_DESIGN 2.1); push = how much of the world's output reaches the common Industry pool: the shorter the warning the harder it is pushed (MODEL, TUNING ROUND3: retuned with POOL_SCALE in rules.js so the sensible bot wins Story 80-90 percent, Standard 40-60, Hard 15-35, Cruel 0). v0.84 RETUNE (TUNING): the Ark advisor, near-site Engineers and the engineering-lab-first order lifted every band, so push was cut to Story 0.41, Standard 0.575, Hard 0.80, Cruel 1.12 to hold Story ~89, Standard ~60, Hard ~40, Cruel under 10 (bands are a knife edge: 3 percent of push moves a band by 20 points; see DELEGATED_CHOICES), stay = Stayer programme speed (TUNING), ev = event pressure, kp = research cost, defl = deflection difficulty (TUNING)
     story:    { id: 'story',    name: 'Story',    years: 80, push: 0.41, stay: 0.55, ev: 0.70, kp: 0.90, defl: 0.80, blurb: '80 years of warning. Generous research time.' },
     standard: { id: 'standard', name: 'Standard', years: 55, push: 0.575, stay: 1.3, ev: 1.00, kp: 1.00, defl: 1.00, blurb: '55 years. Tight but fair.' },
-    hard:     { id: 'hard',     name: 'Hard',     years: 40, push: 0.80, stay: 1.9, ev: 1.15, kp: 0.95, defl: 1.20, blurb: '40 years. Needs early focus.' },
-    cruel:    { id: 'cruel',    name: 'Cruel',    years: 28, push: 1.12, stay: 1.9, ev: 1.30, kp: 1.0, defl: 1.45, blurb: '28 years. One mistake is fatal.' }
+    hard:     { id: 'hard',     name: 'Hard',     years: 40, push: 0.62, stay: 1.9, ev: 1.15, kp: 0.95, defl: 1.20, blurb: '40 years. Needs early focus. Four scripted crises, a shorter Boarding Day grace.',
+              crisis: { grace: 10, lead: 10, k: 3.0, list: ['famine', 'grid', 'coup', 'sabotage'], at: [0.42, 0.55, 0.68, 0.82] } },
+    cruel:    { id: 'cruel',    name: 'Cruel',    years: 28, push: 1.5, stay: 1.9, ev: 1.30, kp: 1.0, defl: 1.45, blurb: '28 years. One mistake is fatal. Six scripted crises, a very short Boarding Day grace.',
+              crisis: { grace: 8, lead: 8, k: 2.35, list: ['plague', 'famine', 'grid', 'early', 'coup', 'sabotage'], at: [0.30, 0.42, 0.52, 0.62, 0.74, 0.86] } }
   };
   D.DIFF_ORDER = ['story', 'standard', 'hard', 'cruel'];
 
@@ -277,6 +279,30 @@
         { label: 'Reason with them', diff: 0.60, tip: 'Explain the science. 2 Political Capital. Works if they are not afraid.', cost: { pc: 2 }, fac: { faith: -1, meritists: 2 } }
       ]
     }
+  };
+  /* ---------- scripted crises (ROUND 4, Hard and Cruel only) ----------
+     Each is announced `lead` quarters ahead with a sheet and a countdown in the Next strip, and strikes on a fixed turn (a fraction of the warning, TUNING; no dice).
+     q = cost to prepare, in QUARTERS OF CURRENT INCOME (MODEL: the cost scales with the economy, so it bites the same at any push); it is paid from income first (a levy), not from the pool.
+     Preparing, or meeting the free answer (the state test in rules.js R.crisisNow), averts the blow. Bracing takes it: pen is what it does (TUNING, about twice the preparing cost). */
+  D.CRISES = {
+    famine:   { title: 'The harvests are failing', who: 'Food ministry', pic: 'camp', q: 2,
+      text: 'A drought and a blight are about to meet. In {left} quarters the stores will be hit: {pen}. Ship grain ahead of it for {cost} Industry (taken from income), or build {ok}. You have {now}.',
+      pen: 'food falls by 70, stability falls by 10 and output drops 55% for 14 quarters', ok: '{GRAN_OK} granaries in coalition cities' },
+    grid:     { title: 'The grids are failing', who: 'Grid operators', pic: 'glass', q: 2,
+      text: 'Storm damage and old transformers: in {left} quarters the grids drop. {pen}. Buy spares for {cost} Industry (taken from income), or keep {ok}. Spare power is {now}.',
+      pen: 'every launch pad stands idle for 6 quarters, Knowledge falls 70% and output 30% for 10 quarters', ok: '{SPARE_MW} MW of spare power (about two reactors)' },
+    coup:     { title: '{bloc} is about to walk out', who: 'Council of Blocs', pic: 'council', q: 2.5, pcs: 3,
+      text: '{bloc} is the shakiest part of the coalition: stability {stab}, trust {trust}. In {left} quarters its government will fall and it will leave the coalition, with its cities, mines and berths. Send a delegation: {cost} Industry (from income) and 3 Capital raise its stability by 12 and trust by 10. Or lift it to stability {COUP_STAB} and trust {COUP_TRUST} yourself (relief depots, clinics, Martial order, aid at its capital).',
+      pen: '{bloc} leaves the coalition and must be won back, and trust and stability fall everywhere', ok: '{bloc} at stability {COUP_STAB} and trust {COUP_TRUST}' },
+    sabotage: { title: 'Saboteurs at the launch yards', who: 'Security service', pic: 'yardgate', q: 2.5,
+      text: 'The security service has a name and a date. In {left} quarters a cell will strike the stores at the pads. A guard detail costs {cost} Industry (taken from income). Without it, the part furthest along in lifting loses 60% of what is already lifted; if nothing is lifted yet, every pad stands idle 6 quarters.',
+      pen: 'the furthest-lifted part loses 60% of its lifted mass, and a built part is flagged for a fault', ok: '' },
+    plague:   { title: 'A plague cuts the workforce', who: 'Health ministry', pic: 'lab', q: 2,
+      text: 'A fast respiratory illness is moving through the cities. In {left} quarters the wave peaks: {pen}. Vaccinate for {cost} Industry (taken from income), or have {ok}. You have {now}.',
+      pen: 'output falls 50% and Knowledge 40% for 14 quarters, stability falls by 3', ok: '{CLINICS_OK} clinics in coalition cities' },
+    early:    { title: 'The shower will come early', who: 'Observatory network', pic: 'port', q: 1,
+      text: 'Fresh tracking shows the debris stream is {shift} quarters closer than the warning said. In {left} quarters the first dangerous impact and Boarding Day both move {shift} quarters earlier. Re-fitting every telescope to the new orbit costs {cost} Industry (taken from income) and limits the move to {keep} quarters.',
+      pen: 'the first impact and Boarding Day move 8 quarters earlier', ok: '' }
   };
   D.LEADER_TITLES = ['President', 'Prime Minister', 'Chancellor', 'Premier', 'Secretary General', 'First Minister', 'Speaker', 'Governor-General'];
 

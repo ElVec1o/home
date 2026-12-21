@@ -19,7 +19,7 @@
 <link rel="preload" href="../../assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="../../style.css">
-<link rel="stylesheet" href="part.css">
+<link rel="stylesheet" href="part.css?r=5">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var proximaLost = false;
@@ -44,7 +44,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="titlebox">
     <div class="kick">PROXIMA II</div>
     <h1>PASSAGE</h1>
-    <p class="pitch">Seventy-one years between two suns. The ship is old, the crew has never seen a planet, and something aboard is wrong. Walk the corridors with a lamp, then sit at the council table and decide what the ship can bear.</p>
+    <p class="pitch">Seventy-one years to Proxima. Something aboard is wrong, and you woke early. Find out what with a lamp, then rule on it at the council.</p>
     <div class="mainmenu">
       <button class="primary" id="m-continue" hidden>Continue</button>
       <button class="primary" id="m-chain" hidden>Chained start</button>
@@ -52,6 +52,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
       <button class="primary" id="m-new">Quick start</button>
       <div id="newbox" hidden>
         <div class="worlds" id="pkgs"></div>
+        <div class="pkgnote" id="pkgnote" aria-live="polite"></div>
         <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" data-tip="A new random seed">Roll</button></div>
         <button class="primary" id="m-go">Wake up</button>
       </div>
@@ -87,7 +88,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <div id="hudA">
           <div class="hudtl" id="vitals"></div>
           <div id="cross" hidden></div><div id="aimlabel" hidden></div><button id="lockhint" hidden type="button">Click to look around</button>
-          <div class="hudtr"><button id="b-note" data-tip="The corkboard (N)"><i class="ic ic-keys"></i> Corkboard</button><button id="b-lamp" data-tip="Lamp (F)">Lamp</button><button id="b-rod" data-tip="Stun rod (Space)">Rod</button></div>
+          <div class="hudtr"><button id="b-note" data-tip="The corkboard (N)"><i class="ic ic-keys"></i> Corkboard</button><button id="b-hint" data-tip="Show or hide where to go next (H)">Goal</button><button id="b-lamp" data-tip="Lamp (F)">Lamp</button><button id="b-rod" data-tip="Stun rod (Space)">Rod</button></div>
           <div id="hideveil" hidden><div class="slats"></div><div class="hidemsg"><b>Hidden</b><span>Press E or Esc, or tap, to come out</span></div><button id="b-leave" type="button">Come out of the locker</button></div>
           <div class="subs" id="subs"></div>
           <div class="hudbot"><div id="prompt"></div><div id="inv"></div></div>
@@ -108,7 +109,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <button class="primary" id="b-q" data-tip="Adjourn: let one quarter of a year pass (N)">Adjourn: quarter</button>
         <button id="b-y" data-tip="Let one year pass, or stop when a matter reaches your desk (Y)">Year</button>
         <button id="b-run" data-tip="Run until something needs you (E)">To next matter</button>
-        <span class="hint inl" id="runhint"></span>
+        <button id="b-end" hidden data-tip="Show the end sheet again">The end sheet</button><span class="hint inl" id="runhint"></span>
       </div>
     </div>
     <div class="side" id="side"></div>
@@ -120,16 +121,16 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=1.0"></script>
+<script src="../../version.js?v=1.01"></script>
 <script src="../../core/manifest.js"></script>
 <script src="../../core/gfx.js"></script>
 <script src="../../core/shell.js"></script>
 <script src="../../intro/ark.js"></script>
-<script src="data.js"></script>
+<script src="data.js?r=2"></script>
 <script src="rules.js"></script>
 <script src="layout.js?r=3"></script>
 <script src="footprints.js?r=2"></script>
-<script src="world.js?r=3"></script>
+<script src="world.js?r=4"></script>
 <script src="bot.js"></script>
 <script src="kit.js"></script>
 <script src="props.js"></script>
@@ -139,10 +140,10 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script src="people.js?r=2"></script>
 <script src="council3d.js?r=2"></script>
 <script src="scene.js?r=4"></script>
-<script src="sfx.js?r=1"></script>
-<script src="ui.js"></script>
-<script src="hud.js?r=2"></script>
-<script src="tutorial.js?r=2"></script>
-<script src="main.js?r=5"></script>
+<script src="sfx.js?r=2"></script>
+<script src="ui.js?r=2"></script>
+<script src="hud.js?r=3"></script>
+<script src="tutorial.js?r=3"></script>
+<script src="main.js?r=8"></script>
 </body>
 </html>

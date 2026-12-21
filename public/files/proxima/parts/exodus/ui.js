@@ -43,7 +43,7 @@
     $('r-date').textContent = 'Q' + d.q + ' ' + d.year;
     const before = clk.toDoom > 0, lab = $('r-doomlab'), b = $('r-doom');
     if (before) { lab.textContent = 'Warning ends'; b.textContent = clk.toDoom + ' q'; $('r-doombar').style.width = Math.round(100 * S.turn / S.doomTurn) + '%'; $('rd-doom').dataset.tip = 'The warning ends and the first dangerous impact falls: ' + clk.doomDate + '.\nThe Ark must leave before Boarding Day, ' + clk.deadlineDate + '.'; }
-    else { lab.textContent = 'Boarding Day'; b.textContent = Math.max(0, clk.toDeadline) + ' q'; $('r-doombar').style.width = Math.round(100 * (S.turn - S.doomTurn) / 28) + '%'; $('rd-doom').dataset.tip = 'The shower has begun. Boarding Day is ' + clk.deadlineDate + '.'; }
+    else { lab.textContent = 'Boarding Day'; b.textContent = Math.max(0, clk.toDeadline) + ' q'; $('r-doombar').style.width = Math.round(100 * (S.turn - S.doomTurn) / Math.max(1, S.deadline - S.doomTurn)) + '%'; $('rd-doom').dataset.tip = 'The shower has begun. Boarding Day is ' + clk.deadlineDate + '.'; }
     $('rd-doom').classList.toggle('danger', !before || clk.toDoom < 12);
     { // v0.84: the Ark meter is always on screen: share of the Ark's mass lifted, quarters to go at this pace, and what limits it
       const rep = R.arkReport(S), left = S.deadline - S.turn, late = rep.eta != null && rep.pct < 1 && rep.eta > left;
@@ -53,7 +53,7 @@
       $('rd-ark').dataset.tip = 'The Ark: ' + Math.round(rep.lifted) + ' of ' + Math.round(rep.total) + ' kt lifted' + (rep.pct < 1 && rep.eta != null ? ', about ' + rep.eta + ' quarters to go, held back by ' + why + '.' : '.') + (rep.short.length ? '\nShort: ' + rep.short.slice(0, 3).map((x) => x.text).join('; ') + '.' : '') + '\nBoarding Day is in ' + Math.max(0, left) + ' quarters. Click for Ark design.';
     }
     const inc = Math.round(S.d.income);
-    $('r-ind').innerHTML = fmt(S.ind) + '<em>+' + inc + '</em>'; $('rd-ind').dataset.tip = 'Industry in the common pool, and its income per quarter.\nIt pays for buildings and for lifting the Ark. It is scarce: cities keep most of their output for their own build queues.';
+    $('r-ind').innerHTML = fmt(S.ind) + '<em>+' + inc + '</em>'; $('rd-ind').dataset.tip = 'Industry in the common pool, and its income per quarter.\nIt pays for buildings and for lifting the Ark. It is scarce: cities keep most of their output for their own build queues.' + (S.debt > 0.5 ? '\nA crisis levy of ' + Math.round(S.debt) + ' is taken from the income first.' : '');
     $('r-kp').innerHTML = Math.round(S.d.kp) + '<em>/q</em>'; $('rd-kp').dataset.tip = 'Knowledge per quarter from cities, laboratories and specialists.\nIt goes to the nodes you have switched on in the Knowledge Map.';
     $('r-pc').textContent = S.pc.toFixed(0); { const full = S.pc >= 30; $('rd-pc').classList.toggle('warn', full); $('rd-pc').dataset.tip = full ? 'Political Capital is at ' + Math.round(S.pc) + ' of 40 and is wasted at 40. Spend it: Emergency production (+35% Industry) and Crash research (+40% Knowledge) in Edicts (E), or press a point in a negotiation.' : 'Political Capital: edicts, pressing a point in a negotiation. It grows about one a quarter, up to 40.'; }
     const p = S.power; $('r-pow').textContent = Math.round(p.sup) + '/' + Math.round(p.dem); $('r-pow').className = p.ratio < 0.99 ? 'low' : '';
@@ -242,7 +242,7 @@
   function fxLine(fx) {
     if (!fx) return ''; const out = [], sg = (n) => (n > 0 ? '+' : '') + n;
     if (fx.ind) out.push(sg(fx.ind) + ' Industry'); if (fx.kp) out.push(sg(fx.kp) + ' Knowledge'); if (fx.pc) out.push(sg(fx.pc) + ' Capital');
-    if (fx.trust) out.push('trust ' + sg(fx.trust) + ' everywhere'); if (fx.stab) out.push('stability ' + sg(fx.stab)); if (fx.seats) out.push(fx.seats + ' berths owed to others');
+    if (fx.levy) out.push('costs ' + fx.levy + ' Industry out of income' + (fx.pcs ? ' and ' + fx.pcs + ' Capital' : '')); if (fx.trust) out.push('trust ' + sg(fx.trust) + ' everywhere'); if (fx.stab) out.push('stability ' + sg(fx.stab)); if (fx.seats) out.push(fx.seats + ' berths owed to others');
     for (const k in (fx.fac || {})) out.push((FAC[k] || k) + ' ' + sg(fx.fac[k])); if (fx.cutClear) out.push('opens the cut lines');
     return out.length ? 'Effect: ' + out.join(', ') + '.' : '';
   }

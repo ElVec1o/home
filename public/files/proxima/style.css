@@ -105,9 +105,9 @@ button { --cap-now: var(--cap, var(--steel-2)); --ind-now: var(--ind, var(--edge
 button:hover { --cap-now: var(--cap-hover, var(--steel-3)); --ind-now: var(--ind-hover, var(--ember)); }
 button:active, button.on:active { filter: brightness(.8); translate: 0 calc(1 * var(--u)); }
 button:focus-visible { outline: 0; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--lamp); }
-button:disabled { cursor: not-allowed; --cap-now: var(--steel-0); --ind-now: var(--steel-1); color: #5d6684; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--steel-1); filter: none; translate: 0 0; }
+button:disabled { cursor: not-allowed; --cap-now: var(--steel-0); --ind-now: var(--steel-1); color: #8a93b2; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--steel-1); filter: none;      /* contrast round: disabled text was #5d6684 (3.2:1); now 6:1, still clearly dimmer than the bone of a live key, and the lamp bar is out */ translate: 0 0; }
 button.primary { --cap: var(--ember); --cap-hover: #ff9d57; --cap-hi: var(--ember-hi); --ind: var(--ember-hi); --ind-hover: #fff; color: var(--ink); }
-button.primary:disabled { --cap-now: var(--steel-0); color: #5d6684; }
+button.primary:disabled { --cap-now: var(--steel-0); color: #8a93b2; }
 button.big { font-size: calc(20 * var(--u)); padding: calc(13 * var(--u)) calc(30 * var(--u)) calc(13 * var(--u)) calc(34 * var(--u)); }
 /* latching keys (speed, segmented levers, quality, sound): the bar is the pilot lamp */
 .speeds button.on, .seg button.on, .gfx button.on, #mute:not(.off), button.on { color: var(--lamp); --cap-now: var(--steel-1); --ind-now: var(--lamp); box-shadow: inset 0 0 0 calc(1 * var(--u)) rgba(142, 230, 255, .35); }
@@ -140,7 +140,7 @@ kbd { font: 600 calc(11.5 * var(--u))/1 var(--mono); display: inline-block; padd
 #boot .line { font: 400 calc(12 * var(--u))/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--galena); min-height: calc(16 * var(--u)); }
 #boot .go { font: 600 calc(15 * var(--u))/1 var(--mono); letter-spacing: .3em; color: var(--lamp); animation: blink 1.6s steps(2, jump-none) infinite; }
 #boot .hint { font: 400 calc(12 * var(--u))/1 var(--mono); letter-spacing: .12em; color: var(--galena); }
-@keyframes blink { 50% { opacity: .35; } }
+@keyframes blink { 50% { opacity: .72; } }      /* contrast round: the PRESS ANY KEY blink bottomed out at 35 percent (2.5:1); the floor is now 72 percent (over 6:1) */
 @media (prefers-reduced-motion: reduce) { #boot .go { animation: none; } }
 
 /* ---------- title ---------- */
@@ -219,6 +219,7 @@ canvas#map:focus-visible { outline: calc(2 * var(--u)) solid var(--lamp); }
 .kv b.ok { color: var(--green); } .kv b.bad { color: var(--red); } .kv b.want { color: var(--ochre); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(16 * var(--u)); }
 .hint { font: 400 calc(12 * var(--u))/1.35 var(--text); color: var(--galena); margin-top: calc(6 * var(--u)); }
+.paper .hint, .paper small { color: var(--ink-2); }      /* contrast round: galena on paper was 1.9:1 (the Menu note, the Boarding Day note) */
 
 /* ring gauges */
 .gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6 * var(--u)); }

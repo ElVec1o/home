@@ -81,12 +81,12 @@
     // columns: a drafting sheet with a header band
     D.DOMAINS.forEach((d, i) => {
       const x = i * COLW + 10; c.fillStyle = i % 2 ? 'rgba(255,255,255,0.014)' : 'rgba(255,255,255,0.034)'; c.fillRect(x, 0, COLW - 4, maxY);
-      c.fillStyle = 'hsl(' + hue[i] + ',40%,34%)'; c.fillRect(x, 6, COLW - 4, 46); c.fillStyle = '#06070d'; c.fillRect(x, 6, 5, 46);
+      c.fillStyle = 'hsl(' + hue[i] + ',38%,20%)'; c.fillRect(x, 6, COLW - 4, 46);      // contrast round: lightness 34 percent gave white-on-olive 3.8:1 and the red 'needs a lab' line 2:1; 20 percent keeps every hue above 4.5:1 c.fillStyle = '#06070d'; c.fillRect(x, 6, 5, 46);
       c.fillStyle = '#e6ebf5'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.letterSpacing = '0.8px';
       let dfs = 15; do { c.font = '700 ' + dfs + 'px "Source Serif Pro", Georgia, serif'; dfs -= 0.5; } while (dfs > 10 && c.measureText(d.name.toUpperCase()).width > COLW - 26);     // the serif capitals are wide: shrink to fit instead of squeezing the glyphs
       c.fillText(d.name.toUpperCase(), x + 13, 22, COLW - 26); c.letterSpacing = '0px';
       const lab = D.LAB_KINDS[D.DOMAIN_LAB[d.id]], have = R.labsOf(S, D.DOMAIN_LAB[d.id]).length;
-      c.font = '600 11.5px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillStyle = have ? '#8fe0b3' : '#ff8a78'; c.fillText(have ? lab.name + ' x' + have : 'needs ' + lab.name, x + 13, 40, COLW - 26);
+      c.font = '600 11.5px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillStyle = have ? '#8fe0b3' : '#ffa090'; c.fillText(have ? lab.name + ' x' + have : 'needs ' + lab.name, x + 13, 40, COLW - 26);
     });
     // links within a domain: thin elbows. Links across domains are shown by the tab on the plate, and by the lit chain of the selected node.
     const link = (a, b, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); const ax = a.x + NW / 2, ay = a.y + NH, bx = b.x + NW / 2, by = b.y, my = (ay + by) / 2; c.moveTo(ax, ay); c.lineTo(ax, my); c.lineTo(bx, my); c.lineTo(bx, by); c.stroke(); };

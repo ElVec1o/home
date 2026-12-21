@@ -31,10 +31,10 @@ addEventListener('error', function (e) {
 addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
 </script>
 <script src="../../core/mobile.js"></script>
-<script>window.EXODUS_R = 129;</script>
+<script>window.EXODUS_R = 133;</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<link rel="stylesheet" href="../../style.css?r=129">
-<link rel="stylesheet" href="part.css?r=129">
+<link rel="stylesheet" href="../../style.css?r=133">
+<link rel="stylesheet" href="part.css?r=133">
 </head>
 <body class="exodus intro">
 
@@ -56,7 +56,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
       <button class="primary" id="m-new">Quick start</button>
       <div id="newbox" hidden>
         <div class="worlds" id="packs"></div>
-        <div class="diffrow" id="diffrow"><span>Warning</span><div class="seg" id="diffs"></div></div>
+        <div class="diffrow" id="diffrow"><span>Warning</span><div class="seg" id="diffs"></div><p class="hint" id="diffnote"></p></div>
         <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" data-tip="A new random seed">Roll</button></div>
         <div class="chainrow" id="chainrow" hidden></div>
         <label class="guiderow" for="g-guide"><input type="checkbox" id="g-guide" checked> <span>Guided tutorial</span></label>
@@ -93,6 +93,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
     <div class="ticker" id="ticker"></div>
     <div class="todo" id="todo" hidden><small>Next</small><div class="tbody"><div id="todo-list"></div></div><button class="tx" id="todo-x" aria-label="Hide this strip" data-tip="Hide this strip. It comes back as a small Next tab, and again when a decision arrives.">&times;</button></div>
     <button class="todopill" id="todo-pill" hidden aria-label="Show what to do next">Next</button>
+    <div class="charter" id="charter" hidden role="status" aria-live="polite"><b class="chn"></b><span class="cht"></span><i class="chbar"><i></i></i></div>
     <div class="qrep" id="qrep" hidden></div>
     <aside id="side">
       <div class="plate minimap"><h2>World <em id="mm-sub"></em></h2><canvas id="mini" width="460" height="236"></canvas></div>
@@ -165,20 +166,22 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=1.0"></script>
-<script src="../../core/manifest.js?r=129"></script>
-<script src="mapdata.js?r=129"></script>
-<script src="data.js?r=129"></script>
-<script src="world.js?r=129"></script>
-<script src="rules.js?r=129"></script>
-<script src="bots.js?r=129"></script>
-<script src="../../core/gfx.js?r=129"></script>
-<script src="../../core/shell.js?r=129"></script>
-<script src="icons.js?r=129"></script>
-<script src="people.js?r=129"></script>
-<script src="flat.js?r=129"></script>
-<script src="ui.js?r=129"></script>
-<script src="tutorial.js?r=129"></script>
-<script src="main.js?r=129"></script>
+<script src="../../version.js?v=1.01"></script>
+<script src="../../core/manifest.js?r=133"></script>
+<script src="mapdata.js?r=133"></script>
+<script src="data.js?r=133"></script>
+<script src="world.js?r=133"></script>
+<script src="rules.js?r=133"></script>
+<script src="bots.js?r=133"></script>
+<script src="../../core/gfx.js?r=133"></script>
+<script src="../../core/shell.js?r=133"></script>
+<script src="../../core/audio.js?r=133"></script>
+<script src="sfx.js?r=133"></script>
+<script src="icons.js?r=133"></script>
+<script src="people.js?r=133"></script>
+<script src="flat.js?r=133"></script>
+<script src="ui.js?r=133"></script>
+<script src="tutorial.js?r=133"></script>
+<script src="main.js?r=133"></script>
 </body>
 </html>

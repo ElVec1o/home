@@ -43,15 +43,15 @@
       done: (T) => T.n.use >= 1 },
     { id: 'door', glow: ['b-use'], mark: doorTarget, text: () => 'Go to the ring and walk at the door. It opens by itself and shuts behind you. Some doors need a lever, a pass or a code.',
       done: (T, i) => T.n.door >= 1 || i.room !== T.room0 },
-    { id: 'lamp', glow: ['b-lamp', 'b-lamp2'], text: () => touch() ? 'Tap Lamp to light your lamp. It is a real torch: it shines where you look. Dark rooms raise your dread.' : 'Press F (or L, or the Lamp button) to light your lamp. It shines where you look. Dark rooms raise your dread.',
+    { id: 'lamp', glow: ['b-lamp', 'b-lamp2'], text: () => touch() ? 'Tap Lamp to light your lamp. It shines where you look. Dark rooms raise dread. A cell lasts 4 min: switch it off in lit rooms.' : 'Press F (or the Lamp button) to light the lamp. It shines where you look. Dark rooms raise dread. A cell lasts 4 min: switch it off in lit rooms.',
       done: (T, i) => !!i.lamp },
     { id: 'pick', glow: ['b-use'], mark: (S) => nearestTarget(S, (t, w) => t.kind === 'item' && !w.taken[t.spawn.id]), text: () => 'Pick something up: walk to it, look at it, and ' + (touch() ? 'tap Use.' : 'press E.') + ' Your things are along the bottom.',
       done: (T) => T.n.pick >= 1 },
-    { id: 'talk', glow: ['b-use'], mark: (S) => nearestTarget(S, (t) => t.kind === 'npc'), text: () => 'Talk to someone: look at them and use them, then Ask, Press or Offer a favour (keys 1, 2, 3). Press costs trust, a favour costs a spare.',
+    { id: 'talk', glow: ['b-use'], mark: (S) => nearestTarget(S, (t) => t.kind === 'npc'), text: () => 'Talk to someone: the medic in the Medbay, the elder in the council chamber. Use them, then Ask, Press or Offer a favour (1, 2, 3).',      // session 7: the step gave no place; a player in the cryo bay had nobody to find
       done: (T) => T.n.ask >= 1 },
     { id: 'read', glow: ['b-use'], mark: (S) => nearestTarget(S, (t, w) => /^(read|poi):/.test(t.iid) && !w.read[t.iid.split(':')[1]]), text: () => 'Read a note or search a place for a clue. Clues go on the corkboard.',
       done: (T) => T.n.read >= 1 },
-    { id: 'hide', glow: ['b-use'], mark: (S) => nearestTarget(S, (t) => t.prop && /^lockers?$/.test(t.prop.t) && !t.prop.kind), text: () => 'Hide in a locker: use it, choose Hide. You look out through the louvres. ' + (touch() ? 'Tap Come out to leave.' : 'Press E to come out.'),
+    { id: 'hide', glow: ['b-use'], mark: (S) => nearestTarget(S, (t) => t.prop && /^lockers?$/.test(t.prop.t) && !t.prop.kind), text: () => 'Hide in a locker: use it, choose Hide. GRIP and SEEN warn of the hunter; a locker and the lamp out (F) beat it. ' + (touch() ? 'Tap Come out to leave.' : 'Press E to come out.'),
       done: (T) => T.n.hid >= 1 && T.n.out >= 1 },
     { id: 'board', glow: ['b-note'], text: () => touch() ? 'Open the corkboard (the Corkboard button) and pin a clue to a cause.' : 'Open the corkboard: press Q or N, or the Corkboard button. Pin each clue to the cause it supports.',
       done: (T, i) => i.panel === 'notebook' || T.n.board >= 1 },
@@ -69,7 +69,8 @@
       '#tut .bar{height:calc(3 * var(--u,1px));background:#2a2c33;margin-top:calc(7 * var(--u,1px));border-radius:2px;overflow:hidden}#tut .bar i{display:block;height:100%;background:#d9a35a;transition:width .3s}' +
       '#tut.ok{border-color:#7fbf8a}#tut.ok .tn{color:#9bd6a4}' +
       '.tutglow{animation:tutglow 1.1s ease-in-out infinite;outline:calc(2 * var(--u,1px)) solid #ffb27a;outline-offset:calc(2 * var(--u,1px))}@keyframes tutglow{50%{box-shadow:0 0 calc(14 * var(--u,1px)) #ffb27a}}' +
-      '#tut.bm{top:auto;bottom:calc(64 * var(--u,1px))}body.tutoring .goalline{display:none!important}html.ptouch #tut{width:clamp(200px,36%,300px);top:4px}@media (max-height:480px){#tut{padding:calc(5 * var(--u,1px)) calc(8 * var(--u,1px));font-size:calc(11.5 * var(--u,1px));line-height:1.3}#tut .bar{display:none}#tut .tb{margin-top:calc(4 * var(--u,1px))}#tut button{min-height:calc(22 * var(--u,1px));padding:calc(2 * var(--u,1px)) calc(7 * var(--u,1px))}#tut .tn{margin-bottom:calc(2 * var(--u,1px))}}';
+      '#tut.bm{top:auto;bottom:calc(64 * var(--u,1px))}body.tutoring .goalline{display:none!important}html.ptouch #tut{width:clamp(200px,36%,300px);top:4px}html.ptouch #tut button{min-height:44px;min-width:44px;padding:4px 10px}@media (max-height:480px){#tut{padding:calc(5 * var(--u,1px)) calc(8 * var(--u,1px));font-size:calc(11.5 * var(--u,1px));line-height:1.3}#tut .bar{display:none}#tut .tb{margin-top:calc(4 * var(--u,1px))}#tut button{min-height:calc(22 * var(--u,1px));padding:calc(2 * var(--u,1px)) calc(7 * var(--u,1px))}#tut .tn{margin-bottom:calc(2 * var(--u,1px))}}' +
+      '@media (max-height:480px){html.ptouch #tut{left:150px;right:188px;top:4px;translate:none;width:auto;display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;padding:4px 8px}html.ptouch #tut .tn{grid-column:1;margin:0 0 1px}html.ptouch #tut>div:nth-child(2){grid-column:1}html.ptouch #tut .tb{grid-column:2;grid-row:1 / 3;margin:0;flex-direction:row;gap:4px}html.ptouch #tut button{min-width:44px;padding:4px 8px}}';      /* session 7: at 812 x 375 the coach box was 289 x 117 px over the middle of the picture; now a strip between the vitals and the corkboard button, with the two buttons beside the text */
     document.head.appendChild(s);
   }
   function mount() { if (box) return box; css(); const host = document.getElementById('stagebox') || document.body; box = document.createElement('div'); box.id = 'tut'; box.hidden = true; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); host.appendChild(box);

@@ -52,18 +52,27 @@
   }
 
   /* ---------- the sounds ---------- */
+  /* the floors (TUNING): plate = the steel deck (the original foot); concrete = poured and worn, dull; tile = clinic tile, a sharp tick; soil = the planting trays, soft; vacuum = a boot heard through the suit, almost nothing */
+  const SURFACES = {
+    plate: { heel: 1, hlp: 420, hf: 1, ring: 1, rf: 1, rd: 1, toe: 1, tf: 1 },
+    concrete: { heel: 1.05, hlp: 340, hf: 0.9, ring: 0.3, rf: 0.8, rd: 0.6, toe: 0.75, tf: 0.8 },
+    tile: { heel: 0.6, hlp: 520, hf: 1.2, ring: 0.7, rf: 1.9, rd: 0.5, toe: 1.25, tf: 1.35 },
+    soil: { heel: 0.75, hlp: 230, hf: 0.7, ring: 0, rf: 1, rd: 1, toe: 0.3, tf: 0.6 },
+    vacuum: { heel: 0.3, hlp: 180, hf: 0.7, ring: 0, rf: 1, rd: 1, toe: 0.08, tf: 0.5 }
+  };
   const FX = {
     /* a foot on a steel deck: a low thud of the heel into the plate, a short ring of the plate (a note of its own: each floor panel is tuned a little differently), a lighter toe tap after it.
        info: { run, x, z, n (step count) } */
     step(g, t, o) {
       o = o || {}; const R = rng(((o.n || 0) * 2654435761) >>> 0 || 7), run = o.run ? 1 : 0, panel = hash2(Math.floor((o.x || 0) / 1.2), Math.floor((o.z || 0) / 1.2));
-      const ring = 520 + panel * 520, lvl = (0.8 + R() * 0.3) * (run ? 1.25 : 1), side = (o.n || 0) % 2 ? 0.14 : -0.14, pit = 0.92 + R() * 0.16;
-      const f0 = (84 + panel * 40) * pit;
-      osc(g, g.sfx, t, { f: f0 * 1.7, to: f0 * 0.75, d: 0.1, a: 0.002, g: 0.24 * lvl, lp: 420, pan: side });                                      // the heel into the plate
-      nz(g, g.sfx, t, { kind: 'brown', d: 0.09, a: 0.002, g: 0.3 * lvl, f: [{ t: 'lowpass', f: 480 * pit, q: 0.6 }], off: R() * 3, pan: side });
-      nz(g, g.sfx, t, { kind: 'pink', d: 0.17, a: 0.004, g: 0.32 * lvl, f: [{ t: 'bandpass', f: ring * pit, q: 6 }, { t: 'lowpass', f: 2600 }], off: R() * 3, pan: side });      // the plate rings
-      osc(g, g.sfx, t + 0.004, { f: ring * pit * 0.5, d: 0.14, a: 0.003, g: 0.035 * lvl, lp: 1400, pan: side });
-      nz(g, g.sfx, t + (run ? 0.05 : 0.075), { kind: 'pink', d: 0.045, a: 0.002, g: 0.42 * lvl, f: [{ t: 'bandpass', f: 950 * pit, q: 0.8 }, { t: 'lowpass', f: 1900 }], off: R() * 3, pan: side });     // the toe
+      const SF = SURFACES[o.surf] || SURFACES.plate;      // third playthrough: one steel-deck foot everywhere; now the floor of the room sets the heel, the ring of the plate and the toe (TUNING, measured by tools/stepsound.js)
+      const ring = (520 + panel * 520) * SF.rf, lvl = (0.8 + R() * 0.3) * (run ? 1.25 : 1) * (o.lv || 1), side = (o.n || 0) % 2 ? 0.14 : -0.14, pit = 0.92 + R() * 0.16;
+      const f0 = (84 + panel * 40) * pit * SF.hf;
+      osc(g, g.sfx, t, { f: f0 * 1.7, to: f0 * 0.75, d: 0.1, a: 0.002, g: 0.24 * lvl * SF.heel, lp: SF.hlp, pan: side });                                      // the heel into the plate
+      nz(g, g.sfx, t, { kind: 'brown', d: 0.09, a: 0.002, g: 0.3 * lvl * SF.heel, f: [{ t: 'lowpass', f: SF.hlp * 1.14 * pit, q: 0.6 }], off: R() * 3, pan: side });
+      if (SF.ring > 0) nz(g, g.sfx, t, { kind: 'pink', d: 0.17 * SF.rd, a: 0.004, g: 0.32 * lvl * SF.ring, f: [{ t: 'bandpass', f: ring * pit, q: 6 }, { t: 'lowpass', f: 2600 }], off: R() * 3, pan: side });      // the plate rings
+      if (SF.ring > 0) osc(g, g.sfx, t + 0.004, { f: ring * pit * 0.5, d: 0.14 * SF.rd, a: 0.003, g: 0.035 * lvl * SF.ring, lp: 1400, pan: side });
+      nz(g, g.sfx, t + (run ? 0.05 : 0.075), { kind: 'pink', d: 0.045, a: 0.002, g: 0.42 * lvl * SF.toe, f: [{ t: 'bandpass', f: 950 * pit * SF.tf, q: 0.8 }, { t: 'lowpass', f: 1900 * SF.tf }], off: R() * 3, pan: side });     // the toe
     },
     /* a door: a servo (its pitch follows the leaf), a rush of air, and at the end of the travel a clunk with a short ring of the frame */
     door(g, t, o) {
@@ -105,20 +114,33 @@
     sting(g, t) { osc(g, g.sfx, t, { f: 55, to: 44, d: 1.3, a: 0.25, g: 0.14, type: 'sawtooth', lp: 240 }); osc(g, g.sfx, t, { f: 82, to: 66, d: 1.3, a: 0.3, g: 0.06, lp: 260 }); nz(g, g.sfx, t, { kind: 'pink', d: 0.9, a: 0.3, g: 0.05, f: [{ t: 'bandpass', f: 700, to: 420, q: 1.2 }, { t: 'lowpass', f: 1500 }] }); },
     bang(g, t) { nz(g, g.sfx, t, { kind: 'brown', d: 0.6, a: 0.003, g: 0.6, f: [{ t: 'lowpass', f: 520, to: 140 }] }); osc(g, g.sfx, t, { f: 64, to: 30, d: 0.5, a: 0.003, g: 0.5, lp: 260 }); },
     phantom(g, t, o) { const R = rng(((o && o.n) || 1) * 77); nz(g, g.sfx, t, { kind: 'pink', d: 0.7, a: 0.3, g: 0.06, f: [{ t: 'bandpass', f: 800 + R() * 500, to: 380, q: 2 }, { t: 'lowpass', f: 1600 }], pan: R() * 1.2 - 0.6 }); osc(g, g.sfx, t + 0.35, { f: 160 + R() * 60, to: 120, d: 0.12, a: 0.004, g: 0.12, lp: 500 }); },
+    heart(g, t) { for (const k of [0, 0.34]) { osc(g, g.sfx, t + k, { f: 62, to: 40, d: 0.2, a: 0.004, g: 0.5, lp: 180 }); nz(g, g.sfx, t + k, { kind: 'brown', d: 0.12, a: 0.003, g: 0.25, f: [{ t: 'lowpass', f: 220 }] }); } },
+    /* session 7: the council had no sound of its own. matter = a matter lands on the desk (paper, then a low bell); year = the quarters turning over (two clock ticks and a deep, slow swell);
+       verdict = the case is closed (three falling notes under a knock); arrive / fail = the two kinds of end (a warm rising chord; a low detuned fall); chair = you sit (a creak and a soft thud). All TUNING, quiet. */
+    matter(g, t) { nz(g, g.sfx, t, { kind: 'pink', d: 0.22, a: 0.02, g: 0.1, f: [{ t: 'bandpass', f: 3200, to: 1800, q: 1.2 }, { t: 'lowpass', f: 4200 }] }); osc(g, g.sfx, t + 0.16, { f: 196, d: 1.1, a: 0.01, g: 0.12, lp: 900 }); osc(g, g.sfx, t + 0.16, { f: 392, d: 0.8, a: 0.01, g: 0.04, lp: 1200 }); osc(g, g.sfx, t + 0.16, { f: 590, d: 0.5, a: 0.01, g: 0.02, lp: 1500 }); },
+    year(g, t) { for (const k of [0, 0.19]) { osc(g, g.sfx, t + k, { f: 1180, to: 900, d: 0.04, a: 0.002, g: 0.07, type: 'triangle', lp: 2400 }); } osc(g, g.sfx, t + 0.3, { f: 58, to: 74, d: 1.4, a: 0.5, g: 0.22, lp: 200 }); nz(g, g.sfx, t + 0.3, { kind: 'brown', d: 1.3, a: 0.5, g: 0.2, f: [{ t: 'lowpass', f: 260 }] }); },
+    verdict(g, t) { osc(g, g.sfx, t, { f: 80, to: 48, d: 0.25, a: 0.002, g: 0.4, lp: 260 }); [[392, 0.12], [330, 0.34], [262, 0.58]].forEach(([f, d]) => { osc(g, g.sfx, t + d, { f, d: 0.8, a: 0.006, g: 0.11, lp: 1800 }); osc(g, g.sfx, t + d, { f: f * 2.01, d: 0.5, a: 0.006, g: 0.03, lp: 2400 }); }); },
+    arrive(g, t) { [[196, 0], [247, 0.18], [294, 0.36], [392, 0.54], [494, 0.72]].forEach(([f, d]) => { osc(g, g.sfx, t + d, { f, d: 2.6, a: 0.5, g: 0.09, lp: 2200 }); osc(g, g.sfx, t + d, { f: f * 2, d: 2.0, a: 0.6, g: 0.025, lp: 2600 }); }); nz(g, g.sfx, t, { kind: 'pink', d: 3, a: 1.2, g: 0.04, f: [{ t: 'bandpass', f: 1800, q: 0.7 }, { t: 'lowpass', f: 3200 }] }); },
+    fail(g, t) { osc(g, g.sfx, t, { f: 110, to: 52, d: 3.2, a: 0.05, g: 0.2, type: 'sawtooth', lp: 260 }); osc(g, g.sfx, t, { f: 116, to: 49, d: 3.2, a: 0.05, g: 0.14, type: 'sawtooth', lp: 240 }); osc(g, g.sfx, t + 0.05, { f: 55, to: 36, d: 2.6, a: 0.2, g: 0.3, lp: 150 }); nz(g, g.sfx, t, { kind: 'brown', d: 2.8, a: 0.4, g: 0.25, f: [{ t: 'lowpass', f: 300, to: 90 }] }); },
+    chair(g, t) { osc(g, g.sfx, t, { f: 130, to: 175, d: 0.32, a: 0.08, g: 0.035, type: 'sawtooth', lp: 480 }); nz(g, g.sfx, t + 0.2, { kind: 'brown', d: 0.14, a: 0.004, g: 0.4, f: [{ t: 'lowpass', f: 380 }] }); osc(g, g.sfx, t + 0.2, { f: 82, to: 50, d: 0.2, a: 0.003, g: 0.3, lp: 240 }); },
     fault(g, t) { osc(g, g.sfx, t, { f: 760, d: 0.1, a: 0.004, g: 0.07, type: 'triangle', lp: 2400 }); osc(g, g.sfx, t + 0.18, { f: 760, d: 0.1, a: 0.004, g: 0.07, type: 'triangle', lp: 2400 }); }
   };
   const ALIAS = { door_open: ['door', {}], door_close: ['door', { close: true }], lamp_off: ['lamp', { off: true }], ok: ['beep', { kind: 'ok' }], key: ['beep', { kind: 'key' }], deny: ['beep', { kind: 'deny' }], chirp: ['beep', { kind: 'chirp' }], hide: ['locker', { close: true }], unhide: ['locker', {}] };
   /* where each sound sits in the mix (TUNING; measured by tools/soundtest.js): the footstep is the commonest sound and the quietest, a door or a locker is a body of metal moving, a blow is the loudest */
-  const LEVEL = { step: 0.3, door: 0.5, lamp: 0.7, beep: 0.8, locker: 0.55, pick: 0.9, click: 0.9, hover: 1, hit: 0.75, rod: 1, sting: 0.8, bang: 0.7, phantom: 1, fault: 1 };
+  const LEVEL = { step: 0.3, door: 0.5, lamp: 0.7, beep: 0.8, locker: 0.55, pick: 0.9, click: 0.9, hover: 1, hit: 0.75, rod: 1, sting: 0.8, bang: 0.7, phantom: 1, fault: 1, heart: 0.9, matter: 0.7, year: 0.8, verdict: 0.7, arrive: 0.7, fail: 0.8, chair: 0.7 };
   const at = (ctx, g, name, t, opts) => {
     let key = name, fn = FX[name], o = opts; if (!fn && ALIAS[name]) { key = ALIAS[name][0]; fn = FX[key]; o = Object.assign({}, ALIAS[name][1], opts); } if (!fn) return;
     const lv = ctx.createGain(); lv.gain.value = (LEVEL[key] || 1) * ((o && o.lv) || 1); lv.connect(g.sfx); const gg = Object.create(g); gg.sfx = lv; fn(gg, t, o);
   };
 
   /* ---------- the ambience: a drone, the air in the ducts, and machinery a long way off ---------- */
+  /* the seam between two 24 s beds (third playthrough, measured by tools/looptest.js): the old bed used to decay as an exponential (tau .9) under a linear ramp of the new one, which dipped the level by up to 6 dB at the join,
+     and its oscillators were cut at 24.1 s while still at 5% (a click in the dark mix). Now both follow a quarter sine over the same XFADE_T seconds, the old one finished before it stops. TUNING. */
+  const XFADE_T = 2.4, XFADE_IN = new Float32Array(128), XFADE_OUT = new Float32Array(128); for (let i = 0; i < 128; i++) { XFADE_IN[i] = Math.max(0.0001, Math.pow(Math.sin(i / 127 * Math.PI / 2), 0.8)); XFADE_OUT[i] = Math.pow(Math.cos(i / 127 * Math.PI / 2), 0.8); }
+  function fadeOut(bed, t, c) { const p = bed.gain.gain; try { p.cancelScheduledValues(t); p.setValueAtTime(1, t); p.setValueCurveAtTime(XFADE_OUT, t, XFADE_T); } catch (e) { /* already done */ } }
   function ambience(g, t0, secs, o) {
     o = o || {}; const c = g.ctx, d = o.dread || 0, lit = o.lit !== false, nodes = [];
-    const gd = c.createGain(); gd.gain.value = 0; gd.gain.setValueAtTime(0.0001, t0); gd.gain.linearRampToValueAtTime(1, t0 + Math.min(3, secs * 0.3)); gd.connect(g.amb);
+    const gd = c.createGain(); gd.gain.value = 0; gd.gain.setValueAtTime(0.0001, t0); gd.gain.setValueCurveAtTime(XFADE_IN, t0, Math.min(XFADE_T, secs * 0.3)); gd.connect(g.amb);
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260 + d * 160; lp.Q.value = 0.6; lp.connect(gd);
     const dr = c.createGain(); dr.gain.value = 0.2; dr.connect(lp);
     [[55, 0.5, 0], [55.45, 0.4, 0], [82.4, 0.2, 0], [110.3, 0.1, 0], [41.2, 0.28, 0]].forEach(([f, v], i) => { const s = c.createOscillator(), q = c.createGain(); s.type = 'sine'; s.frequency.value = f * (lit ? 1 : 0.95); q.gain.value = v * (i === 3 ? 0.7 : 1); s.connect(q); q.connect(dr); s.start(t0); s.stop(t0 + secs + 0.1); nodes.push(s); });
@@ -152,7 +174,7 @@
     const go = ctx.state === 'running' ? Promise.resolve() : ctx.resume().catch(() => { /* refused */ });
     return go.then(() => { if (wantAmb) startAmbience(); return running(); });
   }
-  function startAmbience() { if (!running() || set.mute || amb) return; amb = ambience(G, ctx.currentTime + 0.05, 24, mood); amb.t = ctx.currentTime; clearTimeout(ambTimer); ambTimer = setTimeout(() => { const old = amb; amb = null; if (old) { try { old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.9); } catch (e) { /* gone */ } } if (wantAmb) { startAmbience(); } }, 21500); }      // a 24 s bed laid end to end with a 2.5 s overlap
+  function startAmbience() { if (!running() || set.mute || amb) return; amb = ambience(G, ctx.currentTime + 0.05, 24, mood); amb.t = ctx.currentTime; clearTimeout(ambTimer); ambTimer = setTimeout(() => { const old = amb; amb = null; if (old) fadeOut(old, ctx.currentTime); if (wantAmb) { startAmbience(); } }, 21500); }      // a 24 s bed laid end to end with a 2.5 s overlap
   function ambientOn(on) { wantAmb = !!on; if (!on) { clearTimeout(ambTimer); if (amb && ctx) { try { amb.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5); } catch (e) { /* gone */ } } amb = null; } else if (running()) startAmbience(); }
   function setMood(m) { Object.assign(mood, m || {}); if (amb && ctx) { const k = clamp(mood.dread || 0, 0, 100) / 100; amb.lp.frequency.setTargetAtTime(260 + k * 200, ctx.currentTime, 0.5); amb.drone.gain.setTargetAtTime(0.2 + k * 0.1, ctx.currentTime, 0.8); } }
   function play(name, opts) {
@@ -166,8 +188,8 @@
   function sync() { if (!ctx) return; if (document.hidden || (window.Mobile && window.Mobile.blocked) || set.mute) { if (ctx.state === 'running') setTimeout(() => { if (ctx.state === 'running' && (document.hidden || set.mute)) ctx.suspend().catch(() => { /* none */ }); }, set.mute ? 150 : 0); } else if (ctx.state === 'suspended') ctx.resume().catch(() => { /* needs a gesture */ }); }
   document.addEventListener('visibilitychange', sync);
   const api = {
-    graph, at, FX, ambience, rng, unlock, play, step, duck, mood: setMood, ambient: ambientOn, CEIL,
-    get muted() { return set.mute; }, get volume() { return set.vol; }, get running() { return running(); }, get ctx() { return ctx; }, get g() { return G; },
+    graph, at, FX, ambience, fadeOut, rng, unlock, play, step, duck, mood: setMood, ambient: ambientOn, CEIL,
+    get muted() { return set.mute; }, get volume() { return set.vol; }, get running() { return running(); }, get ctx() { return ctx; }, get g() { return G; }, SURFACES, debug: () => ({ duck: G ? +G.duck.gain.value.toFixed(3) : null, amb: !!amb, running: running(), t: ctx ? ctx.currentTime : 0, steps: stepN }),
     setMuted(b) { set.mute = !!b; save(); if (G) G.apply(); if (!set.mute) { unlock(); } else { clearTimeout(ambTimer); amb = null; } sync(); try { dispatchEvent(new CustomEvent('proxima-sound', { detail: { mute: set.mute, vol: set.vol } })); } catch (e) { /* none */ } },
     toggle() { api.setMuted(!set.mute); return !set.mute; },
     setVolume(v) { set.vol = clamp(+v || 0, 0, 1); save(); if (G) G.apply(); }

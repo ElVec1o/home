@@ -229,7 +229,13 @@
     if (name === themeName && (themeSess || pending === name)) return;
     if (!ensure() || ctx.state !== 'running') {                                    // before a gesture: remember it, start on the first one
       pending = name; themeName = null;
-      if (!gestureWired && name) { gestureWired = true; const f = () => { removeEventListener('pointerdown', f, true); removeEventListener('keydown', f, true); gestureWired = false; unlock(); }; addEventListener('pointerdown', f, true); addEventListener('keydown', f, true); }
+      // A touch is not a permission to play sound until the finger lifts (browsers count keydown, mouse down, pointer-up and touch-end, not a touch's pointer-down):
+      // the first version listened to pointerdown only, asked once, was refused on phones and never asked again. Now it asks on every kind of gesture until the engine runs.
+      if (!gestureWired && name) {
+        gestureWired = true; const evs = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+        const f = () => { unlock(); setTimeout(() => { if (ctx && ctx.state === 'running') { evs.forEach(e => removeEventListener(e, f, true)); gestureWired = false; } }, 250); };
+        evs.forEach(e => addEventListener(e, f, true));
+      }
       return;
     }
     if (themeSess) { themeSess.stop(2.2); themeSess = null; clearInterval(themeTimer); }

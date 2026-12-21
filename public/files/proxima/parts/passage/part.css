@@ -325,3 +325,44 @@ html.ptouch .passage #aimlabel { top: calc(50% + 22px); }
 #caught.show { opacity: 1; transition: opacity .25s ease; }
 #caught b { font: 800 clamp(22px, 4vw, 40px)/1 "Source Serif Pro", Georgia, serif; letter-spacing: .18em; text-transform: uppercase; color: #d1495b; }
 #caught span { max-width: 34em; font: 400 clamp(13px, 1.8vw, 17px)/1.4 "Source Sans Pro", system-ui, sans-serif; color: #aab0c4; }
+
+/* v0.1 contrast pass (tools/contrast.js): a selected orange card or button takes dark text, never the pale grey of the unselected ones */
+.passage #newbox .worlds button.on small { color: var(--ink); font-weight: 600; }
+
+/* v0.2 the Presence can win: GRIP (hits this watch) and SEEN (the lamp seen in the dark) under the vitals, and a red edge while SEEN climbs */
+.passage .vrow.grip b.pips { display: flex; gap: calc(3 * var(--u)); min-width: 0; flex: 1; justify-content: flex-start; }
+.passage .vrow.grip b.pips i { width: calc(11 * var(--u)); height: calc(8 * var(--u)); background: #000; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--red); } .passage .vrow.grip b.pips i.on { background: var(--red); }
+.passage .vrow.grip b:last-child, .passage .vrow.seen span { color: var(--red); } .passage .vrow.grip b:last-child { min-width: calc(30 * var(--u)); white-space: nowrap; flex: none; }
+.passage #hudA.exposed { box-shadow: inset 0 0 calc(110 * var(--u)) calc(22 * var(--u)) rgba(255, 77, 125, .5); }
+.passage .slot.empty { opacity: 1; } .passage .slot.empty small { color: #8a93ab; }
+/* disabled: still readable (about 5:1), clearly dead beside the live 15:1 text: no cap, flat plate, hairline frame */
+.passage button:disabled, .passage button.primary:disabled { color: #7d87a6; }
+.passage .paper button:disabled, .passage .paper button.primary:disabled { color: #8993b4; }
+.passage .fz small { color: var(--bone-2); }
+.passage .panelbox .hint.bad, .passage #dossier .stamp, .passage #endsheet .cost { color: #9a1b44; } .passage #dossier .stamp { border-color: #9a1b44; } .passage #endsheet .cost { border-left-color: #9a1b44; }
+.passage .panelbox .hint.good { color: #0d5a3c; }
+/* the chosen package's description as a line under the cards where the cards themselves have no room for it (short windows) */
+.passage #newbox .pkgnote { display: none; }
+@media (max-height: 760px) { .passage #newbox .pkgnote { display: block; margin-top: calc(6 * var(--u)); font: 400 calc(12.5 * var(--u))/1.35 var(--text); color: var(--bone-2); } .passage #newbox .pkgnote b { color: var(--ochre-hi); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } }
+@media (max-height: 760px) { .passage .titlebox.picking .pitch { display: none; } }
+.passage .fz em, .passage .fz.on em { color: #c9d0e2; }
+
+/* v0.6x touch targets (TUNING, session 6): on a touch device every control that takes a tap is at least 44 x 44 CSS px, at every window size (tools/touchaudit.js measures them all) */
+html.ptouch .passage button, html.ptouch .passage .backlink, html.ptouch .passage select, html.ptouch .passage input:not([type=range]):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+html.ptouch .passage button { min-width: 44px; }
+html.ptouch .passage .backlink { display: inline-flex; align-items: center; }
+html.ptouch .passage .seedrow { display: flex; align-items: center; gap: 8px; }
+html.ptouch .passage .seedrow label { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+html.ptouch .passage #seed { min-width: 90px; }
+html.ptouch .passage input[type=range] { min-height: 44px; }
+html.ptouch .passage .slot { min-width: 44px; min-height: 44px; }
+html.ptouch .passage #panel-x { min-width: 44px; min-height: 44px; }
+
+/* session 6: the Goal button exists for touch only (no H key there) */
+html:not(.ptouch) .passage #b-hint { display: none; }
+
+.passage .plate.care { border-left: calc(3 * var(--u)) solid var(--ochre); }
+.passage .hint.care { color: #ffd9a8; font-size: calc(13 * var(--u)); line-height: 1.35; }
+html.ptouch .passage .hint.care { font-size: 12px; }
+/* session 6 (touch play, act 1): the labour +/- buttons showed solid squares: the classes ic-minus and ic-plus did not exist (only the variables --i-minus and --i-plus in style.css), so the mask was empty */
+.passage .ic-minus { --i: var(--i-minus); } .passage .ic-plus { --i: var(--i-plus); }

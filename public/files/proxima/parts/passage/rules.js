@@ -461,10 +461,11 @@
     const p = candor(S, c, approach);
     if (roleClue) {
       if (rnd(S) < p) { findClue(S, roleClue.id, 'interview'); res.clue = roleClue.id; res.msg = roleClue.text; }
-      else { c.cool = 2; res.msg = c.name + ' looks at the floor. "I have nothing to say." ' + (approach === 'press' ? 'You pressed too hard.' : 'Perhaps another approach.'); res.fail = true; }
+      else { c.cool = 2; res.msg = c.name + ' looks at the floor. ' + D.VOICE_SHUT[(c.id * 3 + c.talked) % D.VOICE_SHUT.length] + ' ' + (approach === 'press' ? 'You pressed too hard.' : 'Perhaps another approach.'); res.fail = true; }
     } else {
-      const opinion = c.loy > 65 ? 'speaks warmly of the council' : c.loy < 35 ? 'is bitter about the council' : 'keeps a neutral face';
-      res.msg = c.name + ' (' + D.FACTIONS[c.faction].name + ', ' + (c.role ? D.SPECIAL_ROLES[c.role].title : D.DEPTS[c.dept].name) + ') ' + opinion + '. ' + (c.cell ? 'Something in the eyes does not match the words.' : 'Nothing useful for the case.');
+      const mood = c.loy > 65 ? 'warm' : c.loy < 35 ? 'bitter' : 'cool', V = (D.VOICE[c.faction] || D.VOICE.leavers)[mood], pick = (arr) => arr[(c.id * 5 + c.talked) % arr.length];
+      const line = approach === 'press' ? pick(D.VOICE_PRESS) : approach === 'favour' ? pick(D.VOICE_FAVOUR) : pick(V);      // session 7: a voice, by faction and mood, chosen without the random stream
+      res.msg = c.name + ' (' + D.FACTIONS[c.faction].name + ', ' + (c.role ? D.SPECIAL_ROLES[c.role].title : D.DEPTS[c.dept].name) + '): ' + line + ' ' + (c.cell ? 'Something in the eyes does not match the words.' : 'Nothing for the case here.');
       if (c.cell && rnd(S) < 0.4) { c.sus = true; res.msg += ' You note them down.'; }
     }
     return res;
@@ -508,7 +509,9 @@
     const sus = suspect && suspect !== 'warden' && suspect !== 'none' ? S.crew.find((c) => c.id === suspect) : null;
     let innocentHarmed = false;
     if (T0.culprit === 'cell') {
-      if (!sus || !sus.cell) { innocentHarmed = true; if (sus) { sus.jailed = true; sus.fate = 'jailed'; sus.loy = 0; } applyFx(S, { legit: -6, order: -3 }); extra = ' But you named the wrong person' + (sus ? ' (' + sus.name + ' is jailed for nothing)' : '') + '.'; S.tally.wrong++; }
+      if (!sus) { applyFx(S, { legit: -3 }); extra = ' You named no one, so the people behind it walk free, and some say you were afraid.'; }      // session 7: "No one in particular" is the default in the card and used to count as naming an innocent (arrive_harmed, "an innocent was punished", when nobody was). Now nobody is punished; it costs a little standing.
+      else if (!sus.cell) { innocentHarmed = true; if (sus) { sus.jailed = true; sus.fate = 'jailed'; sus.loy = 0; } applyFx(S, { legit: -6, order: -3 }); extra = ' But you named the wrong person (' + sus.name + ' is jailed for nothing).'; S.tally.wrong++; }
+      else extra = ' ' + sus.name + ' was part of it, and the ship has seen it named.';
       for (const id of m.cellIds) { const c = S.crew.find((x) => x.id === id); if (c && approach === 'expose') { c.jailed = true; c.fate = 'jailed'; } else if (c) c.cell = false; }
     }
     applyFx(S, rf.fx);
@@ -800,7 +803,7 @@
     if (!good) return 'partial';
     if (!sol) return 'arrive_unsolved';
     if (sol.hyp !== S.truth) return 'arrive_wrong';
-    if (m.wrong >= 2 || sol.innocentHarmed) return 'arrive_wrong';
+    if (m.wrong >= 2 || sol.innocentHarmed) return 'arrive_harmed';
     const t = S.truth, a = sol.approach;
     if (t === 'A') return a === 'accept' ? 'arrive_custodian_accepted' : a === 'seize' ? 'arrive_custodian_seized' : 'arrive_custodian_disproved';
     if (t === 'B1') return 'arrive_returners';
@@ -898,13 +901,33 @@
     S.alloc[d] = nv; return nv !== cur;
   }
   const labourLeft = (S) => D.LABOUR - D.DEPT_IDS.reduce((a, x) => a + S.alloc[x], 0);
+  /* session 6 (clean-arrival playthrough): a fair player was never told what keeps the ship alive. With the ship as handed over (9 of 12 labour points used) it wears out by about year 51 to 68
+     (idle bot: breach or blackout in 33 of 40 seeds); all 12 points on the weak spots reach the end in 33 of 40. This is the council's guidance line (no rule reads it): idle labour first, then the lowest vital dial and who repairs it.
+     Repair is MODEL (SYS above): power <- Engineering; life support <- Agronomy, Engineering; hull and shielding <- Security, Engineering; food <- Agronomy. */
+  const CARE_BELOW = 55;      // TUNING: a vital dial under this gets named
+  function burnCare(S) {                // session 6: a clean arrival wants 88 of 100 braking; a player who kept the ship alive still ended in a long capture with no word of why. Say it while there is time (TUNING: the sums only read the live pace)
+    if (!inBurn(S)) return !has(S, 'd4') && S.act >= 2 && S.year >= burnStart(S) - 18 ? 'The braking burn starts in year ' + burnStart(S) + ' and without a Deceleration plan it is flown blind and falls short (Table, Research: Reactor fuel handling, Magnetic nozzle repair, Efficiency tuning and Course correction lead to it)' : null;
+    const br = burnRates(S), qLeft = Math.max(0, (S.trip - S.year) * 4 - S.q), proj = S.burn.prog + br.rate * qLeft;
+    if (proj >= T.ARRIVE_GOOD + 6) return null;      // the Drive wears fast under the burn (82 to 44 in seven years with 4 on Engineering), so the line speaks while the pace still looks fine
+    return 'The braking burn stands at ' + Math.round(S.burn.prog) + ' of 100 and, at this pace, reaches about ' + Math.round(proj) + ' by arrival; a clean orbit needs ' + T.ARRIVE_GOOD + '. The Drive and Shielding set the pace (Engineering and Security keep them up)' + (has(S, 'd4') ? ', and the burn plan on the Burn plan card matters (drive, sail or hybrid)' : ', and a Deceleration plan (Table, Research) ends the blind burn');
+  }
+  function shipCare(S) {
+    if (!S || S.over) return null;
+    const left = labourLeft(S);
+    if (left > 0) return left + ' of your ' + D.LABOUR + ' labour points are idle (Table, Labour): Engineering keeps Power, the Hull and the Drive up, Agronomy keeps Food and Life Support up, and the ship wears down every quarter';
+    const rows = [['power', 'Power', 'Engineering'], ['life', 'Life support', 'Agronomy and Engineering'], ['hull', 'Hull', 'Security and Engineering'], ['food', 'Food', 'Agronomy'], ['shield', 'Shielding', 'Security and Engineering']];
+    const low = rows.map((r) => [S.dials[r[0]], r[1], r[2]]).filter((x) => x[0] < CARE_BELOW).sort((x, y) => x[0] - y[0])[0];
+    const bc = burnCare(S);
+    if (!low) return bc;
+    return (bc ? bc + '. Also: ' : '') + low[1] + ' is down to ' + Math.round(low[0]) + ': ' + low[2] + ' repair it, so move labour points to them (Table, Labour)' + (S.spares < 15 ? '. Spares are nearly gone, which slows every repair: Engineering makes more' : '') + (S.dials.power < 30 ? '. At zero Power for two quarters the passage ends' : '');
+  }
   function appoint(S, dept, cid) {
     const c = S.crew.find((x) => x.id === cid); if (!c || !c.alive || c.jailed) return false;
     for (const d of D.DEPT_IDS) if (S.lead[d] === cid && d !== dept) S.lead[d] = null;
     S.lead[dept] = cid; reassignLeads(S); S.lead[dept] = cid; c.loy = clamp(c.loy + 6, 0, 100); return true;
   }
 
-  const Rules = { create, advance, setPolicy, setAlloc, labourLeft, appoint, startResearch, stopResearch, setApproach, redo, techStatus, techCost, setBurnPlan, decide, optView, chips,
+  const Rules = { create, advance, setPolicy, setAlloc, labourLeft, shipCare, appoint, startResearch, stopResearch, setApproach, redo, techStatus, techCost, setBurnPlan, decide, optView, chips,
     pinClue, move, examine, puzzleView, puzzleChoose, interview, rest, toggleSuspect, conclude, evidence, confidence, poiState, poisAt, cluesAt, peopleAt, candor, roomOpen, gateOpen, cluesPresent,
     effort, effAll, capacity, sysAvg, shown, actOf, burnStart, inBurn, burnRates, manifestOut, optsOf, leadSkill, has, techPower, T, SYS_IDS, finish, arrivalEnding, applyFx, findClue, playBeat, log, rnd };
   root.PassageRules = Rules;

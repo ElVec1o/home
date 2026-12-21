@@ -64,6 +64,7 @@
     makePeople(S);
     spawnStart(S, pk);
     scheduleImpacts(S, diff);
+    crisisSetup(S, diff);
     S.ark.rel = 0.78;
     derive(S);
     log(S, 'start', D.INTRO);
@@ -208,7 +209,7 @@
   function derive(S) {
     const d = { prod: 0, pool: 0, income: 0, kp: 0, food: 0, eat: 0, cityYield: {}, labs: 0, pops: 0, stab: 0, cities: 0 };
     const co = coalition(S);
-    const edI = S.edicts.crash_ind > S.turn ? 1.35 : 1;
+    const edI = (S.edicts.crash_ind > S.turn ? 1.35 : 1) * slumpMult(S).prod, slKP = slumpMult(S).kp;
     let stabSum = 0, popSum = 0;
     for (const sb of S.blocs) { const b = Wd.BLOCS[sb.i]; sb.pop = b.pop * (1 - sb.popLost); }
     for (const b of co) { stabSum += b.stab * Wd.BLOCS[b.i].pop; popSum += Wd.BLOCS[b.i].pop; }
@@ -220,7 +221,7 @@
       const bldP = (cs.bld.workshop ? D.CITY_BUILDS.workshop.prod : 0), bldK = (cs.bld.academy ? D.CITY_BUILDS.academy.know : 0), bldF = (cs.bld.granary ? D.CITY_BUILDS.granary.food : 0);
       const dust = S.dust[c.hex] || 0;
       const prod = (CITY_PROD[c.cls] * (0.5 + bd.ind / 10) + bldP) * mood * alive * edI * (1 - dust * 0.4);
-      const know = (CITY_KNOW[c.cls] * (0.4 + bd.kno / 8) + bldK) * mood * alive;
+      const know = (CITY_KNOW[c.cls] * (0.4 + bd.kno / 8) + bldK) * mood * alive * slKP;
       const food = (CITY_FOOD[c.cls] + bldF) * (1 - S.winter * 0.6) * (1 - dust * 0.7) * alive, eat = CITY_EAT[c.cls] * alive;
       d.cityYield[c.k] = { prod, know, food, eat, mood };
       d.prod += prod; d.kp += know; d.food += food; d.eat += eat; d.cities++; d.income += prod * (cs.queue.length ? POOL_SHARE : 0.25) * POOL_SCALE * D.DIFF[S.diff].push;      // what runCities will pay into the pool this quarter
@@ -234,7 +235,7 @@
     for (const h in S.imps) {
       const m = S.imps[h]; if (!m.done || !coalitionHex(S, +h)) continue;
       const bd = Wd.BLOCS[blocOf(+h)];
-      if (m.type === 'lab') { const g = 3.2 * (0.5 + bd.kno / 8) * ratio * spBoost[m.kind]; labKP += g; d.labs++; }
+      if (m.type === 'lab') { const g = 3.2 * (0.5 + bd.kno / 8) * ratio * spBoost[m.kind] * slKP; labKP += g; d.labs++; }
       if (m.type === 'farm') { farms += (4 + 0.8 * uOf(S, 'hydro') + 0.6 * uOf(S, 'loop')) * ratio * (1 - (S.dust[+h] || 0)); }
     }
     d.kp += labKP; d.food += farms; d.pool = d.prod * POOL_SHARE * POOL_SCALE * D.DIFF[S.diff].push;
@@ -468,7 +469,8 @@
       const y = S.d.cityYield[c.k]; if (!y) continue;
       const cs = S.cities[c.k];
       const toPool = y.prod * (cs.queue.length ? POOL_SHARE : 0.25), toQ = cs.queue.length ? y.prod - toPool : 0;
-      S.ind += toPool * POOL_SCALE * D.DIFF[S.diff].push;
+      let inc = toPool * POOL_SCALE * D.DIFF[S.diff].push; if (S.debt > 0) { const pay = Math.min(S.debt, inc); S.debt -= pay; inc -= pay; }      // ROUND4: a crisis levy is paid out of income first
+      S.ind += inc;
       if (cs.queue.length) {
         const q = cs.queue[0]; q.prog += toQ;
         if (q.prog >= q.cost) {
@@ -780,6 +782,98 @@
     if (S.cutStreak < 0) S.cutStreak = 0;
   }
 
+
+  /* ---------- scripted crises (ROUND 4: Hard and Cruel; see D.CRISES and DELEGATED_CHOICES) ---------- */
+  const GRAN_OK = 8, SPARE_MW = 28, CLINICS_OK = 8, COUP_STAB = 55, COUP_TRUST = 50;      // TUNING: the free answers (the state that averts the blow without paying)
+  const EARLY_SHIFT = 8, EARLY_KEEP = 2;                                                  // TUNING: quarters the first impact and Boarding Day move; with the retracking, how many
+  function crisisSetup(S, diff) {
+    S.crises = []; S.slump = []; S.debt = 0;
+    const c = diff.crisis; if (!c || S.pkg !== 'standard') return;
+    S.deadline = S.doomTurn + c.grace;
+    c.list.forEach((key, i) => S.crises.push({ key, due: Math.round(S.doomTurn * c.at[i]), open: Math.max(1, Math.round(S.doomTurn * c.at[i]) - c.lead), state: 'wait', cost: 0, bloc: -1 }));
+  }
+  function slumpMult(S) { let prod = 1, kp = 1; for (const s of (S.slump || [])) if (s.until > S.turn) { prod *= s.prod; kp *= s.kp; } return { prod, kp }; }
+  R.slumpMult = slumpMult;
+  function cityHeld(S, b) { let n = 0; for (const c of Wd.CITIES) if (S.blocs[c.bloc].status === 'coalition' && S.cities[c.k].bld[b]) n++; return n; }
+  function crisisNow(S, c) {        // [the free answer is met right now, what it reads]
+    switch (c.key) {
+      case 'famine': { const n = cityHeld(S, 'granary'); return [n >= GRAN_OK, n + ' of ' + GRAN_OK + ' granaries']; }
+      case 'grid': { const sp = S.power.sup - S.power.dem; return [sp >= SPARE_MW, 'spare power ' + Math.round(sp) + ' of ' + SPARE_MW + ' MW']; }
+      case 'plague': { const n = cityHeld(S, 'clinic'); return [n >= CLINICS_OK, n + ' of ' + CLINICS_OK + ' clinics']; }
+      case 'coup': { const b = S.blocs[c.bloc]; if (!b) return [false, '']; return [b.status === 'coalition' && b.stab >= COUP_STAB && b.trust >= COUP_TRUST, 'stability ' + Math.round(b.stab) + ', trust ' + Math.round(b.trust)]; }
+      default: return [false, ''];
+    }
+  }
+  R.crisisNow = crisisNow;
+  function fill(t, v) { return t.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m)); }
+  function crisisVars(S, c) {
+    const def = D.CRISES[c.key], b = S.blocs[c.bloc], now = crisisNow(S, c)[1];
+    const v = { left: Math.max(0, c.due - S.turn), cost: c.cost, now, GRAN_OK, SPARE_MW, CLINICS_OK, COUP_STAB, COUP_TRUST, shift: EARLY_SHIFT, keep: EARLY_KEEP, bloc: b ? Wd.BLOCS[c.bloc].name : '', stab: b ? Math.round(b.stab) : 0, trust: b ? Math.round(b.trust) : 0 };
+    v.ok = fill(def.ok, v); v.pen = fill(def.pen, v); return v;
+  }
+  function crisisTitle(S, c) { return fill(D.CRISES[c.key].title, crisisVars(S, c)); }
+  function crisisInfo(S) {      // what the Next strip and the rail show: every announced crisis not yet over
+    const out = [];
+    for (const c of (S.crises || [])) {
+      if (c.state !== 'open' && c.state !== 'prepared') continue;
+      const v = crisisVars(S, c), now = crisisNow(S, c), def = D.CRISES[c.key];
+      out.push({ key: c.key, title: crisisTitle(S, c), left: v.left, due: c.due, state: c.state, cost: c.cost, pcs: def.pcs || 0, met: now[0], now: now[1], ok: v.ok, pen: v.pen });
+    }
+    return out;
+  }
+  R.crisisInfo = crisisInfo;
+  function crisisPrepare(S, key) {
+    const c = (S.crises || []).find((x) => x.key === key && x.state === 'open'); if (!c) return false;
+    const def = D.CRISES[key]; if (def.pcs && S.pc < def.pcs) return false;
+    S.pc -= def.pcs || 0;
+    const now = Math.min(S.ind, c.cost); S.ind -= now; S.debt = (S.debt || 0) + c.cost - now; c.state = 'prepared'; S.stat.levy = (S.stat.levy || 0) + c.cost;
+    if (key === 'coup') { const b = S.blocs[c.bloc]; if (b) { b.stab = clamp(b.stab + 12, 0, 100); b.trust = clamp(b.trust + 10, 0, 100); } }
+    log(S, 'crisis', 'Prepared for: ' + crisisTitle(S, c).toLowerCase() + '. ' + c.cost + ' Industry will come out of income.');
+    derive(S); return true;
+  }
+  R.crisisPrepare = crisisPrepare;
+  function raiseCrisis(S, c) {
+    const def = D.CRISES[c.key];
+    if (c.key === 'coup') { let w = null; for (const b of coalition(S)) if (!w || b.stab + b.trust < w.stab + w.trust) w = b; if (!w) { c.state = 'over'; return; } c.bloc = w.i; }
+    c.cost = Math.max(20, Math.round(def.q * ((D.DIFF[S.diff].crisis || {}).k || 1) * Math.max(8, S.d.income)));
+    c.state = 'open'; const v = crisisVars(S, c);
+    S.pending.push({ kind: 'event', key: 'crisis_' + c.key, crisisKey: c.key, title: crisisTitle(S, c), text: fill(def.text, v), pic: def.pic, who: def.who,
+      options: [{ label: 'Prepare now', tip: 'Taken from income until paid. The blow is averted' + (c.key === 'early' ? ' down to ' + EARLY_KEEP + ' quarters' : '') + '.', fx: { levy: c.cost, pcs: def.pcs || 0 } },
+                { label: 'Decide later', tip: 'The Next strip keeps the countdown. You can still prepare until it strikes.', fx: {} }], model: pick(S, D.MALE.concat(D.FEMALE)) });
+    S.lastEvent = S.turn; log(S, 'crisis', 'Warning: ' + crisisTitle(S, c).toLowerCase() + ' in ' + v.left + ' quarters.');
+  }
+  function strikeCrisis(S, c) {
+    const def = D.CRISES[c.key], t = S.turn; let said = '';
+    const lose = (id) => { const st = S.ark.mods[id]; if (!st) return 0; const gone = st.lifted * 0.6; for (const r in (st.got || {})) st.got[r] *= 0.4; st.lifted -= gone; st.stage = 'lifting'; return gone; };
+    if (c.key === 'famine') { S.food = Math.max(-40, S.food - 70); for (const b of coalition(S)) b.stab = clamp(b.stab - 10, 0, 100); S.slump.push({ key: 'famine', until: t + 14, prod: 0.45, kp: 1 }); said = 'Famine: food -70, stability -10, output -55% for 14 quarters.'; }
+    else if (c.key === 'grid') { S.hold += 6; S.slump.push({ key: 'grid', until: t + 10, prod: 0.7, kp: 0.3 }); said = 'The grids drop: pads idle 6 quarters, Knowledge -70% and output -30% for 10 quarters.'; }
+    else if (c.key === 'plague') { for (const b of coalition(S)) b.stab = clamp(b.stab - 3, 0, 100); S.slump.push({ key: 'plague', until: t + 14, prod: 0.5, kp: 0.6 }); said = 'The plague peaks: output -50% and Knowledge -40% for 14 quarters.'; }
+    else if (c.key === 'coup') { const sb = S.blocs[c.bloc]; if (sb && sb.status === 'coalition') { sb.status = 'free'; sb.cd = t + 12; sb.trust = 20; sb.stab = Math.min(sb.stab, 35); said = Wd.BLOCS[c.bloc].name + ' leaves the coalition. Its cities and mines no longer count. An Envoy can win it back.'; for (const b of coalition(S)) { b.trust = clamp(b.trust - 5, 0, 100); b.stab = clamp(b.stab - 4, 0, 100); } } }
+    else if (c.key === 'sabotage') {
+      let best = null, bl = 0; for (const id of wanted(S)) { const st = S.ark.mods[id]; if (st && id !== 'yardcore' && (st.stage === 'plan' || st.stage === 'lifting') && st.lifted > bl) { bl = st.lifted; best = id; } }
+      if (best) { const g = lose(best); said = 'Sabotage: ' + g.toFixed(1) + ' kt of the ' + D.MODULES[best].name.toLowerCase() + ' lost.'; }
+      else { let tb = null; for (const id of wanted(S)) { const st = S.ark.mods[id]; if (st && id !== 'yardcore' && st.stage === 'built') tb = id; } if (tb) { const st = S.ark.mods[tb]; st.fault = true; st.tested = false; st.rel = Math.max(0.5, st.rel - 0.08); said = 'Sabotage: the ' + D.MODULES[tb].name.toLowerCase() + ' may now hide a fault. Test it again.'; } else { S.hold += 6; said = 'Sabotage: every pad stands idle for 6 quarters.'; } }
+    }
+    else if (c.key === 'early') { const sh = EARLY_SHIFT; shiftDoom(S, sh); said = 'The first impact and Boarding Day move ' + sh + ' quarters earlier.'; }
+    c.state = 'struck'; log(S, 'crisis', said);
+    S.pending.push({ kind: 'event', key: 'crisis_' + c.key + '_hit', crisisKey: null, title: crisisTitle(S, c) + ': it has struck', text: said, pic: def.pic, who: def.who, options: [{ label: 'Understood', tip: 'You can still recover. Look at the Next strip.', fx: {} }], model: pick(S, D.MALE.concat(D.FEMALE)) });
+  }
+  function shiftDoom(S, sh) { S.doomTurn -= sh; S.deadline -= sh; for (const im of S.impacts) if (!im.landed) im.t = Math.max(S.turn + 1, im.t - sh); }
+  function runCrises(S) {
+    S.slump = (S.slump || []).filter((s) => s.until > S.turn);
+    for (const c of (S.crises || [])) {
+      if (c.state === 'wait' && S.turn >= c.open) raiseCrisis(S, c);
+      else if (c.state === 'open' && S.turn >= c.due) {
+        if (c.key !== 'sabotage' && c.key !== 'early' && crisisNow(S, c)[0]) { c.state = 'averted'; log(S, 'crisis', crisisTitle(S, c) + ': averted, ' + crisisNow(S, c)[1] + '.'); }
+        else strikeCrisis(S, c);
+      } else if (c.state === 'prepared' && S.turn >= c.due) {
+        c.state = 'held';
+        if (c.key === 'early') { shiftDoom(S, EARLY_KEEP); log(S, 'crisis', 'The retracking holds: the first impact and Boarding Day move only ' + EARLY_KEEP + ' quarters earlier.'); }
+        else log(S, 'crisis', crisisTitle(S, c) + ': your preparations hold.');
+      }
+    }
+  }
+
   /* ---------- random events ---------- */
   function raisePending(S, key) { const e = D.EVENTS[key]; S.pending.push({ kind: 'event', key, title: e.title, text: e.text, pic: e.pic, who: e.who, options: e.options.map((o) => Object.assign({}, o)), model: pick(S, D.MALE.concat(D.FEMALE)) }); S.lastEvent = S.turn; S.eventsSeen[key] = (S.eventsSeen[key] || 0) + 1; }
   const EV_COOL = 40;      // TUNING (ROUND3): the same random event cannot come back within 40 quarters (the lab-publish decision came every 4 to 8)
@@ -808,6 +902,7 @@
     for (const k in (fx.fac || {})) S.fac[k] = clamp(S.fac[k] + fx.fac[k], 0, 100);
     if (fx.hold) S.hold += fx.hold; if (fx.risk) S.risk += fx.risk; if (fx.seats) S.seatsOwed += fx.seats; if (fx.policy) S.policy.selection = fx.policy;
     if (fx.cutClear) S.cuts = {};
+    if (fx.levy != null && ev.crisisKey) crisisPrepare(S, ev.crisisKey);
     if (fx.rob) for (const u of S.units) if (u.type === 'convoy' && u.load > 0) { u.load = Math.floor(u.load / 2); break; }
     log(S, 'event', ev.title + ': ' + op.label + '.');
     return true;
@@ -837,6 +932,7 @@
     S.pc = Math.min(40, S.pc + 0.9 + S.d.stab / 80 + (S.pledges.length ? 0.1 : 0));
     // pop loss counts against the human total
     if (!S.corp.seen && S.corp.status === 'hidden' && S.turn % 6 === 0) { /* hidden */ }
+    runCrises(S);
     runEvents(S);
     derive(S);
     checkEnd(S);

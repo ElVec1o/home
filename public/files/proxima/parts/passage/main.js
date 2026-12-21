@@ -20,7 +20,8 @@
   const PS = window.PassageSound || { unlock() { return Promise.resolve(false); }, play() {}, step() {}, duck() {}, mood() {}, ambient() {}, toggle() { return false; }, setVolume() {}, muted: true, volume: 0 };
   let ambOn = false;
   function audio() { PS.unlock().then((ok) => { if (ok) { ambOn = true; PS.ambient(true); } }); }
-  const SFX = { door: (open) => PS.play(open === false ? 'door_close' : 'door_open'), pick: () => PS.play('pick'), deny: () => PS.play('deny'), hit: () => PS.play('hit'), rod: () => PS.play('rod'), lamp: (on) => PS.play(on === false ? 'lamp_off' : 'lamp'), sting: () => PS.play('sting'), step: (o) => PS.step(o), key: () => PS.play('key'), click: () => PS.play('click'), ok: () => PS.play('ok'), hide: (on) => PS.play(on ? 'hide' : 'unhide'), bang: () => PS.play('bang'), phantom: () => PS.play('phantom'), chirp: () => PS.play('chirp') };
+  const STEP_SURF = { cryo: 'concrete', quarters: 'concrete', archive: 'concrete', bridge: 'concrete', blister: 'concrete', council: 'concrete', medbay: 'tile', galley: 'tile', garden: 'soil', sealed: 'vacuum' };      // TUNING: the floor under the foot (ring corridors, workshop, reactor and air-lock stay steel plate)
+  const SFX = { door: (open) => PS.play(open === false ? 'door_close' : 'door_open'), pick: () => PS.play('pick'), deny: () => PS.play('deny'), hit: () => PS.play('hit'), rod: () => PS.play('rod'), lamp: (on) => PS.play(on === false ? 'lamp_off' : 'lamp'), sting: () => PS.play('sting'), step: (o) => PS.step(o), key: () => PS.play('key'), click: () => PS.play('click'), ok: () => PS.play('ok'), hide: (on) => PS.play(on ? 'hide' : 'unhide'), bang: () => PS.play('bang'), phantom: () => PS.play('phantom'), chirp: () => PS.play('chirp'), heart: () => PS.play('heart'), matter: () => PS.play('matter'), year: () => PS.play('year'), verdict: () => PS.play('verdict'), arrive: () => PS.play('arrive'), fail: () => PS.play('fail'), chair: () => PS.play('chair') };
 
   /* ---------- the scene: built once, behind the title ---------- */
   function prebuild() {
@@ -50,7 +51,7 @@
   /* a footstep is played when the head's stride crosses a footfall (scene.js counts them), so the sound is in step with the bob at any frame rate */
   function footfalls(W) {
     const fp = view && view.fp; if (!fp) return; const n = fp.steps; if (n === lastSteps) return; const fresh = n > lastSteps; lastSteps = n;
-    if (fresh && mode === 'A' && !view.cine && !W.hide && !paused) PS.step({ run: W.speedNow > 2.6, x: W.pos.x, z: W.pos.z, lv: W.speedNow > 0.5 ? 1 : 0.5 });
+    if (fresh && mode === 'A' && !view.cine && !W.hide && !paused) PS.step({ run: W.speedNow > 2.6, x: W.pos.x, z: W.pos.z, lv: W.speedNow > 0.5 ? 1 : 0.5, surf: STEP_SURF[W.room] || 'plate' });
   }
 
   const held = (a, b2) => (keys[a] || keys[b2]) ? 1 : 0;
@@ -66,7 +67,7 @@
   }
   const clamp1 = (v) => Math.max(-1, Math.min(1, v));
   /* ---------- the head (v0.9x): yaw and pitch are smoothed toward where the mouse, the arrow keys or a walk want them ---------- */
-  const look = { dragged: false, yawT: null, pitchT: 0, idle: 9, ax: 0, ay: 0, free: false, locked: false, everLocked: false, px: 0, py: 0, pmoved: 0 };
+  const look = { invY: store.get('proxima-passage-invy') === 'on', lockAt: 0, dragged: false, yawT: null, pitchT: 0, idle: 9, ax: 0, ay: 0, free: false, locked: false, everLocked: false, px: 0, py: 0, pmoved: 0 };
   const MAXP = 1.35;
   function turnBy(dyaw, dpitch) { if (look.yawT == null) return; look.yawT -= dyaw; look.pitchT = Math.max(-MAXP, Math.min(MAXP, look.pitchT - dpitch)); look.idle = 0; }
   function headTick(dt) {
@@ -77,7 +78,8 @@
       if (W.goal && W.speedNow > 0.3 && W.vh != null) { look.yawT += angDiff(look.yawT, W.vh) * Math.min(1, dt * 3.4); look.pitchT += (0.04 - look.pitchT) * Math.min(1, dt * 2.5); }          // a walk to a spot turns the head to where it goes, gently
       else if (!W.goal && W.look && W.speedNow < 0.3) { const want = Math.atan2(W.look.x - W.pos.x, W.look.z - W.pos.z); const e = angDiff(look.yawT, want); look.yawT += e * Math.min(1, dt * 4); look.pitchT += (-0.12 - look.pitchT) * Math.min(1, dt * 3); if (Math.abs(e) < 0.04) W.look = null; }       // having arrived at something, look at it
     }
-    const ky = 1 - Math.exp(-dt * 34); fp.yaw += angDiff(fp.yaw, look.yawT) * ky; fp.pitch += (look.pitchT - fp.pitch) * ky;
+    const ky = 1 - Math.exp(-dt * (look.locked ? 70 : 34));      // v0.2: a captured mouse is nearly direct (about 15 ms behind); a drag or the arrow keys keep the softer 30 ms
+    fp.yaw += angDiff(fp.yaw, look.yawT) * ky; fp.pitch += (look.pitchT - fp.pitch) * ky;
     if (fp.yaw > Math.PI) { fp.yaw -= 2 * Math.PI; look.yawT -= 2 * Math.PI; } else if (fp.yaw < -Math.PI) { fp.yaw += 2 * Math.PI; look.yawT += 2 * Math.PI; }
   }
   /* what the crosshair (or, with a free cursor, the pointer) points at; the label and the outline follow it every frame and are cleared the moment nothing is aimed */
@@ -105,7 +107,7 @@
       for (const e of Wd.drain(S)) onEvent(e);
     } else { if (mode === 'A') { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; W.roll = 0; W.pitch = 0; W.moving = false; if (W.goal) Wd.cancelGoal(S, 'paused'); } for (const e of Wd.drain(S)) onEvent(e); }
     if (mode === 'A') aimTick(dt);
-    if (mode === 'A') Tut.tick(dt, { S, mode, cine: !!view.cine, paused, panel: cur && cur.kind, room: W.room, lamp: W.lamp, hidden: !!W.hide, aim: view.aimed, locked: look.locked, yaw: view.fp.yaw, pitch: view.fp.pitch });
+    if (mode === 'A' || Tut.index === 11) Tut.tick(dt, {      /* third playthrough (touch): the last step, "call the council", never finished because the tutorial only ticked while walking, so its box sat over the council's dials. */  S, mode, cine: !!view.cine, paused, panel: cur && cur.kind, room: W.room, lamp: W.lamp, hidden: !!W.hide, aim: view.aimed, locked: look.locked, yaw: view.fp.yaw, pitch: view.fp.pitch });
     if (Tut.active && stk.on && mode === 'A') Tut.input('stick');
     moodT -= dt; if (moodT <= 0) { moodT = 0.6; PS.mood({ dread: W.dread, lit: Wd.roomLit(S, W.room) }); }
     view.setGoalMark(mode === 'A' && W.goal && !view.cine ? { x: W.goal.x, z: W.goal.z, room: Wd.roomAt(W.goal.x, W.goal.z, W.room), path: W.goal.path, run: W.goal.run } : null);
@@ -120,6 +122,7 @@
     if (mode !== 'A') return; const W = S.world;
     setHtml('vitals', HUD.vitals(S)); setHtml('inv', HUD.inventory(S, ctx)); setHtml('prompt', paused || view.cine ? '' : HUD.prompt(S));
     $('b-lamp').classList.toggle('on', !!W.lamp); $('b-lamp').disabled = !W.inv.some((s) => s.id === 'lamp'); $('b-rod').disabled = !W.inv.some((s) => s.id === 'rod'); $('b-rod').textContent = 'Rod ' + (W.inv.some((s) => s.id === 'rod') ? W.rodC : '');
+    $('hudA').classList.toggle('exposed', (W.expose || 0) > 0.3); $('hudA').classList.toggle('gripped', (W.catches || 0) > 0);
     $('hideveil').hidden = !W.hide; $('b-use').textContent = W.hide ? 'Leave' : 'Use'; if (W.hide) $('b-use').dataset.l = '';
     const g = goalLine(); setHtml('goalline', g ? '<span>' + g + '</span>' : '');
   }
@@ -129,7 +132,7 @@
     const W = S.world; if (view && view.cine) return ''; if (S.pending.length) return 'A matter waits on the council desk. Sit at the chair to read it.';
     objT -= 0.12; if (objT <= 0 || objSteps !== W.steps) { objT = 0.5; objSteps = W.steps; obj = Wd.objective(S); const k = obj ? obj.iid + '|' + obj.room : ''; if (k !== objKey) { objKey = k; stillT = 0; } }
     if (!obj) return '';
-    if (!W.lamp && !Wd.roomLit(S, W.room) && Wd.has(W, 'lamp')) return '<b>Dark</b> The lights are out. ' + (document.documentElement.classList.contains('ptouch') ? 'Tap Lamp' : 'Press F') + ' to light your lamp.';
+    if (!W.lamp && !Wd.roomLit(S, W.room) && Wd.has(W, 'lamp') && ((W.lampT || 0) > 0 || Wd.has(W, 'cells'))) return '<b>Dark</b> The lights are out. ' + (document.documentElement.classList.contains('ptouch') ? 'Tap Lamp' : 'Press F') + ' to light your lamp.';
     if (playT > 60 && !hintOn && stillT < 20 && (window.innerWidth < 900 || window.innerHeight < 540)) return '';      // v0.5: on a small screen the line gets out of the way after the first minute (H brings it back, and it returns by itself if you stand still)
     const first = !W.excursions && W.steps < 3 ? (document.documentElement.classList.contains('ptouch') ? ' Drag the stick to walk, drag the picture to look, tap Use at things.' : (lockOK() ? ' Mouse to look, WASD to walk, E to use, F for the lamp, H to mark it.' : ' Drag the picture to look, WASD to walk, E to use, F for the lamp, H to mark it.')) : '';
     return '<b>Next</b> ' + UI.esc(obj.text) + '.' + (obj.note ? ' <small class="gnote">' + UI.esc(obj.note) + '.</small>' : '') + first;
@@ -169,6 +172,8 @@
         say('Everything goes dark. You wake in the medbay.', 'sys');
         let c = document.getElementById('caught'); if (!c) { c = document.createElement('div'); c.id = 'caught'; c.setAttribute('aria-live', 'polite'); (document.querySelector('.passage') || document.body).appendChild(c); }
         c.innerHTML = '<b>Caught</b><span>You were down for hours. Someone carried you to the medbay. You lost your lamp cell and a little standing.</span>'; c.className = 'show'; clearTimeout(c._t); c._t = setTimeout(() => { c.className = ''; }, 3200); break; }
+      case 'warn': { SFX.heart(); if (e.what === 'grip' || e.k === 1) setTimeout(SFX.sting, 350); view.shake = Math.max(view.shake || 0, 0.4); break; }
+      case 'taken': presenceTakes(e); break;
       case 'cut': playCine(e.id); break;
       case 'council': sitDown(); break;
       case 'talk': openPanel(HUD.talk(S, e, ctx), { kind: 'talk', cid: e.cid }); ctx.talkCid = e.cid; ctx.say = ''; break;
@@ -181,6 +186,13 @@
     }
   }
 
+  /* v0.2 the Presence keeps you: a black cut with a heartbeat, then the end sheet (what happened, what it means, Play again / title) */
+  function presenceTakes(e) {
+    releaseLock(); closePanel(); paused = true; SFX.hit(); setTimeout(SFX.sting, 300); setTimeout(SFX.heart, 900); if (view) view.hurt = 1;
+    let c = document.getElementById('caught'); if (!c) { c = document.createElement('div'); c.id = 'caught'; c.setAttribute('aria-live', 'polite'); (document.querySelector('.passage') || document.body).appendChild(c); }
+    c.innerHTML = '<b>The Presence</b><span>' + (e.how === 'exposed' ? 'Your lamp gave you away. It did not hurry.' : 'It had hold of you for the last time.') + '</span>'; c.className = 'show'; clearTimeout(c._t);
+    c._t = setTimeout(() => { c.className = ''; afterEnd(); renderEnd(); }, 2600);
+  }
   /* ---------- panels ---------- */
   let cur = null;
   function openPanel(p, st) { if (!p) return; if (look.locked) look.relock = true; releaseLock(); if (S && S.world) { const W0 = S.world; W0.sp = 0; W0.speedNow = 0; W0.turn = 0; if (W0.goal) Wd.cancelGoal(S, 'panel'); } cur = st || { kind: 'sheet' }; cur.build = cur.build || null; $('panel-title').textContent = p.title; $('panel-body').innerHTML = p.body; $('panel').hidden = false; paused = true; const f = $('panel-body').querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
@@ -260,7 +272,7 @@
   /* ---------- mode switch: the chair ---------- */
   function sitDown() {
     if (!S || S.over) return; const W = S.world; closePanel();
-    const go = () => playCine('sit', () => { Wd.endExcursion(S); enterCouncil(); });
+    SFX.chair(); const go = () => playCine('sit', () => { Wd.endExcursion(S); enterCouncil(); });
     if (C) go(); else { say('The chamber fills.', 'sys'); ensureCouncil().then(go); }
     void W;
   }
@@ -284,7 +296,7 @@
     const side = $('side'); const top = side.scrollTop;
     if (mode === 'B') {
       $('overtop').innerHTML = UI.dials(S); side.innerHTML = UI.sideB(S, ctx); side.scrollTop = top;
-      const over = !!S.over, pend = S.pending.length > 0; for (const id of ['b-q', 'b-y', 'b-run']) $(id).disabled = over || pend; $('runhint').textContent = pend ? 'Next: read the matter on your desk and decide it (the first card in the list).' : over ? 'The passage is over.' : 'Next: let a quarter pass, or walk the ship (Leave the chair) to look into what the council is hearing.';
+      const over = !!S.over, pend = S.pending.length > 0; $('b-end').hidden = !(over && ctx.endDismissed); for (const id of ['b-q', 'b-y', 'b-run']) $(id).disabled = over || pend; $('runhint').textContent = pend ? 'Next: read the matter on your desk and decide it (the first card in the list).' : over ? 'The passage is over.' : 'Next: let a quarter pass, or walk the ship (Leave the chair) to look into what the council is hearing.';
       $('v-table').classList.toggle('on', ctx.view === 'table'); $('v-ship').classList.toggle('on', ctx.view === 'ship');
       C.sync({ tabled: ctx.card, stance: ctx.motion ? ctx.stance : null, selRoom: ctx.selRoom, flows: ctx.flows, view: ctx.view, focus: ctx.focus || null, hover: ctx.hover });
     } else side.innerHTML = '';
@@ -292,17 +304,21 @@
   }
   function renderDossier() {
     const d = S && !S.over && mode === 'B' ? UI.dossier(S) : null, el = $('dossier'); el.hidden = !d; if (!d) { el.dataset.shown = ''; return; }
-    $('dos-title').textContent = d.title; $('dos-kind').textContent = d.kind; $('dos-body').innerHTML = d.body; const first = $('dos-body').querySelector('button:not(:disabled)'); if (first && !el.dataset.shown) first.focus(); el.dataset.shown = '1';
+    $('dos-title').textContent = d.title; $('dos-kind').textContent = d.kind; $('dos-body').innerHTML = d.body; const first = $('dos-body').querySelector('button:not(:disabled)'); if (first && !el.dataset.shown) first.focus(); if (!el.dataset.shown) SFX.matter(); el.dataset.shown = '1';
   }
   function renderEnd() {
-    const el = $('endsheet'), has = S && S.over; if (!has) { el.hidden = true; return; } if (!el.hidden) return;
+    const el = $('endsheet'), has = S && S.over; if (!has) { el.hidden = true; return; } if (!el.hidden || ctx.endDismissed) return;      // v0.2: "Read the log" used to close the sheet and the next render opened it again
     const e = UI.ending(S); $('end-title').textContent = e.title; $('end-kind').textContent = e.kind; $('end-body').innerHTML = e.body;
     const failed = S.over && S.over.kind === 'fail';        // v0.9y: nobody lands after a failure, so there is no Landfall to continue to
-    $('end-foot').innerHTML = '<button id="e-log">Read the log</button><button id="e-menu"' + (failed ? ' class="go"' : '') + '>' + (failed ? 'Back to the title' : 'Menu') + '</button>' + (failed ? '' : '<a class="go" id="e-go" href="../landfall/index.html" data-tip="Your ship, its people and what you learned are written to the Ark Manifest. Landfall reads them.">Continue to Landfall</a>');
-    $('e-log').onclick = () => { el.hidden = true; ctx.tab = 'log'; if (mode !== 'B') { mode = 'B'; enterCouncil(); } render(); };
-    $('e-menu').onclick = () => { el.hidden = true; toTitle(); }; el.hidden = false; ($('e-go') || $('e-menu')).focus();
+    $('end-foot').innerHTML = '<button id="e-log">Read the log</button>' + (failed ? '<button id="e-again" class="go">Play again</button><button id="e-menu">Back to the title</button>' : '<button id="e-menu">Menu</button><a class="go" id="e-go" href="../landfall/index.html" data-tip="Your ship, its people and what you learned are written to the Ark Manifest. Landfall reads them.">Continue to Landfall</a>');
+    $('e-log').onclick = () => { el.hidden = true; ctx.endDismissed = true; ctx.tab = 'log'; const go = () => { if (mode !== 'B') enterCouncil(); render(); }; if (C) go(); else ensureCouncil().then(go); };
+    $('e-menu').onclick = () => { el.hidden = true; ctx.endDismissed = false; toTitle(); };
+    if ($('e-again')) $('e-again').onclick = () => { el.hidden = true; ctx.endDismissed = false; audio(); newGame({ seed: 1 + Math.floor(Math.random() * 999998), pkg, kind: D.PACKAGES[pkg].manifest }); };
+    el.hidden = false; if (failed) SFX.fail(); else SFX.arrive(); ($('e-again') || $('e-go') || $('e-menu')).focus();
   }
-  function afterEnd() { if (S && S.over && S.manifestOut) { Manifest.save(S.manifestOut); save(); } }
+  /* coordinator item: a failed voyage (breach, blackout, collapse, extinct, flyby, the Presence...) used to write its manifest too, and Landfall's title then offered a chained start from a dead ship.
+     Only arrivals (kind arrival or partial, the sheets that offer "Continue to Landfall") write it; a failure clears the chain slot (and this title's own "chain" button hides with it). */
+  function afterEnd() { if (!S || !S.over) return; if (S.over.kind === 'fail') { Manifest.clear(); save(); return; } if (S.manifestOut) { Manifest.save(S.manifestOut); save(); } }
 
   /* ---------- time ---------- */
   function step(kind) {
@@ -311,18 +327,19 @@
     while (n < max && !S.over && !S.pending.length) { Wd.quarterEffects(S); R.advance(S); n++; if (kind === 'y' && S.q === 0) break; if (kind === 'run' && S.act !== act0) break; }
     if (S.dials.hull < hull0 - 0.5 && view) view.hurt = 0.6;
     const W = S.world; W.dread = Math.max(8, W.dread - 25); W.hp = Math.min(100, W.hp + 25); W.alarm = 0; if (W.lampT < 120) W.lampT = Wd.T.CELL_SEC * 0.6;
-    ctx.motion = null; ctx.stance = null; render(); save(); if (S.over) afterEnd();
+    ctx.motion = null; ctx.stance = null; render(); save(); if (S.over) afterEnd(); else if (!S.pending.length) SFX.year();
     $('stagemsg').innerHTML = 'Year ' + S.year + ' of ' + S.trip + '<small>' + (S.pending.length ? 'A matter is waiting on your desk.' : kind === 'run' ? (S.year - y0) + ' years passed.' : 'The quarter passes.') + '</small>'; setTimeout(() => { $('stagemsg').innerHTML = ''; }, 3500);
   }
   function afterAction() { render(); save(); }
   function ensureApp() { const T0 = D.TRUTHS[ctx.concl.hyp]; return T0.resolutions.some((r) => r.id === ctx.concl.app) ? ctx.concl.app : T0.resolutions[0].id; }
 
   /* ---------- starting, resuming, ending ---------- */
+  const LOAD_LINES = ['The Ark has been dark for twenty years.', 'Warming the cryo bay.', 'Somebody opened your pod early.', 'The ring corridors are cold.', 'Checking the lamps.', 'Someone aboard is hiding something.'];      // session 7: the load bar used to say only 'Loading the ship' for 15 seconds on a slow machine; the wait now carries the hook
   async function begin(state, m, resume) {
-    S = state; if (window.__titleStage) window.__titleStage.stop(); $('title').hidden = true; $('game').hidden = false; $('endsheet').hidden = true; $('dossier').hidden = true; $('dossier').dataset.shown = '';
+    S = state; ctx.endDismissed = false; if (window.__titleStage) window.__titleStage.stop(); $('title').hidden = true; $('game').hidden = false; $('endsheet').hidden = true; $('dossier').hidden = true; $('dossier').dataset.shown = '';
     $('loading').hidden = !!view; if (!view) await prebuild(); if (!view) return;
     if (!view.allDone) {                                   // v0.41: every room and figure is made before play (nothing is built while you walk); on a slow machine this is the short load
-      $('loading').hidden = false; const iv = setInterval(() => { $('load-bar').style.width = Math.round((view.allFrac || 0) * 100) + '%'; $('load-msg').textContent = 'Loading the ship'; }, 120);
+      $('loading').hidden = false; const iv = setInterval(() => { $('load-bar').style.width = Math.round((view.allFrac || 0) * 100) + '%'; { const f = view.allFrac || 0; $('load-msg').textContent = LOAD_LINES[Math.min(LOAD_LINES.length - 1, Math.floor(f * LOAD_LINES.length))]; } }, 120);
       try { await view.buildAll(); } catch (e) { console.warn('build', e); } clearInterval(iv); $('loading').hidden = true;
     }
     if (window.PassageKit && window.PassageKit.failed.length) setTimeout(() => say(window.PassageKit.failed.length + ' surface picture(s) did not load; the ship is drawn without them. Reload the page to try again.', 'sys'), 2500);
@@ -359,9 +376,10 @@
         const lead = ap === 'press' ? 'You lean in and press. ' : ap === 'favour' ? 'You offer a favour (one spare part). ' : 'You ask, politely. ';
         const dl = cc ? Math.round(cc.loy - l0) : 0, tail = r.clue ? '' : (dl < 0 ? ' They trust you less.' : dl > 0 ? ' They trust you more.' : '');
         const n = cc ? (S.inv.talked[cc.id] || 0) : 0;
+        PS.duck(3.2);      // third playthrough: a spoken answer was text only and the bed of the ship played on at full level under it
         ctx.say = lead + (r.msg || 'They say nothing.') + tail + (!r.clue && !r.fail && n > 1 ? ' (You have talked ' + n + ' times; try another approach, or another person.)' : '');
         Tut.event({ type: 'ask' }); PS.play('click'); if (r.clue) { say('A clue goes on the corkboard.', 'sys'); SFX.pick(); } refreshPanel(); drain(); save(); break; }
-      case 'pin': { R.pinClue(S, id, t.dataset.t || null); S.myst.manual = true; refreshPanel(); save(); break; }
+      case 'pin': { SFX.click(); R.pinClue(S, id, t.dataset.t || null); S.myst.manual = true; refreshPanel(); save(); break; }
       case 'slot': { if (id === 'medkit' || id === 'cells') { Wd.useItem(S, id); } else if (id === 'lamp') Wd.toggleLamp(S); else if (id === 'rod') Wd.rod(S); drain(); break; }
       // --- council
       case 'tab': ctx.tab = id; if (id === 'shipview') { ctx.view = 'ship'; } else if (id === 'table') ctx.view = 'table'; return render();
@@ -393,7 +411,7 @@
     else msg = 'The motion falls, ' + no + ' to ' + yes + '.';
     $('stagemsg').innerHTML = msg; setTimeout(() => { $('stagemsg').innerHTML = ''; }, 3200); ctx.motion = null; ctx.stance = null; afterAction();
   }
-  function conclude() { const c = ctx.concl, res = R.conclude(S, c.hyp, c.sus, c.app); $('stagemsg').innerHTML = (res.ok ? 'Case closed' : res.wrong ? 'Wrong cause' : 'Not enough proof') + '<small>' + UI.esc(res.msg || '') + '</small>'; setTimeout(() => { $('stagemsg').innerHTML = ''; }, 4500); afterAction(); }
+  function conclude() { const c = ctx.concl, res = R.conclude(S, c.hyp, c.sus, c.app); SFX.verdict(); $('stagemsg').innerHTML = (res.ok ? 'Case closed' : res.wrong ? 'Wrong cause' : 'Not enough proof') + '<small>' + UI.esc(res.msg || '') + '</small>'; setTimeout(() => { $('stagemsg').innerHTML = ''; }, 4500); afterAction(); }
   document.addEventListener('change', (ev) => {
     const t = ev.target; if (!S || !t.dataset || !t.dataset.sel) return;
     if (t.dataset.sel === 'hyp') { ctx.concl.hyp = t.value; ctx.concl.app = D.TRUTHS[t.value].resolutions[0].id; return render(); }
@@ -401,18 +419,20 @@
     if (t.dataset.sel === 'sus') { ctx.concl.sus = t.value === 'none' ? 'none' : +t.value; return; }
     if (t.dataset.sel === 'lead') { if (t.value) R.appoint(S, t.dataset.id, +t.value); else S.lead[t.dataset.id] = null; return afterAction(); }
   });
+  $('b-end').onclick = () => { ctx.endDismissed = false; $('endsheet').hidden = true; renderEnd(); };
   $('b-q').onclick = () => step('q'); $('b-y').onclick = () => step('y'); $('b-run').onclick = () => step('run');
+  $('b-hint').onclick = () => { if (!S || paused) return; hintOn = !hintOn; stillT = 0; objT = 0; $('b-hint').classList.toggle('on', hintOn); say(hintOn ? 'The next place is marked on the floor, and the line says what to do.' : 'Marker off.', 'sys'); };      // session 6: touch has no H key, and the goal line hides after the first minute on a small screen
   $('b-note').onclick = openNotebook; $('b-lamp').onclick = () => { if (S && !paused) Wd.toggleLamp(S); }; $('b-rod').onclick = () => { if (S && !paused) Wd.rod(S); }; $('b-leave').onclick = () => { if (S) { Wd.unhide(S); drain(); } };
   $('v-table').onclick = () => { ctx.view = 'table'; if (ctx.tab === 'shipview') ctx.tab = 'table'; render(); }; $('v-ship').onclick = () => { ctx.view = 'ship'; ctx.tab = 'shipview'; render(); }; $('v-chair').onclick = () => setMode('A');
   const setS = (k, v) => store.set('proxima-passage-' + k, String(v));
   const menu = () => { releaseLock(); Shell.sheet('Menu', '<p>Your game is saved as you go.</p>'
     + '<p style="color:#10121c">Head bob: <b>' + (view && view.fp.bobOn ? 'on' : 'off') + '</b> &nbsp; Sound: <b>' + (PS.muted ? 'off' : 'on') + '</b> <input type="range" id="m-vol" min="0" max="100" value="' + Math.round(PS.volume * 100) + '" aria-label="Volume" style="vertical-align:middle;width:8em"></p>'
-    + '<p style="color:#10121c">Field of view <b id="m-fovv">' + Math.round(view ? view.fp.fov : 70) + '</b> <input type="range" id="m-fov" min="60" max="100" value="' + Math.round(view ? view.fp.fov : 70) + '" aria-label="Field of view" style="vertical-align:middle;width:8em"> &nbsp; Mouse speed <input type="range" id="m-sens" min="40" max="220" value="' + Math.round((view ? view.fp.sens : 1) * 100) + '" aria-label="Mouse speed" style="vertical-align:middle;width:7em"></p>'
-    + '<div class="opts"><button data-menu="bob">Head bob ' + (view && view.fp.bobOn ? 'off' : 'on') + '</button><button data-menu="snd">Sound ' + (PS.muted ? 'on' : 'off') + '</button><button data-menu="tut">' + (Tut.active ? 'Skip all tutorial steps' : 'Replay tutorial') + '</button><button data-menu="title">Back to the start screen</button><button data-menu="how">How to play</button></div>'); };
+    + '<p style="color:#10121c">Field of view <b id="m-fovv">' + Math.round(view ? view.fp.fov : 70) + '</b> <input type="range" id="m-fov" min="60" max="100" value="' + Math.round(view ? view.fp.fov : 70) + '" aria-label="Field of view" style="vertical-align:middle;width:8em"> &nbsp; Mouse speed <b id="m-sensv">' + Math.round((view ? view.fp.sens : 1) * 100) + '%</b> <input type="range" id="m-sens" min="20" max="300" step="5" value="' + Math.round((view ? view.fp.sens : 1) * 100) + '" aria-label="Mouse speed" style="vertical-align:middle;width:7em"></p>'
+    + '<div class="opts"><button data-menu="bob">Head bob ' + (view && view.fp.bobOn ? 'off' : 'on') + '</button><button data-menu="snd">Sound ' + (PS.muted ? 'on' : 'off') + '</button><button data-menu="invy">Invert mouse Y: ' + (look.invY ? 'on' : 'off') + '</button><button data-menu="tut">' + (Tut.active ? 'Skip all tutorial steps' : 'Replay tutorial') + '</button><button data-menu="title">Back to the start screen</button><button data-menu="how">How to play</button></div>'); };
   $('b-menu').onclick = menu;
-  document.addEventListener('input', (ev) => { const id = ev.target && ev.target.id; if (id === 'm-vol') { PS.setVolume(ev.target.value / 100); audio(); } else if (id === 'm-fov' && view) { view.fp.fov = +ev.target.value; setS('fov', view.fp.fov); const o = $('m-fovv'); if (o) o.textContent = ev.target.value; } else if (id === 'm-sens' && view) { view.fp.sens = ev.target.value / 100; setS('sens', view.fp.sens); } });
+  document.addEventListener('input', (ev) => { const id = ev.target && ev.target.id; if (id === 'm-vol') { PS.setVolume(ev.target.value / 100); audio(); } else if (id === 'm-fov' && view) { view.fp.fov = +ev.target.value; setS('fov', view.fp.fov); const o = $('m-fovv'); if (o) o.textContent = ev.target.value; } else if (id === 'm-sens' && view) { view.fp.sens = ev.target.value / 100; setS('sens', view.fp.sens); const o = $('m-sensv'); if (o) o.textContent = ev.target.value + '%'; } });
   document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'm-vol') PS.play('click'); });
-  document.addEventListener('click', (ev) => { const m = ev.target.closest && ev.target.closest('[data-menu]'); if (!m) return; if (m.dataset.menu === 'tut') { Shell.closeSheet(); if (Tut.active) { Tut.skipAll(); say('Tutorial skipped. The Menu can replay it.', 'sys'); } else { Tut.arm(); say('The tutorial starts again.', 'sys'); } return; } if (m.dataset.menu === 'snd') { PS.toggle(); audio(); PS.play('click'); menu(); return; } if (m.dataset.menu === 'bob') { view.fp.bobOn = !view.fp.bobOn; setS('bob', view.fp.bobOn ? 'on' : 'off'); PS.play('click'); menu(); return; } Shell.closeSheet(); if (m.dataset.menu === 'title') toTitle(); else how(); });
+  document.addEventListener('click', (ev) => { const m = ev.target.closest && ev.target.closest('[data-menu]'); if (!m) return; if (m.dataset.menu === 'tut') { Shell.closeSheet(); if (Tut.active) { Tut.skipAll(); say('Tutorial skipped. The Menu can replay it.', 'sys'); } else { Tut.arm(); say('The tutorial starts again.', 'sys'); } return; } if (m.dataset.menu === 'snd') { PS.toggle(); audio(); PS.play('click'); menu(); return; } if (m.dataset.menu === 'invy') { look.invY = !look.invY; setS('invy', look.invY ? 'on' : 'off'); PS.play('click'); menu(); return; } if (m.dataset.menu === 'bob') { view.fp.bobOn = !view.fp.bobOn; setS('bob', view.fp.bobOn ? 'on' : 'off'); PS.play('click'); menu(); return; } Shell.closeSheet(); if (m.dataset.menu === 'title') toTitle(); else how(); });
 
   /* ---------- the canvas (v0.9x): look, click to go, use ----------
      Desktop: the first click on the picture captures the mouse (pointer lock: "Click to look around"); then the mouse turns the head, a left click uses what the crosshair points at (and walks to it first if it is out of
@@ -421,7 +441,13 @@
   const cv = $('stage3d'); let lastTap = { t: 0, x: 0, y: 0 };
   const isTouchUI = () => document.documentElement.classList.contains('ptouch');
   const lockOK = () => !!(cv.requestPointerLock && !isTouchUI() && !window.__noPointerLock);
-  function requestLock() { if (!lockOK() || look.locked || mode !== 'A') return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { look.free = true; showLockHint(); }); } catch (e) { look.free = true; } clearTimeout(look.lt); look.lt = setTimeout(() => { if (!look.locked) { look.free = true; showLockHint(); } }, 600); }
+  /* v0.2: ask for raw (unaccelerated) mouse movement first, which is what a first-person game wants; where the browser does not offer it, ask plainly; where it refuses both, the free-cursor drag takes over (never a dead button) */
+  function requestLock() {
+    if (!lockOK() || look.locked || mode !== 'A') return; const fail = () => { look.free = true; showLockHint(); };
+    const plain = () => { try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(fail); } catch (e) { fail(); } };
+    try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain); } catch (e) { plain(); }
+    clearTimeout(look.lt); look.lt = setTimeout(() => { if (!look.locked) { look.free = true; showLockHint(); } }, 900);
+  }
   function releaseLock() { try { if (document.pointerLockElement === cv) { look.wantRelock = true; document.exitPointerLock(); } } catch (e) { /* none */ } }
   function showLockHint() {
     const h = $('lockhint'); if (!h) return;
@@ -432,13 +458,14 @@
     h.classList.remove('info'); h.hidden = !idle; h.classList.toggle('small', look.free || look.everLocked); h.textContent = look.free || look.everLocked ? 'Click here to capture the mouse (Esc frees it)' : 'Click to look around';
   }
   document.addEventListener('pointerlockchange', () => {
-    const was = look.locked; look.locked = document.pointerLockElement === cv; if (look.locked) { look.everLocked = true; look.free = false; Tut.input('lock'); }
+    const was = look.locked; look.locked = document.pointerLockElement === cv; if (look.locked) { look.everLocked = true; look.free = false; look.lockAt = performance.now(); Tut.input('lock'); }
     else if (was) { if (!look.wantRelock) { look.free = true; look.relock = false; } look.wantRelock = false; }       // Esc: the user took the mouse back
     showLockHint();
   });
   document.addEventListener('pointerlockerror', () => { look.free = true; showLockHint(); });
   setInterval(showLockHint, 400);
-  document.addEventListener('mousemove', (ev) => { if (!look.locked || !S || !view || mode !== 'A' || paused || view.cine) return; const mx = Math.max(-140, Math.min(140, ev.movementX || 0)), my = Math.max(-140, Math.min(140, ev.movementY || 0)); const k = 0.0022 * (view.fp.sens || 1); turnBy(mx * k, my * k); Tut.input('look'); });
+  document.addEventListener('mousemove', (ev) => { if (!look.locked || !S || !view || mode !== 'A' || paused || view.cine) return; if (performance.now() - look.lockAt < 80) return;       // v0.2: Chrome sends one huge jump when the lock is taken
+    const mx = Math.max(-180, Math.min(180, ev.movementX || 0)), my = Math.max(-180, Math.min(180, ev.movementY || 0)); const k = 0.0022 * (view.fp.sens || 1); turnBy(mx * k, my * k * (look.invY ? -1 : 1)); Tut.input('look'); });
   /* what is under a point of the picture: a thing to use (with its distance), else null */
   const toNdc = (px, py) => [(px / view.st.w) * 2 - 1, -(py / view.st.h) * 2 + 1];
   function pickTarget(px, py) { const a = window.PassageFPS.aim(view, S, ...toNdc(px, py)); return a && a.t.kind !== 'drop' ? a.t : null; }
@@ -460,7 +487,7 @@
   function walkTo(px, py, run, floorOnly) {
     Tut.input('click');
     const W = S.world, pick = pickTarget(px, py); let r, at = null;
-    if (pick) { r = Wd.setGoal(S, { target: pick, run }); }
+    if (pick) { r = Wd.setGoal(S, { target: pick, run }); if (r && r.ok && pick.kind !== 'door') Tut.input('use'); }      // third hand playthrough: with a free cursor a click on a thing walks there and uses it, but the tutorial's Use step only heard the E key
     else { const fp = pickFloor(px, py); if (!fp || (floorOnly && fp.hit)) { if (!floorOnly) view.clickPing(W.pos.x, W.pos.z, true); return; } at = fp; r = Wd.setGoal(S, { x: fp.x, z: fp.z, run });
       if (!r.ok && fp.hit) {                                              // the spot in front of the wall is furniture: take the nearest free floor around it
         const free = (x, z) => Wd.free(W, x, z, false, 0.1); let found = null;
@@ -498,7 +525,7 @@
       if (ev.pointerType === 'mouse' && !look.locked) { look.px = px; look.py = py; const nd = toNdc(px, py); look.ax = nd[0]; look.ay = nd[1]; look.pmoved = 0.001; Tut.input('mouse'); }
       const q = ptr.get(ev.pointerId);
       if (q) { const dx = ev.clientX - q.x, dy = ev.clientY - q.y; q.moved += Math.abs(dx) + Math.abs(dy); q.x = ev.clientX; q.y = ev.clientY;
-        if (q.moved > (q.type === 'mouse' ? 6 : 10) && !paused && !view.cine && !S.world.hide) { look.dragged = true; const k = (q.type === 'mouse' ? 0.0026 : 0.0052) * (view.fp.sens || 1); turnBy(dx * k, dy * k); Tut.input(q.type === 'mouse' ? 'look' : 'touch'); } else if (q.moved > 10) { /* looking while hidden is limited to a cone by the scene */ turnBy(dx * 0.003, dy * 0.003); } }
+        if (q.moved > (q.type === 'mouse' ? 6 : 10) && !paused && !view.cine && !S.world.hide) { look.dragged = true; const k = (q.type === 'mouse' ? 0.0026 : 0.0052) * (view.fp.sens || 1); turnBy(dx * k, dy * k * (q.type === 'mouse' && look.invY ? -1 : 1)); Tut.input(q.type === 'mouse' ? 'look' : 'touch'); } else if (q.moved > 10) { /* looking while hidden is limited to a cone by the scene */ turnBy(dx * 0.003, dy * 0.003); } }
       if (ev.pointerType !== 'mouse') Tut.input('touch'); return;
     }
     if (!S || !view || mode !== 'B') return; const rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top;
@@ -592,12 +619,12 @@
 
   /* ---------- the start screen ---------- */
   function refreshTitle() { const m = Manifest.load(); $('m-chain').hidden = !m; $('chaininfo').hidden = !m; if (m) $('chaininfo').textContent = 'Ark Manifest: ' + Manifest.summary(m); $('m-continue').hidden = !loadSave(); }
-  function pkgButtons() { $('pkgs').innerHTML = Object.keys(D.PACKAGES).map((k) => '<button data-pkg="' + k + '" class="' + (k === pkg ? 'on' : '') + '">' + UI.esc(D.PACKAGES[k].name) + '<small>' + UI.esc(D.PACKAGES[k].blurb) + '</small></button>').join(''); }
+  function pkgButtons() { const pn = $('pkgnote'); if (pn) pn.innerHTML = '<b>' + UI.esc(D.PACKAGES[pkg].name) + '</b> ' + UI.esc(D.PACKAGES[pkg].blurb); $('pkgs').innerHTML = Object.keys(D.PACKAGES).map((k) => '<button data-pkg="' + k + '" class="' + (k === pkg ? 'on' : '') + '">' + UI.esc(D.PACKAGES[k].name) + '<small>' + UI.esc(D.PACKAGES[k].blurb) + '</small></button>').join(''); }
   $('pkgs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-pkg]'); if (b) { pkg = b.dataset.pkg; pkgButtons(); } });
   const seedVal = () => Math.max(1, Math.min(999999, parseInt($('seed').value, 10) || 7));
   const tutBtn = () => { $('m-tut').textContent = 'Tutorial: ' + (Tut.shouldStart() ? 'on' : 'off'); };
   $('m-tut').onclick = () => { Tut.setEnabled(!Tut.shouldStart()); tutBtn(); }; tutBtn();
-  $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; if (!$('newbox').hidden) setTimeout(() => $('m-go').scrollIntoView({ block: 'end', behavior: 'smooth' }), 30); };
+  $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; document.querySelector('#title .titlebox').classList.toggle('picking', !$('newbox').hidden); if (!$('newbox').hidden) setTimeout(() => $('m-go').scrollIntoView({ block: 'end', behavior: 'smooth' }), 30); };
   $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 999998); };
   $('m-go').onclick = () => { audio(); newGame({ seed: seedVal(), pkg, kind: D.PACKAGES[pkg].manifest }); };
   $('m-chain').onclick = () => { audio(); newGame({ seed: seedVal() + Math.floor(Date.now() / 1000) % 1000, pkg: 'waking', manifest: Manifest.load() }); };
@@ -607,8 +634,8 @@
 <p>You wake in a cryo bay with the lids up and nobody about. Something is wrong aboard the Ark, and the council is yours to chair. The game has two halves that feed each other.</p>
 <p>A short guided tutorial runs on a new game: it asks you to look, walk, run, use something, go through a door, light the lamp, pick something up, talk, read a clue, hide, open the corkboard and call the council, and moves on only when you do each. <b>Skip step</b> and <b>Skip all</b> are on its box; the Menu (in the game) or the start screen can switch it off or play it again.</p>
 <h3>Walk the ship (first person)</h3>
-<p>You see the ship through your own eyes: there is no camera cut anywhere, the whole ship is one space. <b>Click the picture once</b> to capture the mouse (<kbd>Esc</kbd> gives it back); move the mouse to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk the way you look (<kbd>Shift</kbd> runs); the arrow keys walk up and down and turn left and right. The dot in the middle of the picture is where you look: when it rests on something you can use, its name appears under it (<b>Too far</b> means walk closer). <kbd>E</kbd> or a click uses it; a click on something far away walks you to it first, a click on the floor walks you there on your own (any key stops you). Without the mouse captured, drag to look and click to go. On a touch screen the left stick walks, a drag anywhere else looks, a tap walks to what you touch, the big button uses what the dot points at. <kbd>F</kbd> or <kbd>L</kbd> is the lamp (a real torch that shines where you look; a cell lasts four minutes), <kbd>Space</kbd> fires the stun rod, <kbd>Q</kbd> or <kbd>N</kbd> or <kbd>Tab</kbd> opens the corkboard, <kbd>1</kbd> to <kbd>8</kbd> use an inventory slot. In a locker you look out through the louvres; <kbd>E</kbd> or the big button brings you out. The Menu has head bob, field of view and mouse speed.</p>
-<p>The ship has locked doors, a fuse board that takes one fuse too few, an air-lock that must be cycled in order, a code you assemble from two scraps of paper, and parts that must be tested before they are swapped. Dark and silence raise your <b>dread</b>; at 55 you hear things that are not there, at 68 you see them. Something else is aboard, and what it does depends on the truth of this voyage: you learn that by what it leaves behind.</p>
+<p>You see the ship through your own eyes: there is no camera cut anywhere, the whole ship is one space. <b>Click the picture once</b> to capture the mouse (<kbd>Esc</kbd> gives it back); move the mouse to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk the way you look (<kbd>Shift</kbd> runs); the arrow keys walk up and down and turn left and right. The dot in the middle of the picture is where you look: when it rests on something you can use, its name appears under it (<b>Too far</b> means walk closer). <kbd>E</kbd> or a click uses it; a click on something far away walks you to it first, a click on the floor walks you there on your own (any key stops you). Without the mouse captured, drag to look and click to go. On a touch screen the left stick walks, a drag anywhere else looks, a tap walks to what you touch, the big button uses what the dot points at. <kbd>F</kbd> or <kbd>L</kbd> is the lamp (a real torch that shines where you look; a cell lasts four minutes), <kbd>Space</kbd> fires the stun rod, <kbd>Q</kbd> or <kbd>N</kbd> or <kbd>Tab</kbd> opens the corkboard, <kbd>1</kbd> to <kbd>8</kbd> use an inventory slot. In a locker you look out through the louvres; <kbd>E</kbd> or the big button brings you out. The Menu has head bob, field of view, mouse speed and Invert mouse Y.</p>
+<p>The ship has locked doors, a fuse board that takes one fuse too few, an air-lock that must be cycled in order, a code you assemble from two scraps of paper, and parts that must be tested before they are swapped. Dark and silence raise your <b>dread</b>; at 55 you hear things that are not there, at 68 you see them. Something else is aboard, and what it does depends on the truth of this voyage: you learn that by what it leaves behind. <b>It can win.</b> If a hunting figure lays hands on you three times close together, or sees your lit lamp in a dark room while you are afraid (dread 78 or more) for seven seconds, it keeps you and the passage ends. You are warned: a heartbeat and a line of text, a <b>GRIP</b> row (hits so far) and a <b>SEEN</b> bar under your health. Light, the stun rod (<kbd>Space</kbd>), a locker, or the lamp put out will save you; a faint (health zero) only costs you a night in the medbay.</p>
 <h3>Sit at the table</h3>
 <p>Press <kbd>E</kbd> at the chair in the council chamber. Seven department heads sit round the table. Click a card to table a motion, read how the heads lean, and call the vote. The Ship view is a cutaway: crews are little figures in the rooms they work, and the lines are the ship's flows. Lock a room down or send a repair crew; what you order shows in the corridors when you walk them again. Then let a quarter, a year, or a run pass.</p>
 <h3>The corkboard</h3>

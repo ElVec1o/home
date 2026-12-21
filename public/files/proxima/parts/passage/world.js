@@ -26,7 +26,11 @@
     HP_FAINT: 0, ROD_CHARGES: 3, ROD_RANGE: 1.9,
     AIR_SEC: 180, PUMP_SEC: 7, TORCH_SEC: 3.2,           // MODEL: suit air, air-lock pump time, cutting a door
     SAB_QUARTER: 1,                                      // TUNING: each tampering that goes unseen
-    EXCURSION_BOLD: 420                                  // TUNING: after this many seconds out, the Presence gets bolder
+    EXCURSION_BOLD: 420,                                 // TUNING: after this many seconds out, the Presence gets bolder
+    /* v0.2 the Presence can win (the failure ending 'The Presence'). Two ways, both warned in plain words, a sound and the HUD (GRIP and SEEN rows) before they bite: */
+    CATCH_END: 3,                                        // TUNING: hits by a hunting Presence (saboteur, keeper) in one watch; the third keeps you. Sitting at the council chair or resting on a bed clears them
+    CATCH_FORGIVE: 150,                                  // TUNING: seconds without a hit before one catch is forgiven (you catch your breath), so the three must come close together
+    EXPOSE_SEC: 7, EXPOSE_DREAD: 78, EXPOSE_RANGE: 9     // TUNING: lamp lit in a dark room, dread at or above EXPOSE_DREAD, a hunting Presence within EXPOSE_RANGE m (LAMP_SIGHT) with a clear sight of you, for this many seconds
   };
 
   /* ---------- random (own stream in S.world.rs, so walking never moves the ship's dice) ---------- */
@@ -203,7 +207,7 @@
     const W = { v: 1, rs: hashSeed(S.seed) || 1, t: 0, tx: 0, pos: { x: L.START.x, z: L.START.z }, face: Math.PI, room: 'cryo', hp: 100, dread: 8, lamp: false, lampT: T.CELL_SEC, suitAir: 100, air: { inner: 'closed', outer: 'closed', press: 'norm' }, air2: 'norm',
       inv: [], rodC: T.ROD_CHARGES, torchF: 100, doors: {}, circ: { lights: true, doors: false, cams: false, pumps: true, cool: false },
       taken: {}, opened: {}, lockerC: {}, read: {}, codes: {}, puz: { lever: false, pump: false, coupling: false, relay: false, profile: false, safe: false, cold: false, tested: {} },
-      drops: [], traces: {}, ev: [], seenCut: {}, camBroken: {}, hide: null, busy: null, near: null, sab: 0, stuns: 0, faints: 0, contained: false, resolved: false,
+      drops: [], traces: {}, ev: [], seenCut: {}, camBroken: {}, hide: null, busy: null, near: null, sab: 0, stuns: 0, faints: 0, catches: 0, expose: 0, contained: false, resolved: false,
       lock: {}, crews: {}, alarm: 0, foundNow: 0, steps: 0, excursions: 0, lastSub: 0, phantomT: 12, sfxT: 10, hint: {}, lens: 0, truth: S.truth, quarter0: S.quarters };
     for (const d of L.DOORS) W.doors[d.id] = d.state;
     W.codes.archive = String(rint(W, 1000, 9999)); W.codes.safe = String(rint(W, 1000, 9999)); W.codes.old = '0000';
@@ -443,8 +447,32 @@
     if (lk.lockOuter) return 'is the air-lock outer door: cycle the lock from its panel';
     return 'will not open yet';
   }
+  /* v0.9x third playthrough: the lamp burnt its last cell (it burns in lit rooms too), the reactor hall was dark, and the line said "Press F to light your lamp" while F said "The lamp is dead".
+     Nothing named where a cell is. When the lamp is dead the goal is the nearest cell (on the floor, or in a locker not yet opened). */
+  function cellObjective(S, W) {
+    const reach = new Map([[W.room, 0]]); { const q = [W.room]; while (q.length) { const u = q.shift(); for (const n of NEIGH[u]) if (!reach.has(n.to) && canPass(W, n.d)) { reach.set(n.to, reach.get(u) + 1); q.push(n.to); } } }
+    let best = null;
+    for (const rid of ROOM_LIST) { if (!reach.has(rid)) continue; for (const t of TARGETS[rid]) {
+      const k = t.iid.split(':')[0], a = t.iid.split(':')[1]; let ok = false;
+      if (t.kind === 'item') ok = !W.taken[t.spawn.id] && t.spawn.it === 'cells'; else if (k === 'locker') ok = !W.opened[a] && (W.lockerC[a] || []).includes('cells') && !(t.prop && t.prop.need && !has(W, t.prop.need));
+      if (ok) { const sc = reach.get(rid) * 1000 + hyp(t.x - W.pos.x, t.z - W.pos.z); if (!best || sc < best.sc) best = { t, sc }; } } }
+    if (!best) return null; const t = best.t, lead = 'The lamp is dead: ', what = t.kind === 'item' ? 'take a lamp cell' : 'search the ' + String(t.label).replace(/^(Search|Open) (the )?/i, '').toLowerCase() + ' for a lamp cell';
+    if (t.room !== W.room) { const path = roomPath(W.room, t.room, (d) => canPass(W, d)), dr = path && doorBetween(W.room, path[1]); return { text: lead + what + ', in the ' + L.ROOMS[t.room].name, room: W.room, x: dr ? dr.x : t.x, z: dr ? dr.z : t.z, iid: t.iid, far: true, cell: true }; }
+    return { text: lead + what, room: t.room, x: t.x, z: t.z, iid: t.iid, cell: true };
+  }
   function objective(S) {
-    const o = objective0(S), W = S && S.world; if (!o || !W) return o;
+    let o = objective0(S); const W = S && S.world; if (!o || !W) return o;
+    // session 7: the first honest hand run was taken by the keeper in Section 9 and the goal line only said "go back". Say what to do while it hunts, and before the lock, arm yourself.
+    { const P = W.pres;
+      if (P && (P.kind === 'keeper' || P.kind === 'saboteur') && (P.state === 'hunt' || P.state === 'stunned') && P.room === W.room && !W.hide && hyp(P.x - W.pos.x, P.z - W.pos.z) < 11) {
+        const armed = has(W, 'rod') && W.rodC > 0; return Object.assign({}, o, { text: P.state === 'stunned' ? 'It is down for a few seconds. Go: hold Shift and run to the door' : 'It is hunting you. Hold Shift and run for the door' + (armed ? ', or face it and use the rod (Space, or the Rod button) when it is close' : ', or hide in a locker with the lamp out') }); }
+      const toLock = o.iid === 'locker:lk_suit' || o.iid === 'airlock' || o.iid === 'door:d_x_lock' || o.iid === 'door:d_lock_sealed' || String(o.iid).startsWith('poi:s_');
+      const card = has(W, 'card1') || has(W, 'card2') || has(W, 'card3'), sec = findTarget('locker:lk_sec');
+      if (toLock && !has(W, 'rod') && (W.lockerC.lk_sec || []).includes('rod') && card && sec && W.room !== 'sealed' && W.room !== 'airlock' && W.pres && (W.pres.kind === 'keeper' || W.pres.kind === 'saboteur')) {
+        let x = sec.x, z = sec.z, far = false; if (sec.room !== W.room) { const path = roomPath(W.room, sec.room, (d) => canPass(W, d)), dr = path && doorBetween(W.room, path[1]); if (dr) { x = dr.x; z = dr.z; far = true; } else far = false; }
+        if (sec.room === W.room || far) o = { text: 'A hunter is loose aboard, and Section 9 is its ground. Take the stun rod from the security cabinet first' + (sec.room === W.room ? '' : ', in the ' + L.ROOMS[sec.room].name), room: far ? W.room : sec.room, x, z, iid: sec.iid, far, gate: true, note: o.note }; }
+    }
+    if (!W.lamp && (W.lampT || 0) <= 0 && has(W, 'lamp') && !has(W, 'cells') && !o.cell) { const c = cellObjective(S, W); if (c) { c.note = o.note; o = c; } }      // (session 6: no early return, so a dead lamp with full pockets also says what to leave)      // (always, not only when the room is dark: a goal that depends on the room you stand in flips as you cross the door)
     // v0.9x playtest (second playthrough): standing in the vented lock with the outer door open, the line only named the way home ("take the case to the council") and the inner door answered with an interlock message. Say how to get back in.
     if ((W.room === 'airlock' || W.room === 'sealed') && W.air && W.air.press !== 'norm' && !o.stash && o.iid !== 'door:d_lock_sealed' && !String(o.iid).startsWith('poi:s_') && !/^(read:radio|item:sp_keycode)/.test(o.iid || '')) {
       const panel = findTarget('airlock'), at = W.room === 'airlock';
@@ -452,11 +480,11 @@
       if (!at) return Object.assign({}, o, { text: 'Go back through the outer door to the air-lock (the suit holds three minutes of air), then equalise it from its panel', room: 'sealed', iid: 'door:d_lock_sealed' });
     }
     // v0.9x playtest: eight pockets fill up (lamp, cells, passes, tester, fuse, rod, four chips...), and the line kept naming a pick-up that would be refused. Say what to leave, and where.
-    const picks = o.gate && o.iid && (o.iid.startsWith('item:') || o.iid === 'morgue' || o.iid === 'safe' || (o.iid.startsWith('locker:') && (W.lockerC[o.iid.slice(7)] || []).some((i) => !has(W, i)))) && !o.stash;
+    const picks = (o.gate || o.cell) && o.iid && (o.iid.startsWith('item:') || o.iid === 'morgue' || o.iid === 'safe' || (o.iid.startsWith('locker:') && (W.lockerC[o.iid.slice(7)] || []).some((i) => !has(W, i)))) && !o.stash;
     if (!(picks && W.inv.length >= L.SLOTS)) return o;
     const t0 = o.iid.startsWith('item:') ? findTarget(o.iid) : null, it0 = t0 && t0.spawn && t0.spawn.it;
     if (it0 && invOf(W, it0) && L.ITEMS[it0].stack && invOf(W, it0).n < L.ITEMS[it0].stack) return o;
-    const pref = [has(W, 'card2') || has(W, 'card3') ? 'card1' : null, has(W, 'card3') ? 'card2' : null, W.puz.testedPort || W.puz.coupling ? 'tester' : null, W.puz.cold ? 'chipA' : null, W.puz.cold ? 'chipB' : null, W.puz.cold ? 'chipC' : null, W.puz.cold ? 'chipD' : null, W.doors.d_arch_g === 'open' && W.doors.d_g_ws === 'open' ? 'torch' : null, 'tester', 'card1', 'chipE', 'suit'].filter(Boolean);
+    const pref = [has(W, 'card2') || has(W, 'card3') ? 'card1' : null, has(W, 'card3') ? 'card2' : null, W.puz.testedPort || W.puz.coupling ? 'tester' : null, W.puz.cold ? 'chipA' : null, W.puz.cold ? 'chipB' : null, W.puz.cold ? 'chipC' : null, W.puz.cold ? 'chipD' : null, W.doors.d_arch_g === 'open' && W.doors.d_g_ws === 'open' ? 'torch' : null, 'tester', 'card1', 'chipE', 'suit', 'fuse', 'part_gasket', 'torch'].filter(Boolean);      // session 6 (touch play, act 2): with lamp, spare fuse, gasket, cells, two chips, a pass and the third chip in hand the list was empty, the goal line named a pick-up the game refused, and a first-timer stood at the desk forever; a spare fuse and a gasket (both can be fetched again) are the last things to leave
     const give = pref.find((i) => has(W, i) && L.ITEMS[i]); if (!give) return o;
     let lk = (TARGETS[W.room] || []).find((t) => t.prop && t.prop.stash && t.iid.startsWith('locker:'));
     if (!lk) {
@@ -495,7 +523,8 @@
     // Now: the clues this act offers are counted; while one is missing the line walks you through what stands in front of it (pass, fuse, code, torch, chips, air-lock); only when all are found does it say the ship has given what it will.
     const prog = actProgress(S), miss = prog.miss;
     const note = prog.total ? prog.found + ' of ' + prog.total + ' clues found this act' : '';
-    const withNote = (o) => { if (o) o.note = note; return o; };
+    const care = R.shipCare ? R.shipCare(S) : null;      // session 6: at the chair the line also says what keeps the ship alive
+    const withNote = (o) => { if (o) o.note = note + (care && o.iid === 'chair' ? (note ? '. ' : '') + care : ''); return o; };
     const enough = !miss.length && prog.total > 0 && !todo.some((q) => q.rich) && W.room !== undefined;      // every clue this act offers is found: the rest is browsing, and the council is where time passes
     let pick = lead || (todo[0] && todo[0].rich ? todo[0] : null);
     if (!pick && miss.length) { const g = gate(S, reach, miss, todo); if (g) { g.gate = true; return withNote(g); } }
@@ -611,7 +640,7 @@
     const W = S.world;
     if (!roomLit(S, 'medbay')) { sub(W, 'The bay is dark. You cannot rest here.', 'sys'); return; }
     if (W.restedAt === W.excursions) { sub(W, 'You have already rested this watch.', 'sys'); return; }
-    W.restedAt = W.excursions; W.hp = clamp(W.hp + 30, 0, 100); W.dread = Math.min(W.dread, 30); ev(W, { type: 'rest' }); sub(W, 'You sit on the edge of the bed and breathe until your hands are still.', 'sys');
+    W.restedAt = W.excursions; W.catches = Math.max(0, (W.catches || 0) - 1); W.hp = clamp(W.hp + 30, 0, 100); W.dread = Math.min(W.dread, 30); ev(W, { type: 'rest' }); sub(W, 'You sit on the edge of the bed and breathe until your hands are still.', 'sys');
   }
   function radioTouch(S) {
     const W = S.world; if (S.truth !== 'C1') return;
@@ -699,7 +728,8 @@
     const W = S.world; W.hp = clamp(W.hp - 22, 0, 100); addDread(W, 18); W.alarm = 40; ev(W, { type: 'bang', what: 'decompress' }); sub(W, 'The lock vents with a roar. Wind tears at your coat and the ring alarm starts.', 'sys');
     S.dials.hull = clamp(S.dials.hull - 1.2, 0, 100);
   }
-  function wakeKeeper(S) { const P = S.world.pres; P.state = 'hunt'; P.room = 'sealed'; P.x = 42; P.z = 40; P.lastKnown = { x: S.world.pos.x, z: S.world.pos.z, room: S.world.room }; sub(S.world, 'Something moves in the cold behind the cage.', 'warn'); }
+  /* session 7 (TUNING): the honest hand run (seed 21) was taken in the chamber: the keeper woke 1.6 m from the clue and landed two hits in a few seconds. It now wakes in the far corner and takes 4.5 s to get up, so a player who reads and goes is not taken. */
+  function wakeKeeper(S) { const P = S.world.pres; P.room = 'sealed'; P.x = 45.6; P.z = 41.4; P.prev = 'hunt'; P.stun = 4.5; P.state = 'stunned'; P.lastKnown = { x: S.world.pos.x, z: S.world.pos.z, room: S.world.room }; sub(S.world, 'Something moves in the cold behind the cage.', 'warn'); }
   function ventLock(S) {                                     // from the reactor hall door panel: seal and vent the air-lock
     const W = S.world, A = W.air, P = W.pres;
     W.doors.d_x_lock = 'closed'; W.doors.d_lock_sealed = 'closed'; A.press = 'vac'; W.air2 = 'vac'; ev(W, { type: 'door', id: 'd_x_lock', open: false });
@@ -745,6 +775,35 @@
   }
 
   /* ---------- the Presence ---------- */
+  /* v0.2: how the Presence wins. presenceHit counts a hit by a hunting figure (saboteur, keeper) this watch: the first two are a bruise and a warning, the third keeps you.
+     exposureTick: the lamp lit in a dark room, dread high and a hunting figure with sight of you: the beam is a signal. Fair play: sub lines at each step, the 'warn' event (a heartbeat and a sting),
+     and the HUD rows GRIP (n / 3) and SEEN (a bar) read W.catches and W.expose. A careful player (rod, locker, lamp out, lit rooms) never fills either. */
+  function presenceHit(S, by) {
+    const W = S.world; W.catches = (W.catches || 0) + 1; W.lastHit = W.t;
+    if (W.catches >= T.CATCH_END) return presenceTakes(S, 'caught', by);
+    ev(W, { type: 'warn', what: 'grip', n: W.catches, of: T.CATCH_END });
+    sub(W, W.catches === 1 ? 'It has had hold of you once. Two more and it will not let go. Stun it (Space), hide, or get into a lit room.' : 'Twice now. One more and it is over. Run for a lit room, stun it, or hide.', 'warn');
+  }
+  function exposureTick(S, dt) {
+    const W = S.world, P = W.pres; if (!P || S.over) return;
+    if ((W.catches || 0) > 0 && W.t - (W.lastHit || 0) > T.CATCH_FORGIVE) { W.catches--; W.lastHit = W.t; if (!W.catches) sub(W, 'Your hands have stopped shaking. It has not found you for a while.', 'sys'); }
+    const hunts = P.kind === 'saboteur' || P.kind === 'keeper', live = ['chase', 'hunt', 'patrol', 'tamper'].includes(P.state);
+    const d = P ? hyp(P.x - W.pos.x, P.z - W.pos.z) : 99;
+    const on = hunts && live && P.room === W.room && !W.hide && W.lamp && !roomLit(S, W.room) && W.dread >= T.EXPOSE_DREAD && d < T.EXPOSE_RANGE && !(P.stun > 0);
+    const was = W.expose || 0;
+    W.expose = on ? was + dt : Math.max(0, was - 2.5 * dt);
+    if (W.expose <= 0) W.expWarned = false;      // a new incident gets its own warning
+    if (on && !W.expWarned && W.expose >= 0.2) { W.expWarned = true; sub(W, 'Your lamp is a beacon in the dark and your nerve is going. It is looking straight at you. Put the lamp out (F) and get out of its sight.', 'warn'); ev(W, { type: 'warn', what: 'exposed', k: 0 }); }      // session 6: a latch, not "was < 0.2": the line is said once before the bar can fill, and the bar never fills without it
+    if (on && was < T.EXPOSE_SEC * 0.6 && W.expose >= T.EXPOSE_SEC * 0.6) { sub(W, 'It is coming for the light. Lamp out, now, or hide.', 'warn'); ev(W, { type: 'warn', what: 'exposed', k: 1 }); }
+    if (W.expose >= T.EXPOSE_SEC && W.expWarned) presenceTakes(S, 'exposed', P.kind);      // the warning line is always said first (above)
+  }
+  function presenceTakes(S, how, by) {
+    const W = S.world, P = W.pres; if (S.over) return;
+    unhide(S); W.busy = null; W.pumping = null; W.goal = null; W.sp = 0; W.speedNow = 0;
+    R.log(S, 'bad', how === 'exposed' ? 'The investigator was found by the light of their own lamp.' : 'The Presence caught the investigator for the last time.');
+    R.finish(S, 'presence'); if (S.over) { S.over.how = how; S.over.by = by || (P && P.kind) || null; S.over.catches = W.catches || 0; }
+    ev(W, { type: 'taken', how, by: S.over && S.over.by });
+  }
   function presAct(S, dt) {
     const W = S.world, P = W.pres; if (!P || !P.kind) return;
     if (S.myst.solved && S.myst.solved.good && !P.done) { P.done = true; P.state = 'gone'; }
@@ -827,7 +886,7 @@
       if (!seesPlayer(S, P, 10) && W.lamp === false && d > 5) { P.state = 'patrol'; return; }
       walkToward(W, P, W.pos.x, W.pos.z, P.speed * bold * (W.lamp ? 1 : 0.85), dt);
       if (d < 0.75 && P.hit <= 0) {
-        P.hit = 2.2; W.hp = clamp(W.hp - 18, 0, 100); addDread(W, 14); ev(W, { type: 'hit', by: 'saboteur' }); sub(W, 'A shoulder drives into you. Something spills from your pockets.', 'warn');
+        P.hit = 2.2; W.hp = clamp(W.hp - 18, 0, 100); addDread(W, 14); ev(W, { type: 'hit', by: 'saboteur' }); presenceHit(S, 'saboteur'); sub(W, 'A shoulder drives into you. Something spills from your pockets.', 'warn');
         const s = W.inv.filter((x) => x.id !== 'lamp'); if (s.length) { const v = pickOf(W, s); takeItem(W, v.id, v.n > 1 ? 1 : 1); W.drops.push({ id: 'drop' + W.t.toFixed(1), it: v.id, n: 1, x: W.pos.x + 0.6, z: W.pos.z + 0.6, room: W.room }); }
         P.state = 'flee'; P.flee = 14;
       }
@@ -848,10 +907,10 @@
     const running = W.running && d < 14, sees = !W.hide && d < (W.lamp ? 8 : 3);
     if (running || sees) { P.lastKnown = { x: W.pos.x, z: W.pos.z, room: W.room }; P.away = 0; if (!P.noticed) { P.noticed = true; addDread(W, 10); sub(W, 'The thing turns toward the sound of you.', 'warn'); } } else { P.away += dt; if (P.away > 25) { P.noticed = false; } }
     const tgt = P.lastKnown && P.lastKnown.room === P.room ? P.lastKnown : null;
-    if (W.hide && tgt && hyp(tgt.x - P.x, tgt.z - P.z) < 1.4 && rnd(W) < dt * 0.35) { unhide(S); W.hp = clamp(W.hp - 20, 0, 100); ev(W, { type: 'hit', by: 'keeper' }); sub(W, 'The locker door is torn open.', 'warn'); }
+    if (W.hide && tgt && hyp(tgt.x - P.x, tgt.z - P.z) < 1.4 && rnd(W) < dt * 0.35) { unhide(S); W.hp = clamp(W.hp - 20, 0, 100); ev(W, { type: 'hit', by: 'keeper' }); presenceHit(S, 'keeper'); sub(W, 'The locker door is torn open.', 'warn'); }
     if (tgt) {
       if (walkToward(W, P, tgt.x, tgt.z, P.speed * bold, dt)) { if (!sees) { P.lastKnown = null; P.timer = 8; } }
-      if (d < 0.9 && P.hit <= 0 && !W.hide) { P.hit = 3; W.hp = clamp(W.hp - 38, 0, 100); addDread(W, 22); ev(W, { type: 'hit', by: 'keeper' }); sub(W, 'A huge hand closes on your arm and throws you across the room.', 'warn'); W.pos.x += Math.sin(W.face) * -1.4 * 0.4; }
+      if (d < 0.9 && P.hit <= 0 && !W.hide) { P.hit = 3; W.hp = clamp(W.hp - 38, 0, 100); addDread(W, 22); ev(W, { type: 'hit', by: 'keeper' }); presenceHit(S, 'keeper'); sub(W, 'A huge hand closes on your arm and throws you across the room.', 'warn'); W.pos.x += Math.sin(W.face) * -1.4 * 0.4; }
     } else { if (rnd(W) < dt * 0.2) { const rr = L.ROOMS[P.room]; P.lastKnown = { x: rr.x0 + 1.5 + rnd(W) * (rr.x1 - rr.x0 - 3), z: rr.z0 + 1.5 + rnd(W) * (rr.z1 - rr.z0 - 3), room: P.room }; } }
   }
   /* ---- listener in the player's room ---- */
@@ -1288,6 +1347,8 @@
     if (W.alarm > 0) W.alarm = Math.max(0, W.alarm - dt);
     autoDoors(S, dt);
     presAct(S, dt);
+    exposureTick(S, dt);
+    if (S.over) return;
     dread(S, dt);
     if (W.hp <= T.HP_FAINT) faint(S);
     // a drop that was left on the floor is a pickup (handled by main via W.drops)
@@ -1308,6 +1369,7 @@
       P.x = (L.ROOMS[room].x0 + L.ROOMS[room].x1) / 2 + (rnd(W) - 0.5) * 3; P.z = (L.ROOMS[room].z0 + L.ROOMS[room].z1) / 2 + (rnd(W) - 0.5) * 3;
       if (!freeAny(P.x, P.z)) { const r = L.ROOMS[room]; P.x = r.x0 + 1.2; P.z = r.z0 + 1.2; }
       if (P.kind === 'listener') { P.state = 'patrol'; const v = L.ROOMS[room]; P.x = v.x0 + 1; P.z = v.z0 + 1; }
+      if (P.kind === 'keeper' && room === 'sealed') { P.x = 45.6; P.z = 41.4; if (P.state !== 'stunned') { P.prev = P.state; P.stun = 3.5; P.state = 'stunned'; sub(W, 'Something heavy shifts in the dark at the far end.', 'warn'); } }      // session 7 (TUNING): it used to be put in the middle of the room, beside the chamber; every entry now gives 3.5 s to read and turn
     }
     if (room === 'sealed' && S.truth === 'C2' && P.state === 'dormant') wakeKeeper(S);
     if (room === 'cryo' && !W.seenCut.wake && false) { /* the wake cutscene is played by the page at the start */ }
@@ -1350,7 +1412,7 @@
   /* ---------- the quarter boundary: the ship notices what you did ---------- */
   function endExcursion(S) {
     const W = S.world, out = { clues: W.foundNow, sab: W.sab, repaired: [], faints: W.faints };
-    W.excursions++; W.tx = 0; W.foundNow = 0; W.sab = 0; W.pres.alert = 0; W.dark = {}; W.lock = Object.assign({}, W.lock); for (const k of Object.keys(W.lock)) if (W.lock[k] === 'warden') delete W.lock[k];
+    W.excursions++; W.catches = 0; W.expose = 0; W.expWarned = false; W.tx = 0; W.foundNow = 0; W.sab = 0; W.pres.alert = 0; W.dark = {}; W.lock = Object.assign({}, W.lock); for (const k of Object.keys(W.lock)) if (W.lock[k] === 'warden') delete W.lock[k];
     unhide(S); W.busy = null;
     W.pos.x = L.SEAT.x; W.pos.z = L.SEAT.z; W.face = Math.PI / 2; W.room = 'council';
     return out;

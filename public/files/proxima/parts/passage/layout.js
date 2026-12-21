@@ -84,10 +84,10 @@
       { t: 'cam', x: 18, z: 1.75, r: 0, y: 2.7, id: 'cam_ringB', i: { id: 'poi:r_cam', label: 'Read camera node log', reach: 1.6 } },
       { t: 'decal', x: 15.2, z: 2.0, r: 0, kind: 'scuff', i: { id: 'poi:r_scuff', label: 'Look at the scuffed panel', reach: 1.0 } },
       { t: 'pipe', x: 12.2, z: 0.35, len: 11.6, r: 0, y: 2.5 }, { t: 'sign', x: 18, z: 0.12, r: 0, text: 'BRIDGE  N', sub: 'GALLEY  S', y: 2.15 },
-      { t: 'crates', x: 22.8, z: 0.8, r: 20 }, { t: 'vent', x: 13.0, z: 3.38, r: 180 }, { t: 'cable', x: 12.4, z: 3.3, len: 11, r: 0, y: 2.2 }
+      { t: 'crates', x: 21.9, z: 0.8, r: 20 }, { t: 'vent', x: 13.0, z: 3.38, r: 180 }, { t: 'cable', x: 12.4, z: 3.3, len: 11, r: 0, y: 2.2 }
     ],
     lights: [{ x: 14.5, y: 2.65, z: 1.75, c: amber, i: 22, d: 8, s: 1, key: 1, ckt: 'lights' }, { x: 19.0, y: 2.65, z: 1.75, c: amber, i: 20, d: 8, ckt: 'lights' }, { x: 22.5, y: 2.65, z: 1.75, c: amber, i: 20, d: 8, ckt: 'lights', flick: 0.2 }],
-    items: [{ id: 'sp_fuse_b', it: 'fuse', x: 22.9, z: 0.55, y: 0.95, hint: 'a fuse on the crates' }]
+    items: [{ id: 'sp_fuse_b', it: 'fuse', x: 22.0, z: 0.55, y: 0.95, hint: 'a fuse on the crates' }]
   }));
   ringB.cams = corridorCams(ringB);
   const ringC = add(R('ringC', 'Ring corridor C', 24, 0, 36, 3.5, 2.8, { grid: 1, sign: 'RING C', mood: 'amber', fog: 0x0e0e12,
@@ -183,7 +183,7 @@
       { t: 'term', x: 12.15, z: -6.0, r: 90, screen: 'log', i: { id: 'read:log_b', label: 'Read the watch log', reach: 1.4 } },
       { t: 'pipe', x: 12.2, z: -0.4, len: 11.6, r: 0, y: 3.1 }, { t: 'sign', x: 18, z: -0.12, r: 180, text: 'RING B  S', sub: 'BLISTER  E', y: 2.5 }, { t: 'cam', x: 13.0, z: -0.8, r: -45, y: 3.2, id: 'cam_bridge' }
     ],
-    lights: [{ x: 18, y: 3.2, z: -4.0, c: 0xffd2a0, i: 24, d: 10, s: 1, key: 1, ckt: 'lights' }, { x: 18, y: 1.6, z: -9.0, c: 0xff6a4a, i: 16, d: 9, win: 1 }, { x: 14.6, y: 1.5, z: -7.2, c: 0x9fb8ff, i: 4, d: 3 }, { x: 21.4, y: 1.5, z: -7.2, c: 0x9fb8ff, i: 4, d: 3 }],
+    lights: [{ x: 18, y: 3.2, z: -4.0, c: 0xdfe6ff, i: 34, d: 12, s: 1, key: 1, ckt: 'lights' }, { x: 18, y: 1.6, z: -9.0, c: 0xff6a4a, i: 16, d: 9, win: 1 }, { x: 14.6, y: 1.9, z: -7.0, c: 0x9fb8ff, i: 9, d: 5 }, { x: 21.4, y: 1.9, z: -7.0, c: 0x9fb8ff, i: 9, d: 5 }, { x: 14.0, y: 2.7, z: -1.6, c: 0xcfdcff, i: 10, d: 7, ckt: 'lights' }, { x: 22.0, y: 2.7, z: -1.6, c: 0xcfdcff, i: 10, d: 7, ckt: 'lights' }],      // session 7 (TUNING): the south wall of the bridge was black; cooler, stronger key and two wall washers
     cams: [{ p: [13.0, 3.15, -0.7], t: [18.5, 0.9, -7.0], fov: 54, zone: [12, -10, 24, -3.5] }, { p: [23.4, 3.1, -9.4], t: [16.0, 0.9, -1.0], fov: 56, zone: [12, -3.5, 24, 0] }],
     items: [], npcs: [{ role: 'navapp', x: 20.0, z: -6.4, face: 200, pose: 'talk' }]
   }));

@@ -1,0 +1,13447 @@
+[
+ {
+  "label": "title",
+  "viewport": "812x375",
+  "n": 8,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Back to PROXIMA",
+    "where": "a.backlink < div.mainmenu < div.titlebox < div#title",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 6.78,
+    "median": 6.78,
+    "fg": [
+     154,
+     149,
+     136,
+     1
+    ],
+    "bg": [
+     5,
+     6,
+     11
+    ],
+    "rect": [
+     44,
+     249,
+     144,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     182,
+     255,
+     23,
+     24,
+     26
+    ]
+   },
+   {
+    "text": "Quick start",
+    "where": "button#m-new.quiet < div.mainmenu < div.titlebox < div#title",
+    "px": 22,
+    "weight": 700,
+    "large": true,
+    "need": 3,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     66,
+     119,
+     178,
+     30
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     66,
+     119,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title, hover Quick start",
+  "viewport": "812x375",
+  "n": 8,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Back to PROXIMA",
+    "where": "a.backlink < div.mainmenu < div.titlebox < div#title",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 6.78,
+    "median": 6.78,
+    "fg": [
+     154,
+     149,
+     136,
+     1
+    ],
+    "bg": [
+     5,
+     6,
+     11
+    ],
+    "rect": [
+     44,
+     249,
+     144,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     182,
+     255,
+     23,
+     24,
+     26
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "text": "PROXIMA III",
+    "where": "div.kick < div.titlebox < div#title < body",
+    "px": 12.5,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 8.63,
+    "median": 8.63,
+    "fg": [
+     255,
+     138,
+     60,
+     1
+    ],
+    "bg": [
+     5,
+     6,
+     11
+    ],
+    "rect": [
+     69,
+     28,
+     121,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     168,
+     41,
+     32,
+     33,
+     37
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title, hover How to play",
+  "viewport": "812x375",
+  "n": 8,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Back to PROXIMA",
+    "where": "a.backlink < div.mainmenu < div.titlebox < div#title",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 6.78,
+    "median": 6.78,
+    "fg": [
+     154,
+     149,
+     136,
+     1
+    ],
+    "bg": [
+     5,
+     6,
+     11
+    ],
+    "rect": [
+     44,
+     249,
+     144,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     182,
+     255,
+     23,
+     23,
+     26
+    ]
+   },
+   {
+    "text": "Quick start",
+    "where": "button#m-new.quiet < div.mainmenu < div.titlebox < div#title",
+    "px": 22,
+    "weight": 700,
+    "large": true,
+    "need": 3,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     66,
+     119,
+     178,
+     30
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     66,
+     119,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: QUICK START",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Quick start",
+    "where": "button#m-new.quiet < div.mainmenu < div.titlebox < div#title",
+    "px": 22,
+    "weight": 700,
+    "large": true,
+    "need": 3,
+    "low": 9.88,
+    "median": 9.88,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     169,
+     102
+    ],
+    "rect": [
+     66,
+     18,
+     178,
+     30
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     66,
+     18,
+     255,
+     169,
+     102
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: LANDFALL The full game",
+  "viewport": "812x375",
+  "n": 2,
+  "fails": [],
+  "worst": [
+   {
+    "text": "The full game: ten thousand settlers on a sheltered ocean wo",
+    "where": "small < button.on < div#worlds.worlds < div#newbox",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 9.49,
+    "median": 9.49,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     75,
+     102,
+     242,
+     28
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     75,
+     103,
+     24,
+     28,
+     43
+    ]
+   },
+   {
+    "text": "Landfall",
+    "where": "button.on < div#worlds.worlds < div#newbox < div.mainmenu",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 12.03,
+    "median": 12.03,
+    "fg": [
+     142,
+     230,
+     255,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     75,
+     83,
+     66,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     75,
+     83,
+     24,
+     28,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: THIN AIR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Thin Air",
+    "where": "button < div#worlds.worlds < div#newbox < div.mainmenu",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     75,
+     153,
+     58,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     75,
+     154,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: LOST OCEAN",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Lost Ocean",
+    "where": "button < div#worlds.worlds < div#newbox < div.mainmenu",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     75,
+     191,
+     81,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     75,
+     192,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: SANDBOX",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Sandbox",
+    "where": "button < div#worlds.worlds < div#newbox < div.mainmenu",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     75,
+     230,
+     62,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     75,
+     230,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: SEED",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     272,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     272,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: ROLL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Roll",
+    "where": "button#seedroll < div.seedrow < div#newbox < div.mainmenu",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     214,
+     270,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     214,
+     270,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: Play the guided tutori",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Play the guided tutorial",
+    "where": "label.tutopt < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     82,
+     307,
+     141,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     82,
+     307,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: LAND",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.08,
+    "median": 9.08,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     157,
+     87
+    ],
+    "rect": [
+     192,
+     298,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     299,
+     255,
+     157,
+     87
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: HOW TO PLAY",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "How to play",
+    "where": "button#m-how < div.mainmenu < div.titlebox < div#title",
+    "px": 15,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     66,
+     299,
+     124,
+     21
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     66,
+     299,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: CREDITS",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Credits",
+    "where": "button#m-credits < div.mainmenu < div.titlebox < div#title",
+    "px": 15,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     66,
+     299,
+     79,
+     21
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     66,
+     299,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title hover: BACK TO PROXIMA",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Back to PROXIMA",
+    "where": "a.backlink < div.mainmenu < div.titlebox < div#title",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 16.93,
+    "median": 16.93,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     5,
+     6,
+     11
+    ],
+    "rect": [
+     44,
+     304,
+     144,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     44,
+     304,
+     5,
+     6,
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, worlds, first selected",
+  "viewport": "812x375",
+  "n": 11,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     82,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     82,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     163,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     164,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, world 0 selected",
+  "viewport": "812x375",
+  "n": 12,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     210,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     210,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     291,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     292,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, world 1 selected",
+  "viewport": "812x375",
+  "n": 12,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     210,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     210,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     291,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     292,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, world 2 selected",
+  "viewport": "812x375",
+  "n": 12,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     210,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     210,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     291,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     292,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, world 3 selected",
+  "viewport": "812x375",
+  "n": 12,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     210,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     210,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     291,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     292,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, hover on another world",
+  "viewport": "812x375",
+  "n": 12,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     210,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     210,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     291,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     292,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "quick start, seed field focused",
+  "viewport": "812x375",
+  "n": 12,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Seed",
+    "where": "label < div.seedrow < div#newbox < div.mainmenu",
+    "px": 12,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 7.26,
+    "median": 7.26,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     56,
+     210,
+     33,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     56,
+     210,
+     16,
+     19,
+     31
+    ]
+   },
+   {
+    "text": "Land",
+    "where": "button#m-go.primary < div#newbox < div.mainmenu < div.titlebox",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     192,
+     291,
+     37,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     193,
+     292,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body.newopen",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "label": "How to play sheet",
+  "viewport": "812x375",
+  "n": 28,
+  "fails": [],
+  "worst": [
+   {
+    "text": ": it can be built but will sit idle until something is fixed",
+    "where": "li < ul < div#modal-body.in < div.paper.sheet",
+    "px": 14.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 7.56,
+    "median": 13.62,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     215,
+     210,
+     214
+    ],
+    "rect": [
+     62,
+     232,
+     682,
+     39
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     202,
+     254,
+     255,
+     122,
+     154
+    ]
+   },
+   {
+    "text": "Red, hatched",
+    "where": "b.sw.r < li < ul < div#modal-body.in",
+    "px": 14.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.56,
+    "median": 7.56,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     122,
+     154
+    ],
+    "rect": [
+     204,
+     253,
+     84,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     204,
+     254,
+     255,
+     122,
+     154
+    ]
+   },
+   {
+    "text": ": blocked (water, too steep, something already there, not en",
+    "where": "li < ul < div#modal-body.in < div.paper.sheet",
+    "px": 14.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 7.56,
+    "median": 13.62,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     220,
+     213,
+     225
+    ],
+    "rect": [
+     62,
+     253,
+     675,
+     39
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     202,
+     254,
+     255,
+     122,
+     154
+    ]
+   }
+  ]
+ },
+ {
+  "label": "Credits sheet",
+  "viewport": "812x375",
+  "n": 9,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Close",
+    "where": "button#modal-close.primary < div.foot2 < div.paper.sheet < div#modal",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     716,
+     323,
+     45,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     717,
+     323,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "Credits",
+    "where": "span#modal-title < h2 < div.paper.sheet < div#modal",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 13.62,
+    "median": 13.62,
+    "fg": [
+     217,
+     220,
+     230,
+     1
+    ],
+    "bg": [
+     16,
+     18,
+     28
+    ],
+    "rect": [
+     36,
+     21,
+     68,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     36,
+     21,
+     16,
+     18,
+     28
+    ]
+   },
+   {
+    "text": "PROXIMA III: LANDFALL",
+    "where": "b < div < div.studio < div.credits",
+    "px": 22,
+    "weight": 700,
+    "large": true,
+    "need": 3,
+    "low": 13.62,
+    "median": 13.62,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     217,
+     220,
+     230
+    ],
+    "rect": [
+     112,
+     62,
+     343,
+     30
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     112,
+     63,
+     217,
+     220,
+     230
+    ]
+   }
+  ]
+ },
+ {
+  "label": "landing veil (Landing)",
+  "viewport": "812x375",
+  "n": 37,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town with tutorial step 1",
+  "viewport": "812x375",
+  "n": 37,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tutorial step 2",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tutorial step 3",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tutorial step 4",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tutorial step 5",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tutorial, hover Skip",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, nothing held",
+  "viewport": "812x375",
+  "n": 43,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: SOUND",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Sound",
+    "where": "button#b-sound < div.tools < div.rail < div#game",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     656,
+     11,
+     50,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     657,
+     12,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: SOUND",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Sound on or off (the ambience and the small sounds)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     51,
+     271,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     52,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: MENU",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Menu",
+    "where": "button#b-menu < div.tools < div.rail < div#game",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     748,
+     11,
+     41,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     749,
+     12,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: FOLLOW: ON",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Follow: on",
+    "where": "button#h-follow.mini.on < div#plaque.plaque < div#hud.hud < div#mapbox.mapbox.m-town",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 12.03,
+    "median": 12.03,
+    "fg": [
+     142,
+     230,
+     255,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     236,
+     64,
+     66,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     237,
+     64,
+     24,
+     28,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: FOLLOW: ON",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "When you build something big near the edge of the picture, t",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     297,
+     94,
+     271,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     298,
+     95,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: LIGHT: AUTO",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Light: auto",
+    "where": "button#h-light.mini < div#plaque.plaque < div#hud.hud < div#mapbox.mapbox.m-town",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     328,
+     64,
+     67,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     328,
+     64,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: LIGHT: AUTO",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Daylight: follows the clock, or hold it at day, dusk or nigh",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     389,
+     94,
+     264,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     390,
+     95,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ck-in",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ck-in",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Zoom in (+ or wheel)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     122,
+     146,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     122,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ck-out",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ck-out",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Zoom out (- or wheel)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     159,
+     154,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     159,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ck-fit",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ck-fit",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Show the whole town (Home)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     196,
+     190,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     196,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ck-rl",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ck-rl",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Turn the view left (Q)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     233,
+     161,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     233,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ck-rr",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ck-rr",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Turn the view right (E)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     270,
+     168,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     270,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: SHOW ME",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Show me",
+    "where": "button#ms-go.mini < div#ms-next.ms-row.ms-next < div#mapstrip.mapstrip < div#mapbox.mapbox.m-town",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     460,
+     253,
+     52,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     460,
+     253,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: SHOW ME",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Take the view to the problem and pick the tool that fixes it",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     514,
+     284,
+     271,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     514,
+     285,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: PLANET",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Planet",
+    "where": "button < div#modes.seg < div.controls < div.stagecol",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     12,
+     302,
+     39,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     12,
+     302,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: PLANET",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "The whole world: air, ice, programs, new settlements",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     59,
+     251,
+     264,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     60,
+     251,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: SETTLEMENT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Settlement",
+    "where": "button.on < div#modes.seg < div.controls < div.stagecol",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 12.03,
+    "median": 12.03,
+    "fg": [
+     142,
+     230,
+     255,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     70,
+     302,
+     65,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     70,
+     302,
+     24,
+     28,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: SETTLEMENT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "The town: roads, zones, buildings, people (Tab)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     130,
+     251,
+     249,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     131,
+     251,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: on",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: on",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Pause (Space)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     332,
+     333,
+     95,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     333,
+     334,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Slow: a month every two seconds (1)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     363,
+     333,
+     256,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     363,
+     334,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Fast: three months a second (2)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     393,
+     333,
+     227,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     394,
+     334,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "town tooltip of: ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Fastest: two years a second (3)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     426,
+     333,
+     227,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     426,
+     334,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: +1 MO",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "+1 mo",
+    "where": "button#b-step < div.controls < div.stagecol < div.deck",
+    "px": 12.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     429,
+     301,
+     36,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     430,
+     302,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: +1 MO",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "One month (.)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     474,
+     338,
+     95,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     474,
+     338,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: TUTORIAL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Tutorial",
+    "where": "button#b-guide < div.controls < div.stagecol < div.deck",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     12,
+     337,
+     52,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     12,
+     338,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: TUTORIAL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Play the guided tutorial from the start",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     66,
+     286,
+     242,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     67,
+     287,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ROAD",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Road",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     562,
+     262,
+     24,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     562,
+     262,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: ROAD",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Road (R). Drag a straight street. Zones, power lines and pip",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     294,
+     256,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     295,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: POWER LINE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Power line",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     52,
+     58,
+     89
+    ],
+    "rect": [
+     608,
+     262,
+     52,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     609,
+     262,
+     255,
+     138,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: POWER LINE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Power line (T). Drag it from a reactor or solar field to the",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     294,
+     271,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     295,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: PIPE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Pipe",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     685,
+     262,
+     19,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     686,
+     262,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: PIPE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Pipe (P). Carries water and air from the plants. 1 cr per ti",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     294,
+     264,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     295,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: HOUSING",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Housing",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     554,
+     352,
+     40,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     554,
+     352,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: HOUSING",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Housing (H). Homes. Built once road, power, water (and a dom",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     257,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     257,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: FARMS",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Farms",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     620,
+     352,
+     28,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     620,
+     352,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: FARMS",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Farms (F). Glasshouses and growing racks. Food for everyone.",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     273,
+     249,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     273,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: INDUSTRY",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Industry",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     673,
+     352,
+     42,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     674,
+     352,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: INDUSTRY",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Industry (I). Foundries and plants. Make Industry for the wh",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     257,
+     256,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     257,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: RESEARCH",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Research",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     733,
+     352,
+     45,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     733,
+     352,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: RESEARCH",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Research (L). Labs. Knowledge, and eventually survey results",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     257,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     257,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: COMMERCE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Commerce",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     550,
+     356,
+     48,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     550,
+     356,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: COMMERCE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Commerce (C). Shops and offices: jobs and taxes.",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     277,
+     271,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     277,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: FISSION REACTOR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Fission reactor",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     554,
+     346,
+     39,
+     22
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     555,
+     346,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: FISSION REACTOR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Compact fission. 45 MW at any hour. Needs maintenance money ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     264,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     267,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: SOLAR FIELD",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Solar field",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     56,
+     59,
+     89
+    ],
+    "rect": [
+     607,
+     346,
+     54,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     608,
+     346,
+     255,
+     138,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: SOLAR FIELD",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Up to 7 MW from red light. Less on the night side; a dust st",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     271,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     267,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: WATER PLANT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Water plant",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     680,
+     346,
+     29,
+     22
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     681,
+     346,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: WATER PLANT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Melts and cleans ice. 220 units. Best beside a lake or ice, ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     251,
+     271,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     251,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: OXYGEN PLANT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Oxygen plant",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     738,
+     346,
+     34,
+     22
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     739,
+     346,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: OXYGEN PLANT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Splits water into breathing air for domes. Not needed where ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     251,
+     256,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     251,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: PRESSURE DOME",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Pressure dome",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     551,
+     346,
+     44,
+     22
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     552,
+     346,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: PRESSURE DOME",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "A pressurised bubble of radius 8. Housing, shops and labs ca",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     251,
+     242,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     251,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: CLINIC",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Clinic",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     560,
+     346,
+     28,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     560,
+     347,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: CLINIC",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Health cover within 15 tiles. Stops disease from spreading.",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     256,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     268,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: SCHOOL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "School",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     617,
+     346,
+     35,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     617,
+     347,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: SCHOOL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Education cover within 15 tiles. Dense towers and labs need ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     234,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     268,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: RESCUE STATION",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Rescue station",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     677,
+     346,
+     36,
+     22
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     677,
+     347,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: RESCUE STATION",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Fire, rescue and order within 18 tiles. Cuts losses in every",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     271,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     268,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: RADIATION SHELTER",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Radiation shelter",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     732,
+     346,
+     46,
+     22
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     733,
+     347,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: RADIATION SHELTER",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Buried vault. Holds 4,000 people through a flare.",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     234,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     268,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: COPY BLOCK",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Copy block",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     56,
+     59,
+     89
+    ],
+    "rect": [
+     548,
+     356,
+     52,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     548,
+     356,
+     255,
+     138,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: COPY BLOCK",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Copy block (K). Drag a box over roads, lines, zones and buil",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     244,
+     249,
+     65
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     244,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: STAMP",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Stamp",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     620,
+     356,
+     28,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     621,
+     356,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: STAMP",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Stamp (X). Place the copied block or a ready-made quarter. Y",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     261,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     261,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: HOUSING 2,042 CR",
+  "viewport": "812x375",
+  "n": 2,
+  "fails": [],
+  "worst": [
+   {
+    "text": "2,042 cr",
+    "where": "i < button < div.qrow < div#plansbox.plansbox",
+    "px": 10.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 6.4,
+    "median": 6.4,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     583,
+     352,
+     41,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     584,
+     353,
+     48,
+     56,
+     90
+    ]
+   },
+   {
+    "text": "Housing",
+    "where": "button < div.qrow < div#plansbox.plansbox < div.toolgroup",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     580,
+     339,
+     48,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     581,
+     339,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: HOUSING 2,042 CR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Three blocks of homes, a clinic, a school and a shelter, an ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     271,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     267,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: FARM 349 CR",
+  "viewport": "812x375",
+  "n": 2,
+  "fails": [],
+  "worst": [
+   {
+    "text": "349 cr",
+    "where": "i < button < div.qrow < div#plansbox.plansbox",
+    "px": 10.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 6.4,
+    "median": 6.4,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     709,
+     352,
+     32,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     709,
+     353,
+     48,
+     56,
+     90
+    ]
+   },
+   {
+    "text": "Farm",
+    "where": "button < div.qrow < div#plansbox.plansbox < div.toolgroup",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     711,
+     339,
+     28,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     712,
+     339,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: FARM 349 CR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Four blocks of glasshouses and growing racks. No dome needed",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     283,
+     220,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     283,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: INDUSTRY 349 CR",
+  "viewport": "812x375",
+  "n": 2,
+  "fails": [],
+  "worst": [
+   {
+    "text": "349 cr",
+    "where": "i < button < div.qrow < div#plansbox.plansbox",
+    "px": 10.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 6.4,
+    "median": 6.4,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     588,
+     352,
+     32,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     588,
+     353,
+     48,
+     56,
+     90
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "button < div.qrow < div#plansbox.plansbox < div.toolgroup",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     578,
+     339,
+     51,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     579,
+     339,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: INDUSTRY 349 CR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Four blocks of foundries and plants. Jobs and Industry; the ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     267,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: SHOPS & LABS 2,052 CR",
+  "viewport": "812x375",
+  "n": 2,
+  "fails": [],
+  "worst": [
+   {
+    "text": "2,052 cr",
+    "where": "i < button < div.qrow < div#plansbox.plansbox",
+    "px": 10.5,
+    "weight": 500,
+    "large": false,
+    "need": 4.5,
+    "low": 6.4,
+    "median": 6.4,
+    "fg": [
+     185,
+     194,
+     216,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     705,
+     352,
+     41,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     705,
+     353,
+     48,
+     56,
+     90
+    ]
+   },
+   {
+    "text": "Shops & labs",
+    "where": "button < div.qrow < div#plansbox.plansbox < div.toolgroup",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     688,
+     339,
+     73,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     689,
+     339,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: SHOPS & LABS 2,052 CR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Two blocks of shops, one of labs, rescue, a school and a she",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     267,
+     249,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     267,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: BULLDOZE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Bulldoze",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     551,
+     356,
+     45,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     552,
+     356,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: BULLDOZE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Bulldoze (B). Drag a block to clear it. A little of the cost",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     277,
+     264,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     277,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: INSPECT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Inspect",
+    "where": "button < div.toolrow < div.toolgroup < div#tools",
+    "px": 9.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     616,
+     356,
+     36,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     617,
+     356,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: INSPECT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Click a tile to read it. Downed buildings can be repaired he",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     277,
+     227,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     277,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: CURFEW: OFF",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Curfew: off",
+    "where": "button#u-curfew < div.unrestbtns < div#unrest.in < div#unrestplate.plate",
+    "px": 12,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     561,
+     353,
+     81,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     561,
+     353,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: CURFEW: OFF",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "A curfew eases unrest at once and makes riots 70% less likel",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     250,
+     256,
+     82
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     250,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town hover: ARRESTS 270 CR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Arrests 270 cr",
+    "where": "button#u-arrest < div.unrestbtns < div#unrest.in < div#unrestplate.plate",
+    "px": 12,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 6.08,
+    "median": 6.08,
+    "fg": [
+     138,
+     147,
+     178,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     675,
+     353,
+     98,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     675,
+     353,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town tooltip of: ARRESTS 270 CR",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Police detain agitators: 270 cr. Calm for 6 months, then 18 ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     250,
+     271,
+     82
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     250,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tool selected: ROAD",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tool selected: POWER LINE",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tool selected: PIPE",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tool selected: FARMS",
+  "viewport": "812x375",
+  "n": 48,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tool hover (another tool), one selected",
+  "viewport": "812x375",
+  "n": 43,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, funds 10 (buttons disabled / dear)",
+  "viewport": "812x375",
+  "n": 45,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "speed 2 active",
+  "viewport": "812x375",
+  "n": 45,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tooltip on a reading",
+  "viewport": "812x375",
+  "n": 45,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "tooltip on a speed button",
+  "viewport": "812x375",
+  "n": 46,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, power cut: NOW, chip, advisor, banner",
+  "viewport": "812x375",
+  "n": 51,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, dome breach",
+  "viewport": "812x375",
+  "n": 51,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "toast (failed build) with tool",
+  "viewport": "812x375",
+  "n": 50,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 0",
+  "viewport": "812x375",
+  "n": 48,
+  "fails": [],
+  "worst": [
+   {
+    "text": "A dome is breached. Click the repair crew on it (80 cr).",
+    "where": "div#now.in < div#nowplate.plate.now < div#side.side < div.deck",
+    "px": 16,
+    "weight": 600,
+    "large": false,
+    "need": 4.5,
+    "low": 4.57,
+    "median": 4.57,
+    "fg": [
+     255,
+     77,
+     125,
+     1
+    ],
+    "bg": [
+     34,
+     40,
+     64
+    ],
+    "rect": [
+     552,
+     89,
+     205,
+     40
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     552,
+     89,
+     34,
+     40,
+     64
+    ]
+   },
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 225",
+  "viewport": "812x375",
+  "n": 51,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 450",
+  "viewport": "812x375",
+  "n": 49,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 675",
+  "viewport": "812x375",
+  "n": 47,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 900",
+  "viewport": "812x375",
+  "n": 50,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 1125",
+  "viewport": "812x375",
+  "n": 55,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 1350",
+  "viewport": "812x375",
+  "n": 63,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "side panel scrolled 1575",
+  "viewport": "812x375",
+  "n": 49,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet view",
+  "viewport": "812x375",
+  "n": 33,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: SOUND",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Sound",
+    "where": "button#b-sound < div.tools < div.rail < div#game",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     656,
+     11,
+     50,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     657,
+     12,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: SOUND",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Sound on or off (the ambience and the small sounds)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     51,
+     271,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     52,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: MENU",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Menu",
+    "where": "button#b-menu < div.tools < div.rail < div#game",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     748,
+     11,
+     41,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     749,
+     12,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: ck-in",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "planet tooltip of: ck-in",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Zoom in (+ or wheel)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     189,
+     146,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     190,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: ck-out",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "planet tooltip of: ck-out",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Zoom out (- or wheel)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     533,
+     226,
+     154,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     533,
+     227,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: PLANET",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Planet",
+    "where": "button.on < div#modes.seg < div.controls < div.stagecol",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 12.03,
+    "median": 12.03,
+    "fg": [
+     142,
+     230,
+     255,
+     1
+    ],
+    "bg": [
+     24,
+     28,
+     43
+    ],
+    "rect": [
+     12,
+     326,
+     39,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     12,
+     326,
+     24,
+     28,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: PLANET",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "The whole world: air, ice, programs, new settlements",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     59,
+     275,
+     264,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     60,
+     275,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: SETTLEMENT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Settlement",
+    "where": "button < div#modes.seg < div.controls < div.stagecol",
+    "px": 10.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     70,
+     326,
+     65,
+     13
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     70,
+     326,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: SETTLEMENT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "The town: roads, zones, buildings, people (Tab)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     130,
+     275,
+     249,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     131,
+     275,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: on",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "planet tooltip of: on",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Pause (Space)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     314,
+     292,
+     95,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     315,
+     292,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: ",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "planet tooltip of: ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Slow: a month every two seconds (1)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     345,
+     292,
+     256,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     345,
+     292,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: ",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "planet tooltip of: ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Fast: three months a second (2)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     375,
+     292,
+     227,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     376,
+     292,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: ",
+  "viewport": "812x375",
+  "n": 0,
+  "fails": [],
+  "worst": []
+ },
+ {
+  "label": "planet tooltip of: ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Fastest: two years a second (3)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     408,
+     292,
+     227,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     408,
+     292,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: +1 MO",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "+1 mo",
+    "where": "button#b-step < div.controls < div.stagecol < div.deck",
+    "px": 12.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     411,
+     325,
+     36,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     412,
+     326,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: +1 MO",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "One month (.)",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     456,
+     287,
+     95,
+     15
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     456,
+     288,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: TUTORIAL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Tutorial",
+    "where": "button#b-guide < div.controls < div.stagecol < div.deck",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     468,
+     326,
+     52,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     468,
+     326,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: TUTORIAL",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Play the guided tutorial from the start",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     275,
+     242,
+     32
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     275,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD IT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build it",
+    "where": "button < div.dline < div.dir < div#goal.in",
+    "px": 11.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     723,
+     354,
+     50,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     724,
+     355,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD IT",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build it",
+    "where": "button < div.dline < div.dir < div#goal.in",
+    "px": 11.5,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     723,
+     354,
+     50,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     724,
+     355,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: OPEN THE TRADE ROUTE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Open the trade route",
+    "where": "button#rt-go.wide < div#trade.in < div#tradeplate.plate < div#planet-panels",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 6.08,
+    "median": 6.08,
+    "fg": [
+     138,
+     147,
+     178,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     581,
+     348,
+     172,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     581,
+     349,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 14,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 14,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     333,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     343,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     262,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 11,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 11,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     333,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     343,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     262,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 30,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 30,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     334,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     344,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     263,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 18,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 18,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     333,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     343,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     262,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 15,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 15,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     333,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     343,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     262,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 15,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 15,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     333,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     343,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     262,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: BUILD STAGE 1: 16,000 ",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Build stage 1: 16,000 cr",
+    "where": "button.wide < div.wbtn < div.work < div#works.in",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     581,
+     333,
+     108,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     582,
+     333,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet hover: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Queue",
+    "where": "button.qadd < div.wbtn < div.work < div#works.in",
+    "px": 11,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 9.55,
+    "median": 9.55,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     48,
+     56,
+     90
+    ],
+    "rect": [
+     736,
+     343,
+     37,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     737,
+     343,
+     48,
+     56,
+     90
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet tooltip of: QUEUE",
+  "viewport": "812x375",
+  "n": 1,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Put the next stage in the queue. The queue is bought in one ",
+    "where": "div#tip < body.newopen < html",
+    "px": 12,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 15.48,
+    "median": 15.48,
+    "fg": [
+     230,
+     235,
+     245,
+     1
+    ],
+    "bg": [
+     16,
+     19,
+     31
+    ],
+    "rect": [
+     521,
+     262,
+     264,
+     49
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     521,
+     262,
+     16,
+     19,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 0",
+  "viewport": "812x375",
+  "n": 28,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 225",
+  "viewport": "812x375",
+  "n": 40,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 450",
+  "viewport": "812x375",
+  "n": 32,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 675",
+  "viewport": "812x375",
+  "n": 27,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 900",
+  "viewport": "812x375",
+  "n": 27,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 1125",
+  "viewport": "812x375",
+  "n": 37,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 1350",
+  "viewport": "812x375",
+  "n": 36,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 1575",
+  "viewport": "812x375",
+  "n": 33,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 1800",
+  "viewport": "812x375",
+  "n": 30,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet panel scrolled 2025",
+  "viewport": "812x375",
+  "n": 30,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet, found mode on",
+  "viewport": "812x375",
+  "n": 44,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet, found mode, pointer on the globe",
+  "viewport": "812x375",
+  "n": 38,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet, works with a queue",
+  "viewport": "812x375",
+  "n": 32,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "spend gate sheet (queue)",
+  "viewport": "812x375",
+  "n": 13,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Escape or Cancel keeps your credits. Anything that costs 20,",
+    "where": "p.hint < div#modal-body.in < div.paper.sheet < div#modal",
+    "px": 11,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 6.11,
+    "median": 6.11,
+    "fg": [
+     71,
+     77,
+     99,
+     1
+    ],
+    "bg": [
+     217,
+     220,
+     230
+    ],
+    "rect": [
+     44,
+     200,
+     464,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     44,
+     201,
+     217,
+     220,
+     230
+    ]
+   },
+   {
+    "text": "Spend 32,000 cr",
+    "where": "button#sp-yes.primary < div.spendrow < div#modal-body.in < div.paper.sheet",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     536,
+     240,
+     120,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     537,
+     241,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "Close",
+    "where": "button#modal-close.primary < div.foot2 < div.paper.sheet < div#modal",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     716,
+     307,
+     45,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     717,
+     308,
+     255,
+     138,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet, trade and focus",
+  "viewport": "812x375",
+  "n": 34,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "planet, goal with milestones",
+  "viewport": "812x375",
+  "n": 38,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, Blueprints box",
+  "viewport": "812x375",
+  "n": 49,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, plan wizard preview with confirm bar",
+  "viewport": "812x375",
+  "n": 52,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, after the plan is built (Undo at the top)",
+  "viewport": "812x375",
+  "n": 50,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "town, Stamp tool with a farm quarter held",
+  "viewport": "812x375",
+  "n": 47,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Year",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     155,
+     4,
+     27,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     155,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Industry",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     217,
+     4,
+     53,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     217,
+     4,
+     42,
+     48,
+     80
+    ]
+   },
+   {
+    "text": "Funds",
+    "where": "small < div.read < div.rail < div#game",
+    "px": 9.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 5.03,
+    "median": 7.89,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     9,
+     10,
+     19
+    ],
+    "rect": [
+     284,
+     4,
+     33,
+     12
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     284,
+     4,
+     42,
+     48,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "label": "end sheet: win",
+  "viewport": "812x375",
+  "n": 17,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Close",
+    "where": "button#modal-close.primary < div.foot2 < div.paper.sheet < div#modal",
+    "px": 14,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     716,
+     323,
+     45,
+     18
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     717,
+     323,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "Landfall complete",
+    "where": "span#modal-title < h2 < div.paper.sheet < div#modal",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 13.62,
+    "median": 13.62,
+    "fg": [
+     217,
+     220,
+     230,
+     1
+    ],
+    "bg": [
+     16,
+     18,
+     28
+    ],
+    "rect": [
+     36,
+     21,
+     170,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     36,
+     21,
+     16,
+     18,
+     28
+    ]
+   },
+   {
+    "text": "Year 1. 1 settlements hold 7,857 people, fed and powered, ac",
+    "where": "p < div#modal-body.in < div.paper.sheet < div#modal",
+    "px": 14.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 13.62,
+    "median": 13.62,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     217,
+     220,
+     230
+    ],
+    "rect": [
+     44,
+     57,
+     712,
+     39
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     44,
+     57,
+     217,
+     220,
+     230
+    ]
+   }
+  ]
+ },
+ {
+  "label": "title again (with Continue)",
+  "viewport": "812x375",
+  "n": 9,
+  "fails": [],
+  "worst": [
+   {
+    "text": "Back to PROXIMA",
+    "where": "a.backlink < div.mainmenu < div.titlebox < div#title",
+    "px": 13,
+    "weight": 700,
+    "large": false,
+    "need": 4.5,
+    "low": 6.78,
+    "median": 6.78,
+    "fg": [
+     154,
+     149,
+     136,
+     1
+    ],
+    "bg": [
+     5,
+     6,
+     11
+    ],
+    "rect": [
+     44,
+     290,
+     144,
+     17
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     156,
+     298,
+     13,
+     14,
+     20
+    ]
+   },
+   {
+    "text": "Continue",
+    "where": "button#m-continue.primary < div.mainmenu < div.titlebox < div#title",
+    "px": 24,
+    "weight": 700,
+    "large": true,
+    "need": 3,
+    "low": 7.96,
+    "median": 7.96,
+    "fg": [
+     16,
+     18,
+     28,
+     1
+    ],
+    "bg": [
+     255,
+     138,
+     60
+    ],
+    "rect": [
+     66,
+     71,
+     153,
+     33
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     66,
+     71,
+     255,
+     138,
+     60
+    ]
+   },
+   {
+    "text": "© 2026 ElVec1o's Game Studios",
+    "where": "span < div.foot < div#title < body",
+    "px": 11.5,
+    "weight": 400,
+    "large": false,
+    "need": 4.5,
+    "low": 8.24,
+    "median": 8.24,
+    "fg": [
+     152,
+     162,
+     189,
+     1
+    ],
+    "bg": [
+     0,
+     0,
+     0
+    ],
+    "rect": [
+     116,
+     342,
+     220,
+     14
+    ],
+    "fail": false,
+    "overlap": "",
+    "worstAt": [
+     117,
+     343,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ }
+]

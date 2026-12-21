@@ -70,7 +70,7 @@
   function fromText(t) { try { const m = JSON.parse(t); return valid(m) ? fix(m) : null; } catch (e) { return null; } }
   function summary(m) {
     return `${m.population.count.toLocaleString('en-US')} people, diversity ${Math.round(m.genetic_diversity * 100)}%, ship reliability ${Math.round(m.ship.reliability * 100)}%, `
-      + `Earth ${m.earth_status}, from ${m.origin}`;
+      + `Earth ${m.earth_status}, from ${({ part1: 'Part I', part2: 'Part II', default: 'a ready-made Ark' })[m.origin] || m.origin}`;
   }
   (typeof window !== 'undefined' ? window : globalThis).Manifest = { NODES, defaults, fix, valid, save, load, clear, toText, fromText, summary, KEY };
   if (typeof module !== 'undefined') module.exports = globalThis.Manifest || (typeof window !== 'undefined' && window.Manifest);

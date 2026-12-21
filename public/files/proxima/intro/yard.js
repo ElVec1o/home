@@ -23,7 +23,7 @@
   function buildTorch(T) {
     const g = new T.Group(), S = (o) => new T.MeshStandardMaterial(o);
     const copper = S({ color: 0xb8733a, metalness: 0.92, roughness: 0.32 }), steel = S({ color: 0x6a6f74, metalness: 0.88, roughness: 0.38 }), rubber = S({ color: 0x1b1b1e, roughness: 0.9 }), brass = S({ color: 0xc9a14a, metalness: 0.9, roughness: 0.35 });
-    const fab = fabricMap(T), cloth = S({ map: fab, roughness: 0.92, metalness: 0 }), pad = S({ color: 0x55575a, roughness: 0.8 }), cuffM = S({ color: 0x2f5fa8, roughness: 0.55 });
+    const fab = fabricMap(T), cloth = S({ map: fab, color: 0x34363b, roughness: 0.9, metalness: 0 }), pad = S({ color: 0x1d1e21, roughness: 0.7 }), cuffM = S({ color: 0x4b4f55, metalness: 0.7, roughness: 0.42 });      // a dark graphite work glove and a steel cuff (it was white corkscrew fabric and a blue cuff: a toy)
     const lathe = (pts, mat) => { const geo = new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), 28); geo.rotateX(Math.PI / 2); return new T.Mesh(geo, mat); };       // profile (radius, z) about the z axis
     const tube = (mat, r, len, z, seg) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, len, seg || 20), mat); m.rotation.x = Math.PI / 2; m.position.z = z; return m; };
     g.add(lathe([[0.0062, 0.050], [0.0078, 0.056], [0.0135, 0.074], [0.0182, 0.094], [0.0184, 0.104]], copper));              // the nozzle: a copper cone with a thick lip
@@ -36,7 +36,7 @@
     g.add(tube(steel, 0.0215, 0.02, 0.272, 24));
     // two hoses leaving the back of the torch
     const hose = (col, dx) => { const pts = [new T.Vector3(dx, 0.0, 0.28), new T.Vector3(dx * 2.2, -0.012, 0.36), new T.Vector3(dx * 3.6, -0.03, 0.55), new T.Vector3(dx * 4.2, -0.09, 0.75)]; return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 36, 0.0058, 8, false), S({ color: col, roughness: 0.7 })); };
-    g.add(hose(0xaa2d27, -0.007), hose(0x2a5aa6, 0.007));
+    g.add(hose(0x2e2020, -0.007), hose(0x1f2630, 0.007));
     // the glove: four fingers closed round the grip (arcs of padded tube), a thumb on top, the back of the hand, a knuckle guard, the cuff and the sleeve
     const hand = new T.Group(); g.add(hand);
     for (let i = 0; i < 4; i++) {

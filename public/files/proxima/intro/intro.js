@@ -71,7 +71,7 @@
 #intro .fx-title p { margin:calc(18 * var(--u,1px)) 0 0; font: 600 max(11px, calc(15 * var(--u,1px)))/1 var(--fx-mono); letter-spacing:.5em; padding-left:.5em; color:var(--fx-accent); text-transform:uppercase; text-shadow:0 0 calc(10 * var(--u,1px)) #000, 0 1px 2px #000; }
 #intro .fx-title small { margin-top:calc(34 * var(--u,1px)); font: 400 max(9px, calc(11 * var(--u,1px)))/1 var(--fx-mono); letter-spacing:.3em; color:rgba(233,238,242,.5); }
 #intro .fx-gate { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(14 * var(--u,1px)); background:radial-gradient(ellipse at 50% 42%, rgba(18,24,40,.92), rgba(2,3,7,.98) 70%); text-align:center; padding:4%; }
-#intro .fx-gate .studio { font: 500 max(9px, calc(11 * var(--u,1px)))/1 var(--fx-mono); letter-spacing:.34em; color:rgba(233,238,242,.55); text-transform:uppercase; }
+#intro .fx-gate .studio { font: 500 max(9px, calc(11 * var(--u,1px)))/1 var(--fx-mono); letter-spacing:.34em; color:rgba(233,238,242,.8); text-transform:uppercase; }
 #intro .fx-gate h2 { margin:0; font: 700 calc(50 * var(--u,1px))/1 var(--fx-disp); letter-spacing:.14em; padding-left:.14em; color:var(--fx-ink); }
 #intro .fx-gate p { margin:0; max-width:34em; font: 400 max(12px, calc(16 * var(--u,1px)))/1.45 var(--fx-text); color:var(--bone-2, #b9c2d8); }
 #intro .fx-gate .row { display:flex; gap:calc(14 * var(--u,1px)); flex-wrap:wrap; justify-content:center; margin-top:calc(6 * var(--u,1px)); }
@@ -79,7 +79,7 @@
 #intro .fx-gate button:hover { border-left-color:var(--fx-accent); }
 #intro .fx-gate button.go { color:var(--ink, #10121c); background:var(--fx-accent); border-color:var(--fx-accent); border-left-color:var(--ember-hi, #ffb27a); }
 #intro .fx-gate button:hover, #intro .fx-gate button:focus-visible { outline:2px solid var(--fx-sig); outline-offset:2px; }
-#intro .fx-gate .hint { font: 400 max(9px, calc(10.5 * var(--u,1px)))/1.5 var(--fx-mono); letter-spacing:.16em; color:rgba(233,238,242,.42); }
+#intro .fx-gate .hint { font: 400 max(9px, calc(10.5 * var(--u,1px)))/1.5 var(--fx-mono); letter-spacing:.16em; color:rgba(233,238,242,.78); }
 #intro .fx-gate .wait { font: 500 max(10px, calc(12 * var(--u,1px)))/1 var(--fx-mono); letter-spacing:.2em; color:var(--fx-sig); min-height:1em; }`;
 
   function furniture() {
@@ -94,7 +94,7 @@
 <div class="fx-gate" hidden><div class="studio">ElVec1o's Game Studios</div><h2>PROXIMA</h2>
 <p>An opening film of about a hundred seconds, with music and a narrator. Sound needs your permission, so it starts here.</p>
 <div class="row"><button class="go" data-m="sound" type="button">Begin, sound on</button><button data-m="silent" type="button">Begin without sound</button></div>
-<div class="wait"></div><div class="hint">ENTER sound on &nbsp;&middot;&nbsp; S without sound &nbsp;&middot;&nbsp; ESC skip the film</div></div>`;
+<div class="wait"></div><div class="hint">ANY KEY sound on &nbsp;&middot;&nbsp; S without sound &nbsp;&middot;&nbsp; ESC skip the film</div></div>`;
     root.appendChild(fx);
     ui = { fx, hud: fx.querySelector('.fx-hud'), fade: fx.querySelector('.fx-fade'), flash: fx.querySelector('.fx-flash'), tag: fx.querySelector('.fx-tag'), sub: fx.querySelector('.fx-sub'), who: fx.querySelector('.who'), line: fx.querySelector('.line'),
       title: fx.querySelector('.fx-title'), mute: fx.querySelector('.fx-mute'), skip: fx.querySelector('.fx-skip'), gate: fx.querySelector('.fx-gate'), wait: fx.querySelector('.wait'), tsub: fx.querySelector('.fx-title small') };
@@ -180,6 +180,70 @@ void main(){ vec3 d=uRot*normalize(vP); vec2 uv=vec2(atan(d.z,d.x)/6.2831853+0.5
   /* the sky of a shot: the turn of the sphere (a, radians, plus a very slow drift with the shot's own clock s) and the level */
   function sky(a, s, k) { const R = new T.Matrix4().makeRotationY(a + 0.0016 * s); S.neb.visible = true; S.neb.material.uniforms.uRot.value.setFromMatrix4(R); S.neb.material.uniforms.uK.value = k == null ? 1 : k; S.skyRot = S.neb.material.uniforms.uRot.value; metal.setSky(S.skyRot, 0.8); S.neb.material.uniforms.uK.value *= 1.7; }
 
+  /* Proxima b, built for the film (the generic Gfx.planet was a flat disc with a rim): a tidally locked world under a red dwarf. MODEL: the substellar hemisphere is warm land and dark ocean with a sun glint and a
+     dense cloud cap at the substellar point; the night hemisphere is ice; the sunset belt in between is where people can live. Lit by one red-orange sun, a faint violet ambient on the night side, and a real
+     atmosphere: a short ray march through a shell (Rayleigh-like blue-violet at the limb and in the terminator, orange where the red sun is behind the air). TUNING: all colours and densities. */
+  function buildProxima() {
+    const group = new T.Group(), R0 = 40, noise = Gfx.NOISE.replace('i<6', 'i<5');
+    const u = { uSun: { value: V(1, 0.2, 0.3).normalize() }, uSunPow: { value: 6.5 }, uT: { value: 0 }, uSeed: { value: 5.2 }, uR0: { value: R0 }, uRa: { value: R0 * 1.045 }, uSunCol: { value: new T.Color(1.0, 0.56, 0.3) } };
+    const vs = 'varying vec3 vP; varying vec3 vW; varying vec3 vWp; varying vec3 vC; varying float vK; varying vec3 vMx; varying vec3 vMy; varying vec3 vMz; void main(){ vMx=normalize((modelMatrix*vec4(1.0,0.0,0.0,0.0)).xyz); vMy=normalize((modelMatrix*vec4(0.0,1.0,0.0,0.0)).xyz); vMz=normalize((modelMatrix*vec4(0.0,0.0,1.0,0.0)).xyz); vC=(modelMatrix*vec4(0.0,0.0,0.0,1.0)).xyz; vK=length((modelMatrix*vec4(1.0,0.0,0.0,0.0)).xyz); vP=position; vW=normalize((modelMatrix*vec4(normal,0.0)).xyz); vec4 w=modelMatrix*vec4(position,1.0); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
+    const surf = new T.Mesh(new T.SphereGeometry(R0, 128, 96), new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uSeed,uT; varying vec3 vP; varying vec3 vW; varying vec3 vWp; varying vec3 vMx; varying vec3 vMy; varying vec3 vMz;
+${noise}
+void main(){
+ vec3 n=normalize(vP), Nw=normalize(vW), L=normalize(uSun);
+ // r4: continents from a domain-warped field (the coasts flow instead of cutting like blotches), plus a river-like second warp at finer scale
+ vec3 wq=vec3(fbm(n*2.6+uSeed+4.0),fbm(n*2.6+uSeed+9.0),fbm(n*2.6+uSeed+15.0))-0.5; vec3 nw=n+wq*0.62;
+ float f2=fbm(nw*2.1+uSeed), f7=fbm(nw*7.0+uSeed*3.0), f26=fbm(n*26.0+uSeed);
+ float h=f2*0.72+f7*0.2+f26*0.08;
+ float d=dot(Nw,L); float sea=0.5;
+ // (a bump from value noise was tried here and looked like honeycomb; removed)
+ float land=smoothstep(sea-0.02,sea+0.02,h);
+ float lat=abs(n.y);
+ // albedo (before the red light): deep violet-teal sea, ochre and rust land, pale highlands, ice on the night side and the poles
+ vec3 seaC=mix(vec3(0.020,0.045,0.095),vec3(0.07,0.16,0.26),smoothstep(sea-0.16,sea,h));
+ vec3 lc=mix(vec3(0.34,0.20,0.10),vec3(0.52,0.37,0.2),smoothstep(sea,sea+0.12,h)); lc=mix(lc,vec3(0.50,0.43,0.37),smoothstep(sea+0.20,sea+0.36,h)); lc=mix(lc,vec3(0.20,0.11,0.07),smoothstep(0.45,0.7,f7)*0.55*land); lc*=0.78+0.45*fbm(n*40.0); lc=mix(lc,lc*vec3(1.2,0.9,0.7),smoothstep(0.4,0.6,fbm(nw*5.0+3.0))*0.6);
+ vec3 alb=mix(seaC,lc,land);
+ float iceK=smoothstep(0.12,-0.28,d)*0.97+smoothstep(0.86,0.95,lat+(h-0.5)*0.2); iceK=clamp(iceK,0.0,1.0);
+ vec3 ice=vec3(0.78,0.86,0.96)*(0.85+0.3*fbm(n*18.0)); alb=mix(alb,ice,iceK*(0.55+0.45*land));
+ // sunward side: a hot, slightly bleached desert near the substellar point
+ float sub=smoothstep(0.55,1.0,d); alb=mix(alb,alb*vec3(1.25,1.05,0.85)+vec3(0.05,0.02,0.0),sub*land*0.5);
+ // light: wrapped near the terminator (air scatters light round it), no hard edge
+ float wrap=smoothstep(-0.12,0.45,d); float lit=pow(max(d,0.0),0.85)*0.85+wrap*0.22;
+ vec3 V=normalize(cameraPosition-vWp); vec3 H=normalize(L+V); float NH=max(dot(Nw,H),0.0);
+ float oc=(1.0-land)*(1.0-iceK); float spec=pow(NH,70.0)*oc*0.5*step(0.0,d)+pow(NH,16.0)*oc*0.06*step(0.0,d);
+ vec3 amb=vec3(0.10,0.09,0.22)*0.55*(0.4+0.6*smoothstep(-0.5,0.3,d)) ;       // starlight and the sky's own glow on the night side
+ vec3 c=alb*(uSunCol*uSunPow*lit+amb)+uSunCol*spec*uSunPow*0.35;
+ // the sunset belt: the red sun grazing through air turns the ground a deep rose
+ float belt=exp(-pow((d-0.02)/0.16,2.0)); c+=vec3(0.55,0.14,0.07)*belt*0.35*(0.4+land);
+ gl_FragColor=vec4(c,1.0); }` }));
+    const cl = new T.Mesh(new T.SphereGeometry(R0 * 1.013, 96, 64), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uSeed,uT; varying vec3 vP; varying vec3 vW; varying vec3 vWp;
+${noise}
+void main(){
+ vec3 n=normalize(vP), Nw=normalize(vW), L=normalize(uSun); float d=dot(Nw,L);
+ vec3 q=n*2.6+uSeed*2.0; q+=0.9*vec3(fbm(q*1.4+3.0),fbm(q*1.4+8.0),fbm(q*1.4+13.0));
+ float c=fbm(q*1.6+uT*0.004); float dens=smoothstep(0.50,0.82,c)*(0.35+0.85*smoothstep(-0.1,0.9,d));      // the cap of cloud under the star
+ float fine=fbm(q*9.0); dens*=0.7+0.5*fine;
+ float lit=pow(max(d,0.0),0.8)*0.9+smoothstep(-0.12,0.4,d)*0.2; vec3 col=vec3(1.0,0.86,0.78)*(uSunCol*uSunPow*lit+vec3(0.06,0.055,0.12)*0.5); col+=vec3(0.5,0.12,0.05)*exp(-pow((d-0.02)/0.15,2.0))*0.4;
+ gl_FragColor=vec4(col,clamp(dens,0.0,1.0)*0.82); }` }));
+    const at = new T.Mesh(new T.SphereGeometry(R0 * 1.045, 128, 96), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uR0,uRa; varying vec3 vWp; varying vec3 vC; varying float vK;
+void main(){
+ vec3 C=vC; float k=vK; float R=uR0*k, Ra=uRa*k;
+ vec3 ro=cameraPosition-C, rd=normalize(vWp-cameraPosition); float b=dot(ro,rd);
+ float ca=dot(ro,ro)-Ra*Ra; float qa=b*b-ca; if(qa<=0.0){ gl_FragColor=vec4(0.0); return; } float sa=sqrt(qa); float t0=max(-b-sa,0.0), t1=-b+sa;
+ float cp=dot(ro,ro)-R*R; float qp=b*b-cp; if(qp>0.0){ float tp=-b-sqrt(qp); if(tp>0.0) t1=min(t1,tp); }
+ vec3 L=normalize(uSun); vec3 acc=vec3(0.0); float N=9.0; float dt=(t1-t0)/N; float H=(Ra-R); float jit=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+ for(int i=0;i<9;i++){ float tt=t0+(float(i)+0.15+0.7*jit)*dt; vec3 p=ro+rd*tt; float r=length(p); float hh=(r-R)/H; float dens=exp(-hh*3.0);
+  float dl=dot(p/r,L); float sunl=smoothstep(-0.30,0.30,dl);                                   // the sun behind the horizon still reaches the high air
+  float up=smoothstep(-0.25,0.6,dl+hh*0.5);
+  vec3 blue=vec3(0.30,0.36,1.0), warm=vec3(1.0,0.42,0.16); vec3 sc=mix(blue,warm,smoothstep(0.05,0.65,dl)*0.65+smoothstep(0.0,-0.25,dl)*0.0);
+  acc+=sc*dens*sunl*up*dt; }
+ float mu=dot(rd,L); float fwd=1.0+1.6*pow(max(mu,0.0),6.0);                                    // forward scattering: the air glows when the star is behind the limb
+ acc*=uSunPow*0.0042*fwd/ (R/40.0);
+ gl_FragColor=vec4(acc*uSunCol*1.6,1.0); }` }));
+    cl.renderOrder = 1; at.renderOrder = 2; group.add(surf, cl, at);
+    return { group, uniforms: u, setSun(v) { u.uSun.value.copy(v); }, spin(dt) { u.uT.value += dt; } };
+  }
+
   /* ---------- building the world (once) ---------- */
   function build() {
     scene = st.scene; cam = st.camera; STN = { C: V(0, -155, 0) };
@@ -221,8 +285,7 @@ void main(){ vec3 d=uRot*normalize(vP); vec2 uv=vec2(atan(d.z,d.x)/6.2831853+0.5
     S.sparks = Yard.buildSparks(T, 170); scene.add(S.sparks.mesh);
     S.torchTool = Yard.buildTorch(T); scene.add(S.torchTool.group); scene.add(cam);
     // Proxima b and its star
-    S.pb = Gfx.planet({ radius: 40, seed: 5.2, sea: 0.47, deep: 0x1b1013, shallow: 0x3c2227, land: 0x8a4a2c, high: 0xb47a50, ice: 0xc8d4e6, iceLat: 0.93, clouds: 0.34, cloudColor: 0xf0cdb0, atmo: 0xff7a48, atmoPower: 1.35, atmoSize: 1.06, sunColor: 0xff8d55, sunPower: 6.0, ambient: 0.11, detail: 1 });
-    scene.add(S.pb.group); S.star = Gfx.sun(0xff6a30, 7); scene.add(S.star);
+    S.pb = buildProxima(); scene.add(S.pb.group); S.star = Gfx.sun(0xff6a30, 7); scene.add(S.star);
     // colour and lens
     dofPass = new lib.ShaderPass(DOF); dofPass.enabled = false; st.composer.insertPass(dofPass, 1); lensPass = new lib.ShaderPass(LENS); st.composer.insertPass(lensPass, 4);
     hideAll();
@@ -233,14 +296,37 @@ void main(){ vec3 d=uRot*normalize(vP); vec2 uv=vec2(atan(d.z,d.x)/6.2831853+0.5
      (blue cells with bus bars on a dark frame and a boom), gold foil on the truss feet, navigation lights that blink (a pure function of t). Built round its own centre so that it can turn slowly. */
   function cv2(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); fn(x, w, h); return c; }
   function stationTextures() {
+    // the panelled skin: 8 x 4 panels, each its own tone (white painted aluminium, bare silver, grey anodised, a few quilted thermal blankets), dark seams with occlusion, rivet rows, scuffs and soot streaks, a stencilled name.
+    // Three canvases from the same layout: colour, roughness (green channel) and bump height, so that the seams and rivets catch the light.
+    const cw0 = 128, ch0 = 128, tones = ['#a9aeb3', '#9ea4aa', '#b4b5b0', '#7d838a', '#6d737b', '#a89f8a', '#92979d', '#464b51'];      // r4: the panels were near-white and read as plastic; now worn aluminium, grey paint, a tan thermal coat and dark access panels
+    const panelTone = (i, j) => { const k = hash(i + j * 9, 3); return k < 0.12 ? 7 : k < 0.28 ? 4 : k < 0.4 ? 3 : Math.floor(hash(i + j * 9, 17) * 3); };
+    const layout = (x, w, h, mode) => {
+      const cw = w / 8, ch = h / 4;
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) {
+        const tn = panelTone(i, j), px = i * cw, py = j * ch;
+        if (mode === 0) { x.fillStyle = tones[tn]; x.fillRect(px, py, cw, ch); const g = x.createLinearGradient(px, py, px, py + ch); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,20,0.14)'); x.fillStyle = g; x.fillRect(px, py, cw, ch); }
+        else if (mode === 1) { const r = tn === 7 ? 0.78 : tn >= 3 ? 0.42 : 0.55; x.fillStyle = `rgb(0,${Math.round(255 * (r + (hash(i + j * 9, 21) - 0.5) * 0.16))},${tn >= 3 ? 190 : 40})`; x.fillRect(px, py, cw, ch); }
+        else { x.fillStyle = tn === 7 ? '#8a8a8a' : '#808080'; x.fillRect(px, py, cw, ch); if (tn === 7) { x.strokeStyle = '#6a6a6a'; x.lineWidth = 2; for (let q = 0; q < 14; q++) { x.beginPath(); x.moveTo(px + q * cw / 14, py); x.lineTo(px + q * cw / 14, py + ch); x.stroke(); x.beginPath(); x.moveTo(px, py + q * ch / 14); x.lineTo(px + cw, py + q * ch / 14); x.stroke(); } } }
+        // seam: a dark groove all round the panel, raised edge strips either side
+        if (mode === 0) { x.strokeStyle = 'rgba(25,28,36,0.85)'; x.lineWidth = 4; x.strokeRect(px + 2, py + 2, cw - 4, ch - 4); x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 1.5; x.strokeRect(px + 5, py + 5, cw - 10, ch - 10); }
+        else if (mode === 2) { x.strokeStyle = '#1c1c1c'; x.lineWidth = 5; x.strokeRect(px + 2, py + 2, cw - 4, ch - 4); x.strokeStyle = '#b8b8b8'; x.lineWidth = 3; x.strokeRect(px + 7, py + 7, cw - 14, ch - 14); }
+        else { x.strokeStyle = 'rgb(0,255,140)'; x.lineWidth = 5; x.strokeRect(px + 2, py + 2, cw - 4, ch - 4); }
+        // rivets
+        for (let k = 0; k < 13; k++) for (const yy of [py + 11, py + ch - 11]) { const xx = px + 12 + k * (cw - 24) / 12; if (mode === 0) { x.fillStyle = 'rgba(40,44,54,0.9)'; x.fillRect(xx - 1, yy - 1, 3, 3); x.fillStyle = 'rgba(255,255,255,0.55)'; x.fillRect(xx - 1, yy - 2, 2, 1); } else if (mode === 2) { x.fillStyle = '#e8e8e8'; x.beginPath(); x.arc(xx, yy, 2, 0, 7); x.fill(); } }
+      }
+    };
     const hull = cv2(1024, 512, (x, w, h) => {
-      x.fillStyle = '#d8dbde'; x.fillRect(0, 0, w, h); const cw = w / 8, ch = h / 4;
-      for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { const k = (hash(i + j * 9, 3) - 0.5) * 30; x.fillStyle = `rgba(${k > 0 ? 255 : 20},${k > 0 ? 255 : 24},${k > 0 ? 255 : 30},${Math.abs(k) / 255})`; x.fillRect(i * cw, j * ch, cw, ch); }
-      for (let i = 0; i < 70; i++) { const px = hash(i, 5) * w, py = hash(i, 6) * h, len = 30 + hash(i, 7) * 180, g = x.createLinearGradient(0, py, 0, py + len); g.addColorStop(0, 'rgba(60,50,40,0.10)'); g.addColorStop(1, 'rgba(60,50,40,0)'); x.fillStyle = g; x.fillRect(px, py, 2 + hash(i, 8) * 8, len); }
-      x.strokeStyle = 'rgba(35,40,50,0.7)'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * cw, 0); x.lineTo(i * cw, h); x.stroke(); } for (let j = 0; j <= 4; j++) { x.beginPath(); x.moveTo(0, j * ch); x.lineTo(w, j * ch); x.stroke(); }
-      x.fillStyle = 'rgba(70,78,90,0.9)'; for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) for (let k = 0; k < 10; k++) { x.fillRect(i * cw + 8 + k * (cw - 16) / 9, j * ch + 7, 3, 3); x.fillRect(i * cw + 8 + k * (cw - 16) / 9, (j + 1) * ch - 10, 3, 3); }
-      x.fillStyle = 'rgba(190,60,30,0.9)'; x.font = '700 34px sans-serif'; x.fillText('PX-7', cw * 5 + 14, ch * 1 + 52); x.fillStyle = 'rgba(30,40,70,0.85)'; x.fillRect(cw * 2 + 10, ch * 2 + 14, cw - 20, 8);
+      layout(x, w, h, 0);
+      for (let i = 0; i < 70; i++) { const px = hash(i, 61) * w, py = hash(i, 62) * h, ww = 14 + hash(i, 63) * 90, hh = 10 + hash(i, 64) * 60, g = x.createRadialGradient(px, py, 0, px, py, Math.max(ww, hh)); g.addColorStop(0, `rgba(${hash(i, 65) > 0.6 ? '70,44,28' : '24,24,28'},${0.16 + 0.22 * hash(i, 66)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - ww, py - hh, ww * 2, hh * 2); }      // grime, soot and rust stains in patches
+      { const cw = w / 8, ch = h / 4; for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) for (let e = 0; e < 5; e++) { const a = hash(i + j * 9, 70 + e), px = i * cw, py = j * ch; x.strokeStyle = `rgba(222,222,212,${0.35 + 0.4 * hash(i + j * 9, 80 + e)})`; x.lineWidth = 1.2; x.beginPath(); if (e % 2) { x.moveTo(px + 3 + a * (cw - 40), py + 3); x.lineTo(px + 3 + a * (cw - 40) + 6 + 24 * hash(e, i + j), py + 3); } else { x.moveTo(px + 3, py + 3 + a * (ch - 40)); x.lineTo(px + 3, py + 3 + a * (ch - 40) + 6 + 22 * hash(e, i + j + 5)); } x.stroke(); } }      // edge wear: bare metal where the paint has chipped
+      for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(20,20,24,${0.35 + 0.4 * hash(i, 91)})`; x.fillRect(hash(i, 92) * w, hash(i, 93) * h, 1 + hash(i, 94) * 1.6, 1 + hash(i, 95) * 1.6); }      // micro-meteoroid pits
+      { const cw = w / 8, ch = h / 4; x.save(); x.beginPath(); x.rect(cw * 6 + 6, ch * 3 + 8, cw - 12, 14); x.clip(); x.fillStyle = '#d9a21b'; x.fillRect(cw * 6, ch * 3, cw, 30); x.fillStyle = '#1b1b1b'; for (let q = -4; q < 14; q++) { x.beginPath(); x.moveTo(cw * 6 + q * 12, ch * 3 + 8); x.lineTo(cw * 6 + q * 12 + 8, ch * 3 + 8); x.lineTo(cw * 6 + q * 12 + 22, ch * 3 + 22); x.lineTo(cw * 6 + q * 12 + 14, ch * 3 + 22); x.fill(); } x.restore(); }      // a hazard stripe
+      for (let i = 0; i < 90; i++) { const px = hash(i, 5) * w, py = hash(i, 6) * h * 0.9, len = 40 + hash(i, 7) * 220, g = x.createLinearGradient(0, py, 0, py + len); g.addColorStop(0, 'rgba(50,42,34,0.20)'); g.addColorStop(1, 'rgba(50,42,34,0)'); x.fillStyle = g; x.fillRect(px, py, 2 + hash(i, 8) * 9, len); }
+      for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(${hash(i, 41) > 0.5 ? '255,255,255' : '30,30,34'},${0.04 + 0.08 * hash(i, 42)})`; x.beginPath(); x.ellipse(hash(i, 43) * w, hash(i, 44) * h, 2 + hash(i, 45) * 16, 1 + hash(i, 46) * 4, hash(i, 47) * 3, 0, 7); x.fill(); }      // scuffs
+      x.fillStyle = 'rgba(190,60,30,0.92)'; x.font = '700 34px sans-serif'; x.fillText('PX-7', w / 8 * 5 + 14, h / 4 * 1 + 66); x.fillStyle = 'rgba(30,40,70,0.9)'; x.fillRect(w / 8 * 2 + 10, h / 4 * 2 + 14, w / 8 - 20, 8); x.fillStyle = 'rgba(30,40,70,0.9)'; x.font = '600 16px sans-serif'; x.fillText('ORBITAL STATION', w / 8 * 2 + 10, h / 4 * 2 + 46);
     });
+    const rough = cv2(1024, 512, (x, w, h) => { layout(x, w, h, 1); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(0,${hash(i, 51) > 0.5 ? 255 : 90},120,${0.05 + 0.1 * hash(i, 52)})`; x.beginPath(); x.ellipse(hash(i, 53) * w, hash(i, 54) * h, 3 + hash(i, 55) * 22, 1 + hash(i, 56) * 5, hash(i, 57) * 3, 0, 7); x.fill(); } });
+    const bump = cv2(1024, 512, (x, w, h) => { layout(x, w, h, 2); });
     const win = cv2(1024, 512, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); [0.12, 0.37, 0.62, 0.87].forEach((cu, r) => { for (let j = 0; j < 14; j++) { x.fillStyle = hash(j + r * 20, 9) > 0.18 ? 'rgb(255,214,150)' : 'rgb(80,62,44)'; x.fillRect(cu * w - 13, j * (h / 14) + 6, 26, h / 14 - 12); } }); });
     const sol = cv2(512, 256, (x, w, h) => {
       x.fillStyle = '#0a1224'; x.fillRect(0, 0, w, h); const nx = 16, ny = 6, cw = w / nx, ch = h / ny;
@@ -250,20 +336,29 @@ void main(){ vec3 d=uRot*normalize(vP); vec2 uv=vec2(atan(d.z,d.x)/6.2831853+0.5
     });
     const foil = cv2(256, 256, (x, w, h) => { x.fillStyle = '#b07f2e'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const a = hash(i, 11) * 6.28, l = 8 + hash(i, 12) * 40, px = hash(i, 13) * w, py = hash(i, 14) * h; x.strokeStyle = `rgba(${hash(i, 15) > 0.5 ? '255,220,130' : '70,40,10'},0.22)`; x.lineWidth = 1 + hash(i, 16) * 2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); } });
     const mk = (c, srgb) => { const t = new T.CanvasTexture(c); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
-    return { hull: mk(hull, true), win: mk(win, true), sol: mk(sol, true), foil: mk(foil, true) };
+    return { hull: mk(hull, true), win: mk(win, true), sol: mk(sol, true), foil: mk(foil, true), rough: mk(rough, false), bump: mk(bump, false) };
   }
   function buildStation() {
     const tx = stationTextures(), root = new T.Group(), g = new T.Group(); root.add(g);
     const mat = (o) => new T.MeshStandardMaterial(o);
-    const hull = mat({ map: tx.hull, metalness: 0.35, roughness: 0.5, emissive: new T.Color(1, 0.82, 0.55), emissiveMap: tx.win, emissiveIntensity: 1.5 });
-    const hullPlain = mat({ map: tx.hull, metalness: 0.35, roughness: 0.55 }), dark = mat({ color: 0x3b3f45, metalness: 0.7, roughness: 0.5 }), foil = mat({ map: tx.foil, metalness: 0.7, roughness: 0.38 });
-    const solar = mat({ map: tx.sol, metalness: 0.55, roughness: 0.3, side: T.DoubleSide }), rad = mat({ map: tx.hull, metalness: 0.3, roughness: 0.6, side: T.DoubleSide });
+    const skin = { map: tx.hull, roughnessMap: tx.rough, bumpMap: tx.bump, bumpScale: 2.6, metalness: 0.7, roughness: 1.0 };
+    const hull = mat(Object.assign({ emissive: new T.Color(1, 0.8, 0.5), emissiveMap: tx.win, emissiveIntensity: 1.8 }, skin));
+    const hullPlain = mat(skin), dark = mat({ color: 0x2c3036, metalness: 0.8, roughness: 0.42 }), foil = mat({ map: tx.foil, bumpMap: tx.foil, bumpScale: 1.6, metalness: 0.9, roughness: 0.3 }), grey = mat({ color: 0x9aa0a8, metalness: 0.9, roughness: 0.28 });
+    const solar = new T.MeshPhysicalMaterial({ map: tx.sol, bumpMap: tx.sol, bumpScale: 0.6, metalness: 0.6, roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.12, side: T.DoubleSide }), rad = mat({ color: 0xaeb3b8, bumpMap: tx.foil, bumpScale: 0.5, metalness: 0.5, roughness: 0.55, side: T.DoubleSide });      // r4: the hull picture on the radiators read as a chequerboard
     const add = (geo, m, px, py, pz, rx, ry, rz) => { const o = new T.Mesh(geo, m); o.position.set(px, py, pz); o.rotation.set(rx || 0, ry || 0, rz || 0); g.add(o); return o; };
     const HP = Math.PI / 2;
     // main module (axis along x) with its lit window band, end dome and docking port
     add(new T.CylinderGeometry(1.5, 1.5, 9, 56), hull, 0, 0, 0, 0, 0, HP);
     add(new T.SphereGeometry(1.5, 40, 20, 0, Math.PI * 2, 0, HP), hullPlain, 4.5, 0, 0, 0, 0, -HP);
     add(new T.CylinderGeometry(0.55, 0.7, 0.9, 32), dark, 5.75, 0, 0, 0, 0, HP); add(new T.TorusGeometry(0.62, 0.07, 10, 32), foil, 6.2, 0, 0, 0, HP, 0);
+    // detail that makes it a machine: raised bands round the module (they cast the first shadows), a handrail on posts, antennas and a dish, a small thruster block, hatches
+    [-3.2, -1.2, 0.8, 2.8].forEach(x0 => { add(new T.TorusGeometry(1.5, 0.055, 8, 56), dark, x0, 0, 0, 0, HP, 0); add(new T.TorusGeometry(1.5, 0.02, 6, 56), grey, x0 + 0.07, 0, 0, 0, HP, 0); });
+    for (let k = 0; k < 12; k++) add(new T.CylinderGeometry(0.018, 0.018, 0.2, 6), grey, -3.6 + k * 0.62, 1.2, 1.12 + 0.12, HP * 0.0 + 0.7, 0, 0);
+    add(new T.CylinderGeometry(0.014, 0.014, 6.9, 6), grey, 0.1, 1.2 + 0.1, 1.28, 0, 0, HP);
+    add(new T.CylinderGeometry(0.02, 0.02, 1.6, 6), grey, -1.6, 2.2, 0.2); add(new T.CylinderGeometry(0.02, 0.02, 1.1, 6), grey, -0.8, 1.9, -0.3);
+    { const dish = add(new T.SphereGeometry(0.62, 28, 12, 0, Math.PI * 2, 0, 0.75), grey, 3.3, 1.2, 1.35, 0.7, 0.4, 0); dish.material = mat({ color: 0xd8dade, metalness: 0.7, roughness: 0.3, side: T.DoubleSide }); add(new T.CylinderGeometry(0.03, 0.03, 0.9, 8), dark, 3.3, 0.85, 1.15, 0.9, 0.3, 0); }
+    add(new T.BoxGeometry(0.7, 0.45, 0.35), dark, -3.9, -0.4, 1.55); [0, 1, 2, 3].forEach(k => add(new T.CylinderGeometry(0.06, 0.1, 0.2, 10), grey, -3.65 + k * 0.17, -0.4, 1.78, HP, 0, 0));
+    add(new T.BoxGeometry(0.9, 0.04, 0.55), dark, 1.2, 0.2, 1.52);
     // the node and the small module on the other end
     add(new T.SphereGeometry(1.45, 36, 24), hullPlain, -5.4, 0, 0); add(new T.CylinderGeometry(1.08, 1.08, 3.2, 40), hull, -8.0, 0, 0, 0, 0, HP); add(new T.CylinderGeometry(0.7, 0.7, 2.6, 28), hullPlain, -5.4, 2.2, 0);
     add(new T.CylinderGeometry(0.9, 0.9, 0.35, 24), foil, -9.8, 0, 0, 0, 0, HP);
@@ -354,7 +449,10 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     S.sun.color.setHex(color || 0xfff1de); S.sun.intensity = k; S.sun.position.copy(rangeAt || V(0, 0, 0)).addScaledVector(dir, 120); S.sun.target.position.copy(rangeAt || V(0, 0, 0));
     S.sun.castShadow = !!shadow && !phone(); if (shadow) { const c = S.sun.shadow.camera, r = range || 12; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 300; c.updateProjectionMatrix(); S.sun.shadow.mapSize.setScalar(2048); S.sun.shadow.bias = -0.0004; S.sun.shadow.normalBias = 0.03; }
   }
-  const setCam = (p, look, fov, roll) => { cam.position.copy(p); cam.fov = fov; cam.up.set(Math.sin(roll || 0), Math.cos(roll || 0), 0); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  /* PORTRAIT: the picture is composed for 16:9 and the vertical field is fixed, so a phone held upright (after 'Play anyway') saw a thin slice of the middle: the planet, the Earth and the Ark were cut off.
+     fitK widens the vertical field until the horizontal field matches what 16:9 shows, up to a half-angle of 42 degrees (TUNING); it is 1 for any window that is 16:9 or wider. */
+  const fitK = fov => Math.max(1, Math.min((16 / 9) / Math.max(0.2, cam.aspect), 0.9 / Math.tan(fov * Math.PI / 360)));
+  const setCam = (p, look, fov, roll) => { cam.position.copy(p); cam.fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * fitK(fov)) * 180 / Math.PI; cam.up.set(Math.sin(roll || 0), Math.cos(roll || 0), 0); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   const shake = (t, a, f) => V(noise1(t * (f || 11)) * a, noise1(t * (f || 11) + 40) * a, noise1(t * (f || 11) + 80) * a);
 
   /* ---------- the plates: shot 1, drawn flat ---------- */
@@ -368,16 +466,16 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   }
   /* the visitor seen close in the live capture: an irregular, lumpy, elongated body (not an ellipse): a bright limb on the sunward side, a dark crescent, a hot core and faint diffraction spikes */
   function visitorShape(X, Y, L, rot, t, neg) {
-    const N = 26, pts = [], k = a => 1 + 0.15 * Math.sin(3 * a + 1.3) + 0.1 * Math.sin(5 * a + 0.4) + 0.07 * Math.sin(9 * a + 2.1) + 0.045 * Math.sin(13 * a + 0.9), rx = L * 1.7, ry = L * 0.62;
+    const N = 26, pts = [], k = a => 1 + 0.15 * Math.sin(3 * a + 1.3) + 0.1 * Math.sin(5 * a + 0.4) + 0.07 * Math.sin(9 * a + 2.1) + 0.045 * Math.sin(13 * a + 0.9), rx = L * 1.3, ry = L * 0.9;
     for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, f = k(a); pts.push([Math.cos(a) * rx * f, Math.sin(a) * ry * f]); }
     const path = () => { hx.beginPath(); const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; let s0 = m(pts[N - 1], pts[0]); hx.moveTo(s0[0], s0[1]); for (let i = 0; i < N; i++) { const p = pts[i], e = m(p, pts[(i + 1) % N]); hx.quadraticCurveTo(p[0], p[1], e[0], e[1]); } hx.closePath(); };
-    hx.save(); hx.translate(X, Y); hx.rotate(rot);
-    const halo = hx.createRadialGradient(0, 0, 0, 0, 0, rx * 2.4); halo.addColorStop(0, 'rgba(255,240,215,0.32)'); halo.addColorStop(1, 'rgba(255,240,215,0)'); hx.fillStyle = halo; hx.beginPath(); hx.arc(0, 0, rx * 2.4, 0, 7); hx.fill();
-    path(); const g = hx.createLinearGradient(-rx * 0.35, -ry * 1.1, rx * 0.35, ry * 1.1); g.addColorStop(0, 'rgb(255,248,232)'); g.addColorStop(0.45, 'rgb(205,190,170)'); g.addColorStop(0.8, 'rgb(70,62,58)'); g.addColorStop(1, 'rgb(28,26,28)'); hx.fillStyle = g; hx.fill();
+    hx.save(); hx.translate(X, Y); hx.rotate(rot); if ('filter' in hx) hx.filter = 'blur(' + (1.4 * Math.max(0.7, U)).toFixed(2) + 'px)';      // a telescope image is soft: the vector outline read as a drawing
+    const halo = hx.createRadialGradient(0, 0, 0, 0, 0, rx * 2.4); halo.addColorStop(0, 'rgba(200,215,255,0.20)'); halo.addColorStop(1, 'rgba(200,215,255,0)'); hx.fillStyle = halo; hx.beginPath(); hx.arc(0, 0, rx * 2.4, 0, 7); hx.fill();
+    path(); const g = hx.createLinearGradient(-rx * 0.35, -ry * 1.1, rx * 0.35, ry * 1.1); g.addColorStop(0, 'rgb(226,232,244)'); g.addColorStop(0.35, 'rgb(128,136,152)'); g.addColorStop(0.75, 'rgb(40,44,56)'); g.addColorStop(1, 'rgb(14,15,20)'); hx.fillStyle = g; hx.fill();
     hx.save(); path(); hx.clip(); hx.fillStyle = 'rgba(8,8,12,0.55)'; hx.beginPath(); hx.ellipse(rx * 0.22, ry * 0.5, rx * 1.05, ry * 0.9, 0.1, 0, 7); hx.fill();                    // the unlit side: a dark crescent
     for (let i = 0; i < 7; i++) { hx.fillStyle = `rgba(30,26,24,${0.18 + 0.18 * hash(i, 301)})`; hx.beginPath(); hx.arc((hash(i, 302) - 0.5) * rx * 1.5, (hash(i, 303) - 0.5) * ry * 1.2, ry * (0.1 + 0.14 * hash(i, 304)), 0, 7); hx.fill(); }   // pits
     hx.restore();
-    const core = hx.createRadialGradient(-rx * 0.28, -ry * 0.35, 0, -rx * 0.28, -ry * 0.35, rx * 0.45); core.addColorStop(0, 'rgba(255,255,250,0.95)'); core.addColorStop(1, 'rgba(255,250,235,0)'); hx.fillStyle = core; hx.beginPath(); hx.arc(-rx * 0.28, -ry * 0.35, rx * 0.45, 0, 7); hx.fill();
+    const core = hx.createRadialGradient(-rx * 0.28, -ry * 0.35, 0, -rx * 0.28, -ry * 0.35, rx * 0.45); core.addColorStop(0, 'rgba(255,255,255,0.8)'); core.addColorStop(1, 'rgba(235,240,255,0)'); hx.fillStyle = core; hx.beginPath(); hx.arc(-rx * 0.28, -ry * 0.35, rx * 0.45, 0, 7); hx.fill();
     hx.strokeStyle = 'rgba(255,248,232,0.22)'; hx.lineWidth = 1; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6; hx.beginPath(); hx.moveTo(-rx * 0.28, -ry * 0.35); hx.lineTo(-rx * 0.28 + Math.cos(a) * rx * 3.2, -ry * 0.35 + Math.sin(a) * rx * 3.2); hx.stroke(); }
     hx.restore();
   }
@@ -390,7 +488,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     const px = f => cx + ((f - 0.5) * R * 2.0 - (ox - 0.5) * R * 2.0) * z + (ox - 0.5) * R * 2.0 * (1 - sm(8.4, 10.4, t)) * 0 , py = f => cy + ((f - 0.5) * R * 2.0 - (oy - 0.5) * R * 2.0) * z;
     const fx = f => cx + (f - 0.5) * R * 2.0 * z - (ox - 0.5) * R * 2.0 * z * zoomK, fy = f => cy + (f - 0.5) * R * 2.0 * z - (oy - 0.5) * R * 2.0 * z * zoomK;
     const bg = [mix(2, 205, neg), mix(3, 202, neg), mix(8, 188, neg)], ink = [mix(255, 22, neg), mix(250, 22, neg), mix(240, 20, neg)];
-    hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.fillStyle = `rgb(${bg[0] | 0},${bg[1] | 0},${bg[2] | 0})`; hx.fillRect(0, 0, w, h);
+    hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.fillStyle = `rgb(${bg[0] | 0},${bg[1] | 0},${bg[2] | 0})`; hx.globalAlpha = 1 - sm(9.7, 10.5, t); hx.fillRect(0, 0, w, h); hx.globalAlpha = 1;      // from 9.4 the 3-D body is underneath (shot.S1); the ground fades out over it
     hx.save(); hx.beginPath(); hx.arc(cx, cy, R * mix(1, 1.9, zoomK), 0, 7); hx.clip();                                    // the round field of the eyepiece
     for (const s of P.stars) { const X = fx(s.x), Y = fy(s.y); if (X < -20 || X > w + 20 || Y < -20 || Y > h + 20) continue; const r = s.r * (0.65 + 0.35 * Math.min(z, 6) / 3) * Math.max(0.6, U);
       const ic = `${ink[0] | 0},${ink[1] | 0},${ink[2] | 0}`; hx.fillStyle = `rgba(${ic},${s.a})`; hx.beginPath(); if (s.r < 2.2) hx.ellipse(X, Y, r * 1.35, r * 0.85, 0.5 + hash(s.x * 99, 7) * 0.3, 0, 7); else hx.arc(X, Y, r, 0, 7); hx.fill();      // faint stars are trailed a little (the sky moves during 1800 s)
@@ -400,7 +498,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     // the visitor: a point no bigger than a faint star at first, then a sliver with two lobes as the view closes in
     const X = fx(ox), Y = fy(oy), rr = (1.6 + 1.2 * Math.min(z, 4)) * Math.max(0.7, U) * (1 + 3 * sm(9.2, 10.4, t));
     if (t < 8.4) { hx.fillStyle = `rgba(${ink[0] | 0},${ink[1] | 0},${ink[2] | 0},0.95)`; hx.beginPath(); hx.arc(X, Y, rr, 0, 7); hx.fill(); }
-    else { visitorShape(X, Y, rr * (2.2 + 3 * sm(9.6, 10.6, t)), -0.42 + (t - 9) * 0.05, t, neg); }
+    else { hx.globalAlpha = 1 - sm(9.7, 10.3, t); if (hx.globalAlpha > 0.01) visitorShape(X, Y, rr * (2.0 + 1.5 * sm(9.6, 10.6, t)), -0.42 + (t - 9) * 0.05, t, neg); hx.globalAlpha = 1; }
     hx.restore();
     // paper grain, always moving
     hx.globalAlpha = mix(0.1, 0.17, neg); hx.globalCompositeOperation = neg > 0.5 ? 'multiply' : 'screen'; const ofx = (Math.floor(t * 24) * 53) % 256, ofy = (Math.floor(t * 24) * 91) % 256;
@@ -429,27 +527,44 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   function drawProxima(t, s) {
     const a = sm(88.9, 89.7, t) * (1 - sm(95.0, 95.8, t)); if (a < 0.01 || !S.pb.group.visible) return;
     const pv = p => { const v = p.clone().project(cam); return [(v.x * 0.5 + 0.5) * W, (0.5 - v.y * 0.5) * H]; }, pp = S.pb.group.position, rad = 40 * S.pb.group.scale.x, C = pv(pp), St = pv(S.star.position), dist = pp.distanceTo(cam.position), R = (H / 2) / Math.tan(cam.fov * Math.PI / 360) * rad / dist;
-    let dx = St[0] - C[0], dy = St[1] - C[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; const px = -dy, py = dx, fs = Math.max(9, 11 * U), up = py < 0 ? 1 : -1;
-    hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.globalAlpha = a; hx.font = `500 ${fs}px ${F.mono}`; hx.textBaseline = 'middle';
-    const lab = (x, y, txt, col, al) => { x = clamp(x, 20 * U, W - 20 * U); y = clamp(y, 70 * U, H - 90 * U); hx.textAlign = al || 'left'; hx.fillStyle = 'rgba(2,3,6,0.55)'; const w2 = hx.measureText(txt).width; hx.fillRect(al === 'right' ? x - w2 - 4 * U : x - 4 * U, y - fs * 0.8, w2 + 8 * U, fs * 1.6); hx.fillStyle = col; hx.fillText(txt, x, y); };
-    const tp = [C[0] + px * up * R * 0.78, C[1] + py * up * R * 0.78], k = sm(91.1, 91.9, t);
-    lab(C[0] + dx * R * 0.55, C[1] + dy * R * 0.55 - 2 * U, 'DAY SIDE  FIRE', 'rgba(255,170,110,0.95)', 'left');
-    lab(C[0] - dx * R * 0.55, C[1] - dy * R * 0.55 + 2 * U, 'NIGHT SIDE  ICE', 'rgba(170,205,255,0.95)', 'right');
-    if (k > 0.01) { hx.globalAlpha = a * k; hx.strokeStyle = 'rgba(111,227,168,0.9)'; hx.lineWidth = Math.max(1, 1.2 * U); hx.beginPath(); hx.moveTo(C[0] + px * up * R * 0.3, C[1] + py * up * R * 0.3); hx.lineTo(tp[0], tp[1]); hx.lineTo(tp[0] + 26 * U, tp[1] - 16 * U * up); hx.stroke(); lab(tp[0] + 30 * U, tp[1] - 16 * U * up, 'HABITABLE LINE', 'rgba(111,227,168,0.95)', 'left'); }
+    let dx = St[0] - C[0], dy = St[1] - C[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const fs = Math.max(13, 15 * U), rot = (x, y, g) => [x * Math.cos(g) - y * Math.sin(g), x * Math.sin(g) + y * Math.cos(g)], padX = 10 * U, ph = fs * 2.05;
+    hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.font = `600 ${fs}px ${F.mono}`; hx.textBaseline = 'middle'; hx.textAlign = 'left'; hx.lineCap = 'round';
+    /* three plates, the studio's bone-coloured tags: a plate on the open sky beside the planet, a thin leader to a ringed point on the surface. They are placed round the disc from the direction of the star, so that none touches the Ark,
+       the star or another plate; each draws its leader first, then the plate comes up; position is a pure function of the planet's place on the screen, so nothing flickers. */
+    const items = [
+      { txt: 'DAY SIDE  /  FIRE', col: [255, 156, 92], t0: 89.5, n: rot(dx, dy, -0.62), r0: 0.72, side: 1 },
+      { txt: 'NIGHT SIDE  /  ICE', col: [150, 196, 255], t0: 90.6, n: rot(-dx, -dy, 0.62), r0: 0.7, side: -1 },
+      { txt: 'HABITABLE LINE', col: [120, 232, 176], t0: 91.7, n: rot(dx, dy, -1.62), r0: 0.95, side: 1, sun: 0.2 }
+    ];
+    items.forEach(it => {
+      const k1 = sm(it.t0, it.t0 + 0.8, t), k2 = sm(it.t0 + 0.55, it.t0 + 1.15, t); if (k1 < 0.01) return;
+      const nx = it.n[0], ny = it.n[1], off = (it.sun || 0) * R;
+      const P0 = [C[0] + nx * R * it.r0 + dx * off, C[1] + ny * R * it.r0 + dy * off], rr = 1.3;
+      let w = hx.measureText(it.txt).width + padX * 2 + 7 * U, x1 = C[0] + nx * R * rr, y1 = C[1] + ny * R * rr;
+      const left = it.side < 0 ? x1 - w : x1; let px0 = clamp(left, 14 * U, W - w - 14 * U), py0 = clamp(y1 - ph / 2, 64 * U, H - 120 * U - ph);
+      const ex = it.side < 0 ? px0 + w : px0, ey = py0 + ph / 2;
+      const rgb = it.col.join(','), mid = [P0[0] + (ex - P0[0]) * k1, P0[1] + (ey - P0[1]) * k1];
+      hx.globalAlpha = a; hx.strokeStyle = `rgba(${rgb},0.92)`; hx.lineWidth = Math.max(1.4, 1.6 * U); hx.beginPath(); hx.moveTo(P0[0], P0[1]); hx.lineTo(mid[0], mid[1]); hx.stroke();
+      hx.fillStyle = 'rgba(4,5,8,0.7)'; hx.beginPath(); hx.arc(P0[0], P0[1], 5 * U, 0, 7); hx.fill(); hx.strokeStyle = `rgba(${rgb},1)`; hx.beginPath(); hx.arc(P0[0], P0[1], 5 * U, 0, 7); hx.stroke(); hx.fillStyle = `rgba(${rgb},1)`; hx.beginPath(); hx.arc(P0[0], P0[1], 2 * U, 0, 7); hx.fill();
+      if (k2 > 0.01) { hx.globalAlpha = a * k2; hx.fillStyle = 'rgba(5,6,10,0.84)'; hx.fillRect(px0, py0, w, ph); hx.strokeStyle = 'rgba(236,230,214,0.4)'; hx.lineWidth = 1; hx.strokeRect(px0 + 0.5, py0 + 0.5, w - 1, ph - 1); hx.fillStyle = `rgba(${rgb},1)`; hx.fillRect(it.side < 0 ? px0 + w - 5 * U : px0, py0, 5 * U, ph);
+        hx.fillStyle = '#efe9d8'; hx.fillText(it.txt, px0 + padX + (it.side < 0 ? 0 : 5 * U), py0 + ph / 2 + 0.5); }
+    });
     hx.globalAlpha = 1;
   }
+
 
   /* ---------- shot 3: the road of the visitor and the orbit of the Earth ----------
      One layout, drawn on the overlay from the same 3-D curves the camera sees: a thin curved orbit that leaves the Earth's limb, the visitor's road coming from the left across it, a crossing marker where they meet,
      dated ticks along the road, two plates (VISITOR, CROSSING). Labels are placed by a small packer: none may touch the globe, another label, the readout block or the subtitle band. */
   const SUNW = () => V(-0.62, 0.38, 0.69).normalize();                  // the one sun of S2, S3 and S4 (direction to the sun, in the world of each shot)
-  const TV3 = Math.tan(13 * Math.PI / 180), S3D = 47;                    // TUNING: S3D is the depth at which the body is drawn at scale 1 (was 58: too small a subject)
+  const TV3 = Math.tan(13 * Math.PI / 180), S3D = 66;                   // TUNING: S3D is the depth at which the body is drawn at scale 1 (review r3: 112 to 66, the visitor was a 50 px speck on a 1280 frame; v0.8: 47, the body was half the Earth's width; now about a fifth of it, a visitor of a few kilometres seen from far)
   let R3 = null;
   function rig3() {
-    const asp = cam.aspect, key = asp.toFixed(3); if (R3 && R3.key === key) return R3;
-    const F = V(-0.55, -0.02, -0.835).normalize(), Rv = new T.Vector3().crossVectors(F, V(0, 1, 0)).normalize(), Uv = new T.Vector3().crossVectors(Rv, F).normalize(), TH = TV3 * asp;
-    const at = (nx, ny, z) => V(0, 0, 0).addScaledVector(Rv, nx * TH * z).addScaledVector(Uv, ny * TV3 * z).addScaledVector(F, z);
-    const nd = P => { const z = P.dot(F); return [P.dot(Rv) / (TH * z), P.dot(Uv) / (TV3 * z), z]; };
+    const asp = cam.aspect, TVe = TV3 * fitK(26), key = asp.toFixed(3); if (R3 && R3.key === key) return R3;
+    const F = V(-0.55, -0.02, -0.835).normalize(), Rv = new T.Vector3().crossVectors(F, V(0, 1, 0)).normalize(), Uv = new T.Vector3().crossVectors(Rv, F).normalize(), TH = TVe * asp;
+    const at = (nx, ny, z) => V(0, 0, 0).addScaledVector(Rv, nx * TH * z).addScaledVector(Uv, ny * TVe * z).addScaledVector(F, z);
+    const nd = P => { const z = P.dot(F); return [P.dot(Rv) / (TH * z), P.dot(Uv) / (TVe * z), z]; };
     const sun = SUNW(), Ec = at(0.46, -0.44, 960);
     // the Earth's orbit near the Earth: an arc of a circle round the Sun (the Sun is toward the lit side), so it curves toward the sun and leaves the globe up and to the right
     let tx = -sun.dot(Uv), ty = sun.dot(Rv); if (ty < 0) { tx = -tx; ty = -ty; } const tn = Math.hypot(tx, ty); tx /= tn; ty /= tn;
@@ -515,7 +630,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     // ---- the orbit's own name, set along nothing: a plain label by the line, on the side away from the road
     if (oa > 0.3 && oLab && oLab[2]) { hx.font = `500 ${fs}px ${F.mono}`; const txt = 'ORBIT OF EARTH', bw = tw(txt) + 4 * U, bh = fs * 1.2, r = place(bw, bh, [[oLab[0] + 12 * U, oLab[1] - bh / 2], [oLab[0] - bw - 12 * U, oLab[1] - bh / 2]]); if (r) { hx.globalAlpha = oa; hx.fillStyle = `rgba(${GRN},0.95)`; hx.textAlign = 'left'; hx.fillText(txt, r.x + 2 * U, r.y + r.h / 2 + 0.5); hx.globalAlpha = 1; } }
     // ---- the visitor: four corner brackets and its plate
-    { const vq = proj(r3.curve.getPointAt(aV)), va = sm(0.8, 1.8, tt0) * out; if (vq[2] && va > 0.01) { const ppu = (h / 2) / Math.tan(cam.fov * Math.PI / 360) / Math.max(1, r3.curve.getPointAt(aV).dot(r3.F)), hs = clamp(3.1 * (r3.curve.getPointAt(aV).dot(r3.F) / S3D) * ppu, 28 * U, 120 * U), c = Math.max(8 * U, hs * 0.12); hx.globalAlpha = va; hx.strokeStyle = 'rgba(255,236,206,0.9)'; hx.lineWidth = Math.max(1, 1.2 * U);
+    { const vq = proj(r3.curve.getPointAt(aV)), va = sm(0.8, 1.8, tt0) * out; if (vq[2] && va > 0.01) { const ppu = (h / 2) / Math.tan(cam.fov * Math.PI / 360) / Math.max(1, r3.curve.getPointAt(aV).dot(r3.F)), hs = clamp(4.7 * (r3.curve.getPointAt(aV).dot(r3.F) / S3D) * ppu, 28 * U, 170 * U), c = Math.max(8 * U, hs * 0.12); hx.globalAlpha = va; hx.strokeStyle = 'rgba(255,236,206,0.9)'; hx.lineWidth = Math.max(1, 1.2 * U);
         for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { hx.beginPath(); hx.moveTo(vq[0] + sx * hs, vq[1] + sy * (hs - c)); hx.lineTo(vq[0] + sx * hs, vq[1] + sy * hs); hx.lineTo(vq[0] + sx * (hs - c), vq[1] + sy * hs); hx.stroke(); }
         hx.font = `600 ${fs}px ${F.mono}`; const bw = tw('VISITOR') + 14 * U, bh = fs * 1.9, d = hs + 8 * U, r = place(bw, bh, [[vq[0] - bw / 2, vq[1] - d - bh], [vq[0] + hs - bw, vq[1] + d], [vq[0] + d, vq[1] - bh / 2], [vq[0] - d - bw, vq[1] - bh / 2]]); if (r) plate(r.x, r.y, 'VISITOR', true, va); hx.globalAlpha = 1; } }
     hx.globalAlpha = 1; if ('letterSpacing' in hx) hx.letterSpacing = '0px';
@@ -526,7 +641,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
      breath, and the heads-up readouts. While the torch burns its light is reflected in the glass. When the camera lets go (u 0.56 to 0.64) the helmet dissolves: the view becomes the yard's own camera. */
   function superellipse(x, cx, cy, rx, ry, n, rev) { const N = 96; for (let i = 0; i <= N; i++) { const a = (rev ? -1 : 1) * i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), X = cx + rx * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), Y = cy + ry * Math.sign(s) * Math.pow(Math.abs(s), 2 / n); if (i) x.lineTo(X, Y); else x.moveTo(X, Y); } x.closePath(); }
   function drawVisor(t, u) {
-    const w = W, h = H, fs = Math.max(9, 11.5 * U), tl = TL(), s0 = tl.shots.S6[0], tt = t - s0, vis = 1 - sm(0.56, 0.64, u), cx = w / 2, cy = h / 2;
+    const w = W, h = H, fs = Math.max(9, 11.5 * U), tl = TL(), s0 = tl.shots.S6[0], tt = t - s0, vis = 1 - sm(0.585, 0.7, u), cx = w / 2, cy = h / 2;
     hx.setTransform(hudK, 0, 0, hudK, 0, 0);
     if (vis > 0.01) {
       hx.save(); hx.globalAlpha = vis;
@@ -629,15 +744,15 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   function bodyFrame(theta) { const q = new T.Quaternion().setFromEuler(new T.Euler(TILT[0], TILT[1], theta, 'XYZ')); return q; }
   shot.S2 = function (u, s, t) {
     S.stars.visible = true; sky(2.2, s, 1.0); metal.group.visible = true;
-    const sunDir = s2Sun(); metal.setSun(sunDir, new T.Color(1, 0.96, 0.9), mix(2.5, 3.6, sm(0.16, 0.5, u))); metal.setEarthDir(V(-0.55, 0.35, 0.75), mix(0.5, 1.0, sm(0.12, 0.5, u)));
+    const sunDir = s2Sun(); metal.setSun(sunDir, new T.Color(1, 0.96, 0.9), mix(1.3, 3.4, sm(0.2, 0.6, u))); metal.setEarthDir(V(-0.55, 0.35, 0.75), mix(0.5, 1.0, sm(0.12, 0.5, u)));
     // the close-up on the face opens dim, so that bright polished iron does not burn out (the fill and the clock are set on their own lines: a comment once swallowed them)
-    metal.setFill(V(-0.5, 0.55, 0.8), new T.Color(0.8, 0.85, 1.0), mix(0.25, 0.7, sm(0.1, 0.45, u))); metal.time(t);
+    metal.setFill(V(-0.5, 0.55, 0.8), new T.Color(0.8, 0.85, 1.0), mix(0.9, 2.4, sm(0.1, 0.45, u)) + 1.5 * sm(0.3, 0.4, u) * (1 - sm(0.58, 0.7, u))); metal.setRim(1.0 + 0.5 * sm(0.3, 0.4, u) * (1 - sm(0.58, 0.7, u)));      // r4: in the turn (14 to 20 s) the body went black against a flat sky; the fill and rim are lifted there metal.time(t);
     metal.group.rotation.set(TILT[0], TILT[1], bodyTheta(s), 'XYZ');
     const qf = bodyFrame(phiAt(s)); const local = new T.Vector3(), look = new T.Vector3();
-    const a = sm(0.0, 1, u), pull = sm(0.2, 0.62, u), far = sm(0.62, 1, u);
+    const a = sm(0.0, 1, u), pull = sm(0.14, 0.6, u), far = sm(0.62, 1, u);
     const fc = S.faceC, fn = S.faceN, ft = S.faceT, fb = S.faceB;
     const slide = -1.0 + 2.0 * sm(0.0, 0.34, u);
-    local.copy(fc).addScaledVector(fn, mix(1.25, 13.5, pull)).addScaledVector(ft, mix(slide, 3.5, pull)).addScaledVector(fb, mix(0.1, 4.4, pull));
+    local.copy(fc).addScaledVector(fn, mix(2.1, 13.5, pull)).addScaledVector(ft, mix(slide, 3.5, pull)).addScaledVector(fb, mix(0.1, 4.4, pull));
     look.copy(fc).addScaledVector(ft, mix(slide + 0.6, 0.4, pull)).multiplyScalar(1 - pull * 0.9).addScaledVector(V(0, 0, 0), pull * 0.9);
     local.multiplyScalar(1).addScaledVector(V(0.0, 0.0, 0), 0); local.add(V(-2.5 * far, 1.2 * far, 3 * far));
     const wp = local.clone().applyQuaternion(qf), wl = look.clone().applyQuaternion(qf);
@@ -648,7 +763,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       wp.copy(V(0, 0, dd).applyQuaternion(qa.slerp(qb, k))); }      // an orbit about the body, not a straight line through it
     const camP = wp.clone(); setCam(wp.add(hh), wl, mix(34, 30, pull), 0.05 * Math.sin(t * 0.3));
     dof(camP.distanceTo(wl), 1.35 * (1 - sm(0.1, 0.3, u)), 15);      // the macro is shot wide open: the plane of focus is the face under the lens, its far edge and the rim of the body fall away
-    lens({ ca: 0.0004, barrel: 0, sat: 0.96 }); st.bloom.strength = 0.3; st.bloom.threshold = 2.2;
+    lens({ ca: 0.0004, barrel: 0, sat: 0.96 }); st.bloom.strength = 0.3; st.bloom.threshold = 2.2; st.grade.uniforms.uExp.value = mix(1.12, 1.1, sm(0.04, 0.4, u)) + 0.22 * sm(0.3, 0.4, u) * (1 - sm(0.58, 0.7, u));
     S.glint = { n: S.faceN.clone().applyQuaternion(bodyFrame(bodyTheta(s))), sun: sunDir, cam: cam.position.clone() };
   };
   /* a pre-pass: when does the cut face flash toward the camera? the score's glints are taken from it so that the sound follows the picture */
@@ -680,7 +795,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   /* S4: the seam. A push in on the hairline, the crack at TL.crack, a ball of hot spall, the halves parting, then a long pull back that shows the train. */
   shot.S4 = function (u, s, t) {
     S.stars.visible = true; sky(3.6, s, 1.0); metal.group.visible = true; const tl = TL(), tc = tl.crack, tau = t - tc, post = tau > 0;
-    const sunDir = SUNW(); metal.setSun(sunDir, new T.Color(1, 0.95, 0.88), 3.6); metal.setEarthDir(V(0.5, -0.2, -0.85), 1.1); metal.setFill(V(0.4, -0.3, 0.8), new T.Color(0.4, 0.58, 1.0), 0.7); metal.time(t);
+    const sunDir = SUNW(); metal.setSun(sunDir, new T.Color(1, 0.95, 0.88), 4.6); metal.setEarthDir(V(0.5, -0.2, -0.85), 1.1); metal.setFill(V(0.4, -0.3, 0.8), new T.Color(0.4, 0.58, 1.0), 0.7); metal.time(t);
     const th = post ? bodyTheta(tc - tl.shots.S2[0]) + 0.15 : bodyTheta(t - tl.shots.S4[0] + 3);
     metal.group.rotation.set(TILT[0] * 0.5 + 0.9, TILT[1] + 0.35, th, 'XYZ'); const A = metal.halves[0], B = metal.halves[1], cA = V(...A.geometry.userData.center), cB = V(...B.geometry.userData.center), nS = metal.seamNormal;
     const sep = post ? 0.22 * (1 - Math.exp(-tau * 1.3)) * 4 + tau * 0.55 : 0;
@@ -693,7 +808,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     // camera
     const push = sm(0, 1, clamp((t - tl.shots.S4[0]) / (tc - tl.shots.S4[0]), 0, 1)), pull = sm(0.0, 1, clamp(tau / 5.8, 0, 1));
     const dir0 = V(0.2, 0.28, 1).normalize(), side = V(1, 0, 0);
-    let d = post ? mix(7.2, 34, easeOut(pull)) : mix(24, 7.2, easeOut(push)), az = post ? mix(0.5, 1.05, pull) : mix(-0.3, 0.5, push);
+    let d = post ? mix(7.2, 34, easeOut(pull)) : mix(24, 7.2, easeOut(push)), az = post ? mix(-0.35, 0.35, pull) : mix(-0.95, -0.35, push);      // the camera stays on the sunward side of the body (the sun is at azimuth -0.73): the push-in looks at a lit face, not at the dark back
     const p = crackW.clone().add(V(Math.sin(az) * d * 0.9, d * mix(0.22, 0.36, pull), Math.cos(az) * d * 0.9));
     const sh = shake(t, post ? 0.3 * Math.exp(-tau * 2.6) * (d / 7) : 0.02 * push, 17);
     setCam(p.add(sh), crackW.clone().addScaledVector(V(1, 0, 0).applyQuaternion(metal.group.quaternion), post ? mix(0, 3, pull) : 0), mix(36, 27, pull), 0.04 * Math.sin(t * 0.4));
@@ -715,7 +830,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   shot.S5 = function (u, s, t) {
     S.stars.visible = true; sky(0.4, s, 0.9); E.group.visible = true; S.station.visible = true; const tl = TL(), ti = tl.impact, k = t - ti;
     E.group.position.copy(STN.C); E.group.rotation.set(0.25, 1.3, 0.0); E.setSun(V(0.6, -0.8, 0.1).normalize()); E.u.uLights.value = 0.5; E.u.uT.value = t; E.u.uPow.value = 1;
-    sunRig(V(0.75, 0.42, 0.3).normalize(), 2.6, 0xfff1de, false);                  // the station's own sun: set here, so the picture never depends on the shot before it
+    sunRig(V(0.75, 0.42, 0.3).normalize(), 2.0, 0xfff1de, false);                  // the station's own sun: set here, so the picture never depends on the shot before it
     const hitW = STN.C.clone().add(V(Math.sin(0.55) * Math.sin(0.3) * 100, Math.cos(0.55) * 100, -Math.sin(0.55) * Math.cos(0.3) * 100));
     const hitL = hitW.clone().sub(E.group.position); { const m = new T.Matrix4().makeRotationFromEuler(E.group.rotation).invert(); hitL.applyMatrix4(m).normalize(); E.u.uHit.value.copy(hitL); }
     // the fragments: one reaches the ground, the others burst in the air
@@ -731,8 +846,8 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     });
     // the station is lit by it (lightning from below); the ground and clouds under it too
     S.flashL.position.copy(lightPos).add(V(0, 6, 4)); S.flashL.color.setHex(0xffc890); S.flashL.intensity = 260 * lightK * lightK + (k > 0 ? 500 * Math.exp(-k * 1.8) : 0); S.hemi.color.setHex(0x1c2a48); S.hemi.groundColor.setHex(0x050607); S.hemi.intensity = 0.07;
-    if (E.u.uFlashK) { E.u.uFlashPos.value.copy(lightPos); E.u.uFlashK.value = 9 * lightK * lightK + (k > 0 ? 16 * Math.exp(-k * 1.4) : 0); }
-    if (k > 0) { E.u.uCrater.value = Math.exp(-k * 0.5) * (1 + 3 * Math.exp(-k * 4)); E.u.uRing.value = k * 0.14; E.u.uFire.value = clamp(k * 0.3, 0, 1); E.u.uSoot.value = clamp((k - 1.5) * 0.04, 0, 1); }
+    if (E.u.uFlashK) { E.u.uFlashPos.value.copy(lightPos); E.u.uFlashK.value = 3.2 * lightK * lightK + (k > 0 ? 11 * Math.exp(-k * 1.7) : 0); }
+    if (k > 0) { E.u.uCrater.value = Math.exp(-k * 0.5) * (1 + 3 * Math.exp(-k * 4)); E.u.uRing.value = k * 0.14; E.u.uFire.value = clamp(k * 0.6, 0, 1) * (0.22 + 0.78 * Math.exp(-Math.max(0, k - 1.5) * 0.5)); E.u.uSoot.value = clamp((k - 1.0) * 0.09, 0, 1); }
     // camera: a slow roll and drift, as a station turns
     const roll = mix(-0.1, 0.07, ease(u)) + 0.006 * Math.sin(t * 0.5), pitch = mix(1.03, 0.78, ease(u)), yaw = mix(0.22, -0.05, ease(u));      // the station turns in its orbit: the globe slides and tilts across the window for the whole shot (it was a near-static 14 s frame)
     const look = V(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(100);
@@ -779,10 +894,12 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     const seg = clamp(u / 0.58, 0, 1), wf = weldFrame(t), wfRel = weldFrame(tRel);
     const cLocal = camLocal(seg, sway), lookLocal = hoopPt(wf.phi).multiplyScalar(1).add(V(0, 0.004, 0));
     const c1 = [cLocal.clone().applyMatrix4(rz).add(ringAtV()), lookLocal.clone().applyMatrix4(rz).add(ringAtV())];
-    const wide = sm(0.54, 1.0, u), w1 = easeOut(wide), pEnd = V(7.5, 5.2, 14), lEnd = V(0.2, 0.2, -1.2);
+    const wide = sm(0.56, 1.0, u), w1 = ease(wide), pEnd = V(7.5, 5.2, 14), lEnd = V(0.2, 0.2, -1.2);
     // after the release the frame stops: the pose it had at the release is the start of the pull-back
     const rel = [camLocal(1, V(0, 0, 0)).applyMatrix4(new T.Matrix4().makeRotationZ(angRel)).add(ringAtV()), hoopPt(wfRel.phi).applyMatrix4(new T.Matrix4().makeRotationZ(angRel)).add(ringAtV())];
-    const pos = u < 0.58 ? c1[0] : rel[0].clone().lerp(pEnd, w1), look = u < 0.58 ? c1[1] : rel[1].clone().lerp(lEnd, w1);
+    // the helmet lifts away from the work: first straight out from the hoop (the weld stays in the middle of the picture), then round to the long view; a smooth start, so that the cut from the window to the open yard is one move
+    const outv = rel[0].clone().sub(ringAtV()).setZ(0).normalize(), q0 = rel[0], q1 = rel[0].clone().addScaledVector(outv, 3.6).add(V(0, 0, 0.6)), q2 = pEnd.clone().add(V(-4.5, -2.0, -7)), bz = (a, b, c, d, k) => a.clone().multiplyScalar((1 - k) ** 3).addScaledVector(b, 3 * (1 - k) ** 2 * k).addScaledVector(c, 3 * (1 - k) * k * k).addScaledVector(d, k ** 3);
+    const pos = u < 0.58 ? c1[0] : bz(q0, q1, q2, pEnd, w1), look = u < 0.58 ? c1[1] : rel[1].clone().lerp(lEnd, sm(0.3, 0.95, w1));
     setCam(pos, look, mix(46, 34, w1), u < 0.58 ? 0.03 * Math.sin(t * 0.9) : 0); cam.near = 0.02; cam.updateProjectionMatrix();
     // the seam: welded behind the torch, glowing while it is lit and cooling after
     const sunLocal = sunDir.clone().applyMatrix4(new T.Matrix4().makeRotationZ(-ang)); S.seam.set(wf.phi, wf.on, wf.off, sunLocal);
@@ -814,10 +931,13 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     const nozzle = V(-5.9, 0, 0).add(ark.group.position);                          // the nozzle is at the Ark's -x side here (it faces +x when it moves off)
     S.torch.position.copy(nozzle).add(V(-1.6, 0.4, 0)); S.torch.color.setHex(0xb8ccff); S.torch.intensity = 55 * k; S.torch.distance = 40;
     // camera: low and close behind the bell, to one side. It holds on the cold engine, the drive lights over it, the Ark leans away to the right and the camera lets it go
-    const follow = sm(1.4, 8.5, tau), cp = V(x0 - 9.5 - 3 * sm(0, 7, tau), 1.1 + 0.6 * sm(0, 6, tau), 9.0 - 1.5 * sm(0, 6, tau)), tgt = V(x0 - 3.6 + (ark.group.position.x - x0 + 3) * (0.7 + 0.28 * sm(3, 8, tau)) * sm(0.3, 3.5, tau), 0.1, 0);
+    /* review r4: the camera used to stay put and let the Ark fly off to a 40 px speck by 85 s. Now it travels with it (a tracking shot): it leans in behind the bell, then falls back slowly, so the ship stays about half the frame to the very end and the Earth, far behind, slides out of the picture as the parallax. */
+    const ax = ark.group.position.x, fol = sm(0.8, 4.0, tau) * 0.985, back = 3 * sm(0, 7, tau) + 13 * sm(3.5, 12.5, tau);
+    const cp = V(x0 - 9.5 - back + (ax - x0) * fol, 1.1 + 0.9 * sm(0, 9, tau), 9.0 - 1.5 * sm(0, 6, tau) + 5 * sm(4, 12, tau));
+    const tgt0 = V(x0 - 3.6 + (ax - x0 + 3) * (0.7 + 0.28 * sm(3, 8, tau)) * sm(0.3, 3.5, tau), 0.1, 0), tgt = tgt0.clone().lerp(V(ax - 1.0, 0.1, 0), sm(2.5, 6.5, tau));
     const kick = tau > 0 ? Math.exp(-tau * 0.9) : 0;
     setCam(cp.add(shake(t, 0.008 + 0.06 * kick + (tau > 0 ? 0.012 * k : 0), 13)), tgt, mix(36, 27, sm(0, 9, tau)), 0.02 * Math.sin(t * 0.3));
-    ui.flash.style.opacity = String(tau > -0.03 && tau < 1.6 ? (tau < 0.06 ? sm(-0.03, 0.06, tau) * 0.22 : 0.22 * Math.exp(-(tau - 0.06) * 4.2)) : 0);
+    ui.flash.style.opacity = String(tau > -0.03 && tau < 0.9 ? (tau < 0.05 ? sm(-0.03, 0.05, tau) * 0.1 : 0.1 * Math.exp(-(tau - 0.05) * 9.0)) : 0);      // a short bright blink, not a grey veil (the veil at 80 s greyed the whole sky)
     st.bloom.strength = 0.5 + (tau > 0 ? 0.55 * Math.exp(-tau * 1.6) + 0.12 * k : 0); st.bloom.threshold = 1.2; lens({ ca: 0.0006, streak: 0.8 * k, thr: 2.4, sat: 1.0 });
   };
 
@@ -826,15 +946,24 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     S.stars.visible = true; sky(4.7, s, 0.85); S.pb.group.visible = true; S.star.visible = true; ark.group.visible = true; const e = ease(u), s8 = t - TL().shots.S8[0];
     // the red dwarf stands to the right and behind the planet (a phase of about 110 degrees): a lit crescent with its terminator crosses the frame, the star is in the picture and rises over the limb
     const pp = V(-6, -8, -150), starPos = V(70 + e * 4, 10.7 + e * 1.5, -181), sunDir = starPos.clone().sub(pp).normalize();
-    S.pb.setSun(sunDir); S.pb.group.position.copy(pp); S.pb.group.scale.setScalar(0.7); S.pb.group.rotation.y = 0.4 + s8 * 0.006; S.pb.uniforms.uSunPow.value = 6.5;
+    S.pb.setSun(sunDir); S.pb.group.position.copy(pp); S.pb.group.scale.setScalar(0.7); S.pb.group.rotation.y = 0.4 + s8 * 0.006; S.pb.uniforms.uSunPow.value = 6.5; S.pb.uniforms.uT.value = t;
     S.star.position.copy(starPos); S.star.scale.setScalar(mix(0.4, 0.44, e)); st.bloom.strength = 0.5; st.bloom.threshold = 0.95;
-    sunRig(V(0.8, 0.25, -0.3).normalize(), 3.0, 0xff8a55, false, V(2, -1.6, -14), 6); S.hemi.color.setHex(0x93502f); S.hemi.groundColor.setHex(0x120a0a); S.hemi.intensity = 0.85;
-    ark.group.position.set(5.9 - e * 0.5, -1.7 + e * 0.12, -14 - e); ark.group.rotation.set(0.1, -1.95 + s8 * 0.012, 0.06); ark.group.scale.setScalar(0.33); ark.setBurn(0); ark.update(t);
+    // the Ark: a long three-quarter view from behind and above (bell, ring and tanks all show), coasting toward the star. A hard warm rim from the red dwarf behind it, a cool nebula key from the camera side, a faint violet sky: two colours, so the metal reads as metal
+    sunRig(V(0.8, 0.25, -0.3).normalize(), 4.2, 0xff8a55, false, V(2, -1.6, -14), 6); S.hemi.color.setHex(0x6a5f9c); S.hemi.groundColor.setHex(0x1c0e0c); S.hemi.intensity = 0.55;
+    S.earthL.color.setHex(0x8aa0ff); S.earthL.position.set(-9, 6, 8); S.earthL.target.position.set(0, -1, -14); scene.add(S.earthL.target); S.earthL.intensity = 1.55;
+    ark.group.position.set(5.6 + e * 1.9 + (pan || 0) * 0.02, -1.5 + e * 0.1, -12.5 - e * 1.8); ark.group.rotation.set(0.2, -1.2 + s8 * 0.006, 0.05); ark.group.scale.setScalar(0.66); ark.setBurn(0); ark.update(t);
     setCam(V(mix(-0.6, 0.6, e), mix(0.2, 0.5, e), 0), V(mix(18, 22, e) + (pan || 0), mix(6, 7, e), -150), 32, mix(0.04, -0.015, e));
-    lens({ ca: 0.0005, streak: 0.7, thr: 2.2, sat: 1.0, lo: [1.0, 0.98, 1.02], hi: [1.06, 1.0, 0.93] });
+    lens({ ca: 0.0005, streak: 0.7, thr: 8.0, sat: 1.0, lo: [1.0, 0.98, 1.02], hi: [1.06, 1.0, 0.93] });      // only the star itself streaks: at 2.2 the bright limb of the planet smeared into red blobs beside it
   };
   shot.TT = function (u, s, t) { shot.S8(1, s, t, 9 * sm(0.0, 3.2, s)); };                // the hold: the last frame of S8, the camera panning on so that the planet's bright rim leaves the title
-  shot.S1 = function () { /* flat, drawn on the overlay */ };
+  /* S1, the end: the 'live capture' used to be a soft 2D blob (graded C/B-: it read as a smudge, not as the iron body the rest of the film is about). From 9.4 s the real 3-D visitor is rendered under the eyepiece:
+     the same body, material and sun as S2 to S4, seen as a small dark lump with one bright cut face, tumbling, closing in; the plate (the iris, the ticks, the readouts, grain) is still drawn on top and its dark ground fades out as the body comes up. */
+  shot.S1 = function (u, s, t) {
+    S.stars.visible = true; sky(0.9, s, 0.0); metal.group.visible = true; const sun = SUNW(), k = sm(9.4, 10.6, t), D = mix(96, 36, ease(clamp((t - 9.4) / 1.8, 0, 1)));
+    metal.setSun(sun, new T.Color(1, 0.96, 0.9), 3.4); metal.setEarthDir(V(0.5, -0.2, -0.85), 1.0); metal.setFill(V(0.5, -0.2, 0.3), new T.Color(0.4, 0.58, 1.0), 0.8); metal.time(t); sunRig(sun, 0, 0xfff1de, false);
+    metal.group.position.set(0, 0, -D); metal.group.scale.setScalar(1); metal.group.rotation.set(TILT[0], TILT[1], bodyTheta(10 + (t - 9.4) * 0.9), 'XYZ');
+    setCam(V(0, 0, 0), V(0, 0, -1), 26, 0); st.grade.uniforms.uExp.value = 1.0 * k + 0.0001; st.bloom.strength = 0.25; lens({ ca: 0.0004 });
+  };
 
   /* where the Earth is on the last frame of S3 (screen position, share of the half-height), carried into S4 as a world position that reproduces it on S4's first frame: a match cut over a hard cut */
   function anchorEarth() {
@@ -855,10 +984,14 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     if (sh.id !== lastShot) { lastShot = sh.id; }
     hideAll(); ui.flash.style.background = '#fff8ec';
     hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.clearRect(0, 0, W, H);
-    if (sh.id === 'S1') { drawPlates(t); ui.hud.style.opacity = '1'; st.renderer.setClearColor(0x000000, 1); st.renderer.clear(); }
+    if (sh.id === 'S1') {
+      drawPlates(t); ui.hud.style.opacity = '1'; st.renderer.setClearColor(0x000000, 1);
+      if (t >= 9.4) { shot.S1(u, s, t); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); metal.shadowPass(st.renderer, scene); st.grade.uniforms.uTime.value = t; st.composer.render(); } else st.renderer.clear();
+    }
     else {
       shot[sh.id](u, s, t); ui.hud.style.opacity = '1'; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       if (sh.id === 'S2') drawTimelapse(t, s); if (sh.id === 'S3') drawPath(t, u); if (sh.id === 'S5') drawWindow(t); if (sh.id === 'S6') drawVisor(t, u); if (sh.id === 'S7') drawCountdown(t); if (sh.id === 'S8' || sh.id === 'TT') drawProxima(t, s);
+      if (metal.group.visible) metal.shadowPass(st.renderer, scene);
       st.grade.uniforms.uTime.value = t; st.composer.render();
     }
     // the slate
@@ -890,6 +1023,20 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     });
     subs.sort((a, b) => a.t0 - b.t0);
   }
+  /* PERF (v0.9x film): Gfx.stage makes the composer's two ping-pong targets multisampled, so every full-screen pass (mend, depth of field, bloom, lens, grade) writes into an MSAA target and
+     pays a resolve (measured 8 to 12 ms of 20 to 30 at 1280x720 on the M4). Only the scene needs MSAA. The scene is drawn into its own multisampled target (no depth resolve) and copied once
+     into the plain targets; the passes after it run on single-sample half floats. The copy keeps alpha (the depth-of-field radius lives there). */
+  function msaaOnlyForScene(stg, samples) {
+    const c = stg.composer, rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples, depthBuffer: true }); rt.resolveDepthBuffer = false;
+    const cp = new lib.ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor=texture2D(tDiffuse,vUv); }' });
+    const pass = { enabled: true, needsSwap: true, clear: false, renderToScreen: false, isPass: true,
+      setSize(w, h) { rt.setSize(w, h); },
+      render(renderer, writeBuffer) { const ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.clear(true, true, true); renderer.render(stg.scene, stg.camera); renderer.autoClear = ac;
+        cp.uniforms.tDiffuse.value = rt.texture; renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); cp.fsQuad.render(renderer); },
+      dispose() { rt.dispose(); cp.dispose(); } };
+    pass.rt = rt; c.renderTarget1.samples = 0; c.renderTarget2.samples = 0; c.renderTarget1.dispose(); c.renderTarget2.dispose();
+    c.passes[0] = pass; c.setSize(stg.w, stg.h);
+  }
   function setup(rootEl) {
     root = rootEl;
     return needs().then(() => Promise.all([Gfx.ready(), fonts()])).then(() => Promise.all([Gfx.loadEarthTextures(BASE), fetch(BASE + 'intro/voice/manifest.json').then(r => r.json()).catch(() => ({ lines: [] }))])).then(res => {
@@ -900,6 +1047,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       if (!st) {
         const canvas = root.querySelector('canvas:not(.fx-hud)');
         st = Gfx.stage(canvas, { bloom: 0.32, radius: 0.55, thresh: 1.05, exposure: 1.0, fov: 30, pixels: 3.0e6, samples: phone() ? 2 : 4 });
+        msaaOnlyForScene(st, phone() ? 2 : 4);
         st.renderer.shadowMap.enabled = !phone(); st.renderer.shadowMap.type = T.PCFSoftShadowMap; st.camera.near = 0.05; st.camera.far = 8000;
       }
       resizeHud(); if (!built) { build(); TL().glints = findGlints().slice(0, 2).concat(TL().glints).slice(0, 2); window.IntroFilm.glints = TL().glints; }
@@ -908,6 +1056,19 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   }
   window.addEventListener('resize', () => { if (hud && root && !root.hidden) { resizeHud(); } });
 
+  /* PERF: the first frame of each shot compiled its shaders on the spot (48 to 175 ms stalls at 11, 26.5, 47.5, 62 and 88 s, measured). While the sound gate is up nobody is watching the picture: one frame of each shot
+     is drawn behind it, a few hundred ms apart, so that every program is compiled before the film starts. It stops the moment the film starts; the picture is a pure function of t, so nothing is left behind. */
+  function warmUp(stop) {
+    /* v2: the first version drew 12 frames and still left 117 to 183 ms stalls at 8.5, 47.6, 62.2, 70 and 88.1 s (measured in real time, real Chrome): a program is also built when a light, a shadow flag, fog or a render target
+       changes inside a shot, not only at its first frame. Now a sweep: the first frame of every shot first (these are the ones nobody can hide), then every 1.5 s of the film in two offsets, one frame per tick so the gate stays alive. */
+    const ts = [], seen = {}, add = t => { const k = Math.round(t * 20); if (!seen[k] && t < END) { seen[k] = 1; ts.push(+t.toFixed(2)); } };
+    SHOT_IDS.forEach(id => { const sh = TL().shots[id]; if (sh) { add(sh[0] + 0.12); add(sh[0] + 0.9); } });
+    [8.5, 11.3, 27, 38, 42.4, 47.6, 48, 56, 62.2, 63, 70, 71.5, 80.5, 88.1, 89, 97].forEach(add);
+    for (let t = 0.4; t < END; t += 3) add(t); for (let t = 1.9; t < END; t += 3) add(t); for (let t = 1.15; t < END; t += 1.5) add(t);
+    ts.push(0); let i = 0;
+    const step = () => { if (stop()) return; try { at(ts[i++]); } catch (e) { /* the film itself will report it */ } if (i < ts.length) setTimeout(step, 24); };
+    setTimeout(step, 300);
+  }
   function play(rootEl, opts) {
     opts = opts || {}; let over = false, raf = 0, T0 = 0, lastNow = 0, hiddenAt = 0, score = null, started = false, gateDone = false, scoreFrom = 0, lastDrift = 0, miss = 0, calm = 0, scale = 1, basePr = 0;
     const cleanups = [];
@@ -934,7 +1095,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       const A = window.ProxAudio; ui.gate.hidden = false; ui.wait.textContent = ''; const btns = [...ui.gate.querySelectorAll('button')];
       const pick = m => { if (gateDone) return; gateDone = true; if (m === 'sound') { ui.wait.textContent = 'Starting sound'; A.unlock().then(ok => { if (!ok) ui.wait.textContent = ''; begin(ok ? 'sound' : 'silent'); }); } else { if (A) A.setMuted(true); begin('silent'); } };
       btns.forEach(b => { b.onclick = e => { e.stopPropagation(); pick(b.dataset.m); }; });
-      const key = e => { if (gateDone) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.m === 'silent') pick('silent'); else pick('sound'); } else if (e.key === 's' || e.key === 'S' || e.key === 'n' || e.key === 'N') { e.preventDefault(); e.stopPropagation(); pick('silent'); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); gateDone = true; finish(true); } else if (e.key === 'Tab') { /* keep focus in the gate */ } else if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); } };
+      const key = e => { if (gateDone) return; if (e.repeat) { e.preventDefault(); return; } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.m === 'silent') pick('silent'); else pick('sound'); } else if (e.key === 's' || e.key === 'S' || e.key === 'n' || e.key === 'N') { e.preventDefault(); e.stopPropagation(); pick('silent'); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); gateDone = true; finish(true); } else if (e.key === 'Tab') { /* keep focus in the gate */ } else if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead', 'Unidentified'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); pick('sound'); } };      // the boot card says 'press any key': any other key is a yes to sound too (a key is a gesture, so the sound may start)
       on(window, 'keydown', key, true); setTimeout(() => { const g = ui.gate.querySelector(A && !A.muted ? '.go' : '[data-m=silent]'); if (g) g.focus(); }, 30);
     }
     const tick = () => {
@@ -958,7 +1119,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       ui.mute.onclick = e => { e.stopPropagation(); toggleMute(); };
       function toggleMute() { const A = window.ProxAudio; if (!A) return; if (!A.running) { A.setMuted(false); A.unlock().then(ok => { if (ok && !over) { A.loadVoices(BASE + 'intro/voice/', A.ctx).then(c => window.IntroScore.setVoices(c)).catch(() => 0).then(() => { if (!over) { startScore(clamp((performance.now() - T0) / 1000, 0, END - 0.5)); muteIcon(); } }); } }); return; } A.toggle(); muteIcon(); }
       const q = new URLSearchParams(location.search);
-      if (q.has('nogate')) begin('silent'); else { at(0); askGate(); }
+      if (q.has('nogate')) begin('silent'); else { at(0); askGate(); warmUp(() => started || over); }
     }).catch(e => { console.error(e); if (root) root.hidden = true; if (opts.done) opts.done(true); });
     return { skip: () => finish(true) };
   }

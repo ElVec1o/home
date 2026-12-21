@@ -43,7 +43,10 @@
     const f = W.svc[t], needsAir = z === 1 || z === 4 || z === 5;
     if (!(f & 1)) return { s: 2, why: 'needs a road within ' + REACH_ROAD + ' tiles' };
     if (needsAir && !(f & 8)) return { s: 2, why: 'outside the dome: needs air' };
-    if (!(f & 2)) return { s: 2, why: 'needs a power line right beside it' };
+    if (!(f & 2)) {
+      let near = false; for (let yy = Math.max(0, y - 2); yy <= Math.min(N - 1, y + 2) && !near; yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(N - 1, x + 2); xx++) if (W.pow[yy * N + xx]) { near = true; break; }
+      return { s: 2, why: near ? 'gets power once the buildings beside the road stand' : 'needs a power line right beside it' };      // playtest r3: the inside of a block said "needs a power line" with a line two tiles away
+    }
     if (!(f & 4)) return { s: 2, why: 'needs a pipe within ' + REACH_ROAD + ' tiles' };
     return { s: 1, why: '' };
   }
@@ -87,7 +90,12 @@
     if (!out.ok) return out;
     // placeable: say what it would wipe and what it lacks
     let road = 0, line = 0, pipe = 0, zone = 0; for (const [fx, fy] of cells) { const t = ix(fx, fy); if (W.road[t]) road++; if (W.pow[t]) line++; if (W.pipe[t]) pipe++; if (W.zone[t]) zone++; }
-    if (road || line || pipe || zone) out.warns.push('it replaces ' + [road ? road + ' road' : '', line ? line + ' power line' : '', pipe ? pipe + ' pipe' : '', zone ? zone + ' zoned' : ''].filter(Boolean).join(', ') + ' tiles under it');
+    if (road || line || pipe) {                       // round 11: a structure no longer replaces roads, lines or pipes under it (a rescue station cut a dome's air); it refuses and says which
+      out.ok = false; out.why = 'a ' + [road ? road + ' road' : '', line ? line + ' power line' : '', pipe ? pipe + ' pipe' : ''].filter(Boolean).join(', ') + ' tile' + (road + line + pipe === 1 ? '' : 's') + ' would be cut: clear ' + (road + line + pipe === 1 ? 'it' : 'them') + ' first or build beside ' + (road + line + pipe === 1 ? 'it' : 'them');
+      for (const q of out.tiles) { const t = ix(q[0], q[1]); if (W.road[t] || W.pow[t] || W.pipe[t]) q[2] = 0; }
+      return out;
+    }
+    if (zone) out.warns.push('it replaces ' + zone + ' zoned tiles under it');
     const x1 = ox + B.w - 1, y1 = oy + B.h - 1;
     const powerNeed = B.power !== 0, pipeNeed = !!(B.waterOut || B.airOut);
     if (powerNeed && !near(W.pow, ox, oy, x1, y1, REACH_STRUCT) && !nearStruct(W, ox, oy, x1, y1)) out.warns.push(B.power > 0 ? 'no power line within ' + REACH_STRUCT + ' tiles: it cannot feed the town' : 'no power line within ' + REACH_STRUCT + ' tiles: it will not run');
@@ -145,19 +153,20 @@
     const open = W.env.open, lander = W.st.find((q) => q.type === 'lander' && !q.gone), hub = lander ? { x: Math.floor(lander.cx), y: Math.floor(lander.cy) } : { x: 48, y: 48 };
     for (const d of W.domes) if (d.breach) return out('A dome is breached. Click the repair crew on it (80 cr).', { x: Math.floor(d.x), y: Math.floor(d.y) }, 'look', 3, 'breach');
     for (const s of W.st) if (!s.gone && s.off > 0) return out(STRUCT[s.type].name + ' is down. Pay 80 cr for a crew, or add power elsewhere.', { x: Math.floor(s.cx), y: Math.floor(s.cy) }, 'look', 3, 'down');
-    if (!W.st.some((s) => !s.gone && s.type === 'water')) return out('No water plant. Place one beside the lake or ice and pipe it.', hub, 'water', 3, 'nowater');
+    if (!W.st.some((s) => !s.gone && s.type === 'water')) return out('No water plant. Place one (best beside a lake or ice) and pipe it.', hub, 'water', 3, 'nowater');
     if (W.power.dem > 0 && W.power.ratio < 0.95) return out('Power is ' + Math.round(W.power.ratio * 100) + '% of demand. Place a reactor or solar field and join it with a power line.', find((t) => W.zb[t] && W.pwr[t] < 90) || hub, 'reactor', W.power.ratio < 0.6 ? 3 : 2, 'power');
-    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95) return out('Water is ' + Math.round(W.waterN.ratio * 100) + '% of demand. Place another water plant beside the lake or ice and join it with a pipe.', hub, 'water', W.waterN.ratio < 0.6 ? 3 : 2, 'waterlow');   // playtest: a town at 63% water said nothing
+    if (W.waterN.dem > 0 && W.waterN.ratio < 0.95) return out('Water is ' + Math.round(W.waterN.ratio * 100) + '% of demand. ' + (Sx.noLake(W) ? 'No lake or ice is near, so each water plant makes a third: build several (260 cr each), joined by pipes.' : 'Place another water plant beside the lake or ice and join it with a pipe.'), hub, 'water', W.waterN.ratio < 0.6 ? 3 : 2, 'waterlow');   // playtest: a town at 63% water said nothing
     const zonedIdle = (fn) => find((t) => W.zone[t] && !W.zb[t] && !W.road[t] && fn(t, W.svc[t]));
     const noRoad = zonedIdle((t, f) => !(f & 1)); if (noRoad) return out('Some zoned land has no road within ' + REACH_ROAD + ' tiles. Lay a road beside it.', noRoad, 'road', 2, 'noroad');
-    const outside = !open && zonedIdle((t, f) => (W.zone[t] === 1 || W.zone[t] === 4 || W.zone[t] === 5) && !(f & 8)); if (outside) return out('Homes, labs or shops are zoned outside the dome: no air there. Place a pressure dome over them.', outside, 'dome', 2, 'nodome');
-    const noPow = zonedIdle((t, f) => !(f & 2)); if (noPow) return out('Zoned land has no power line beside it. Lay a power line along its road.', noPow, 'pow', 2, 'nopow');
+    const outside = !open && zonedIdle((t, f) => (W.zone[t] === 1 || W.zone[t] === 4 || W.zone[t] === 5) && !(f & 8)); if (outside) { let nOut = 0; for (let t = 0; t < NT; t++) if (W.zone[t] && !W.zb[t] && !W.road[t] && (W.zone[t] === 1 || W.zone[t] === 4 || W.zone[t] === 5) && !(W.svc[t] & 8)) nOut++; return out('Homes, labs or shops are zoned outside the dome: no air there. Place a pressure dome over them' + (nOut < 30 ? ' (only ' + nOut + ' tiles: or bulldoze them).' : '.'), outside, 'dome', nOut < 30 ? 1 : 2, 'nodome'); }   // playtest r3: ten stray corner tiles outranked a full town
+    const lineNear2 = (t) => { const x = t % N, y = (t / N) | 0; for (let yy = Math.max(0, y - 2); yy <= Math.min(N - 1, y + 2); yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(N - 1, x + 2); xx++) if (W.pow[yy * N + xx]) return true; return false; };   // playtest r3: the inner tiles of a block wait for the outer ones (power spreads from a built tile), so only land with no line within 2 tiles is a real fault
+    const noPow = zonedIdle((t, f) => !(f & 2) && !lineNear2(t)); if (noPow) return out('Zoned land has no power line beside it. Lay a power line along its road.', noPow, 'pow', 2, 'nopow');
     const noPipe = zonedIdle((t, f) => !(f & 4)); if (noPipe) return out('Zoned land has no pipe within 2 tiles. Lay a pipe along its road.', noPipe, 'pipe', 2, 'nopipe');
     const dry = find((t) => W.zb[t] && W.zone[t] !== 1 && W.wtr[t] < 60); if (dry) return out('Buildings here are dry. Lay a pipe from a water plant.', dry, 'pipe', 2, 'dry');
     if (!open && W.domes.length && W.airN.dem > 0 && W.airN.ratio < 0.9) return out('The domes are short of air. Place an oxygen plant and join it to the pipes.', hub, 'oxygen', 3, 'air');
     if (W.foodRatio < 0.95) return out('Farms make ' + Math.round(W.foodRatio * 100) + '% of the food needed. Zone farms beside a road with power and water.', o.spot || null, 'z2', 3, 'food');
     if (W.beds > 0 && W.pop > W.beds * 0.8) return out('Beds are ' + Math.round(W.pop / W.beds * 100) + '% full. Zone more housing' + (open ? '.' : ' under a dome.'), o.spot || null, 'z1', 2, 'beds');
-    if (W.stats.unemployment > 0.25) return out(Math.round(W.stats.unemployment * 100) + '% of workers have no job. Zone industry, commerce or research.', o.spot || null, 'z5', 2, 'jobs');
+    if (W.stats.unemployment > 0.25) return out(Sx.jobsLine(W), Sx.jobsWait(W) >= 8 ? null : (o.spot || null), Sx.jobsWait(W) >= 8 ? null : 'z5', 2, 'jobs');
     if (W.bank.funds < 150) return out('The treasury is low. Raise taxes in the Budget panel or wait for income.', null, null, 2, 'cash');
     return out('Running well. Grow it: more homes, farms and services, then Planet, Found a settlement.', null, null, 0, 'ok');
   }

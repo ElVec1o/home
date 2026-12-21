@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   let T = null;
-  const IMG = {}, CACHE = {}, TEXC = {}; let K_FAILED = null;
+  const IMG = {}, CACHE = {}, TEXC = {}, FLAT = {}; let K_FAILED = null;
   const SIZE = 1024;
   const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
   const rng = (seed) => { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
@@ -33,9 +33,22 @@
 
   /* ---------- surfaces: diffuse + normal + roughness, composited ---------- */
   /* o: base (rust|floor|wood|cloth|rock), paint '#hex' + paintA, seams {cols, rows, w}, rivets, grime (0..1 from the floor up), stripes, seed, grate, tile (metres per tile, for the caller) */
+  /* session 7 (TUNING): the rust photograph has pale, flaking blotches a metre across. Seen from 0.5 m they read as large blobs. This removes the low frequencies (a wrapped 24 px blur of the tile
+     taken away, amount k 0..1) and keeps the grain, so a close wall is fine rust texture and not a map of patches. Only for walls (o.flat). */
+  function flatten(img, S, k) {
+    const key = 'flat' + S + '_' + k; if (FLAT[key]) return FLAT[key];
+    const A = cv(S), a = A.getContext('2d'); a.drawImage(img, 0, 0, S, S);
+    const low = (N) => { const tiny = cv(N * 3, N * 3), t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high'; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) t.drawImage(img, i * N, j * N, N, N);
+      const Lc = cv(S), l = Lc.getContext('2d'); l.imageSmoothingEnabled = true; l.drawImage(tiny, N, N, N, N, 0, 0, S, S); return l.getImageData(0, 0, S, S).data; };
+    const L1 = low(10), L2 = low(28), ad = a.getImageData(0, 0, S, S), d = ad.data, n = S * S, m = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { m[0] += L1[i]; m[1] += L1[i + 1]; m[2] += L1[i + 2]; } m[0] /= n; m[1] /= n; m[2] /= n;
+    const k2 = k * 0.6;       // the mid band (blobs of 15 to 40 cm) is taken down too, at 60% of the strength
+    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, d[i + c] + k * (m[c] - L1[i + c]) - k2 * (L1[i + c] - L2[i + c])));
+    a.putImageData(ad, 0, 0); return FLAT[key] = A;
+  }
   function compose(o) {
     const R = rng(o.seed || 1), S = (window.Mobile && window.Mobile.phone) ? Math.min(o.size || 512, 512) : (o.size || 512), D = cv(S), g = D.getContext('2d'), Hc = cv(S), h = Hc.getContext('2d');
-    const diff = IMG[o.base + '_diff'], nor = IMG[o.base + '_nor_gl'], rough = IMG[o.base + '_rough'];
+    let diff = IMG[o.base + '_diff']; if (diff && o.flat) diff = flatten(diff, S, o.flat); const nor = IMG[o.base + '_nor_gl'], rough = IMG[o.base + '_rough'];
     if (diff) g.drawImage(diff, 0, 0, S, S); else { g.fillStyle = '#555'; g.fillRect(0, 0, S, S); }
     if (o.desat) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsl(0,0%,' + (o.desat * 100) + '%)'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; }
     if (o.paint) {
@@ -120,9 +133,9 @@
       sh.uniforms.uDet = DETU;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDz;').replace('#include <project_vertex>', '#include <project_vertex>\nvDz = -mvPosition.z;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDz; uniform sampler2D uDet;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float dk = smoothstep(7.0, 0.7, vDz); vec3 dn = texture2D(uDet, vMapUv * 6.37).rgb; diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * dn.r, 0.55 * dk); }');
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float dk = smoothstep(7.0, 0.7, vDz); vec3 dn = texture2D(uDet, vMapUv * 6.37).rgb; diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * dn.r, 0.55 * dk); float dk2 = smoothstep(1.5, 0.3, vDz); vec3 dm = texture2D(uDet, vMapUv * 24.7 + 0.31).rgb; diffuseColor.rgb *= mix(1.0, 0.62 + 0.76 * dm.r, 0.6 * dk2); }');      // third playthrough: a second, finer grain inside 1.5 m (a wall at 0.3 m was still a smear)
     };
-    m.customProgramCacheKey = () => 'detail1';
+    m.customProgramCacheKey = () => 'detail2';
   }
 
   /* ---------- the standard surfaces, by mood ---------- */
@@ -148,7 +161,7 @@
     const council = mood === 'council';
     const wall = council
       ? surface('wall_' + mood, { base: 'wood', paint: '#5a4636', paintA: 0.55, size: 1024, seams: { cols: 6, rows: 1, w: 7 }, grime: 0.5, vertical: true, seed, relief: 1.6, rough: 120, tile: 3, metal: 0.05 })
-      : surface('wall_' + mood, { base: 'rust', desat: 0.42, paint: P.wall, paintA: 0.9, size: 1024, seams: { cols: 2, rows: 3, w: 5 }, rivets: true, grime: 1, vertical: true, chip: mood === 'sealed' ? 2.2 : 1.1, seed, relief: 3, tile: 3, metal: 0.3, stripes: P.stripe ? [0.88, 0.935] : null });
+      : surface('wall_' + mood, { base: 'rust', desat: 0.42, paint: P.wall, paintA: 0.9, size: 1024, seams: { cols: 2, rows: 3, w: 5 }, rivets: true, grime: 1, vertical: true, flat: 0.9, chip: mood === 'sealed' ? 2.2 : 1.1, seed, relief: 3, tile: 3, metal: 0.3, stripes: P.stripe ? [0.88, 0.935] : null });
     const floor = surface('floor_' + mood, { base: 'floor', size: 1024, tint: P.floor, seams: { cols: 4, rows: 4, w: 4 }, rivets: true, grime: 0.9, scuffs: 70, grate: 8, mid: 1, seed: seed + 7, relief: 2.4, tile: 3, metal: 0.18, stripes: null });
     const ceil = surface('ceil_' + mood, { base: 'rust', desat: 0.3, paint: '#4a4c4e', paintA: 0.85, seams: { cols: 3, rows: 3, w: 6 }, rivets: true, grime: 0.5, seed: seed + 3, relief: 3, tile: 3, metal: 0.3 });
     const trim = surface('trim_' + mood, { base: 'rust', paint: P.trim, paintA: 0.9, seams: { cols: 1, rows: 4, w: 4 }, rivets: true, chip: 1.5, seed: seed + 9, relief: 2.6, tile: 2, metal: 0.45 });

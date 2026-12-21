@@ -51,7 +51,7 @@
 
     /* ---- rooms: built when needed, a few at a time, never all at once ---- */
     const ids = L.ROOM_IDS;
-    view.nbuilt = 0; view.buildLog = []; view.warmLog = [];
+    view.nbuilt = 0; view.buildLog = []; view.warmLog = []; view.warmed = {};
     view.buildRoom = (id) => {
       if (view.rooms[id]) return view.rooms[id];
       if ((id === 'garden' || id === 'reactor' || id === 'sealed') && !view.rockReady) return null;       // planters and shields need the rock photograph
@@ -153,6 +153,24 @@
     attach(view); if (root.PassageFPS) root.PassageFPS.makeMarker(view);
     /* v0.41: every room and every figure is made BEFORE play, one at a time with a breath between, behind the title (idle) or a short loading bar; nothing is built while the player walks.
        (Before: rooms of 24 to 340 ms and figures of 85 to 100 ms were made on the walking frames.) */
+    /* third playthrough, the walking hitch: the first time a room is DRAWN the GPU gets its buffers and textures (geos 108 to 341, textures 82 to 174 in the renderer's own counters), and that frame took 130 to 270 ms
+       on entering Ring A, Ring B and so on. Shaders were already warmed (compileAsync); the uploads were not. So each room is drawn once here, alone, with culling off, while the loading bar (or the title) covers the canvas,
+       and then hidden again. Measured by tools/hitch.js (frames over 100 ms while walking the ring). */
+    view.warmRoom = (id) => {
+      const b = view.rooms[id]; if (!b || view.noWarm) return; const saved = [], cull = [];
+      for (const k in view.rooms) { const r = view.rooms[k]; saved.push([r.group, r.group.visible]); r.group.visible = k === id; for (const dd of Object.values(r.doors)) { saved.push([dd.g, dd.g.visible]); dd.g.visible = k === id; } }
+      const sh = [view.key, view.lamp].map((l) => [l, l.shadow.autoUpdate]); for (const [l] of sh) l.shadow.autoUpdate = true;
+      b.group.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } }); for (const dd of Object.values(b.doors)) dd.g.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
+      try { if (composer) composer.render(0); else renderer.render(scene, camera); } catch (e) { /* the real frame will report it */ }
+      for (const o of cull) o.frustumCulled = true; for (const [g, v] of saved) g.visible = v; for (const [l, a] of sh) l.shadow.autoUpdate = a;
+    };
+    /* and once more with EVERYTHING visible (figures, the Presence, markers, sprites, items, doors): programs for skinned shadow casters and sprites were first compiled when an NPC or a marker first showed (130 to 290 ms) */
+    view.warmAll = () => {
+      if (view.noWarm) return; const vis = [], cull = [], sh = [view.key, view.lamp].map((l) => [l, l.shadow.autoUpdate]); for (const [l] of sh) l.shadow.autoUpdate = true;
+      scene.traverse((o) => { vis.push([o, o.visible]); if (!o.isLight) o.visible = true; if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
+      try { if (composer) composer.render(0); else renderer.render(scene, camera); } catch (e) { /* the real frame will report it */ }
+      for (const o of cull) o.frustumCulled = true; for (const [o, v] of vis) o.visible = v; for (const [l, a] of sh) l.shadow.autoUpdate = a;
+    };
     view.allFrac = 0; view.allDone = false;
     view.buildAll = () => view.allP || (view.allP = (async () => {
       const breath = () => new Promise((r) => setTimeout(r, 20)), W0 = view.S && view.S.world, order = view.bq.order((W0 && W0.room) || 'cryo');
@@ -160,9 +178,14 @@
       const total = order.length + roles.size; let n = 0;
       for (const id of order) {
         if (!view.rooms[id]) { if ((id === 'garden' || id === 'reactor' || id === 'sealed') && !view.rockReady && view.rockP) await view.rockP.catch(() => {}); try { view.buildRoom(id); } catch (e) { console.warn('room failed', id, e); } await breath(); }
+        try { if (view.warmRoom && !view.warmed[id] && view.rooms[id]) { view.warmed[id] = 1; if (view.warmGate) await view.warmGate(); view.warmRoom(id); await breath(); } } catch (e) { /* none */ }
         view.allFrac = ++n / total;
       }
       for (const r of roles) { try { await view.need([r]); } catch (e) { console.warn('figure failed', r, e); } await breath(); view.allFrac = ++n / total; }
+      /* session 6 (hitch): the Presence's figure and the saboteur's (the Sealed Section cut and the air-lock call for it) used to be made on the walk into ring C (a depth program for the hooded model: 112 to 280 ms).
+         They are made here, behind the bar, before the all-visible warm render, so that render compiles them */
+      { const pk = view.S && view.S.world && view.S.world.pres && view.S.world.pres.kind; for (const k of new Set(['saboteur', pk])) { if (!k) continue; try { await view.needPres(k); } catch (e) { console.warn('presence figure failed', k, e); } await breath(); } }
+      try { view.warmAll(); } catch (e) { /* none */ }
       view.allDone = true; view.allFrac = 1; return true;
     })());
     if (progress) progress(1, 'Ready');
@@ -313,6 +336,7 @@
   let LED_ON = null, LED_OFF = null;
   const ledOn = () => LED_ON || (LED_ON = new T.MeshBasicMaterial({ color: new T.Color(0.3, 2.0, 0.8), toneMapped: false })), ledOff = () => LED_OFF || (LED_OFF = new T.MeshBasicMaterial({ color: new T.Color(2.2, 0.15, 0.1), toneMapped: false }));
 
+  const ROOM_BOOST = { bridge: 2.2, blister: 1.5, quarters: 1.4, reactor: 1.3, galley: 1.15, council: 1.15 };      // TUNING session 7: fill per room when lit (the bridge, quarters and reactor read as black at the edges of the picture)
   const AMBK = 0.62;       // TUNING v0.9x: ambient and sky fill at eye height (the fixed cameras were far from the walls; close up, a flat fill washes the metal out)
   /* the light pool: the current room's key as a shadow spot, the nearest practicals as points, the lamp, an emergency red when dark */
   function updateLights(view, W, t, dt, vis) {
@@ -322,27 +346,27 @@
     const kl = room.lights.find((l) => l.key) || room.lights[0];
     const flick = (l) => l.flick ? 1 - l.flick * (0.5 + 0.5 * Math.sin(t * 31 + l.x) * Math.sin(t * 7.3 + l.z)) * (Math.sin(t * 2.1 + l.x) > 0.2 ? 1 : 0.15) : 1;
     if (view.keyRoom !== W.room) { view.keyRoom = W.room; view.keyFade = 0; } view.keyFade = Math.min(1, (view.keyFade || 0) + dt / 0.6); const kfade = view.keyFade * view.keyFade * (3 - 2 * view.keyFade);
-    if (kl && lit) { key.visible = true; key.position.set(kl.x, Math.min(kl.y, room.h - 0.1), kl.z); key.target.position.set(kl.x, 0, kl.z); key.color.setHex(kl.c); if (room.mood === 'amber') key.color.lerp(WHITE, 0.5); key.intensity = kl.i * (room.mood === 'amber' ? 2.3 : 4.0) * flick(kl) * kfade;   /* v0.5: amber corridors were one saturated orange; the key is cut toward white and the fill (below) goes cool so that form reads */ key.distance = Math.max(14, kl.d * 2); key.angle = 1.3; key.penumbra = 1.0; } else key.visible = false;
+    if (kl && lit) { key.visible = true; key.position.set(kl.x, Math.min(kl.y, room.h - 0.1), kl.z); key.target.position.set(kl.x, 0, kl.z); key.color.setHex(kl.c); if (room.mood === 'amber') key.color.lerp(WHITE, 0.5); key.intensity = kl.i * (room.mood === 'amber' ? 2.3 : 4.0) * flick(kl) * kfade;   /* v0.5: amber corridors were one saturated orange; the key is cut toward white and the fill (below) goes cool so that form reads */ key.distance = Math.max(14, kl.d * 2); key.angle = 1.3; key.penumbra = 1.0; key.shadow.autoUpdate = true; } else { key.intensity = 0; key.shadow.autoUpdate = false; }      // v0.9x hitch: a light that turns visible or invisible changes the light COUNT and three recompiles every material in view (130 to 390 ms). Lights stay visible; an unused one has intensity 0 and its shadow map is not redrawn
     // practicals: the nearest of the rest in visible rooms, lit rooms only
     const cand = [];
     for (const id of vis) { const litR = Wd.roomLit(S, id); for (const l of L.ROOMS[id].lights) { if (!litR && !l.self) continue; if (l === kl && id === W.room) continue; cand.push({ id, l, d: Math.hypot(l.x - X, l.z - Z) + (id === W.room ? 0 : 6) }); } }
     cand.sort((a, b) => a.d - b.d);
-    pts.forEach((p, i) => { const c = cand[i]; if (!c) { p.intensity = 0; p.visible = false; return; } p.visible = true; p.position.set(c.l.x, c.l.y, c.l.z); p.color.setHex(c.l.c); if (L.ROOMS[c.id].mood === 'amber') p.color.lerp(WHITE, 0.45); p.intensity = c.l.i * (L.ROOMS[c.id].mood === 'amber' ? 1.7 : 2.7) * flick(c.l) * (c.l.em ? 0.25 + 0.75 * Math.max(0, Math.sin(t * 2.4 + c.l.x)) : 1); p.distance = Math.max(7, c.l.d * 1.5); });
+    pts.forEach((p, i) => { const c = cand[i]; if (!c) { p.intensity = 0; return; } p.visible = true; p.position.set(c.l.x, c.l.y, c.l.z); p.color.setHex(c.l.c); if (L.ROOMS[c.id].mood === 'amber') p.color.lerp(WHITE, 0.45); p.intensity = c.l.i * (L.ROOMS[c.id].mood === 'amber' ? 1.7 : 2.7) * flick(c.l) * (c.l.em ? 0.25 + 0.75 * Math.max(0, Math.sin(t * 2.4 + c.l.x)) : 1); p.distance = Math.max(7, c.l.d * 1.5); });
     // haze: the air of the room you are in, thicker in the long corridors; far rooms fade into it (depth, and no hard edge where a door shows the next room)
     { const fg = view.scene.fog || (view.scene.fog = new T.FogExp2(0x10131a, 0.03)); const fc = _fc.setHex(lit ? (room.fog || 0x14161a) : 0x0a0a0c); fc.lerp(_fb, 0.55); fg.color.lerp(fc, Math.min(1, dt * 2)); const dn = (room.id.startsWith('ring') ? 0.046 : room.h > 5 ? 0.017 : 0.03) * (lit ? 1 : 1.3); fg.density += (dn - fg.density) * Math.min(1, dt * 2); }
     // when the room is dark
     if (!lit) { emerg.intensity = 4.2 + Math.sin(t * 3) * 1.2; emerg.position.set((room.x0 + room.x1) / 2, room.h - 0.4, (room.z0 + room.z1) / 2); emerg.distance = Math.max(room.x1 - room.x0, room.z1 - room.z0); } else emerg.intensity = 0;
-    const lampOn = W.lamp && !W.hide; amb.intensity = (lit ? 1.1 : 0.34 + (lampOn ? 0.22 : 0)) * AMBK; hemi.intensity = (lit ? 0.55 : 0.2 + (lampOn ? 0.1 : 0)) * AMBK; amb.color.setHex(room.fog || 0x889098).lerp(new T.Color(0x9098b0), 0.7); if (room.mood === 'amber' && lit) { hemi.color.setHex(0x8aa6d6); hemi.intensity = 0.62 * AMBK; amb.color.lerp(new T.Color(0x8fa6d0), 0.5); } else hemi.color.setHex(0xaab8d0);
+    const lampOn = W.lamp && !W.hide, RB = lit ? (ROOM_BOOST[room.id] || 1) : 1; amb.intensity = (lit ? 1.1 : 0.34 + (lampOn ? 0.22 : 0)) * AMBK * RB; hemi.intensity = (lit ? 0.55 : 0.2 + (lampOn ? 0.1 : 0)) * AMBK * RB; amb.color.setHex(room.fog || 0x889098).lerp(new T.Color(0x9098b0), 0.7); if (room.mood === 'amber' && lit) { hemi.color.setHex(0x8aa6d6); hemi.intensity = 0.62 * AMBK; amb.color.lerp(new T.Color(0x8fa6d0), 0.5); } else hemi.color.setHex(0xaab8d0);
     // the hand lamp: a real spot, brighter in the dark, dying with its cell
   }
   /* the hand lamp: a real spot at the camera (a little right and low, aimed a hair behind the view so that it trails a turn), brighter in the dark, dying with its cell */
   function updateLamp(view, W, t, dt) {
     const { lamp, camera } = view, on = W.lamp && !W.hide, wob = W.lampT < 30 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 17)) : 1;
-    if (!on) { lamp.intensity = 0; lamp.visible = false; return; }
+    if (!on) { lamp.intensity = 0; lamp.shadow.autoUpdate = false; return; }
     camera.updateMatrixWorld(); const fw = _v1.set(0, 0, -1).transformDirection(camera.matrixWorld), rt = _v2.set(1, 0, 0).transformDirection(camera.matrixWorld);
     const fp = view.fp; if (!fp.lampDir) fp.lampDir = fw.clone(); fp.lampDir.lerp(fw, Math.min(1, dt * 14)).normalize();
     lamp.position.copy(camera.position).addScaledVector(rt, 0.16).addScaledVector(_up, -0.14).addScaledVector(fw, 0.12);
-    lamp.target.position.copy(lamp.position).addScaledVector(fp.lampDir, 6); lamp.intensity = 85 * wob; lamp.visible = true;
+    lamp.target.position.copy(lamp.position).addScaledVector(fp.lampDir, 6); lamp.intensity = 85 * wob; lamp.shadow.autoUpdate = true;
   }
 
   /* ---- helpers for the page ---- */

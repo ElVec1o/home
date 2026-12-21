@@ -19,15 +19,19 @@
 <link rel="preload" href="assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="hub.css?v=1.01">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var proximaLost = false;
+/* a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so, and still offer the three games (each is its own page) */
 addEventListener('error', function (e) {
-  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  if (!e.target || e.target.tagName !== 'SCRIPT' || (e.target.dataset && e.target.dataset.lazy)) return;      // lazy files (the 3D scenery, the film) are retried and reported by hub.js
   proximaLost = true;
   try { if (!sessionStorage.getItem('proxima-retry')) { sessionStorage.setItem('proxima-retry', '1'); return location.reload(); } } catch (x) { /* no storage */ }
-  var say = function () { var t = document.getElementById('bootline') || document.getElementById('loadwhat'); if (t) t.textContent = 'A file did not arrive. Reload the page.'; };
+  var say = function () {
+    var t = document.getElementById('bootline') || document.getElementById('loadwhat'); if (t) t.textContent = 'A file did not arrive. Reload the page.';
+    var b = document.getElementById('boot'); if (b && !document.getElementById('bootlinks')) { var d = document.createElement('div'); d.id = 'bootlinks'; d.innerHTML = '<a href="parts/exodus/index.html">I Exodus</a><a href="parts/passage/index.html">II Passage</a><a href="parts/landfall/index.html">III Landfall</a>'; b.appendChild(d); }
+  };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say); else say();
 }, true);
 addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
@@ -48,7 +52,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="go" id="bootgo" hidden>PRESS ANY KEY</div>
   <div class="hint" id="boothint" hidden>Exodus · Passage · Landfall</div>
 </div>
-<script src="version.js?v=1.0"></script>
+<script src="version.js?v=1.01"></script>
 
 <div id="intro" hidden>
   <canvas></canvas>
@@ -66,9 +70,9 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
     <div class="mast"><img class="emb" src="assets/proxima-emblem.svg" alt=""><h1>PROXIMA</h1></div>
     <p class="pitch">The nearest star has a rocky world in its habitable zone. Earth has a few decades. Leave it, survive the dark between, and make a new home. Play the parts in a chain or each on its own.</p>
     <div class="parts" id="parts">
-      <a class="part" href="parts/exodus/index.html"><div class="num">I</div><div><b>EXODUS</b><span>Race the doom clock. Make the discoveries, build the Ark, choose who boards.</span></div><em>Strategy</em></a>
-      <a class="part" href="parts/passage/index.html" id="p2"><div class="num">II</div><div><b>PASSAGE</b><span>Seventy years aboard. Keep order, advance science, find out what is wrong.</span></div><em id="p2s">Mystery + strategy</em></a>
-      <a class="part" href="parts/landfall/index.html" id="p3"><div class="num">III</div><div><b>LANDFALL</b><span>Make the air of a locked world, then settle all of it.</span></div><em id="p3s">City builder</em></a>
+      <a class="part" href="parts/exodus/index.html"><div class="num">I</div><div><b>EXODUS</b><span>Race the doom clock. Make the discoveries, build the Ark, choose who boards.</span></div><em id="s-exodus">Strategy</em></a>
+      <a class="part" href="parts/passage/index.html" id="p2"><div class="num">II</div><div><b>PASSAGE</b><span>Seventy years aboard. Keep order, advance science, find out what is wrong.</span></div><em id="s-passage">Mystery + strategy</em></a>
+      <a class="part" href="parts/landfall/index.html" id="p3"><div class="num">III</div><div><b>LANDFALL</b><span>Make the air of a locked world, then settle all of it.</span></div><em id="s-landfall">City builder</em></a>
     </div>
     <div class="hubrow">
       <button id="h-intro">Watch intro</button>
@@ -76,6 +80,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
       <button id="h-credits">Credits</button>
     </div>
   </div>
+  <div id="scenic" role="status" data-state="loading"><b>Loading the planet picture</b><span class="bar"><i></i></span></div>
   <div class="hubfoot"><span class="verline" id="hubver"></span><span>&copy; 2026 ElVec1o's Game Studios</span><span>A work of fiction and simplified models, not a forecast</span></div>
   <img class="studiomark corner" src="assets/mark.png" alt="">
 </div>
@@ -84,12 +89,8 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="tip"></div>
 
 <script src="core/manifest.js"></script>
-<script src="core/gfx.js"></script>
 <script src="core/shell.js"></script>
-<script src="core/earth.js"></script>
 <script src="core/audio.js"></script>
-<script src="intro/ark.js"></script>
-<script src="intro/intro.js"></script>
-<script src="hub.js"></script>
+<script src="hub.js?v=1.01"></script>
 </body>
 </html>

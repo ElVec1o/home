@@ -14,6 +14,8 @@
     return '<div class="vit"><div class="vrow" ' + tip('Health. At zero you collapse and wake in the medbay.') + '><span>HEALTH</span>' + bar(W.hp, W.hp < 35 ? 'bad' : '') + '<b>' + Math.round(W.hp) + '</b></div>' +
       '<div class="vrow" ' + tip('Dread. Dark, the Presence and silence raise it; light and company lower it. Above 55 you hear things that are not there; above 68 you see them.') + '><span>DREAD</span>' + bar(W.dread, W.dread > 68 ? 'bad' : W.dread > 45 ? 'mid' : 'dread') + '<b>' + Math.round(W.dread) + '</b></div>' +
       '<div class="vrow" ' + tip('The hand lamp cell. A new cell gives about four minutes of light.') + '><span>LAMP</span>' + bar(L.ITEMS.lamp && W.inv.some((s) => s.id === 'lamp') ? cellPct : 0, W.lamp ? 'lamp' : 'off') + '<b>' + (W.lamp ? 'ON' : 'off') + '</b></div>' +
+      ((W.catches || 0) > 0 ? '<div class="vrow grip" ' + tip('Hits by the Presence this watch. At ' + Wd.T.CATCH_END + ' it keeps you: the end. Sitting at the council chair or resting on a bed eases it.') + '><span>GRIP</span><b class="pips">' + Array.from({ length: Wd.T.CATCH_END }, (_, i) => '<i class="' + (i < W.catches ? 'on' : '') + '"></i>').join('') + '</b><b>' + W.catches + '/' + Wd.T.CATCH_END + '</b></div>' : '') +
+      ((W.expose || 0) > 0.15 ? '<div class="vrow seen" ' + tip('It can see your lamp in the dark and you are afraid. When this fills it finds you. Lamp out (F), break its sight, or hide.') + '><span>SEEN</span>' + bar(W.expose / Wd.T.EXPOSE_SEC * 100, 'bad') + '<b>' + Math.round(W.expose / Wd.T.EXPOSE_SEC * 100) + '</b></div>' : '') +
       (W.suitAir < 100 ? '<div class="vrow"><span>SUIT AIR</span>' + bar(W.suitAir, W.suitAir < 30 ? 'bad' : '') + '<b>' + Math.round(W.suitAir) + '</b></div>' : '') + '</div>';
   }
   function inventory(S, ctx) {
@@ -71,9 +73,9 @@
   }
   function locker(S, ev) {
     const W = S.world, cs = (W.lockerC[ev.id] || []);
-    let h = '<div class="hint">' + (cs.length ? 'Inside:' : 'Empty.') + '</div><div class="opts">' + cs.map((it, i) => '<button data-act="ltake" data-id="' + ev.id + '" data-item="' + it + '">Take ' + esc(L.ITEMS[it].name) + '</button>').join('') + '</div>';
+    let h = ev.hide ? '<div class="row"><button class="primary" data-act="hide" data-id="' + ev.id + '"' + tip('Step inside and pull the door to. The Presence cannot see you, but time passes and dread rises.') + '>Hide inside</button></div>' : '';      // v0.2: first, so a long stash list never pushes it below the fold on a small screen
+    h += '<div class="hint">' + (cs.length ? 'Inside:' : 'Empty.') + '</div><div class="opts">' + cs.map((it, i) => '<button data-act="ltake" data-id="' + ev.id + '" data-item="' + it + '">Take ' + esc(L.ITEMS[it].name) + '</button>').join('') + '</div>';
     if (ev.stash) h += '<div class="hint">Stash (your pockets hold ' + L.SLOTS + '):</div><div class="opts">' + W.inv.filter((s) => s.id !== 'lamp').map((s) => '<button data-act="lstash" data-id="' + ev.id + '" data-item="' + s.id + '">Leave ' + esc(L.ITEMS[s.id].name) + '</button>').join('') + '</div>';
-    if (ev.hide) h += '<div class="row"><button class="primary" data-act="hide" data-id="' + ev.id + '"' + tip('Step inside and pull the door to. The Presence cannot see you, but time passes and dread rises.') + '>Hide inside</button></div>';
     return { title: ev.label, body: h };
   }
   function talk(S, ev, ctx) {

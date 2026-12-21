@@ -1,0 +1,218 @@
+[
+ {
+  "sel": "#h-intro",
+  "text": "Watch intro",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 461,
+   "share": 0.68
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 453,
+   "share": 0.69
+  }
+ },
+ {
+  "sel": "#h-chain",
+  "text": "The Ark Manifest",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 610,
+   "share": 0.7
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 605,
+   "share": 0.7
+  }
+ },
+ {
+  "sel": "#h-credits",
+  "text": "Credits",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 268,
+   "share": 0.69
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 266,
+   "share": 0.69
+  }
+ },
+ {
+  "sel": "a.part[1]",
+  "text": "IIPASSAGESeventy years aboard.",
+  "rest": {
+   "ratio": 13.91,
+   "bg": "#1a1e2a",
+   "fg": "#e6ebf5",
+   "glyphpx": 2881,
+   "share": 0.87
+  },
+  "hover": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 3580,
+   "share": 0.87
+  }
+ },
+ {
+  "sel": "#m-how",
+  "text": "How to play",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 795,
+   "share": 0.76
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 786,
+   "share": 0.76
+  }
+ },
+ {
+  "sel": "#m-credits",
+  "text": "Credits",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 578,
+   "share": 0.73
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 573,
+   "share": 0.74
+  }
+ },
+ {
+  "sel": "#diffs > button",
+  "text": "Story",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 165,
+   "share": 0.61
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 164,
+   "share": 0.61
+  }
+ },
+ {
+  "sel": "#diffs > button.on",
+  "text": "Standard",
+  "rest": {
+   "ratio": 11.81,
+   "bg": "#1a1e2a",
+   "fg": "#8ee6ff",
+   "glyphpx": 306,
+   "share": 0.59
+  },
+  "hover": {
+   "ratio": 11.81,
+   "bg": "#1a1e2a",
+   "fg": "#8ee6ff",
+   "glyphpx": 306,
+   "share": 0.59
+  }
+ },
+ {
+  "sel": "#diffs > button[3]",
+  "text": "Cruel",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 176,
+   "share": 0.63
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 171,
+   "share": 0.63
+  }
+ },
+ {
+  "sel": "#packs > button[1]",
+  "text": "Last Decade28 years left. Seve",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 389,
+   "share": 0.67
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 375,
+   "share": 0.67
+  }
+ },
+ {
+  "sel": "#seedroll",
+  "text": "Roll",
+  "rest": {
+   "ratio": 11.89,
+   "bg": "#222a42",
+   "fg": "#e6ebf5",
+   "glyphpx": 165,
+   "share": 0.68
+  },
+  "hover": {
+   "ratio": 9.3,
+   "bg": "#323a5a",
+   "fg": "#e6ebf5",
+   "glyphpx": 164,
+   "share": 0.69
+  }
+ },
+ {
+  "sel": "#m-go",
+  "text": "Begin",
+  "rest": {
+   "ratio": 7.93,
+   "bg": "#fe8a3e",
+   "fg": "#10121c",
+   "glyphpx": 203,
+   "share": 0.62
+  },
+  "hover": {
+   "ratio": 9.1,
+   "bg": "#fe9e56",
+   "fg": "#10121c",
+   "glyphpx": 205,
+   "share": 0.61
+  }
+ }
+]

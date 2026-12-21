@@ -80,9 +80,9 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
     <p class="pitch">A world around the nearest star, locked to face it forever. One side burns, one side freezes, and a thin ring between them could be home. Found a town, build it street by street, then make the air breathable and settle all of it.</p>
     <div class="mainmenu">
       <button class="primary" id="m-continue" hidden>Continue</button>
-      <button class="primary" id="m-chain" hidden>Chained start</button>
+      <button class="alt" id="m-chain" hidden>Chained start</button>
       <div class="hint" id="chaininfo" hidden></div>
-      <button class="primary" id="m-new">Quick start</button>
+      <button class="quiet" id="m-new">Quick start</button>
       <div id="newbox" hidden>
         <div class="worlds" id="worlds"></div>
         <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" title="A new random seed">Roll</button></div>
@@ -118,7 +118,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <canvas id="map" width="720" height="720" tabindex="0" aria-label="Map of the planet. Arrow keys move the cursor, Enter selects."></canvas>
         <canvas id="town" tabindex="0" aria-label="The settlement. Arrow keys or W A S D move the view, Q and E turn it, the wheel zooms."></canvas>
         <div class="hud" id="hud" hidden>
-          <div class="plaque" id="plaque"><b id="h-name">First Landing</b><span id="h-clock">08:00</span><i id="h-lamp" class="lamp"></i><button id="h-follow" class="mini" data-tip="When you build something big near the edge of the picture, the view eases over to it">Follow: on</button><button id="h-light" class="mini" data-tip="Daylight: follows the clock, or hold it at day, dusk or night">Light: auto</button></div>
+          <div class="plaque" id="plaque"><b id="h-name">First Landing</b><span id="h-clock">08:00</span><i id="h-lamp" class="lamp"></i><button id="h-follow" class="mini" data-tip="When you build something big near the edge of the picture, the view eases over to it">Follow: on</button><button id="h-undo" class="mini" hidden data-tip="Undo the last build">Undo</button><button id="h-light" class="mini" data-tip="Daylight: follows the clock, or hold it at day, dusk or night">Light: auto</button></div>
           <div class="chips" id="chips"></div>
         </div>
         <div class="coach" id="coach" hidden aria-live="polite"></div>
@@ -134,6 +134,8 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         </div>
         <div class="veil" id="veil" hidden><span>Landing</span><i></i></div>
         <div class="toast" id="toast" hidden></div>
+        <div class="revstrip" id="revstrip" hidden><b>Review</b><span id="rev-text"></span><button id="rev-go" class="mini" data-tip="Open the full review (V). The game pauses while it is open.">Full review</button></div>
+        <div class="foundnag" id="foundnag" hidden role="status"><b>Found</b><span id="fn-text"></span><button id="fn-go" class="mini primary">Choose a place</button><button id="fn-no" class="mini" data-tip="Ask again in 12 years">Later</button></div>
         <div class="advice" id="advice" hidden></div>
         <div class="mapstrip" id="mapstrip" hidden>
           <div class="ms-row ms-tool" id="ms-tool" hidden><b id="ms-tname"></b><span id="ms-tinfo"></span><em id="ms-twhy"></em></div>
@@ -173,10 +175,12 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         </div></div>
         <div class="plate"><h2>Advisors <em id="advcount"></em></h2><div class="in" id="advisors"></div></div>
         <div class="plate"><h2>Budget <em id="budnet"></em></h2><div class="in" id="budget"></div></div>
+        <div class="plate" id="unrestplate"><h2>Unrest <em id="unrestnote"></em></h2><div class="in" id="unrest"></div></div>
         <div class="plate" id="inspect-plate" hidden><h2>Looking at <em id="insp-at"></em></h2><div class="in" id="inspect"></div></div>
         <div class="paper"><h2>Town log</h2><div class="in" id="tlog"></div></div>
       </div>
       <div id="planet-panels">
+        <div class="plate" id="goalplate"><h2>The goal <em id="goalnote"></em></h2><div class="in" id="goal"></div></div>
         <div class="plate"><h2>Settlements <em id="colrank"></em></h2><div class="in">
           <div class="gauges" id="gauges"></div>
           <div class="grid2" id="colkv" style="margin-top:8px"></div>
@@ -184,6 +188,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
           <div class="hint buildinfo" id="foundinfo"></div>
           <div id="setlist" class="setlist"></div>
         </div></div>
+        <div class="plate" id="tradeplate"><h2>Trade and focus <em id="tradenote"></em></h2><div class="in" id="trade"></div></div>
         <div class="plate" id="worksplate"><h2>Great works <em id="worksnote"></em></h2><div class="in" id="works"></div></div>
         <div class="plate"><h2>Air &amp; water</h2><div class="in"><div class="grid2" id="atm"></div>
           <div class="hint">Open-air living needs: 0.5 bar or more, O2 0.15 to 0.4 bar, CO2 under 0.01 bar, radiation index under 0.35, 268 to 312 K.</div></div></div>
@@ -218,7 +223,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 /* every game file is fetched here, in parallel, and each lost one is asked for again (up to 5 times, a fresh address each time); the files then run in order.
    A plain script tag that lost its file once left the page black (playtest: it happened again and again while the server was busy). */
 (function () {
-  var files = ["../../version.js?v=1.0", "../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js"];
+  var files = ["../../version.js?v=1.01", "../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "plans.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js"];
   var done = 0, total = files.length;
   function get(u, n) {
     var url = n ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now() + n : u;
