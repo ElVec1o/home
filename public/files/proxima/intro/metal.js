@@ -319,14 +319,14 @@ void main(){
  float f1=pfbm(u*vec2(7.0),vec2(7.0)), f2=pfbm(u*vec2(4.0)+3.0,vec2(4.0)), f3=pfbm(u*vec2(19.0)+1.0,vec2(19.0));
  float pres=step(0.38,h21(id1+7.0)); float bowl=(1.0-smoothstep(0.0,0.40,w1.z))*pres*(0.5+0.5*h21(id1+3.0)); float rim=exp(-w1.w*w1.w/0.01)*pres*0.25*smoothstep(0.3,0.6,f3);
  float crack=(1.0-smoothstep(0.0,0.02,w2.w))*step(0.82,h21(id2+2.0))*smoothstep(0.5,0.7,f1);
- float ht=0.52+0.30*(f1-0.5)+0.12*(f3-0.5)+0.16*(pn(u*vec2(95.0),vec2(95.0))-0.5)+0.07*(pn(u*vec2(210.0),vec2(210.0))-0.5)-0.34*bowl+0.12*rim-0.2*crack;
+ float ht=0.52+0.30*(f1-0.5)+0.12*(f3-0.5)+0.10*(pn(u*vec2(95.0),vec2(95.0))-0.5)+0.025*(pn(u*vec2(210.0),vec2(210.0))-0.5)-0.34*bowl+0.12*rim-0.2*crack;
  vec3 base=vec3(0.075,0.066,0.06)*(0.5+1.0*f2)*(0.75+0.5*f3)*(0.88+0.24*pn(u*vec2(110.0),vec2(110.0)));
  float streak=smoothstep(0.58,0.86,pfbm(vec2(u.x*17.0,u.y*2.6)+7.0,vec2(17.0,2.6)))*(0.35+0.65*smoothstep(0.65,0.25,ht));
  float rustN=pfbm(u*vec2(9.0)+11.0,vec2(9.0)); float rust=clamp(streak*(0.55+0.6*rustN)+smoothstep(0.66,0.85,f2)*0.25*smoothstep(0.7,0.3,ht),0.0,1.0);
  vec3 rc=vec3(0.24,0.125,0.066)*(0.55+0.7*rustN);
  float soot=smoothstep(0.56,0.80,pfbm(u*vec2(3.0)+5.0,vec2(3.0)));
  vec3 col=mix(base,rc,rust*0.7); col*=1.0-0.62*soot;
- float sp=step(0.992,h21(floor(u*uSize*0.5)+uSeed)); col=mix(col,vec3(0.5,0.47,0.42),sp*0.8);
+ float sp=0.0;      // v1.02: the single-texel 'bare metal' specks (0.8 % of half-res texels) are gone: magnified in the S4 close-up each one was a hard white dot with a glint (the speckle); bare metal comes from the scrape term only
  col*=1.0-0.3*crack;
  float rgh=clamp(0.66+0.20*(f1-0.5)+0.12*rust+0.10*soot-0.35*sp-0.1*rim,0.2,1.0);
  if(uOut==0) gl_FragColor=vec4(col,clamp(ht,0.0,1.0)); else gl_FragColor=vec4(rgh,rust,pfbm(u*vec2(11.0)+9.0,vec2(11.0)),soot); }`;

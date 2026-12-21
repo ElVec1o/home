@@ -19,7 +19,7 @@
 <link rel="preload" href="assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="hub.css?v=1.01">
+<link rel="stylesheet" href="hub.css?v=1.03">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var proximaLost = false;
@@ -36,6 +36,7 @@ addEventListener('error', function (e) {
 }, true);
 addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
 </script>
+<script>window.PROXIMA_PORTRAIT = true;      // the hub is laid out for an upright phone too (hub.css), so the turn-sideways notice may be waved away here</script>
 <script src="core/mobile.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -51,8 +52,14 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="line" id="bootline">Starting</div>
   <div class="go" id="bootgo" hidden>PRESS ANY KEY</div>
   <div class="hint" id="boothint" hidden>Exodus · Passage · Landfall</div>
+  <div id="bootpick" hidden>
+    <p class="why">An opening film, about a hundred seconds, with music and a narrator.</p>
+    <div class="row"><button class="primary big" type="button" id="pick-sound" data-m="sound">Play the film</button><button type="button" id="pick-silent" data-m="silent">Without sound</button></div>
+    <div class="keys" id="pickkeys">ANY KEY play with sound &nbsp;&middot;&nbsp; S without sound &nbsp;&middot;&nbsp; ESC skip to the menu</div>
+    <button class="skip" type="button" id="pick-skip" data-m="skip">Skip to the menu</button>
+  </div>
 </div>
-<script src="version.js?v=1.01"></script>
+<script src="version.js?v=1.03"></script>
 
 <div id="intro" hidden>
   <canvas></canvas>
@@ -65,19 +72,21 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 
 <div id="hub" hidden>
   <canvas id="hubart"></canvas>
-  <div class="hubbox brackets">
-    <div class="kick">A game in three parts</div>
+  <div class="hubbox">
+    <div class="band"><i class="hazard" aria-hidden="true"></i><span>A game in three parts</span><em>No part is locked</em></div>
+    <div class="hubin">
     <div class="mast"><img class="emb" src="assets/proxima-emblem.svg" alt=""><h1>PROXIMA</h1></div>
-    <p class="pitch">The nearest star has a rocky world in its habitable zone. Earth has a few decades. Leave it, survive the dark between, and make a new home. Play the parts in a chain or each on its own.</p>
+    <p class="pitch">Earth has a few decades. The nearest star has a rocky world in its habitable zone. Leave, survive the dark between, and make a new home. Play the three parts as a chain, or any one alone.</p>
     <div class="parts" id="parts">
-      <a class="part" href="parts/exodus/index.html"><div class="num">I</div><div><b>EXODUS</b><span>Race the doom clock. Make the discoveries, build the Ark, choose who boards.</span></div><em id="s-exodus">Strategy</em></a>
-      <a class="part" href="parts/passage/index.html" id="p2"><div class="num">II</div><div><b>PASSAGE</b><span>Seventy years aboard. Keep order, advance science, find out what is wrong.</span></div><em id="s-passage">Mystery + strategy</em></a>
-      <a class="part" href="parts/landfall/index.html" id="p3"><div class="num">III</div><div><b>LANDFALL</b><span>Make the air of a locked world, then settle all of it.</span></div><em id="s-landfall">City builder</em></a>
+      <a class="part" href="parts/exodus/index.html"><div class="num">I</div><div><b>EXODUS</b><span>Race the doom clock. Build the Ark. Choose who boards.</span></div><em id="s-exodus">Strategy</em><u class="lamp" aria-hidden="true"></u></a>
+      <a class="part" href="parts/passage/index.html" id="p2"><div class="num">II</div><div><b>PASSAGE</b><span>Seventy-one years aboard. Keep order, and find what is wrong.</span></div><em id="s-passage">Mystery + strategy</em><u class="lamp" aria-hidden="true"></u></a>
+      <a class="part" href="parts/landfall/index.html" id="p3"><div class="num">III</div><div><b>LANDFALL</b><span>Make the air of a locked world, then settle it.</span></div><em id="s-landfall">City builder</em><u class="lamp" aria-hidden="true"></u></a>
     </div>
     <div class="hubrow">
-      <button id="h-intro">Watch intro</button>
-      <button id="h-chain">The Ark Manifest</button>
+      <button id="h-intro">Watch the film</button>
+      <button id="h-chain">Ark Manifest</button>
       <button id="h-credits">Credits</button>
+    </div>
     </div>
   </div>
   <div id="scenic" role="status" data-state="loading"><b>Loading the planet picture</b><span class="bar"><i></i></span></div>
@@ -91,6 +100,6 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script src="core/manifest.js"></script>
 <script src="core/shell.js"></script>
 <script src="core/audio.js"></script>
-<script src="hub.js?v=1.01"></script>
+<script src="hub.js?v=1.03"></script>
 </body>
 </html>

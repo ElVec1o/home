@@ -32,6 +32,8 @@
   async function create(canvas, S, progress) {
     await window.Gfx.ready(); T = window.Gfx.T; const lib = window.Gfx.lib;
     const phone = !!(window.Mobile && window.Mobile.phone), view = { phone, rooms: {}, dyn: {}, rockReady: false };
+    /* round 14 (review13 #22): prefers-reduced-motion. Read live (the setting can change while the page is open). When on: no head bob or breath (unless the player turns Head bob on in the Menu), no camera shake, the hurt flash and the cut fades are soft and slow, the film does not sway, the Presence does not blink between hops, the arc and the dying lamp hold a steady light instead of flickering. The story and the rules are unchanged. */
+    const RMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; view.reduced = () => !!(RMQ && RMQ.matches);
     K.setup(lib); RM.setup(lib);
     /* what a first screen needs: steel, floor, cloth and wood now; the rock (planters, shields) arrives behind it. Phones get 512 px copies (a fifth of the bytes). */
     if (progress) progress(0.04, 'Surfaces');
@@ -46,7 +48,7 @@
     const U = dreadPass.uniforms; U.uPl.value = new T.Vector3(0.5, 0.5, 0);
     const fpS = (k, d) => { try { const v = localStorage.getItem('proxima-passage-' + k); return v == null ? d : v; } catch (e) { return d; } };
     _v1 = new T.Vector3(); _v2 = new T.Vector3(); _up = new T.Vector3(0, 1, 0); _fc = new T.Color(); _fb = new T.Color(0x12151b);
-    view.fp = { yaw: null, pitch: 0, fov: +fpS('fov', 70), bobOn: fpS('bob', 'on') !== 'off', bobA: 0, ph: 0, steps: 0, hideK: 0, eye: 1.65, sens: +fpS('sens', 1), lampDir: null };
+    view.fp = { yaw: null, pitch: 0, fov: +fpS('fov', 70), bobOn: fpS('bob', RMQ && RMQ.matches ? 'off' : 'on') !== 'off', bobA: 0, ph: 0, steps: 0, hideK: 0, eye: 1.65, sens: +fpS('sens', 1), lampDir: null };
     Object.assign(view, { clip: st.clipPlane, st, scene, camera, T, S, mode: 'A', cutFade: 0, customCam: null, lastRoom: null, lastCam: -1, shake: 0, hurt: 0, cine: null, people: {}, loadedPeople: false, aspect: 1 });
 
     /* ---- rooms: built when needed, a few at a time, never all at once ---- */
@@ -256,7 +258,7 @@
         if (far > 0.05 && f.hopT <= 0) { const stepL = Math.min(far, far > 5 ? far : 1.4); f.hx += (Pr.x - f.hx) / far * stepL; f.hz += (Pr.z - f.hz) / far * stepL; f.hopT = far > 5 ? 0.1 : (Pr.state === 'hunt' ? 0.34 : 0.55); f.blink = 0.11; f.face = Math.atan2(Pr.x - f.hx, Pr.z - f.hz); if (far > 5) f.snap = 1; }
         f.blink = Math.max(0, (f.blink || 0) - dt);
         f.group.position.set(f.hx, 0, f.hz); const tp = Math.atan2(eyeP.x - f.hx, eyeP.z - f.hz); f.group.rotation.y = lerpAngle(f.group.rotation.y, Math.hypot(eyeP.x - f.hx, eyeP.z - f.hz) < 9 ? tp : (f.face == null ? tp : f.face), Math.min(1, dt * 3));
-        PP.setAlpha(f, f.blink > 0 ? 0 : 1);
+        PP.setAlpha(f, f.blink > 0 && !view.reduced() ? 0 : 1);
         PP.tick(f, dt, 0, { pose: Pr.state === 'stunned' ? 'slump' : null, idle: { seed: 0.37, look: 0 } });
         if (Pr.state === 'stunned') f.group.position.y = -0.02;
       }
@@ -271,7 +273,7 @@
           for (const p of pts) { const dx = p.x - px, dz = p.z - pz, len = Math.hypot(dx, dz); if (len < 1e-4) continue; let at = 0.45 - rem; while (at <= len && n < 60) { a[n * 3] = px + dx / len * at; a[n * 3 + 1] = 0.04; a[n * 3 + 2] = pz + dz / len * at; n++; at += 0.45; } rem = len - (at - 0.45); px = p.x; pz = p.z; }
           for (let i = n; i < 60; i++) { a[i * 3 + 1] = -50; } q.dots.geometry.attributes.position.needsUpdate = true; q.dots.visible = n > 0; q.dots.material.opacity = 0.55 + 0.25 * Math.sin(q.t * 4); } else q.dots.visible = false; }
       // ---- the Fault's arc
-      { const a = view.arc, tr = W.pres && W.pres.trip, here = tr && tr.room === W.room; if (here) { const on = tr.warn > 0 ? (Math.sin(t * 40) > 0.6 ? 0.5 : 0.08) : (((tr.pulse || 0) * 2.2) % 1) < 0.35 ? 1 : 0.12 + 0.1 * Math.random(); a.arcL.position.set(tr.x, 1.3, tr.z); a.arcL.intensity = 40 * on; a.spark.position.set(tr.x, 1.2, tr.z); a.spark.material.opacity = on; a.spark.visible = true; a.dring.position.set(tr.x, 0.05, tr.z); a.dring.material.opacity = tr.warn > 0 ? 0.35 : 0.8; a.dring.visible = true; } else { a.arcL.intensity = 0; a.spark.visible = false; a.dring.visible = false; } }
+      { const a = view.arc, tr = W.pres && W.pres.trip, here = tr && tr.room === W.room; if (here) { const on = view.reduced() ? (tr.warn > 0 ? 0.3 : 0.5) : tr.warn > 0 ? (Math.sin(t * 40) > 0.6 ? 0.5 : 0.08) : (((tr.pulse || 0) * 2.2) % 1) < 0.35 ? 1 : 0.12 + 0.1 * Math.random(); a.arcL.position.set(tr.x, 1.3, tr.z); a.arcL.intensity = 40 * on; a.spark.position.set(tr.x, 1.2, tr.z); a.spark.material.opacity = on; a.spark.visible = true; a.dring.position.set(tr.x, 0.05, tr.z); a.dring.material.opacity = tr.warn > 0 ? 0.35 : 0.8; a.dring.visible = true; } else { a.arcL.intensity = 0; a.spark.visible = false; a.dring.visible = false; } }
       // ---- the pickups
       let nearest = null;
       for (const id in view.items) { const it = view.items[id], on = vis.has(it.room) && !W.taken[id]; it.mesh.visible = on; if (on) { it.mesh.rotation.y = t * 0.8; it.mesh.position.y = (it.spawn.y || 0.02) + Math.sin(t * 2 + it.spawn.x) * 0.012; const dd = Math.hypot(it.spawn.x - X, it.spawn.z - Z); if (dd < 4 && (!nearest || dd < nearest.d)) nearest = { d: dd, it }; } }
@@ -298,10 +300,10 @@
       if (view.customCam && view.customCam(dt, t, camera)) { /* a scripted scene or the council holds the camera */ }
       else fpCamera(view, W, dt, t);
       U.uPl.value.set(0.5, 0.5, 0);
-      if (view.shake > 0) { camera.position.x += (Math.random() - 0.5) * view.shake * 0.06; camera.position.y += (Math.random() - 0.5) * view.shake * 0.06; view.shake = Math.max(0, view.shake - dt * 2.5); }
-      view.cutFade = Math.max(0, view.cutFade - dt * 5); U.uFade.value = 1 - view.cutFade * 0.7 * (view.cine ? 0 : 1);
+      if (view.reduced()) view.shake = 0; if (view.shake > 0) { camera.position.x += (Math.random() - 0.5) * view.shake * 0.06; camera.position.y += (Math.random() - 0.5) * view.shake * 0.06; view.shake = Math.max(0, view.shake - dt * 2.5); }
+      { const rd = view.reduced(); view.cutFade = Math.max(0, view.cutFade - dt * (rd ? 1.6 : 5)); U.uFade.value = 1 - view.cutFade * (rd ? 0.3 : 0.7) * (view.cine ? 0 : 1); }
       U.uD.value = lerp(U.uD.value, clamp((W.dread - 35) / 65, 0, 1), Math.min(1, dt * 3)) + (W.panic ? 0.2 : 0);
-      view.hurt = Math.max(0, view.hurt - dt * 1.8); U.uHurt.value = view.hurt;
+      { const rd = view.reduced(); view.hurt = Math.max(0, view.hurt - dt * (rd ? 0.7 : 1.8)); U.uHurt.value = view.hurt * (rd ? 0.35 : 1); }
       // the lamp is a real spot held at the camera (after the camera, so it never lags a frame)
       updateLamp(view, W, t, dt);
       prev = W; void prev;
@@ -361,7 +363,7 @@
   }
   /* the hand lamp: a real spot at the camera (a little right and low, aimed a hair behind the view so that it trails a turn), brighter in the dark, dying with its cell */
   function updateLamp(view, W, t, dt) {
-    const { lamp, camera } = view, on = W.lamp && !W.hide, wob = W.lampT < 30 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 17)) : 1;
+    const { lamp, camera } = view, on = W.lamp && !W.hide, wob = W.lampT < 30 ? (view.reduced() ? 0.8 : 0.55 + 0.45 * Math.abs(Math.sin(t * 17))) : 1;
     if (!on) { lamp.intensity = 0; lamp.shadow.autoUpdate = false; return; }
     camera.updateMatrixWorld(); const fw = _v1.set(0, 0, -1).transformDirection(camera.matrixWorld), rt = _v2.set(1, 0, 0).transformDirection(camera.matrixWorld);
     const fp = view.fp; if (!fp.lampDir) fp.lampDir = fw.clone(); fp.lampDir.lerp(fw, Math.min(1, dt * 14)).normalize();

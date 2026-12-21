@@ -287,12 +287,12 @@
   /* great works: credits into the planet. Re-drawn only when something changes, so the buttons are not rebuilt under a finger. */
   function renderWorks() {
     const K = S.colony; if (!K) return; const wk = C.worksOf(S), f0 = Math.floor(K.bank.funds / 500), qu = C.queueOf(S);
-    const sig = Object.values(wk).join() + '|' + f0 + '|' + K.settlements.length + '|' + qu.join(); if (renderWorks.sig === sig) return; renderWorks.sig = sig;
-    $('worksnote').textContent = fmt(K.bank.funds) + ' cr';
+    const sig = Object.values(wk).join() + '|' + f0 + '|' + K.settlements.length + '|' + qu.join() + '|' + Object.keys(C.WORKS).map((id) => C.unlockOf(S, id).ok ? 1 : 0).join(''); if (renderWorks.sig === sig) return; renderWorks.sig = sig;
+    $('worksnote').textContent = fmt(K.bank.funds) + ' cr' + (K.worksUp ? ', upkeep ' + fmt(K.worksUp) + ' a year' : '');
     const queued = (id) => qu.filter((q) => q === id).length;
     $('works').innerHTML = Object.keys(C.WORKS).map((id) => {
       const w = C.WORKS[id], n = wk[id], r = C.canWork(S, id), pips = '<span class="pips">' + Array.from({ length: w.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('') + '</span>', room = n + queued(id) < w.max;
-      return `<div class="work"><div class="wh"><b>${w.name}</b>${pips}</div><div class="hint">${w.text}</div><div class="wbtn"><button data-w="${id}" class="wide" ${r.ok ? '' : 'disabled'}>${n >= w.max ? 'Finished' : `Build stage ${n + 1}: ${fmt(C.workCost(S, id))} cr`}</button>${n < w.max ? `<button data-qa="${id}" class="qadd" ${room ? '' : 'disabled'} data-tip="Put the next stage in the queue. The queue is bought in one go, after one confirmation.">Queue${queued(id) ? ' (' + queued(id) + ')' : ''}</button>` : ''}</div>${!r.ok && n < w.max ? `<div class="hint why">${r.why}</div>` : ''}</div>`;
+      return `<div class="work${r.locked ? ' locked' : ''}"><div class="wh"><b>${w.name}${w.tier ? ' <small>tier ' + (w.tier === 2 ? 'II' : 'III') + '</small>' : ''}</b>${pips}</div><div class="hint">${w.text}</div><div class="wbtn"><button data-w="${id}" class="wide" ${r.ok ? '' : 'disabled'}>${n >= w.max ? 'Finished' : `Build stage ${n + 1}: ${fmt(C.workCost(S, id))} cr`}</button>${n < w.max ? `<button data-qa="${id}" class="qadd" ${room ? '' : 'disabled'} data-tip="Put the next stage in the queue. The queue is bought in one go, after one confirmation.">Queue${queued(id) ? ' (' + queued(id) + ')' : ''}</button>` : ''}</div>${!r.ok && n < w.max ? `<div class="hint why">${r.why}</div>` : ''}</div>`;
     }).join('') + (qu.length ? (() => { const qq = C.queueQuote(S, qu); return `<div class="queue"><b>Queue: ${qu.length} ${qu.length === 1 ? 'stage' : 'stages'}</b><ol>${qq.items.map((it, i) => `<li class="${it.ok ? 'ok' : ''}">${C.WORKS[it.id].name}${it.stage ? ', stage ' + it.stage + ': ' + fmt(it.cost) + ' cr' : ' (finished)'}<button data-qx="${i}" aria-label="Remove from the queue">x</button></li>`).join('')}</ol><button class="wide primary" id="q-buy" ${qq.count ? '' : 'disabled'}>Buy what the treasury covers: ${qq.count} ${qq.count === 1 ? 'stage' : 'stages'}, ${fmt(qq.total)} cr</button><button class="wide" id="q-clear">Clear the queue</button></div>`; })() : '');
     $('works').querySelectorAll('button[data-w]').forEach((b) => { b.onclick = () => buyWork(b.dataset.w); });
     $('works').querySelectorAll('button[data-qa]').forEach((b) => { b.onclick = () => { qu.push(b.dataset.qa); renderWorks.sig = ''; renderWorks(); }; });
@@ -304,7 +304,7 @@
     const K = S.colony; if (!K) return;
     const v = C.outlook(S), D = C.director(S), sig = S.year + '|' + K.settlements.length + '|' + Math.floor(K.bank.funds / 400) + '|' + (S.stagnant ? 1 : 0) + '|' + D.items.map((i) => i.id + i.ok).join() + '|' + C.milestones(S).done + '|' + ((S.colony.routes || []).length);
     if (renderGoal.sig === sig) return; renderGoal.sig = sig;
-    $('goalnote').textContent = v.state === 'won' ? 'complete' : v.state === 'holding' ? 'holding' : v.state;
+    $('goalnote').textContent = ({ won: 'complete', holding: 'holding', early: 'early game', course: 'on course', slow: 'slow', stalled: 'off pace', blocked: 'blocked', lost: 'lost' })[v.state] || v.state;
     $('goalplate').className = 'plate goal-' + v.state;
     const bars = v.rows.map((r) => `<div class="gbar ${r.ok ? 'ok' : ''}"><span>${r.label}</span><em>${r.text}</em><i><u style="width:${Math.round(r.frac * 100)}%"></u></i></div>`).join('');
     const dir = D.items.length ? `<div class="dir"><b>${D.idle ? 'Funds are piling up (' + fmt(D.funds) + ' cr). Spend them on' : 'Next best moves'}</b>` + D.items.map((it, i) => `<div class="dline"><span>${it.text}</span>${it.kind === 'found' ? `<button data-d="${i}" ${it.ok ? '' : 'disabled'}>Show me</button>` : it.kind === 'town' ? `<button data-d="${i}">Go there</button>` : it.kind === 'work' ? `<button data-d="${i}">Build it</button>` : it.kind === 'trade' ? `<button data-d="${i}">Open</button>` : ''}</div>`).join('') + '</div>' : '';
@@ -687,7 +687,7 @@
   }
   function runPlan(p) {
     const r = batch('Plan for ' + W.name, () => Pl.applyPlan(W, p));
-    if (r && r.ok) { toast(`Plan built: ${r.n} quarters, ${fmt(r.cost)} cr. Builders move in as the lines come alive; Undo is at the top of the map.`); afterAction(); } else toast('The plan could not be built any more (the ground changed).', true);
+    if (r && r.ok) { toast(`Plan built: ${r.n} quarters, ${fmt(r.cost)} cr. Builders move in as the lines come alive; Undo is at the top of the map.`); afterAction(); (W.fixedAt || (W.fixedAt = {})).idle = W.month + 4; idleKey = ''; } else toast('The plan could not be built any more (the ground changed).', true);
   }
   function domeGapAsk() {
     if (!W || mode !== 'town') return; const g = Pl.domeGap(W);
@@ -960,15 +960,23 @@
     for (const A of Sx.ADVISORS) portrait(A.id);
   }
   function focusTile(p) { LS.cam.look(p.x + 0.5, p.y + 0.5); flashAt = { t: 3 }; inspectTile({ x: Math.floor(p.x), y: Math.floor(p.y) }); }   // looking at a problem also opens its readout (and the repair button)
+  /* ROUND 15: the costs that grow with the colony, in the Budget: what the town's own upkeep includes (old buildings, a big town, raised districts), then the two charges on the shared treasury */
+  function budExtraVals() { const K = S.colony; return [(K ? (K.inflYear || 0) / 12 : 0).toFixed(1), (K ? (K.worksUp || 0) / 12 : 0).toFixed(1), '+' + Math.round(((W.ageF || 1) - 1) * 100) + '% old, ' + Math.round(W.civic || 0) + ' big']; }
+  function budExtra() {
+    const K = S.colony; if (!K) return ''; const X = budExtraVals(); budExtra.n = 3;
+    return `<div class="kv bx" data-tip="Credits above ${fmt(K.reserve || 0)} lose ${Math.round(C.INFL.rate * 100)}% a year to inflation: that reserve is ${fmt(C.INFL.floor)} plus a year of the towns' upkeep. Spend the surplus on towns and great works."><span>Inflation, whole colony</span><b>-${X[0]}</b></div>`
+      + `<div class="kv bx" data-tip="Every great-work stage costs ${(C.WORKS_UP * 100).toFixed(1)}% of its base price a year to keep running, paid from the shared treasury."><span>Great works upkeep</span><b>-${X[1]}</b></div>`
+      + `<div class="kv bx" data-tip="Part of this town's upkeep: buildings older than ${Sx.AGE.free} years on average cost more to keep; a town above ${fmt(Sx.CIVIC.free)} people pays ${Sx.CIVIC.per} cr a month for each extra person; each raised district stage adds ${Math.round(Sx.DENS_UP * 100)}%."><span>Of the upkeep: age, size</span><b>${X[2]}</b></div>`;
+  }
   function renderBudget() {
     const net = W.lastNet, pct = (v) => Math.round(v * 100) + '%';
     $('budnet').textContent = (net >= 0 ? '+' : '') + net.toFixed(1) + ' cr per month';
     const slider = (id, label, val, min, max, step, show) => `<div class="budrow"><label for="${id}">${label}</label><b>${show}</b><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
     const sig = [W.tax, W.fund.health, W.fund.edu, W.fund.safe].join();
-    const html = kv('Treasury', fmt(W.bank.funds) + ' cr') + kv('Taxes', '+' + (W.taxIn || 0).toFixed(1), 'ok') + kv('Upkeep', '-' + (W.expense || 0).toFixed(1), W.expense > W.income ? 'bad' : '')
+    const html = kv('Treasury', fmt(W.bank.funds) + ' cr') + kv('Taxes', '+' + (W.taxIn || 0).toFixed(1), 'ok') + kv('Upkeep', '-' + (W.expense || 0).toFixed(1), W.expense > W.income ? 'bad' : '') + budExtra()
       + slider('bd-tax', 'Tax rate', W.tax, 0.4, 1.6, 0.05, pct(W.tax)) + slider('bd-h', 'Clinics funding', W.fund.health, 0.4, 1.4, 0.05, pct(W.fund.health)) + slider('bd-e', 'Schools funding', W.fund.edu, 0.4, 1.4, 0.05, pct(W.fund.edu)) + slider('bd-s', 'Rescue funding', W.fund.safe, 0.4, 1.4, 0.05, pct(W.fund.safe))
       + '<div class="hint">Higher taxes raise credits and lower happiness. Funding below 100% saves upkeep and weakens the cover.</div>';
-    if (renderBudget.key === sig && !renderBudget.force) { const el = $('budget').querySelector('.kv b'); if (el) { const k = $('budget').querySelectorAll('.kv b'); k[0].textContent = fmt(W.bank.funds) + ' cr'; k[1].textContent = '+' + (W.taxIn || 0).toFixed(1); k[2].textContent = '-' + (W.expense || 0).toFixed(1); return; } }
+    if (renderBudget.key === sig && !renderBudget.force) { const el = $('budget').querySelector('.kv b'); if (el) { const k = $('budget').querySelectorAll('.kv b'); k[0].textContent = fmt(W.bank.funds) + ' cr'; k[1].textContent = '+' + (W.taxIn || 0).toFixed(1); k[2].textContent = '-' + (W.expense || 0).toFixed(1); const ex = $('budget').querySelectorAll('.kv.bx b'); if (ex.length === 3 && budExtra.n === 3) { const X = budExtraVals(); ex[0].textContent = X[0]; ex[1].textContent = X[1]; ex[2].textContent = X[2]; } return; } }
     renderBudget.key = sig; renderBudget.force = false; $('budget').innerHTML = html;
     const bind = (id, fn) => { $(id).oninput = (e) => { fn(+e.target.value); renderBudget.key = [W.tax, W.fund.health, W.fund.edu, W.fund.safe].join(); const row = e.target.parentElement; row.querySelector('b').textContent = Math.round(+e.target.value * 100) + '%'; }; };
     bind('bd-tax', (v) => { W.tax = v; }); bind('bd-h', (v) => { W.fund.health = v; }); bind('bd-e', (v) => { W.fund.edu = v; }); bind('bd-s', (v) => { W.fund.safe = v; });
@@ -1010,9 +1018,16 @@
       if (W.riotMonths > 0 && lv >= 3) A('Riots', 'bad', at); else if (lv >= 3) A('Riots possible', 'bad', at);
       if (W.strikeOn) A('Strike: output -' + Math.round(W.strike * 100) + '%', 'bad', null); else if (lv === 1) A('Restless ' + Math.round(W.unrest * 100) + '%', '', null);
       if (W.curfew) A('Curfew', '', null); }
+    if (S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) A('Flare within 2 years: build shelters', 'bad', null);
     if (W.bank.funds < 100) A('Funds low', '', null);
     if (W.env.open && !W.openFlag) { /* air is breathable here */ }
     return out.slice(0, 5);
+  }
+  const townLine = () => `${W.name}: ${fmt(W.pop)} people, ${fmt(W.bank.funds)} cr in the treasury, food ${Math.round(W.foodRatio * 100)}%, power ${Math.round((W.power.dem ? W.power.ratio : 1) * 100)}%, water ${Math.round((W.waterN.dem ? W.waterN.ratio : 1) * 100)}%.`;
+  /* while the lesson runs the card is the voice; the Now plate says only how the town stands, and names a shortage the lesson is about to fix (review 13: it said "see the lesson card" for ten minutes) */
+  function tutNow() {
+    const short = []; if (W.waterN.dem > 0 && W.waterN.ratio < 0.95) short.push('water is ' + Math.round(W.waterN.ratio * 100) + '% of demand'); if (W.power.dem > 0 && W.power.ratio < 0.95) short.push('power is ' + Math.round(W.power.ratio * 100) + '%'); if (W.foodRatio < 0.95) short.push('food is ' + Math.round(W.foodRatio * 100) + '%');
+    return short.length ? short.join(', ').replace(/^./, (c) => c.toUpperCase()) + '. That is what the lesson builds the fix for.' : townLine();
   }
   function updateTownUI() {
     const wi = S.colony.settlements.indexOf(W);
@@ -1027,8 +1042,8 @@
       + (W.ration > 0 ? kv('Landing ration', Math.max(1, Math.round(W.ration / Math.max(1, W.pop))) + ' months', W.ration / Math.max(1, W.pop) < 3 ? 'want' : '') : '') + kv('Land value', Math.round(W.stats.lv * 100) + '%') + kv('Unrest', Math.round(W.unrest * 100) + '%' + (Sx.unrestLevel(W) ? ' ' + UNREST_WORD[Sx.unrestLevel(W)] : ''), Sx.unrestLevel(W) >= 2 ? 'bad' : Sx.unrestLevel(W) === 1 ? 'want' : '') + kv('Reach', W.reach.toFixed(1) + ' deg') + kv('Buildings', W.built.reduce((a, b) => a + b, 0));
     renderPlans(); syncUndo();
     updateNext();                                                  // one priority: NOW and the Next line say the same thing (see updateNext)
-    const pri = Tut.active ? { text: 'The lesson card on the map says what to do. The town\'s own advice comes back when the lesson ends.', sev: 0 } : priority;
-    $('now').textContent = Tut.active ? pri.text : S.colony && S.colony.lost ? 'The colony is lost. Go back to the title to start a new landing.' : pri && pri.sev > 0 ? pri.text : C.now(S);
+    const pri = Tut.active ? { sev: 0 } : priority;
+    $('now').textContent = Tut.active ? tutNow() : S.colony && S.colony.lost ? 'The colony is lost. Go back to the title to start a new landing.' : pri && pri.sev > 0 && priority.why ? priority.why : pri && pri.sev > 0 ? townLine() : C.now(S);
     $('nowplate').className = 'plate now' + (pri && pri.sev >= 3 ? ' alarm' : '');
     renderAdvisors(); renderBudget(); renderUnrest(); updateInspect();
     if (tover === 'unrest') { const k = Math.round(W.unrest * 100) + Sx.unrestWhy(W).slice(0, 3).map((w) => w.k + w.pts).join(); if (updateTownUI.lg !== k) { updateTownUI.lg = k; legendTown(); } }
@@ -1037,7 +1052,7 @@
     $('tlog').innerHTML = W.log.slice(-50).reverse().map((l) => `<div class="${l.kind}">${Math.floor(l.month / 12)}.${String(l.month % 12 + 1).padStart(2, '0')} ${l.msg}</div>`).join('');
     // the advice pop-up: one new serious request at a time
     const top = advList.find((a) => a.sev >= 3);
-    if (top && adviceKey !== top.key) { adviceKey = top.key; adviceT = 7; window.__adviceWho = top.who; const A = WHO[top.who]; portrait(top.who); $('advice').innerHTML = `<img alt="" ${portraits[top.who] ? 'src="' + portraits[top.who] + '"' : ''} onerror="__lfPortrait('${top.who}')"><div><b>${A.name}</b>${top.text}</div>`; $('advice').hidden = false; }
+    if (top && adviceKey !== top.key && !(priority && priority.key === top.key)) { adviceKey = top.key; adviceT = 7; window.__adviceWho = top.who; const A = WHO[top.who]; portrait(top.who); $('advice').innerHTML = `<img alt="" ${portraits[top.who] ? 'src="' + portraits[top.who] + '"' : ''} onerror="__lfPortrait('${top.who}')"><div><b>${A.name}</b>${top.text}</div>`; $('advice').hidden = false; }
     if (!top) adviceKey = '';
   }
   function updateUI() {
@@ -1045,10 +1060,11 @@
     const ban = $('banner'), K = S.colony;
     if (K && K.lost) { ban.className = 'banner lose'; ban.textContent = 'The colony is lost. ' + K.lostWhy; }
     else if (S.won) { ban.className = 'banner win'; ban.textContent = 'Landfall complete. The settlements hold. Keep playing if you like.'; }
-    else if (S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) { ban.className = 'banner warn'; ban.textContent = 'Flare warning: a superflare is expected within two years.'; }
+    else if (mode === 'planet' && S.survey >= 1 && S.flareNow === 0 && S.nextFlare - S.year <= 2) { ban.className = 'banner warn'; ban.textContent = 'Flare warning: a superflare is expected within two years.'; }
     else { ban.className = 'banner'; ban.textContent = ''; }
+    if (mode !== 'planet') { $('now-go').hidden = true; $('now-all').hidden = true; }
     if (mode !== 'town') $('mapstrip').hidden = true;                      // the Next line is about one town: it stayed on the planet view with the last town's advice
-    if (mode === 'planet') { $('now').textContent = K ? C.now(S) : ''; $('nowplate').className = 'plate now' + (K && (K.lost || K.foodRatio < 0.95 || K.powerRatio < 0.9) ? ' alarm' : '') + (S.won && !(K && K.lost) ? ' done' : ''); updatePlanetUI(); drawCharts(); }
+    if (mode === 'planet') { const nf = K ? C.nowFull(S) : { text: '', act: null }; nowAct = nf.act; $('now').textContent = nf.text; { const nb = $('now-go'); nb.hidden = !nf.act || Tut.active; if (nf.act) nb.textContent = nf.act.label; const na = $('now-all'), k0 = K && !K.lost ? S.year + '|' + K.settlements.length + '|' + Math.floor(K.bank.funds / 4000) : ''; if (k0 !== allKey) { allKey = k0; allPlans = k0 && S.year >= allUntil && K.settlements.length >= 2 && K.bank.funds > 4000 ? planAllQuote() : null; } na.hidden = !(allPlans && allPlans.length >= 2) || Tut.active; if (!na.hidden) na.textContent = 'Plan every town (' + allPlans.length + ')'; } $('nowplate').className = 'plate now' + (K && (K.lost || K.foodRatio < 0.95 || K.powerRatio < 0.9) ? ' alarm' : '') + (S.won && !(K && K.lost) ? ' done' : ''); updatePlanetUI(); drawCharts(); }
     else if (W) { refreshTools(); updateTownUI(); updateHint(); }
     updateNag();
   }
@@ -1087,10 +1103,11 @@
     },
   };
   function placeCoach() {
-    const el = $('coach'); if (el.hidden) { document.documentElement.style.setProperty('--coachH', '0px'); return; }
+    const el = $('coach'); if (el.hidden) { document.documentElement.style.setProperty('--coachH', '0px'); document.body.classList.remove('coachin'); return; }
     const inside = innerWidth < 900 || SMALL(), tgt0 = inside ? $('side') : $('mapbox');          // on a narrow or low page the card is a row at the top of the side panel, never over the map
     if (el.parentNode !== tgt0) { if (inside) tgt0.insertBefore(el, tgt0.firstChild); else tgt0.insertBefore(el, $('confirm')); }
     el.classList.toggle('inside', inside);
+    document.body.classList.toggle('coachin', inside && !el.hidden);          // the card is the one voice at the top of the panel: the Now plate steps aside
     document.documentElement.style.setProperty('--coachH', inside ? el.offsetHeight + 'px' : '0px');
   }
   function placeTutMark() {                                       // the marker: a pulsing tag on the ground, or pinned to the edge of the picture with an arrow when the ground is out of view
@@ -1104,24 +1121,101 @@
   Tut.init(coachHost);
   function updateGuide() {                                        // the lesson's per-update tick: check progress, keep the card where it belongs, label the Tutorial button
     const el = $('coach'); if (!S || !S.colony || !S.colony.settlements.length) { el.hidden = true; return; }
+    if ((SMALL() || innerHeight <= 560) && !updateGuide.sized) { updateGuide.sized = true; el.classList.add('min'); }          // ROUND 14: on a short window the lesson card starts as one task line (More opens it)
+    if (Tut.active && document.documentElement.classList.contains('sidehide')) setSide(true);        // the card lives in the side panel: it must be there
     Tut.render(); Tut.check(); placeCoach();
-    const b = $('b-guide'), on = Tut.active; if (b.dataset.on !== String(on)) { b.dataset.on = String(on); b.textContent = on ? 'Skip tutorial' : 'Tutorial'; b.dataset.tip = on ? 'Stop the guided tutorial' : 'Play the guided tutorial from the start'; }
+    const b = $('b-guide'), on = Tut.active; if (b.dataset.on !== String(on)) { if (!on && b.dataset.on === 'true') $('side').scrollTop = 0;  b.dataset.on = String(on); b.textContent = on ? 'Skip tutorial' : 'Tutorial'; b.dataset.tip = on ? 'Stop the guided tutorial' : 'Play the guided tutorial from the start'; }
     $('mapstrip').classList.toggle('tutoring', on);
   }
   function startTutorial() { if (!S || !W) return; const go = () => { if (mode !== 'town') setMode('town'); Tut.start(); updateUI(); }; if (townReady) go(); else enterTown(W, go); }
+  /* ROUND 14: on a short window the side panel can be put away, so the map gets the whole width (the Next strip still carries Fix and Show me) */
+  function setSide(on) { document.documentElement.classList.toggle('sidehide', !on); $('b-panel').textContent = on ? 'Panel: on' : 'Panel: off'; $('b-panel').classList.toggle('on', on); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); }
+  $('b-panel').onclick = () => { if (Tut.active && !document.documentElement.classList.contains('sidehide')) { toast('The lesson card is in the panel: finish or skip the lesson to put it away.'); return; } setSide(document.documentElement.classList.contains('sidehide')); };
   $('b-guide').onclick = () => { if (!S) return; if (Tut.active) { Tut.skipAll(); updateUI(); } else startTutorial(); };
   /* "Next": what to do now, from the real state of the town, with a button that takes the view there and picks the tool */
-  let nextNow = null, priority = null;
+  let nextNow = null, priority = null, fixPlanned = null, fixKey = '', idleKey = '', idlePlanned = null;
+  /* ROUND 14, ONE VOICE: the Next strip is the one primary prompt (a short imperative and, when the town planner can do it, a one-click Fix button); the Now plate carries the reason and
+     never repeats the strip's words; the Found strip waits behind any red alert; the flare warning is a chip, not a banner (review 13: five blocks said the same thing at year 15). */
+  const FIXKEY = { waterlow: 'water', nowater: 'water', power: 'power', beds: 'home', beds0: 'home', food: 'farm', jobs: 'industry' };
+  const FIXLABEL = { water: 'Fix water', power: 'Fix power', home: 'Add housing', farm: 'Add farms', industry: 'Add jobs' };      // advisor keys the one-click planner can answer
+  const ADVSHORT = { waterlow: (w) => 'Water short (' + Math.round(w.waterN.ratio * 100) + '%): add water plants.', power: (w) => 'Power short (' + Math.round(w.power.ratio * 100) + '%): add power.', nowater: () => 'No water plant: build one.', beds: (w) => 'Beds ' + Math.round(w.pop / Math.max(1, w.beds) * 100) + '% full: add housing.', beds0: () => 'Everyone sleeps in the camp: add housing.', food: (w) => 'Food short (' + Math.round(w.foodRatio * 100) + '%): zone farms.' };
+  const firstSentence = (t) => { const m = /^(.+?[.!?])(\s+|$)/.exec(t); return m ? { head: m[1], rest: t.slice(m[0].length) } : { head: t, rest: '' }; };
   function updateNext() {
     const ms = $('mapstrip'); ms.hidden = mode !== 'town' || !W || !!(S.colony && S.colony.lost); if (ms.hidden) { document.documentElement.style.setProperty('--stripH', '0px'); return; }
     nextNow = BC.next(W, { spot: spotFor() });
     // ONE priority for NOW and Next: the more serious of the build check and the advisors; on a tie the build check wins (it has a tool and a place)
     const adv = advList.find((q) => q.sev > 0);
-    if (adv && adv.sev > nextNow.sev) nextNow = { text: adv.text, at: adv.at || null, tool: null, sev: adv.sev, key: adv.key };
+    if (adv && adv.sev > nextNow.sev) nextNow = { text: adv.text, at: adv.at || null, tool: null, sev: adv.sev, key: adv.key, fix: FIXKEY[adv.key] || null, short: ADVSHORT[adv.key] ? ADVSHORT[adv.key](W) : '' };
+    if (!nextNow.fix && FIXKEY[nextNow.key] && !(nextNow.key === 'jobs' && Sx.jobsWait && Sx.jobsWait(W) >= 8)) nextNow.fix = FIXKEY[nextNow.key];          // round 15: the build check's own 'no jobs' line gets the one-click quarter too (jobs already zoned and waiting for builders do not)
     priority = nextNow;
-    $('ms-text').textContent = nextNow.text; $('ms-next').className = 'ms-row ms-next s' + nextNow.sev; $('ms-go').hidden = !(nextNow.at || nextNow.tool);
+    // the one-click fix: the planner lays ONE quarter (water works, or a power pack) on the street grid, joined to what exists; shown only when it can be paid and placed
+    let fix = null;
+    const fixed = nextNow.fix && W.fixedAt && W.fixedAt[nextNow.fix] != null && W.month < W.fixedAt[nextNow.fix];          // just built: the builders need months; no second click on the same hole
+    if (nextNow.fix && !Tut.active && !fixed) {
+      const k = W.name + '|' + W.month + '|' + Math.floor(W.bank.funds / 100) + '|' + nextNow.fix; if (k !== fixKey) { fixKey = k; const p = Pl.planTown(W, { only: nextNow.fix }); fixPlanned = p.steps.length ? p : null; }
+      fix = fixPlanned;
+    } else { fixKey = ''; fixPlanned = null; }
+    /* ROUND 15: wealth gets a prompt too. When nothing is short and the treasury sits above the inflation reserve, the strip offers the planner's whole plan with its price (the buttons used to answer shortages only: 45,000 cr sat idle at year 63 and nothing in the town view said so). */
+    let idlePlan = null;
+    { const K = S.colony; const calm = nextNow.sev <= 1 && !nextNow.fix && !Tut.active && !(W.fixedAt && W.fixedAt.idle != null && W.month < W.fixedAt.idle);
+      if (K && calm && K.bank.funds > Math.max(30000, (K.reserve || 0) * 0.6) && W.pop >= 1500) { const k2 = W.name + '|' + W.month + '|' + Math.floor(K.bank.funds / 3000) + '|idle'; if (k2 !== idleKey) { idleKey = k2; const p = Pl.planTown(W); idlePlanned = p.steps.length && p.ok ? p : null; } idlePlan = idlePlanned; } else idleKey = ''; }
+    if (idlePlan) { fix = idlePlan; nextNow.fix = 'plan'; nextNow.sev = Math.max(nextNow.sev, 1); }
+    nextNow.fixPlan = fix;
+    const both = nextNow.fix === 'power' && W.waterN.dem > 0 && W.waterN.ratio < 0.95;
+    nextNow.fixLabel = fix ? (nextNow.fix === 'plan' ? 'Plan this town' : both ? 'Fix power and water' : FIXLABEL[nextNow.fix]) : '';
+    const fs = firstSentence(nextNow.text);
+    nextNow.line = (nextNow.short || fs.head).replace(/\.$/, '') + (fix ? ' (' + fmt(fix.cost) + ' cr).' : nextNow.short ? '.' : '');
+    if (idlePlan) { const K = S.colony; nextNow.line = `${fmt(K.bank.funds)} cr idle (inflation takes ${fmt(K.inflYear || 0)} a year): grow ${W.name}: ${idlePlan.steps.map((q) => q.name.toLowerCase()).join(', ')} (${fmt(idlePlan.cost)} cr).`; nextNow.why = 'Money that sits in the treasury loses ' + Math.round(C.INFL.rate * 100) + '% a year above ' + fmt(K.reserve || 0) + ' cr. Spend it on towns, great works (Planet view) or the next landing.'; }
+    /* ROUND 15: a greyed Fix button must say why in words on the strip itself (a tooltip is not enough, least of all on touch) */
+    if (fix && !fix.ok) { const short = Math.max(1, Math.ceil(fix.cost - W.bank.funds)), net = W.lastNet || 0; nextNow.line = nextNow.line + ` Fix is grey: you have ${fmt(W.bank.funds)} cr, ${fmt(short)} short` + (net > 1 ? `; at +${fmt(net)} cr a month that is about ${Math.max(1, Math.ceil(short / net))} ${Math.ceil(short / net) === 1 ? 'month' : 'months'}.` : '. Taxes do not cover the upkeep: raise the tax rate (Budget) or stop building.'); }
+    if (fixed) { nextNow.line = nextNow.line.replace(/\.$/, '') + ': a quarter was just built, the builders are on it.'; nextNow.sev = Math.min(nextNow.sev, 1); }          // nothing left to do but wait: not red, so the Found strip may speak
+    if (!idlePlan) nextNow.why = fs.rest || nextNow.text;                    // the explanation for the Now plate: never the strip's own words
+    $('ms-text').textContent = nextNow.line; $('ms-next').className = 'ms-row ms-next s' + nextNow.sev; $('ms-go').hidden = !(nextNow.at || nextNow.tool);
+    const fb = $('ms-fix'); fb.hidden = !fix; if (fix) { fb.textContent = nextNow.fixLabel; fb.disabled = !fix.ok; fb.dataset.tip = fix.ok ? 'One click: ' + fix.steps.map((q) => q.name.toLowerCase()).join(', ') + ', ' + fmt(fix.cost) + ' cr, joined to the streets. Undo is at the top of the map.' : 'Needs ' + fmt(fix.cost) + ' cr; the treasury has ' + fmt(W.bank.funds) + ' cr.'; }
     document.documentElement.style.setProperty('--stripH', ms.offsetHeight + 'px');
   }
+  $('ms-fix').onclick = () => {
+    const n = nextNow; if (!n || !n.fix || !W) return;
+    if (n.fix === 'plan') { const b = $('pl-plan'); if (b) b.click(); return; }          // the idle-money prompt: the same click as the Plans panel (ghost, price, one confirm)
+    const p = Pl.planTown(W, { only: n.fix });
+    if (!p.ok) { toast(p.notes[0] || 'Cannot place it now: ' + (n.at ? 'look at the town and place it by hand.' : 'not enough funds.'), true); if (n.at) focusTile(n.at); return; }
+    const r = batch(n.fixLabel, () => Pl.applyPlan(W, p));
+    if (r && r.ok) { toast(`${n.fixLabel}: ${p.steps.map((q) => q.name.toLowerCase()).join(', ')} built, ${fmt(r.cost)} cr. Builders join it to the lines as they come alive. Undo is at the top of the map (Ctrl+Z).`); afterAction(); frameTiles(p.tiles); fixKey = ''; (W.fixedAt || (W.fixedAt = {}))[n.fix] = W.month + 6; updateNext(); } else toast('It could not be built any more (the ground changed).', true);
+  };
+  /* ROUND 15: 'Plan every town' (planet view). Hand play at year 226: five towns, each visit three clicks, every five years. One sheet with the total, then each town gets its own plan (the same planner, the same prices and refusals). Undo takes back the LAST town's plan only (the journal is one batch). */
+  let allKey = '', allPlans = null, allUntil = -1;
+  function planAllQuote() {
+    const K = S.colony, out = []; if (!K) return out;
+    for (const t of K.settlements) { if (t.lost || t.pop < 1500) continue; const p = Pl.planTown(t); if (p.steps.length && p.ok) out.push({ t, p }); }
+    return out;
+  }
+  function planAllRun() {
+    const K = S.colony; let spent = 0, n = 0, last = null; const saveW = W;
+    for (const t of K.settlements) {
+      if (t.lost || t.pop < 1500) continue; const p = Pl.planTown(t); if (!(p.steps.length && p.ok)) continue;
+      const h = Pl.begin(t); let r; try { r = Pl.applyPlan(t, p); } finally { const rec = Pl.end(h, 'Plan for ' + t.name); if (rec) last = rec; }
+      if (r && r.ok) { spent += r.cost; n++; Sx.recompute(t); }
+    }
+    if (last) { undoRec = last; } W = saveW; syncUndo();
+    toast(n ? `Planned ${n} towns, ${fmt(spent)} cr. Builders move in as the lines come alive. Undo (in the town) takes back the last town's plan only.` : 'Nothing could be planned any more.', !n);
+    allUntil = S.year + 2; allKey = ''; renderGoal.sig = ''; dirty = uiDirty = true;          // the builders need a couple of years: the button waits
+  }
+  function planAllAsk() {
+    const q = planAllQuote(); if (!q.length) { toast('No town has a plan to build right now (full towns need Raise the district, or a new town).', true); return; }
+    const cost = q.reduce((a, x) => a + x.p.cost, 0), f = fundsNow();
+    Shell.sheet('Plan every town?', `<p>${q.map((x) => `<b>${x.t.name}</b>: ${fmt(x.p.cost)} cr, ${x.p.steps.map((s) => s.name.toLowerCase().replace(' quarter', '').replace(' and water pack', ' pack')).join(', ')}`).join('<br>')}</p><table class="endtab"><tr><td>Cost, all ${q.length} towns</td><td><b>${fmt(cost)} cr</b> (${pctOf(cost)}% of the treasury)</td></tr><tr><td>In the treasury now</td><td><b>${fmt(f)} cr</b></td></tr></table><p class="hint">Each town gets the same plan its own Plan this town button would show. Undo takes back only the last town's plan.</p><p class="endrow"><button id="pa-no">Cancel</button> <button class="primary" id="pa-yes">Plan all ${q.length}</button></p>`);
+    $('pa-no').onclick = () => Shell.closeSheet(); $('pa-yes').onclick = () => { Shell.closeSheet(); planAllRun(); }; $('pa-no').focus();
+  }
+  $('now-all').onclick = planAllAsk;
+  /* ROUND 15: the Planet view's NOW line has its own button (the sentence used to say 'open it and add a reactor' with nothing to press) */
+  let nowAct = null;
+  $('now-go').onclick = () => {
+    const a = nowAct; if (!a || !S || !S.colony) return; const K = S.colony;
+    if (a.kind === 'town') { const w = K.settlements.find((q) => q.name === a.town); if (w) enterTown(w); }
+    else if (a.kind === 'found') { const bs = C.bestSite(S); setFound(true); if (bs && G && G.lookAtCell) { G.lookAtCell(bs.cell); pending = bs.cell; $('foundinfo').textContent = `The best site is marked (the dashed ring). Click it to land ${fmt(C.FOUND.people)} settlers there, or pick another place.`; } dirty = true; }
+    else if (a.kind === 'work') buyWork(a.work);
+    else { const e = $(a.kind === 'trade' ? 'tradeplate' : a.kind === 'programs' ? 'programsplate' : 'worksplate'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  };
   $('ms-go').onclick = () => {
     const n = nextNow; if (!n) return;
     if (n.at) focusTile(n.at);
@@ -1181,8 +1275,10 @@
     const K = S && S.colony; const sig = K ? S.year + '|' + K.settlements.length + '|' + Math.floor(K.bank.funds / 2000) + '|' + (K.nagSnooze || 0) + '|' + (K.lastFound || 0) : '';
     if (sig !== nagSig) { nagSig = sig; nagData = K && !K.lost && !S.won ? C.foundNag(S) : null; }
     const picking = !!K && foundMode && mode === 'planet';
-    const show = picking || (!!nagData && !foundMode && (!tool || tool === 'look') && !Shell.isSheetOpen() && !tutOn() && $('revstrip').hidden && (mode === 'town' || mode === 'planet'));
-    if (el.hidden === show) el.hidden = !show; if (!show) return;
+    const calm = mode !== 'town' || !priority || priority.sev < 3;          // ROUND 14: a red alert is the one prompt and Found waits; an amber one (sev 2: beds nearly full) shares the strip, or the land goal never gets its nudge (hand play: beds sat at 97% for 25 years)
+    const show = picking || (!!nagData && calm && !foundMode && (!tool || tool === 'look') && !Shell.isSheetOpen() && !tutOn() && $('revstrip').hidden && (mode === 'town' || mode === 'planet'));
+    $('mapstrip').classList.toggle('nagged', show && !picking && (mode !== 'town' || !priority || priority.sev < 2));
+    if (el.hidden === show) el.hidden = !show; document.documentElement.style.setProperty('--nagH', show ? el.offsetHeight + 'px' : '0px'); if (!show) return;          // the toast rides above it (hand play: the two printed over each other)
     const txt = picking ? (pending >= 0 ? `Click the dashed ring to land ${fmt(C.FOUND.people)} settlers there (${fmt(C.foundCost(S))} cr), or click another place. Esc cancels.` : `Click a place on the land to found a town (${fmt(C.foundCost(S))} cr). Turn the globe by dragging it; the ground is often on the far side.`) : (SMALL() ? nagData.short : nagData.text);
     if (el.dataset.t !== txt) { el.dataset.t = txt; $('fn-text').textContent = txt; }
     $('fn-go').hidden = picking; $('fn-no').textContent = picking ? 'Cancel' : 'Later'; el.classList.toggle('picking', picking);
@@ -1304,7 +1400,7 @@
   /* the end of a game, said once in a sheet and not only in a banner (playtest: the win was one line in the side panel and the loss a red strip) */
   function endScreen(kind) {
     const K = S.colony, w = K.settlements, alive = w.filter((x) => !x.lost), pop = Math.round(K.pop), land = Math.round((K.colonised || 0) * 100);
-    const rows = [['Year', S.year], ['People', pop.toLocaleString('en-US')], ['Peak population', Math.round(K.popPeak).toLocaleString('en-US')], ['Settlements standing', alive.length + ' of ' + w.length], ['Land settled', land + '%'], ['Morale', Math.round(K.morale)], ['Lives lost over the years', Math.round(K.deaths).toLocaleString('en-US')], ['Great works', Object.values(S.works || {}).reduce((a, n) => a + n, 0) + ' of 12 stages']];
+    const rows = [['Year', S.year], ['People', pop.toLocaleString('en-US')], ['Peak population', Math.round(K.popPeak).toLocaleString('en-US')], ['Settlements standing', alive.length + ' of ' + w.length], ['Land settled', land + '%'], ['Morale', Math.round(K.morale)], ['Lives lost over the years', Math.round(K.deaths).toLocaleString('en-US')], ['Great works', Object.values(S.works || {}).reduce((a, n) => a + n, 0) + ' of ' + Object.values(C.WORKS).reduce((a, w) => a + w.max, 0) + ' stages']];
     const table = '<table class="endtab">' + rows.map((r) => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('') + '</table>';
     const win = kind === 'win', stag = kind === 'stagnant';
     if (stag) {
@@ -1369,6 +1465,14 @@
     if (slowBack && S && S.colony) {
       if (speedIx !== 1) slowBack = null;                                  // the player took the clock: leave it
       else if (S.year * 12 + monthIx >= slowBack.at && !S.colony.settlements.some((w) => w.alert)) { const to = slowBack.to; slowBack = null; setSpeed(to); toastQ('The alert is over. Back to ' + (to >= 3 ? 'fastest' : 'fast') + ' speed.'); }
+    }
+    /* ROUND 14 (review 13: Fastest ran a town from year 0 to 15 in 8 seconds, short of water the whole way, with 23,901 cr unspent): a town that has been red for a FULL year (water, power or food under 80%)
+       stops Fastest, once per town per 6 years, and says which button fixes it. TUNING: 0.8, 2 year-ends in a row (one full year), 6 years. */
+    if (S && S.colony) for (const w of S.colony.settlements) {
+      if (w.lost) continue;
+      const red = (w.waterN.dem > 0 && w.waterN.ratio < 0.8) ? 'Water' : (w.power.dem > 0 && w.power.ratio < 0.8) ? 'Power' : (w.foodRatio < 0.8 && w.ration === 0) ? 'Food' : '';
+      w.redYears = red ? (w.redYears || 0) + 1 : 0;
+      if (speedIx >= 3 && red && w.redYears >= 2) { const slowed = slowedOf(), key = 'r' + w.name + Math.floor(S.year / 6); if (!slowed[key]) { slowed[key] = 1; setSpeed(0); if (window.LSfx) LSfx.play('alarm'); toastQ(`${red} has been short in ${w.name} for a year. Time is paused: the Next strip has the fix (${red === 'Food' ? 'zone farms' : 'Fix ' + red.toLowerCase()}).`, true); break; } }
     }
     if (speedIx < 2 || !S || !S.colony) return;
     const stop = (key, text, pause, note) => { const slowed = slowedOf(); if (slowed[key]) return; slowed[key] = 1; if (note) { toastQ(text + ' Open it from the Planet list.', true); return; } if (!pause) slowBack = { to: speedIx, at: S.year * 12 + monthIx + 2 }; setSpeed(pause ? 0 : 1); if (window.LSfx) LSfx.play('alarm'); toastQ(text + (pause ? ' Time is paused.' : ' Speed lowered to 1x until it has passed.'), true); };
@@ -1444,11 +1548,11 @@
   }
   /* ---------- title ---------- */
   function showTitle() {
-    { const bl = document.getElementById('bootland'); if (bl) bl.remove(); }
+    { const bl = document.getElementById('boot'); if (bl) bl.remove(); }
     if (window.LSfx) LSfx.theme('title');
     $('game').hidden = true; $('title').hidden = false; if (LS.stage) LS.stage.stop(); if (G) G.stop();
     $('m-continue').hidden = !store.get(SAVE_KEY); $('m-tut').hidden = !store.get(SAVE_KEY); $('tut-on').checked = store.get(TUT_PREF) !== 'off';
-    $('newbox').hidden = true; document.body.classList.remove('newopen');
+    $('newbox').hidden = true; document.body.classList.remove('newopen'); $('m-more').setAttribute('aria-expanded', 'false');
     manifest = Manifest.load(); $('m-chain').hidden = !manifest; $('chaininfo').hidden = !manifest; if (manifest) $('chaininfo').textContent = 'Ark Manifest: ' + Manifest.summary(manifest);
     if (!demo) { demo = M.create('sheltered', 11); C.init(demo); }
     overlay = 'surface'; titleScene();
@@ -1465,7 +1569,9 @@
     for (const k in PACKAGES) { const P = PACKAGES[k], b = document.createElement('button'); b.className = k === chosen ? 'on' : ''; b.innerHTML = `${P.name}<small>${P.blurb}</small>`; b.onclick = () => { chosen = k; if (P.seed) $('seed').value = P.seed; buildWorlds(); }; box.appendChild(b); }
   }
   function opts(kind, extra) { const o = C.fromManifest(Manifest.defaults(kind)); o.kind = kind; return Object.assign(o, extra || {}); }
-  $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; document.body.classList.toggle('newopen', !$('newbox').hidden); buildWorlds(); if (!$('newbox').hidden) requestAnimationFrame(() => requestAnimationFrame(() => $('m-go').scrollIntoView({ block: 'end' }))); };
+  /* ROUND 14: Quick start starts at once (default world, seed as shown, tutorial on unless the player turned it off); More options opens the form */
+  $('m-new').onclick = () => { buildWorlds(); $('m-go').onclick(); };
+  $('m-more').onclick = () => { $('newbox').hidden = !$('newbox').hidden; document.body.classList.toggle('newopen', !$('newbox').hidden); buildWorlds(); if (!$('newbox').hidden) requestAnimationFrame(() => requestAnimationFrame(() => $('m-go').scrollIntoView({ block: 'end' }))); };
   $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
   $('m-go').onclick = () => { const P = PACKAGES[chosen]; store.set(TUT_PREF, $('tut-on').checked ? 'on' : 'off'); store.del(SAVE_KEY); startGame(P.preset, Math.max(1, parseInt($('seed').value, 10) || 1), null, opts(P.kind, P.sandbox ? { funds: 250000, ip: 60000 } : {})); };
   $('m-continue').onclick = () => { const s = loadSave(); if (s) { startGame(null, null, s); setTimeout(() => { if (S && S.colony && S.colony.lost) { setSpeed(0); endScreen('lose'); } }, 900); } else { store.del(SAVE_KEY); showTitle(); } };   // playtest r4: Continue on a lost colony opened a dead town with no word; it shows the end sheet again
@@ -1584,7 +1690,8 @@ The game saves every ten years and when you leave.</p>`);
   /* ---------- start ---------- */
   $('verline').textContent = 'v' + (window.VERSION || '0.2');
   demo = M.create('sheltered', 11); C.init(demo);
-  Gfx.ready().then(() => { G = window.LandfallGlobe.init($('globe')); G.stop(); showTitle(); warmGlobe(); }).catch((e) => {
+  if (window.proximaStatus) window.proximaStatus('Raising the planet', false, 68);
+  Gfx.ready().then(() => { if (window.proximaStatus) window.proximaStatus('Building the title scene', false, 88); G = window.LandfallGlobe.init($('globe')); G.stop(); showTitle(); warmGlobe(); }).catch((e) => {
     console.error(e);
     if (window.proximaLibFailed && window.proximaLibFailed()) return;                // first failure: reload once with the second host for the 3D library
     if (window.proximaStatus) window.proximaStatus('The 3D library did not arrive (it comes from the internet: cdn.jsdelivr.net or unpkg.com). Check the connection and press Reload.', true);

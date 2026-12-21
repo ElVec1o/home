@@ -366,3 +366,86 @@ html:not(.ptouch) .passage #b-hint { display: none; }
 html.ptouch .passage .hint.care { font-size: 12px; }
 /* session 6 (touch play, act 1): the labour +/- buttons showed solid squares: the classes ic-minus and ic-plus did not exist (only the variables --i-minus and --i-plus in style.css), so the mask was empty */
 .passage .ic-minus { --i: var(--i-minus); } .passage .ic-plus { --i: var(--i-plus); }
+
+/* ---------- round 14: the loading card carries the studio mark, the version, the percent and what the wait is (review13 #20) ---------- */
+.passage #loading .lmark { display: block; width: calc(54 * var(--u)); height: calc(54 * var(--u)); margin: 0 auto calc(8 * var(--u)); opacity: .9; }
+.passage #loading .lv { display: flex; justify-content: space-between; margin-top: calc(6 * var(--u)); font: 500 calc(11.5 * var(--u))/1 var(--label); letter-spacing: .1em; color: var(--galena); }
+.passage #loading .lv em { font-style: normal; }
+.passage #loading .ln { margin-top: calc(10 * var(--u)); font: 400 calc(12 * var(--u))/1.35 var(--text); color: #7d86a0; }
+@media (max-height: 520px) { .passage #loading .lmark { width: 30px; height: 30px; margin-bottom: 4px; } .passage #loading b { font-size: 26px; margin-bottom: 4px; } .passage #loading .ln { margin-top: 6px; } }
+
+/* ---------- round 14: the first-person hints (review13 #6) ---------- */
+/* the 'Click to look around' banner is a chip low on the picture, never over the dot or the aim label, and it hides while something is aimed at; after 4 s main.js makes it .small (a corner chip) */
+.passage #lockhint { top: auto; bottom: calc(116 * var(--u)); padding: calc(7 * var(--u)) calc(18 * var(--u)) calc(9 * var(--u)); font-size: calc(15 * var(--u)); }
+.passage #lockhint.small { top: auto; bottom: calc(8 * var(--u)); left: auto; right: calc(10 * var(--u)); transform: none; font-size: calc(11 * var(--u)); padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); }
+.passage #aimlabel:not([hidden]) ~ #lockhint:not(.small) { opacity: 0; pointer-events: none; }
+@media (max-height: 520px) {
+  .passage #lockhint { bottom: 62px; font-size: 13px; padding: 5px 14px 7px; }
+  .passage #lockhint.small { bottom: 6px; right: 8px; font-size: 10.5px; }
+  /* the tutorial card sits between the vitals box (left) and the Corkboard / Lamp / Rod buttons (right); it used to be centred and ran under Corkboard */
+  html:not(.ptouch) #tut { left: 214px; right: 236px; translate: none; width: auto; top: 6px; }
+}
+
+/* ---------- round 14: "Play anyway" on a phone held upright (review13 #2) ----------
+   index.html sets PROXIMA_PORTRAIT, so core/mobile.js lays the page out at the phone's own width (390 px) and adds html.upright-play. Before, the 900 px page was shrunk and the rail ran to x 664 on a 390 px screen
+   (Council and Menu off the glass) and hotbar slot 1 stood at x -31. Here: the rail wraps onto three rows, the walking HUD is rebuilt for a narrow tall picture (stick and Use above the hotbar and the prompt,
+   the coach box under the vitals), and the council stacks the picture over its panels. TUNING (px, not --u: the phone is the real size). Undo: remove PROXIMA_PORTRAIT in index.html. */
+html.upright-play .passage .titlebox { left: 10px; right: 10px; top: 10px; translate: none; max-width: none; padding: 14px 16px 12px; max-height: calc(100% - 44px); overflow: auto; }
+html.upright-play .passage .titlebox h1 { font-size: 46px; margin: 8px 0 8px; letter-spacing: .06em; }
+html.upright-play .passage .titlebox .pitch { font-size: 14px; margin-bottom: 12px; display: block; }
+html.upright-play .passage .titlebox.picking .pitch { display: none; }
+html.upright-play .passage .mainmenu { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+html.upright-play .passage .mainmenu > button { min-width: 0; width: 100%; font-size: 17px; padding: 12px 40px 12px 18px; }
+html.upright-play .passage #newbox { width: auto; }
+html.upright-play .passage #newbox .worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+html.upright-play .passage #title .foot { left: 10px; right: 10px; font-size: 10px; flex-wrap: wrap; gap: 2px 10px; bottom: 6px; }
+html.upright-play .passage .rail { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; padding: 4px 6px; overflow: visible; }
+html.upright-play .passage .rail .sign { order: 1; flex: 1 1 auto; font-size: 17px; padding-right: 4px; }
+html.upright-play .passage .rail .sign small, html.upright-play .passage .rail .spacer { display: none; }
+html.upright-play .passage .rail .seg { order: 2; }
+html.upright-play .passage .rail .tools { order: 3; }
+html.upright-play .passage .rail .seg button, html.upright-play .passage .rail .tools button { padding: 6px 9px 8px; font-size: 13px; min-width: 44px; }
+html.upright-play .passage .rail .read { order: 4; flex: 1 1 20%; min-width: 0; padding: 1px 5px; }
+html.upright-play .passage .rail .read small { font-size: 8.5px; }
+html.upright-play .passage .rail .read b { font-size: 16px; }
+html.upright-play .passage .rail .read.goal { order: 5; flex: 1 0 100%; flex-direction: row; align-items: center; gap: 8px; padding: 2px 6px; }
+html.upright-play .passage .rail .read.goal small { font-size: 9px; }
+html.upright-play .passage .rail .read.goal .well { flex: 1; margin-top: 0; }
+/* the walking HUD */
+html.upright-play .passage .hudtl { width: 128px; top: 6px; left: 6px; }
+html.upright-play .passage .vrow span { font-size: 8.5px; width: 38px; } html.upright-play .passage .vrow b { font-size: 11px; min-width: 22px; } html.upright-play .passage .vrow { padding: 1px 0; gap: 4px; }
+html.upright-play .passage .hudtr { top: 6px; right: 6px; gap: 5px; }
+html.upright-play .passage .hudtr button { font-size: 12px; padding: 6px 9px 8px; min-height: 44px; }
+html.upright-play .passage .goalline { left: 6px; right: 6px; top: 68px; translate: none; max-width: none; text-align: center; background: rgba(8, 9, 9, .6); padding: 3px 8px; font-size: 12px; }
+html.upright-play .passage .subs { bottom: 252px; width: calc(100% - 16px); }
+html.upright-play .passage .sub { font-size: 13px; padding: 4px 10px; }
+html.upright-play .passage .hudbot { bottom: 4px; gap: 4px; }
+html.upright-play .passage .prompt { font-size: 13px; padding: 4px 12px 5px; max-width: calc(100% - 12px); }
+html.upright-play .passage .slot.empty { display: none; }
+html.upright-play .passage .slot { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } html.upright-play .passage .slot b { font-size: 12px; } html.upright-play .passage .slot small { font-size: 8px; }
+html.upright-play .passage #stick { bottom: 96px; left: 14px; width: 104px; height: 104px; }
+html.upright-play .passage #b-use { bottom: 100px; right: 14px; }
+html.upright-play .passage #b-lamp2 { bottom: 186px; right: 20px; }
+html.upright-play .passage #hideveil #b-leave { bottom: 12px; }
+/* the coach box: full width under the vitals row, left aligned; the Skip buttons under the text */
+html.upright-play.ptouch #tut { left: 6px; right: 6px; width: auto; translate: none; top: 66px; padding: 7px 10px 8px; font-size: 13px; }
+html.upright-play.ptouch #tut .bar { display: none; }
+html.upright-play.ptouch #tut .tb { margin-top: 5px; }
+html.upright-play #lockhint { display: none; }
+/* the council: the picture on top, the panels under it */
+html.upright-play .passage #game.modeB .deck { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46%) minmax(0, 1fr); }
+html.upright-play .passage #game.modeB .stagecol { padding: 4px; gap: 4px; }
+html.upright-play .passage #game.modeB .side { padding: 4px 6px 16px; }
+html.upright-play .passage .controls { gap: 3px; }
+html.upright-play .passage .controls button { padding: 6px 8px 8px; font-size: 12px; }
+html.upright-play .passage .overtop button { font-size: 11.5px; padding: 6px 8px 7px; }
+html.upright-play .passage .overtop .dial { min-width: 56px; }
+html.upright-play .passage .viewseg { flex-wrap: wrap; }
+html.upright-play .passage .panelbox, html.upright-play .passage #dossier .sheet, html.upright-play .passage #endsheet .sheet { width: 100%; }
+
+/* ---------- round 14: reduced motion (review13 #22). The 3D side is in scene.js (view.reduced()). ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .passage #lockhint, .passage #markarrow, .passage #hideveil .slats, .passage .tutglow, .tutglow { animation: none !important; }
+  .tutglow { box-shadow: 0 0 10px #ffb27a; }
+  .passage *, .passage *::before, .passage *::after { transition-duration: .01ms !important; }
+}

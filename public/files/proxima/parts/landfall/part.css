@@ -25,7 +25,7 @@ a.backlink:hover, a.backlink:focus-visible { color: var(--bone); }
 .toast { position: absolute; left: calc(10 * var(--u)); bottom: calc(14 * var(--u) + var(--stripH, 0px)); max-width: min(46%, calc(430 * var(--u))); padding: calc(6 * var(--u)) calc(11 * var(--u)); background: rgba(10, 11, 11, .9); color: var(--bone); font: 700 calc(13 * var(--u))/1.25 var(--label); letter-spacing: .04em; border-radius: calc(2 * var(--u)); box-shadow: inset 0 calc(1 * var(--u)) 0 var(--steel-3), 0 calc(3 * var(--u)) 0 rgba(0, 0, 0, .6); z-index: 4; pointer-events: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }   /* round 4: was centred, 80% wide and up to four lines over the map */
 .toast[hidden] { display: none; }
 .toast.bad { color: #ffb5a8; box-shadow: inset 0 calc(1 * var(--u)) 0 var(--red-fill), 0 calc(3 * var(--u)) 0 rgba(0, 0, 0, .6); }
-.advice { position: absolute; right: calc(10 * var(--u)); top: calc(10 * var(--u)); width: min(calc(300 * var(--u)), 46%); background: var(--paper); color: var(--ink); padding: calc(8 * var(--u)) calc(10 * var(--u)); display: flex; gap: calc(8 * var(--u)); font: 500 calc(13 * var(--u))/1.3 var(--text); box-shadow: 0 calc(3 * var(--u)) 0 rgba(0, 0, 0, .6); z-index: 3; border-radius: calc(2 * var(--u)); }
+.advice { position: absolute; right: calc(56 * var(--u)); top: calc(10 * var(--u)); width: min(calc(300 * var(--u)), 46%, max(calc(200 * var(--u)), calc(100% - 560 * var(--u)))); background: var(--paper); color: var(--ink); padding: calc(8 * var(--u)) calc(10 * var(--u)); display: flex; gap: calc(8 * var(--u)); font: 500 calc(13 * var(--u))/1.3 var(--text); box-shadow: 0 calc(3 * var(--u)) 0 rgba(0, 0, 0, .6); z-index: 3; border-radius: calc(2 * var(--u)); }
 .advice img, .advcard img { width: calc(46 * var(--u)); height: calc(46 * var(--u)); object-fit: cover; flex: none; background: #14100e; box-shadow: 0 0 0 calc(2 * var(--u)) var(--ink); }
 .advice b { display: block; font: 800 calc(12 * var(--u))/1.1 var(--sign); letter-spacing: .12em; text-transform: uppercase; }
 
@@ -372,7 +372,7 @@ html.phone .ms-row { font-size: calc(12 * var(--u)); } html.phone .mapstrip { pa
 
 /* ---- the goal plate (round 7) ---- */
 .verdict { font: 600 calc(14 * var(--u))/1.35 var(--text); color: var(--bone); padding: calc(6 * var(--u)) calc(8 * var(--u)); border-left: calc(4 * var(--u)) solid var(--galena); background: rgba(255,255,255,.05); margin-bottom: calc(8 * var(--u)); }
-.verdict.course, .verdict.holding, .verdict.won { border-color: #3fe08f; } .verdict.slow, .verdict.early { border-color: #d9a428; } .verdict.stalled, .verdict.blocked, .verdict.lost { border-color: #ff7a9a; }
+.verdict.course, .verdict.holding, .verdict.won { border-color: #3fe08f; } .verdict.slow, .verdict.early, .verdict.stalled { border-color: #d9a428; } .verdict.blocked, .verdict.lost { border-color: #ff7a9a; }
 .gbar { display: grid; grid-template-columns: 1fr auto; gap: calc(2 * var(--u)) calc(8 * var(--u)); margin: calc(5 * var(--u)) 0; font: 500 calc(12.5 * var(--u))/1.2 var(--text); color: var(--bone); }
 .gbar span { color: var(--bone-2); } .gbar em { font-style: normal; font-weight: 700; } .gbar.ok em { color: #7ff0b4; }
 .gbar i { grid-column: 1 / -1; display: block; height: calc(6 * var(--u)); background: var(--coal); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--edge); }
@@ -445,3 +445,57 @@ html.touch .foundnag button { min-height: var(--tap); min-width: var(--tap); pad
 @media (max-height: 460px) { .foundnag { max-width: min(78%, calc(560 * var(--u))); } .foundnag > span { -webkit-line-clamp: 2; } }
 html.touch .speeds button, html.touch #b-step { min-width: var(--tap); }
 html.asking .foundnag { display: none; }                       /* never over the confirm bar (Build / Cancel) */
+
+/* ROUND 14: the loading card is the hub's boot card (style.css #boot); only the Reload button after a lost file is Landfall's own */
+#boot .bootreload { margin-top: calc(10 * var(--u)); font: 700 calc(14 * var(--u)) / 1 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--ember); border: 0; padding: calc(12 * var(--u)) calc(16 * var(--u)); min-height: 44px; cursor: pointer; }
+#boot .bootreload[hidden] { display: none; }
+#boot .bootreload:hover, #boot .bootreload:focus-visible { background: #ff9d57; outline: calc(2 * var(--u)) solid var(--lamp); }
+
+/* ROUND 14: one voice. The Found strip takes the Next strip's place when the town is calm; a red alert keeps the Next strip and the Found strip waits. */
+.mapstrip.nagged .ms-next { display: none; }
+.mapstrip.nagged:not(:has(.ms-tool:not([hidden]))) { display: none; }
+.coachin #nowplate { display: none; }
+.ms-next #ms-fix[hidden] { display: none; }
+
+/* ROUND 14: small windows give the map the room (review 13: at 720 x 420 the map was 470 x 260, Save was gone and the lesson card took 40% of the side) */
+.smallonly { display: none; }
+@media (max-height: 560px), (max-width: 900px) {
+  .rail { gap: calc(1 * var(--u)); padding-left: calc(6 * var(--u)); padding-right: calc(6 * var(--u)); }
+  .rail .sign { font-size: calc(16 * var(--u)); padding-right: calc(8 * var(--u)); }
+  .read { min-width: calc(52 * var(--u)); }
+  .rail .tools { gap: calc(4 * var(--u)); }
+  .rail .tools button { min-height: 0; padding: calc(5 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)) calc(11 * var(--u)); font-size: calc(10.5 * var(--u)); letter-spacing: .04em; }
+  .rail #b-save { display: inline-block; }                       /* Save stays in the top bar (it was hidden here: the brief says it was fixed at 0.9) */
+}
+@media (max-height: 460px) {
+  .legend:has(.zleg) { display: none; }                          /* the zone colours are on the buttons; the map keeps the height */
+  html:not(.touch) #overlays select { min-height: 0; padding: calc(5 * var(--u)) calc(8 * var(--u)); }
+  .deck { grid-template-columns: minmax(0, 1fr) clamp(220px, 31vw, 300px); }
+  .smallonly { display: inline-block; }
+  html.sidehide .deck { grid-template-columns: minmax(0, 1fr); }
+  html.sidehide .side { display: none; }
+}
+
+@media (max-height: 560px) {
+  .coach.min:not(:has(.task)) .words { display: block; }
+  .coach.min .words p { font-size: calc(12 * var(--u)); line-height: 1.3; }
+  .coach.inside.min { gap: calc(2 * var(--u)); }
+  .coach.inside.min .task { font-size: calc(12 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); }
+  .coach.inside.min .task > b { display: none; }
+  .coach.inside.min .row { padding: calc(4 * var(--u)) calc(6 * var(--u)) calc(5 * var(--u)); margin-top: 0; }
+}
+
+.toast { bottom: calc(14 * var(--u) + var(--stripH, 0px) + var(--nagH, 0px)); }
+/* ROUND 14: on a short touch screen the five zoom and turn buttons are centred on a map only 245 px high: the first one stuck out above it (812 x 375). Top-aligned instead, and a second column if they ever do not fit. */
+@media (max-height: 460px) { .camkeys, html.touch .camkeys { top: calc(4 * var(--u) + 4px); translate: none; flex-wrap: wrap; max-height: calc(100% - 8px); align-content: flex-start; justify-content: flex-start; flex-direction: column; } }
+/* ROUND 14: upright on a phone the Found strip was 230 px wide and its sentence collapsed to nothing (only the buttons showed): the text takes the first line, the buttons the second. */
+@media (max-width: 600px) { .foundnag { flex-wrap: wrap; max-width: calc(100% - 72px); gap: calc(4 * var(--u)) calc(8 * var(--u)); } .foundnag > b { flex: none; } .foundnag > span { flex: 1 1 calc(100% - 70px); font-size: calc(12 * var(--u)); } }
+
+/* ROUND 15: the button under the Now line (planet view) and the locked tier of a great work */
+.nowact { margin-top: calc(6 * var(--u)); } .nowact[hidden], #now-go[hidden] { display: none; }
+#now-go { width: 100%; }
+.work.locked .wh b, .work.locked .hint { opacity: .9; } .work .wh small { font: 700 calc(9.5 * var(--u))/1 var(--sign); letter-spacing: .12em; text-transform: uppercase; color: var(--lamp); margin-left: calc(4 * var(--u)); }
+.kv.bx { opacity: .92; }
+#now-all { width: 100%; margin-top: calc(6 * var(--u)); } #now-all[hidden] { display: none; }
+/* round 15: when Undo is showing the plaque is wider than the room left of the camera keys (the Light chip sat under the zoom button at 720 x 420): it wraps then, and only then */
+.plaque:has(#h-undo:not([hidden])) { flex-wrap: wrap; max-width: calc(100% - 46 * var(--u)); }

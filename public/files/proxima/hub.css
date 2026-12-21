@@ -17,32 +17,38 @@
 #hub { background: radial-gradient(ellipse at 72% 60%, #0c1020 0, var(--coal) 62%); }
 #hub canvas#hubart { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s ease-out; }
 #hub canvas#hubart.on { opacity: 1; }
-.hubbox { position: absolute; left: min(calc(40 * var(--u)), 3vw); top: 50%; translate: 0 -50%; width: min(calc(620 * var(--u)), calc(100vw - 6vw)); max-height: calc(100vh - 20px); overflow-y: auto; background-color: var(--ink-glass); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--rule); padding: calc(24 * var(--u)) calc(28 * var(--u)) calc(26 * var(--u));
-  --bk: var(--ember); --bl: calc(16 * var(--u)); --bt: calc(2 * var(--u)); }
-.hubbox.brackets { background-color: var(--ink-glass); }
-.hubbox .kick { font: 600 calc(12 * var(--u)) / 1 var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--ember); }
-.hubbox .mast { display: flex; align-items: center; gap: calc(16 * var(--u)); margin: calc(10 * var(--u)) 0 calc(10 * var(--u)); }
+/* v1.02 identity: not a glass card over a picture but the ship's own placard, bolted to the dark. A solid steel plate with a hard offset shadow, a stencil band with hazard striping,
+   each part a stamped cartridge with a pilot lamp (ember: start here, green: continues your Ark or has a save, dark: open, starts fresh), a ruler along the foot. */
+.hubbox { position: absolute; left: min(calc(40 * var(--u)), 3vw); top: 50%; translate: 0 -50%; width: min(calc(620 * var(--u)), calc(100vw - 6vw)); max-height: calc(100vh - 28px); overflow-y: auto; overflow-x: hidden; background: var(--steel-0); box-shadow: calc(7 * var(--u)) calc(7 * var(--u)) 0 rgba(0, 0, 0, .82), inset 0 0 0 calc(1 * var(--u)) var(--edge); }
+.hubbox .band { display: flex; align-items: stretch; gap: calc(14 * var(--u)); height: calc(30 * var(--u)); background: var(--steel-2); border-bottom: calc(2 * var(--u)) solid var(--ember); font: 600 calc(11 * var(--u)) / 1 var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--bone-2); }
+.hubbox .band .hazard { flex: none; width: calc(70 * var(--u)); background: repeating-linear-gradient(-45deg, var(--ember) 0 calc(7 * var(--u)), var(--coal) calc(7 * var(--u)) calc(14 * var(--u))); }
+.hubbox .band span, .hubbox .band em { align-self: center; white-space: nowrap; }
+.hubbox .band em { margin-left: auto; padding-right: calc(14 * var(--u)); font-style: normal; letter-spacing: .18em; color: var(--galena); }
+.hubbox .hubin { padding: calc(18 * var(--u)) calc(26 * var(--u)) calc(22 * var(--u)); }
+.hubbox .hubin::after { content: ''; display: block; height: calc(7 * var(--u)); margin-top: calc(18 * var(--u)); background: repeating-linear-gradient(90deg, var(--edge) 0 calc(1 * var(--u)), transparent calc(1 * var(--u)) calc(8 * var(--u))); opacity: .75; }
+.hubbox .mast { display: flex; align-items: center; gap: calc(16 * var(--u)); margin: 0 0 calc(10 * var(--u)); }
 .hubbox .mast .emb { width: calc(66 * var(--u)); height: calc(66 * var(--u)); flex: none; }
 .hubbox h1 { font: 700 calc(64 * var(--u)) / 1 var(--sign); letter-spacing: .14em; color: var(--bone); }
-.hubbox .pitch { font: 400 calc(15 * var(--u)) / 1.5 var(--text); color: var(--bone-2); margin: 0 0 calc(16 * var(--u)); max-width: 54ch; }
+.hubbox .pitch { font: 400 calc(15 * var(--u)) / 1.5 var(--text); color: var(--bone-2); margin: 0 0 calc(16 * var(--u)); max-width: 56ch; }
 .parts { display: grid; gap: calc(10 * var(--u)); margin-bottom: calc(14 * var(--u)); }
-.part { display: grid; grid-template-columns: calc(46 * var(--u)) 1fr auto; align-items: center; gap: calc(12 * var(--u)); background: var(--steel-1) linear-gradient(var(--edge), var(--edge)) 0 0 / calc(4 * var(--u)) 100% no-repeat; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--rule); padding: calc(9 * var(--u)) calc(12 * var(--u)) calc(9 * var(--u)) calc(18 * var(--u)); text-decoration: none; color: inherit; }
-.part { position: relative; }
-/* the chain: a rail joins the three numerals (Part I writes the Ark Manifest, II updates it, III reads it); it lights up once a manifest is saved */
-.part:not(:last-child)::after { content: ''; position: absolute; left: calc(40 * var(--u)); top: 100%; width: calc(2 * var(--u)); height: calc(10 * var(--u)); background: var(--galena); opacity: .7; pointer-events: none; }
+.part { position: relative; display: grid; grid-template-columns: calc(46 * var(--u)) 1fr auto; align-items: center; gap: calc(14 * var(--u)); background: var(--steel-1); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--rule), calc(3 * var(--u)) calc(3 * var(--u)) 0 rgba(0, 0, 0, .55); padding: calc(9 * var(--u)) calc(26 * var(--u)) calc(9 * var(--u)) calc(12 * var(--u)); text-decoration: none; color: inherit; }
+/* the chain: a rail joins the three stamps (Part I writes the Ark Manifest, II updates it, III reads it); it lights up once a manifest is saved */
+.part:not(:last-child)::after { content: ''; position: absolute; left: calc(33 * var(--u)); top: 100%; width: calc(3 * var(--u)); height: calc(10 * var(--u)); background: var(--galena); opacity: .7; pointer-events: none; }
 .parts.linked .part:not(:last-child)::after { background: var(--green); opacity: 1; }
 .part em { white-space: pre-line; line-height: 1.55; }
 .part em.start { color: var(--ember); }
-.part:hover, .part:focus-visible { background-color: var(--steel-2); background-image: linear-gradient(var(--ember), var(--ember)); outline: 0; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--ember); }
-.part .num { font: 700 calc(44 * var(--u)) / .8 var(--read); color: var(--ember); text-align: center; letter-spacing: .02em; padding-top: calc(6 * var(--u)); }
+.part:hover, .part:focus-visible { background-color: var(--steel-2); outline: 0; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--ember), calc(3 * var(--u)) calc(3 * var(--u)) 0 rgba(0, 0, 0, .55); }
+.part .num { display: grid; place-items: center; width: calc(46 * var(--u)); height: calc(46 * var(--u)); background: var(--coal); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ember-lo), inset 0 0 0 calc(3 * var(--u)) var(--coal); font: 700 calc(30 * var(--u)) / 1 var(--read); color: var(--ember); letter-spacing: .02em; padding-top: calc(3 * var(--u)); }
+.part:hover .num, .part:focus-visible .num { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ember), inset 0 0 0 calc(3 * var(--u)) var(--coal); }
 .part b { display: block; font: 700 calc(19 * var(--u)) / 1 var(--sign); letter-spacing: .2em; color: var(--bone); }
 .part span { display: block; font: 400 calc(13 * var(--u)) / 1.35 var(--text); letter-spacing: .01em; color: var(--bone-2); margin-top: calc(4 * var(--u)); }
 .part em { font: 600 calc(10.5 * var(--u)) / 1 var(--mono); font-style: normal; letter-spacing: .14em; color: var(--galena); text-transform: uppercase; text-align: right; }
 .part em.chain { color: var(--green); }
+.part .lamp { position: absolute; top: calc(8 * var(--u)); right: calc(8 * var(--u)); width: calc(8 * var(--u)); height: calc(8 * var(--u)); background: var(--steel-3); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--coal); }
+.part em.start + .lamp { background: var(--ember); box-shadow: 0 0 calc(8 * var(--u)) var(--ember); }
+.part em.chain + .lamp { background: var(--green); box-shadow: 0 0 calc(8 * var(--u)) var(--green-fill); }
 .hubrow { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); }
-.hubfoot { position: absolute; left: 0; right: 0; bottom: 0; padding: calc(26 * var(--u)) calc(90 * var(--u)) calc(12 * var(--u)) min(calc(40 * var(--u)), 3vw); display: flex; gap: calc(18 * var(--u)); font: 400 calc(11 * var(--u)) / 1 var(--mono); letter-spacing: .1em; color: #8a94b3; text-transform: uppercase; align-items: center; background: linear-gradient(to top, rgba(6, 7, 13, .94) 40%, rgba(6, 7, 13, 0)); pointer-events: none; }      /* contrast audit: over the lit rim of the planet at 720 x 420 the small print read 3.9:1; it now sits on its own dark band */
-#hub .studiomark.corner { position: absolute; right: calc(18 * var(--u)); bottom: calc(12 * var(--u)); width: calc(46 * var(--u)); opacity: .9; }
-@media (max-height: 600px) { .hubbox { padding: calc(14 * var(--u)) calc(20 * var(--u)); } .hubbox .pitch { display: none; } .hubbox h1 { font-size: calc(46 * var(--u)); } .hubbox .mast .emb { width: calc(48 * var(--u)); height: calc(48 * var(--u)); } .part span { display: none; } .part { padding-top: calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); } }
+@media (max-height: 600px) { .hubbox .hubin { padding: calc(12 * var(--u)) calc(20 * var(--u)) calc(14 * var(--u)); } .hubbox .hubin::after { display: none; } .hubbox .pitch { display: none; } .hubbox h1 { font-size: calc(46 * var(--u)); } .hubbox .mast .emb { width: calc(48 * var(--u)); height: calc(48 * var(--u)); } .part span { display: none; } .part { padding-top: calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); } }
 .hubfoot span { white-space: nowrap; }
 @media (max-width: 900px) { .hubfoot span:nth-child(3) { display: none; } }
 
@@ -58,3 +64,37 @@
 #bootlinks { display: flex; flex-wrap: wrap; gap: calc(10 * var(--u)); justify-content: center; margin-top: calc(10 * var(--u)); }
 #bootlinks a { font: 700 calc(14 * var(--u)) / 1 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--ember); padding: calc(12 * var(--u)) calc(16 * var(--u)); text-decoration: none; min-height: calc(44 * var(--u)); display: inline-flex; align-items: center; }
 #bootlinks a:focus-visible, #bootlinks a:hover { background: #ff9d57; outline: calc(2 * var(--u)) solid var(--lamp); }
+
+/* ONE card before the film (first visit): the sound choice sits on the boot card itself; the film is being built behind it (hub.js choose()) */
+#bootpick { display: flex; flex-direction: column; align-items: center; gap: calc(10 * var(--u)); margin-top: calc(8 * var(--u)); max-width: 92vw; }
+#bootpick[hidden] { display: none; }
+#bootpick .why { margin: 0; font: 400 calc(14 * var(--u)) / 1.4 var(--text); color: var(--bone-2); }
+#bootpick .row { display: flex; flex-wrap: wrap; gap: calc(10 * var(--u)); justify-content: center; }
+#bootpick .row button { min-height: max(44px, calc(48 * var(--u))); font-size: calc(16 * var(--u)); }
+#bootpick .row button.big { font-size: calc(18 * var(--u)); padding-left: calc(34 * var(--u)); padding-right: calc(34 * var(--u)); }
+#bootpick .keys { font: 400 calc(11 * var(--u)) / 1.5 var(--mono); letter-spacing: .14em; color: var(--galena); }
+#bootpick .skip { --cap: transparent; --cap-hover: var(--steel-2); min-height: max(44px, calc(36 * var(--u))); font: 600 calc(12 * var(--u)) / 1 var(--mono); letter-spacing: .16em; color: var(--galena); }
+#bootpick.waiting .why, #bootpick.waiting .row, #bootpick.waiting .keys { display: none; }
+
+/* an upright screen (a phone that chose 'Play anyway', a narrow window): the placard runs the width, the small print drops away */
+@media (max-aspect-ratio: 1/1) {
+  .hubbox { left: 3vw; right: 3vw; width: auto; top: 46%; max-height: calc(100vh - 90px); }
+  .hubbox .hubin { padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)); }
+  .hubbox h1 { font-size: calc(44 * var(--u)); } .hubbox .mast .emb { width: calc(48 * var(--u)); height: calc(48 * var(--u)); }
+  .hubbox .band .hazard { width: calc(30 * var(--u)); } .hubbox .band { letter-spacing: .1em; font-size: calc(9.5 * var(--u)); gap: calc(10 * var(--u)); } .hubbox .band em { letter-spacing: .08em; padding-right: calc(10 * var(--u)); }
+  #boot h1 { font-size: min(calc(60 * var(--u)), 13vw); letter-spacing: .22em; margin-right: -.22em; }
+  .part { grid-template-columns: calc(40 * var(--u)) 1fr; } .part .num { width: calc(40 * var(--u)); height: calc(40 * var(--u)); font-size: calc(26 * var(--u)); }
+  .part:not(:last-child)::after { left: calc(30 * var(--u)); }
+  .part em { grid-column: 2; text-align: left; white-space: normal; } .part em br { display: none; }
+  .hubfoot span:nth-child(2) { display: none; }
+  .hubrow button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { #hub canvas#hubart { transition: none; } }
+@media (max-height: 520px) {      /* a phone held sideways, a short window: the card keeps to what must be read */
+  #boot { gap: calc(8 * var(--u)); }
+  #boot::before { width: calc(52 * var(--u)); height: calc(52 * var(--u)); margin-bottom: 0; }
+  #boot h1 { font-size: calc(46 * var(--u)); }
+  #boot .card { display: none; }
+  #bootpick .why { display: none; }
+  #bootpick { margin-top: 0; gap: calc(6 * var(--u)); }
+}

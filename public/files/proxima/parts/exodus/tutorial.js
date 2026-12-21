@@ -49,7 +49,8 @@
   /* ---------- the steps. ch: context for the log. text: ONE sentence (a function is re-read on every check). board: needs the board in front.
      mark: hexes to ring on the board. glow: controls to ring. enter: runs once on arrival. done: has the player done it? ---------- */
   const STEPS = [
-    { id: 'welcome', title: 'Welcome', text: () => 'A comet shower is coming: win the blocs, build an Ark, and leave before Boarding Day.', board: true,
+    { id: 'welcome', title: 'Welcome', text: () => 'A comet shower is coming: win the blocs, build an Ark, and leave before Boarding Day. Press <b>End turn</b> (the glowing button) to let one quarter pass.', board: true,
+      glow: () => ['#b-end'],      // ROUND 8: the first card now has a verb and a lit button
       enter: (c) => { c.app.select(-1, -1); },
       done: (c) => c.s.turn > 0 },      // ROUND 5: a player who simply pressed End turn used to stay on this card for good
     { id: 'select', title: 'Select the Envoy', text: (c) => pickText(c, envoy(c.s, c.t), 'Envoy'), board: true,

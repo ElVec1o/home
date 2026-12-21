@@ -835,7 +835,7 @@
   function raiseCrisis(S, c) {
     const def = D.CRISES[c.key];
     if (c.key === 'coup') { let w = null; for (const b of coalition(S)) if (!w || b.stab + b.trust < w.stab + w.trust) w = b; if (!w) { c.state = 'over'; return; } c.bloc = w.i; }
-    c.cost = Math.max(20, Math.round(def.q * ((D.DIFF[S.diff].crisis || {}).k || 1) * Math.max(8, S.d.income)));
+    c.cost = Math.max(20, Math.round(def.q * ((D.DIFF[S.diff].crisis || {}).k || 1) * Math.max(8, S.d.income) * (1 - (S.crDisc || 0)))); S.crDisc = 0;      // ROUND 7: a dealing can pre-pay part of the next crisis (or, never so far, raise it)
     c.state = 'open'; const v = crisisVars(S, c);
     S.pending.push({ kind: 'event', key: 'crisis_' + c.key, crisisKey: c.key, title: crisisTitle(S, c), text: fill(def.text, v), pic: def.pic, who: def.who,
       options: [{ label: 'Prepare now', tip: 'Taken from income until paid. The blow is averted' + (c.key === 'early' ? ' down to ' + EARLY_KEEP + ' quarters' : '') + '.', fx: { levy: c.cost, pcs: def.pcs || 0 } },
@@ -874,6 +874,58 @@
     }
   }
 
+  /* ---------- ROUND 7: dealings (see data.js D.DEALS). A scheduled offer, never a dice roll: the same seed brings the same offer on the same turn, and nothing here draws from the game's rng
+     (so the random events, the map and the crises are exactly as before). Offers start at D.DEAL_FIRST and come every D.DEAL_CADENCE quarters until a few quarters before Boarding Day. ---------- */
+  const hash = (S, a, b) => { let t = (((S.seed || 1) * 2654435761) ^ Math.imul(a + 1, 40503) ^ Math.imul(b + 7, 69069)) >>> 0; t = Math.imul(t ^ (t >>> 15), 2246822519) >>> 0; t = Math.imul(t ^ (t >>> 13), 3266489917) >>> 0; return (t ^ (t >>> 16)) >>> 0; };
+  // TUNING (v.m below): money is quarters of income, never under a 25 Industry quarter or a sixth of the stockpile (hand play at turn 28: 324 Industry in the bank made a 25 Industry price a rounding error) (early offers were noise next to a 360 pad), 1.3x at turn 12 up to 1.8x at turn 82
+  function dealVars(S, key) {
+    const u = Math.max(15, S.d.income || 0), tier = clamp(1 + (S.turn - 12) / 70, 1, 2), co = coalition(S), rep = S.d.labs > 0 || hasType(S, 'pad') ? arkReport(S) : null;      // TUNING: tier 1 at turn 12, 2 at turn 82
+    const v = { u, tier, m: (q) => Math.max(5, Math.round(q * (D.DEAL_PRICE[S.diff] || 1) * Math.max(u, 25, S.ind / 6) * (0.8 + 0.5 * tier) / 5) * 5), kt: (n) => Math.round(n * tier), kpq: (q) => Math.max(10, Math.round(q * Math.max(2, S.d.kp) / 5) * 5), seats: Math.round(30 * tier) * 2,
+      pcc: (n) => Math.round(n * clamp(S.pc / 12, 1, 3)) };      // ROUND 10 (TUNING): a Capital price grows with the Capital in hand (x1 up to 12, x3 at 36 or more). Capital sat at its cap of 40 through quarters 61 to 79 of a hand-played game, so every Capital price was free and the choice was no choice
+    const bl = co.length ? co[hash(S, S.turn, 3) % co.length] : null; if (bl) { v.blocI = bl.i; v.bloc = Wd.BLOCS[bl.i].name; } else { v.blocI = -1; v.bloc = 'A bloc'; }
+    const fr = S.blocs.filter((b) => b.status === 'free' && !(b.cd > S.turn)); if (fr.length) { const f = fr[hash(S, S.turn, 7) % fr.length]; v.freeI = f.i; v.free = Wd.BLOCS[f.i].name; }
+    const sh = rep ? rep.short.filter((x) => x.miss > 3) : []; if (sh.length) { const x = sh[hash(S, S.turn, 5) % sh.length]; v.oreRes = x.res; v.ore = ORE_NAME[x.res]; v.short = true; }
+    if (key === 'ore' && !v.short) return null;
+    return v;
+  }
+  function dealOk(S, key, v) {
+    const need = D.DEALS[key].need || [], diff = D.DIFF[S.diff];
+    for (const n of need) {
+      if (n === 'pad' && !Object.values(S.imps).some((m) => m.type === 'pad' && m.done)) return false;
+      if (n === 'mine' && !Object.values(S.imps).some((m) => m.type === 'mine' && m.done)) return false;
+      if (n === 'lab' && !(S.d.labs > 0)) return false;
+      if (n === 'free' && v.freeI === undefined) return false;
+      if (n === 'hungry' && !(S.food < 80 || (S.d.food - S.d.eat) < 0)) return false;
+      if (n === 'blocs2' && coalition(S).length < 2) return false;
+      if (n === 'crises' && !(diff.crisis && (S.crises || []).some((c) => c.state === 'wait' || c.state === 'pending' || c.state === undefined || c.state === 'open'))) return false;
+    }
+    return true;
+  }
+  function runDeals(S) {
+    S.deals = S.deals || { next: D.DEAL_FIRST + hash(S, 0, 1) % 3, at: {}, n: 0 };
+    const dl = S.deals; if (S.tut && S.turn < 40 && S.turn >= dl.next) { dl.next = S.turn + 1; return; }      // not while the opening guide is still on the screen
+    if (S.turn < dl.next || S.pending.length || S.turn >= S.deadline - 4 || S.over) return;
+    if (S.turn - S.lastEvent < 2) { dl.next = S.lastEvent + 2; return; }      // ROUND 10 (TUNING): a Dealing never opens the quarter after a random event or a crisis notice (hand play: five of six Dealings from quarter 44 to 79 came one quarter after another sheet)
+    const keys = Object.keys(D.DEALS).filter((k) => S.turn - (dl.at[k] === undefined ? -999 : dl.at[k]) >= D.DEAL_COOL);
+    const order = keys.map((k, i) => ({ k, w: hash(S, S.turn, 11 + i) })).sort((a, b) => a.w - b.w);
+    for (const o of order) {
+      const v = dealVars(S, o.k); if (!v || !dealOk(S, o.k, v)) continue; const def = D.DEALS[o.k];
+      S.pending.push({ kind: 'event', key: 'deal_' + o.k, deal: o.k, bloc: o.k === 'court' ? v.freeI : v.blocI, title: def.title, text: def.text(v), pic: def.pic, who: o.k === 'demand' || o.k === 'ore' || o.k === 'summit' ? v.bloc : def.who || 'Dealing', options: def.options(v).map((x) => { const o = Object.assign({}, x), f = o.fx || {}; if (f.ind < 0 || f.pc < 0) o.cost = { ind: f.ind < 0 ? -f.ind : 0, pc: f.pc < 0 ? -f.pc : 0 }; return o; }), model: D.MALE.concat(D.FEMALE)[hash(S, S.turn, 17) % (D.MALE.length + D.FEMALE.length)] });
+      dl.at[o.k] = S.turn; dl.n++; dl.next = S.turn + (D.DEAL_CADENCE[S.diff] || 5) + hash(S, S.turn, 19) % 2; S.eventsSeen['deal_' + o.k] = (S.eventsSeen['deal_' + o.k] || 0) + 1; return;
+    }
+    dl.next = S.turn + 1;      // nothing fits today (no pad yet, no lab): try again next quarter
+  }
+  function applyDeal(S, ev, fx) {
+    const b = ev.bloc >= 0 ? S.blocs[ev.bloc] : null, t = S.turn;
+    if (fx.blocTrust && b) b.trust = clamp(b.trust + fx.blocTrust, 0, 100); if (fx.blocStab && b) b.stab = clamp(b.stab + fx.blocStab, 0, 100);
+    if (fx.food) S.food = clamp(S.food + fx.food, -40, 200);
+    if (fx.boost) { S.slump = S.slump || []; S.slump.push({ key: 'deal', until: t + fx.boost.q, prod: fx.boost.prod, kp: 1 }); }
+    if (fx.disc) S.crDisc = Math.min(0.6, (S.crDisc || 0) + fx.disc);
+    if (fx.ore) { const pads = Object.keys(S.imps).filter((h) => S.imps[h].type === 'pad' && S.imps[h].done); if (pads.length) { const m = S.imps[pads[0]]; m.store = m.store || {}; m.store[fx.ore.res] = Math.min(PAD_ORE_CAP + 20, (m.store[fx.ore.res] || 0) + fx.ore.kt); } else S.ind += fx.ore.kt * 3; }
+    S.stat.deals = (S.stat.deals || 0) + 1;
+  }
+  R.dealPreview = function (S) { return arkReport(S).eta; };
+
   /* ---------- random events ---------- */
   function raisePending(S, key) { const e = D.EVENTS[key]; S.pending.push({ kind: 'event', key, title: e.title, text: e.text, pic: e.pic, who: e.who, options: e.options.map((o) => Object.assign({}, o)), model: pick(S, D.MALE.concat(D.FEMALE)) }); S.lastEvent = S.turn; S.eventsSeen[key] = (S.eventsSeen[key] || 0) + 1; }
   const EV_COOL = 40;      // TUNING (ROUND3): the same random event cannot come back within 40 quarters (the lab-publish decision came every 4 to 8)
@@ -903,6 +955,7 @@
     if (fx.hold) S.hold += fx.hold; if (fx.risk) S.risk += fx.risk; if (fx.seats) S.seatsOwed += fx.seats; if (fx.policy) S.policy.selection = fx.policy;
     if (fx.cutClear) S.cuts = {};
     if (fx.levy != null && ev.crisisKey) crisisPrepare(S, ev.crisisKey);
+    if (ev.deal) { applyDeal(S, ev, fx); derive(S); }
     if (fx.rob) for (const u of S.units) if (u.type === 'convoy' && u.load > 0) { u.load = Math.floor(u.load / 2); break; }
     log(S, 'event', ev.title + ': ' + op.label + '.');
     return true;
@@ -933,7 +986,7 @@
     // pop loss counts against the human total
     if (!S.corp.seen && S.corp.status === 'hidden' && S.turn % 6 === 0) { /* hidden */ }
     runCrises(S);
-    runEvents(S);
+    runEvents(S); runDeals(S);
     derive(S);
     checkEnd(S);
     return { landed, over: S.over, pending: S.pending.length };

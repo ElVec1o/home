@@ -515,7 +515,7 @@
 
   /* ---------- quick start packages (SOURCE 3.8) ---------- */
   D.PACKAGES = {
-    waking: { name: 'The Waking', blurb: 'Full game from the start of the investigation. About 50 years of passage.', start: 'waking', manifest: 'standard' },
+    waking: { name: 'The Waking', blurb: 'Full game from the start of the investigation: you wake at year 20 of 71, with about 50 years to go.', start: 'waking', manifest: 'standard' },
     crisis: { name: 'Mid-Voyage Crisis', blurb: 'Start at Act III with the mystery half-open, worn systems and a head start on research.', start: 'crisis', manifest: 'standard' },
     burn: { name: 'The Burn', blurb: 'The deceleration act only. Seven years to brake, whatever the ship is.', start: 'burn', manifest: 'standard' },
     poor: { name: 'Thin Ark', blurb: 'The Waking on a poor ship: 4,000 people, low reliability, little knowledge.', start: 'waking', manifest: 'poor' },

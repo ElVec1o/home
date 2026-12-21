@@ -190,7 +190,9 @@
     c.fillStyle = 'rgba(16,18,28,0.82)'; c.font = '600 14px "Source Sans Pro", "Segoe UI", sans-serif';
     c.fillText(cap ? D.MODULES[cap].name + ': ' + D.MODULES[cap].blurb : (touchy() ? 'Tap a part, then tap its blinking slot. Tap a fitted part to read it.' : 'Drag a part up into its slot. Drag a fitted part down to drop it. Or tap a part, then its slot.'), capX, PH - 36, capW);
     const unfit = st.missing.filter((m) => !want.has(m)), tolift = st.missing.filter((m) => want.has(m));
-    if (unfit.length) { c.fillStyle = 'rgba(120,10,44,1)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('STILL TO FIT: ' + unfit.map((m) => D.MODULES[m].name.toUpperCase()).join(', '), capX, PH - 16, capW); }
+    if (unfit.length) { c.fillStyle = 'rgba(120,10,44,1)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; const names = unfit.map((m) => D.MODULES[m].name.toUpperCase()); let nn = names.length, line = 'STILL TO FIT: ' + names.join(', ');
+      while (nn > 1 && c.measureText(line).width > capW) { nn--; line = 'STILL TO FIT: ' + names.slice(0, nn).join(', ') + ' +' + (names.length - nn) + ' MORE'; }      // ROUND 10: a long list is cut to what fits and counted, not squeezed to 6 px type
+      c.fillText(line, capX, PH - 16, capW); }
     else if (tolift.length) { c.fillStyle = 'rgba(8,88,58,1)'; c.font = '700 13px "Source Sans Pro", "Segoe UI", sans-serif'; c.fillText('DESIGN COMPLETE. THE PADS NOW LIFT IT: ' + tolift.length + ' MODULE' + (tolift.length > 1 ? 'S' : '') + ' TO GO. END TURNS.', capX, PH - 16, capW); }
     c.restore();
     // the part in the hand, drawn last, tilted, with its shadow

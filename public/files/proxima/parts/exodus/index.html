@@ -30,11 +30,12 @@ addEventListener('error', function (e) {
 }, true);
 addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
 </script>
+<script>window.PROXIMA_PORTRAIT = true;   // ROUND 9: Exodus can be played upright after "Play anyway": real phone width, board on top, a two-row bar (part.css, html.upright-play)</script>
 <script src="../../core/mobile.js"></script>
-<script>window.EXODUS_R = 133;</script>
+<script>window.EXODUS_R = 138;</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<link rel="stylesheet" href="../../style.css?r=133">
-<link rel="stylesheet" href="part.css?r=133">
+<link rel="stylesheet" href="../../style.css?r=138">
+<link rel="stylesheet" href="part.css?r=138">
 </head>
 <body class="exodus intro">
 
@@ -53,7 +54,8 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
     <div class="mainmenu">
       <button class="primary" id="m-continue" hidden>Continue</button>
       <p class="hint" id="savenote" hidden></p>
-      <button class="primary" id="m-new">Quick start</button>
+      <button class="primary" id="m-new" data-tip="Begin at once: Standard, seed 7, with the guide">Quick start</button>
+      <button id="m-more" aria-expanded="false" data-tip="Pick the world, the warning, the seed and the guide first">More options</button>
       <div id="newbox" hidden>
         <div class="worlds" id="packs"></div>
         <div class="diffrow" id="diffrow"><span>Warning</span><div class="seg" id="diffs"></div><p class="hint" id="diffnote"></p></div>
@@ -166,22 +168,22 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=1.01"></script>
-<script src="../../core/manifest.js?r=133"></script>
-<script src="mapdata.js?r=133"></script>
-<script src="data.js?r=133"></script>
-<script src="world.js?r=133"></script>
-<script src="rules.js?r=133"></script>
-<script src="bots.js?r=133"></script>
-<script src="../../core/gfx.js?r=133"></script>
-<script src="../../core/shell.js?r=133"></script>
-<script src="../../core/audio.js?r=133"></script>
-<script src="sfx.js?r=133"></script>
-<script src="icons.js?r=133"></script>
-<script src="people.js?r=133"></script>
-<script src="flat.js?r=133"></script>
-<script src="ui.js?r=133"></script>
-<script src="tutorial.js?r=133"></script>
-<script src="main.js?r=133"></script>
+<script src="../../version.js?v=1.03"></script>
+<script src="../../core/manifest.js?r=138"></script>
+<script src="mapdata.js?r=138"></script>
+<script src="data.js?r=138"></script>
+<script src="world.js?r=138"></script>
+<script src="rules.js?r=138"></script>
+<script src="bots.js?r=138"></script>
+<script src="../../core/gfx.js?r=138"></script>
+<script src="../../core/shell.js?r=138"></script>
+<script src="../../core/audio.js?r=138"></script>
+<script src="sfx.js?r=138"></script>
+<script src="icons.js?r=138"></script>
+<script src="people.js?r=138"></script>
+<script src="flat.js?r=138"></script>
+<script src="ui.js?r=138"></script>
+<script src="tutorial.js?r=138"></script>
+<script src="main.js?r=138"></script>
 </body>
 </html>

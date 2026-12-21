@@ -106,13 +106,13 @@
       c.fillStyle = '#06070d'; c.fillRect(x + 7, y + NH - 10, NW - 14, 5); const f = Math.min(1, k.kp / cost); c.fillStyle = st === 'use' ? '#ff8a3c' : st === 'active' ? '#3fe08f' : '#98a2bd'; c.fillRect(x + 7, y + NH - 10, (NW - 14) * (k.lvl >= 4 ? 1 : f), 5);
       c.strokeStyle = isSel ? '#8ee6ff' : inChain ? (anc.has(n.id) ? 'rgba(142,230,255,0.7)' : 'rgba(130,230,185,0.6)') : st === 'active' ? '#3fe08f' : st === 'use' ? '#ff8a3c' : st === 'locked' ? '#222840' : '#4a5578';
       c.lineWidth = isSel ? 3.5 : inChain || st === 'active' || st === 'use' ? 2.2 : 1.3; c.strokeRect(x, y, NW, NH);
-      c.fillStyle = st === 'locked' ? '#7e87a3' : '#e6ebf5'; c.font = '700 14.5px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
+      c.fillStyle = st === 'locked' ? '#a3abc4' : '#e6ebf5'; c.font = '700 14.5px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
       let lines = wrap(c, n.name, NW - 20, 2); if (lines.length > 1) { c.font = '700 12.5px "Source Sans Pro", "Segoe UI", sans-serif'; lines = wrap(c, n.name, NW - 20, 2); }     // two lines must stay clear of the level squares
       lines.forEach((l, i) => c.fillText(l, x + 9, y + 6 + i * (lines.length > 1 ? 13 : 15)));
       const ly = y + NH - 26;
       for (let i = 0; i < 4; i++) { c.fillStyle = i < k.lvl ? '#8ee6ff' : '#06070d'; c.fillRect(x + 9 + i * 13, ly, 10, 8); c.strokeStyle = '#3a4246'; c.lineWidth = 1; c.strokeRect(x + 9 + i * 13, ly, 10, 8); }
-      c.font = '700 11px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillStyle = st === 'use' ? '#ff8a3c' : st === 'active' ? '#3fe08f' : '#98a2bd';
-      const tag = st === 'done' ? 'MASTERED' : st === 'use' ? 'WAITS FOR USE ' + Math.floor(k.use) + '/' + need : st === 'active' ? 'RESEARCHING' : st === 'paused' ? 'PAUSED' : st === 'blocked' ? 'BLOCKED' : st === 'locked' ? 'LOCKED' : k.lvl ? 'NEXT ' + D.UNDERSTANDING[k.lvl + 1].toUpperCase() : ''; c.fillText(tag, x + NW - 8, ly - 1);
+      c.font = '700 12px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillStyle = st === 'use' ? '#ff8a3c' : st === 'active' ? '#3fe08f' : st === 'blocked' ? '#ffb15c' : '#b4bdd6';
+      const tag = st === 'done' ? 'MASTERED' : st === 'use' ? 'WAITS FOR USE ' + Math.floor(k.use) + '/' + need : st === 'active' ? 'RESEARCHING' : st === 'paused' ? 'PAUSED' : st === 'blocked' ? (S.d.labs > 0 ? 'BLOCKED' : 'NEEDS A LAB') : st === 'locked' ? 'LOCKED' : k.lvl ? 'NEXT ' + D.UNDERSTANDING[k.lvl + 1].toUpperCase() : ''; c.fillText(tag, x + NW - 8, ly - 1);
       // cross-domain prerequisites: one small tab per source domain, in the source's colour, at the plate's top edge
       const cross = n.req.filter((r) => K.pos[r].c !== p.c); cross.forEach((r, i) => { const rp = K.pos[r], met = S.know[r].lvl >= 1; c.fillStyle = 'hsl(' + hue[rp.c] + ',45%,' + (met ? 52 : 30) + '%)'; c.fillRect(x + NW - 22 - i * 20, y - 7, 18, 7); c.fillStyle = '#06070d'; if (!met) c.fillRect(x + NW - 22 - i * 20 + 6, y - 5, 6, 3); });
     }

@@ -30,7 +30,8 @@
   }
 
   /* ---- the shell ---- */
-  const wallBox = (b, mats, w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d); K.boxUV(g, w, h, d, 3, x * 0.37, y / 3); const m = new T.Mesh(g, mats.wall); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; b.add(m); return m; };
+  const WALL_TILE = 2.2;      // TUNING (session 15): metres per wall texture (was 3): the same photograph at 1.36 times the texel density reads as finer rust at 0.5 m (kit.js standard wall: tile 2.2, seams to match)
+  const wallBox = (b, mats, w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d); K.boxUV(g, w, h, d, WALL_TILE, x * 0.37, y / WALL_TILE); const m = new T.Mesh(g, mats.wall); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; b.add(m); return m; };
   function edgeWall(group, mats, room, edge, openings) {
     // edge: 'n' (z0), 's' (z1), 'w' (x0), 'e' (x1). The slab lies inside the room's rectangle, from the edge to 0.1 m in.
     const horiz = edge === 'n' || edge === 's', len = horiz ? room.x1 - room.x0 : room.z1 - room.z0, a0 = horiz ? room.x0 : room.z0, c = edge === 'n' ? room.z0 : edge === 's' ? room.z1 : edge === 'w' ? room.x0 : room.x1;

@@ -40,10 +40,10 @@
     const A = cv(S), a = A.getContext('2d'); a.drawImage(img, 0, 0, S, S);
     const low = (N) => { const tiny = cv(N * 3, N * 3), t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high'; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) t.drawImage(img, i * N, j * N, N, N);
       const Lc = cv(S), l = Lc.getContext('2d'); l.imageSmoothingEnabled = true; l.drawImage(tiny, N, N, N, N, 0, 0, S, S); return l.getImageData(0, 0, S, S).data; };
-    const L1 = low(10), L2 = low(28), ad = a.getImageData(0, 0, S, S), d = ad.data, n = S * S, m = [0, 0, 0];
+    const L1 = low(10), L2 = low(28), L3 = low(64), ad = a.getImageData(0, 0, S, S), d = ad.data, n = S * S, m = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4) { m[0] += L1[i]; m[1] += L1[i + 1]; m[2] += L1[i + 2]; } m[0] /= n; m[1] /= n; m[2] /= n;
-    const k2 = k * 0.6;       // the mid band (blobs of 15 to 40 cm) is taken down too, at 60% of the strength
-    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, d[i + c] + k * (m[c] - L1[i + c]) - k2 * (L1[i + c] - L2[i + c])));
+    const k2 = k * 0.95, k3 = k * 0.5;       // the mid band (blobs of 10 to 30 cm, the ones still read as smears at 0.5 m) is taken down to 5% (session 15: it was 60%), the next one (5 to 10 cm) by half
+    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, d[i + c] + k * (m[c] - L1[i + c]) - k2 * (L1[i + c] - L2[i + c]) - k3 * (L2[i + c] - L3[i + c])));
     a.putImageData(ad, 0, 0); return FLAT[key] = A;
   }
   function compose(o) {
@@ -53,7 +53,7 @@
     if (o.desat) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsl(0,0%,' + (o.desat * 100) + '%)'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; }
     if (o.paint) {
       const base = g.getImageData(0, 0, S, S); g.globalAlpha = o.paintA == null ? 0.84 : o.paintA; g.fillStyle = o.paint; g.fillRect(0, 0, S, S); g.globalAlpha = 1;
-      g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.5; g.drawImage(diff || D, 0, 0, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.globalCompositeOperation = 'overlay'; g.globalAlpha = o.ov == null ? 0.5 : o.ov; g.drawImage(diff || D, 0, 0, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       void base;
       // chipped paint: the photograph shows through in patches
       if (o.chip) { g.save(); for (let i = 0; i < o.chip * 70; i++) { const x = R() * S, y = o.vertical ? S * (0.55 + 0.45 * R() * R()) : R() * S, r = 5 + R() * 26; g.globalAlpha = 0.25 + R() * 0.4; g.beginPath(); g.ellipse(x, y, r, r * (0.4 + R() * 0.5), R() * 3, 0, 6.3); g.clip(); g.drawImage(diff, 0, 0, S, S); g.restore(); g.save(); } g.restore(); g.globalAlpha = 1; }
@@ -89,7 +89,7 @@
       const gr = g.createLinearGradient(0, S, 0, 0); gr.addColorStop(0, 'rgba(12,10,8,' + (0.78 * o.grime) + ')'); gr.addColorStop(0.16, 'rgba(14,12,9,' + (0.32 * o.grime) + ')'); gr.addColorStop(0.5, 'rgba(14,12,9,0)'); gr.addColorStop(1, 'rgba(14,12,9,' + (0.22 * o.grime) + ')');
       if (o.vertical) { g.fillStyle = gr; g.fillRect(0, 0, S, S); }
       for (let i = 0; i < 38 * o.grime; i++) { const x = R() * S, w = 2 + R() * 14, y0 = o.vertical ? R() * S * 0.6 : R() * S, l = 60 + R() * 380; const sg = g.createLinearGradient(0, y0, 0, y0 + l); sg.addColorStop(0, 'rgba(20,14,8,0)'); sg.addColorStop(0.3, 'rgba(20,14,8,' + (0.1 + R() * 0.22) + ')'); sg.addColorStop(1, 'rgba(20,14,8,0)'); g.fillStyle = sg; g.fillRect(x, y0, w, l); }
-      for (let i = 0; i < 14 * o.grime; i++) { const x = R() * S, y = R() * S, r = 20 + R() * 90; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(18,13,8,' + (0.12 + R() * 0.2) + ')'); rg.addColorStop(1, 'rgba(18,13,8,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (let i = 0; i < 14 * o.grime * (o.stain == null ? 1 : o.stain); i++) { const x = R() * S, y = R() * S, r = 20 + R() * 90; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(18,13,8,' + (0.12 + R() * 0.2) + ')'); rg.addColorStop(1, 'rgba(18,13,8,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
     }
     if (o.scuffs) {                           // pale scrapes of a hundred years of boots and carts
       g.strokeStyle = 'rgba(200,196,180,0.16)'; for (let i = 0; i < o.scuffs; i++) { g.lineWidth = 1 + R() * 3; g.beginPath(); const x = R() * S, y = R() * S; g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 120, y + (R() - 0.5) * 40); g.stroke(); }
@@ -133,7 +133,7 @@
       sh.uniforms.uDet = DETU;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDz;').replace('#include <project_vertex>', '#include <project_vertex>\nvDz = -mvPosition.z;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDz; uniform sampler2D uDet;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float dk = smoothstep(7.0, 0.7, vDz); vec3 dn = texture2D(uDet, vMapUv * 6.37).rgb; diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * dn.r, 0.55 * dk); float dk2 = smoothstep(1.5, 0.3, vDz); vec3 dm = texture2D(uDet, vMapUv * 24.7 + 0.31).rgb; diffuseColor.rgb *= mix(1.0, 0.62 + 0.76 * dm.r, 0.6 * dk2); }');      // third playthrough: a second, finer grain inside 1.5 m (a wall at 0.3 m was still a smear)
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float dk = smoothstep(7.0, 0.7, vDz); vec3 dn = texture2D(uDet, vMapUv * 6.37).rgb; diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * dn.r, 0.25 * dk); float dk2 = smoothstep(1.5, 0.3, vDz); vec3 dm = texture2D(uDet, vMapUv * 24.7 + 0.31).rgb; diffuseColor.rgb *= mix(1.0, 0.62 + 0.76 * dm.r, 0.6 * dk2); }');      // third playthrough: a second, finer grain inside 1.5 m (a wall at 0.3 m was still a smear)
     };
     m.customProgramCacheKey = () => 'detail2';
   }
@@ -161,7 +161,7 @@
     const council = mood === 'council';
     const wall = council
       ? surface('wall_' + mood, { base: 'wood', paint: '#5a4636', paintA: 0.55, size: 1024, seams: { cols: 6, rows: 1, w: 7 }, grime: 0.5, vertical: true, seed, relief: 1.6, rough: 120, tile: 3, metal: 0.05 })
-      : surface('wall_' + mood, { base: 'rust', desat: 0.42, paint: P.wall, paintA: 0.9, size: 1024, seams: { cols: 2, rows: 3, w: 5 }, rivets: true, grime: 1, vertical: true, flat: 0.9, chip: mood === 'sealed' ? 2.2 : 1.1, seed, relief: 3, tile: 3, metal: 0.3, stripes: P.stripe ? [0.88, 0.935] : null });
+      : surface('wall_' + mood, { base: 'rust', desat: 0.42, paint: P.wall, paintA: 0.9, size: 1024, seams: { cols: 1, rows: 2, w: 4 }, rivets: true, grime: 1, vertical: true, flat: 0.9, ov: 0.3, stain: 0.3, chip: mood === 'sealed' ? 1.4 : 0.35, seed, relief: 3, tile: 2.2, metal: 0.3, stripes: P.stripe ? [0.88, 0.935] : null });
     const floor = surface('floor_' + mood, { base: 'floor', size: 1024, tint: P.floor, seams: { cols: 4, rows: 4, w: 4 }, rivets: true, grime: 0.9, scuffs: 70, grate: 8, mid: 1, seed: seed + 7, relief: 2.4, tile: 3, metal: 0.18, stripes: null });
     const ceil = surface('ceil_' + mood, { base: 'rust', desat: 0.3, paint: '#4a4c4e', paintA: 0.85, seams: { cols: 3, rows: 3, w: 6 }, rivets: true, grime: 0.5, seed: seed + 3, relief: 3, tile: 3, metal: 0.3 });
     const trim = surface('trim_' + mood, { base: 'rust', paint: P.trim, paintA: 0.9, seams: { cols: 1, rows: 4, w: 4 }, rivets: true, chip: 1.5, seed: seed + 9, relief: 2.6, tile: 2, metal: 0.45 });
@@ -312,7 +312,10 @@
       g.strokeStyle = 'rgba(210,235,160,0.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.95); g.stroke(); g.lineWidth = 1.5; for (let v = 1; v < 7; v++) { g.beginPath(); g.moveTo(0, -len * v / 7.5); g.lineTo(-30 * (1 - v / 9), -len * (v + 0.8) / 7.5); g.moveTo(0, -len * v / 7.5); g.lineTo(30 * (1 - v / 9), -len * (v + 0.8) / 7.5); g.stroke(); }
       g.restore();
     }
-    return TEXC[key] = tex(c, { clamp: true });
+    // session 15 (garden shimmer): the blade edge was a one-pixel step in alpha, so with the 0.45 alpha test an edge jumped a whole texel as the camera moved 0.3 pixel. A 3 px blur of the finished card gives the
+    // alpha a ramp about 8 px wide: the cut line then moves smoothly with the view instead of popping (colour is blurred with it: the card is 2 d, the blades are drawn on nothing)
+    const c2 = cv(256, 512), g2 = c2.getContext('2d'); g2.filter = 'blur(3px)'; g2.drawImage(c, 0, 0); g2.filter = 'none';
+    return TEXC[key] = tex(c2, { clamp: true });
   }
   /* a soft round sprite for dust, steam and light spill */
   function softTex() { if (TEXC.soft) return TEXC.soft; const c = cv(64), g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.4, 'rgba(255,255,255,0.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return TEXC.soft = tex(c, { clamp: true }); }

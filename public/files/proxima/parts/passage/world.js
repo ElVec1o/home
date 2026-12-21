@@ -204,7 +204,7 @@
   const SPEEDS = { saboteur: 1.35, keeper: 1.05, listener: 1.6 };
 
   function init(S) {
-    const W = { v: 1, rs: hashSeed(S.seed) || 1, t: 0, tx: 0, pos: { x: L.START.x, z: L.START.z }, face: Math.PI, room: 'cryo', hp: 100, dread: 8, lamp: false, lampT: T.CELL_SEC, suitAir: 100, air: { inner: 'closed', outer: 'closed', press: 'norm' }, air2: 'norm',
+    const W = { v: 1, rs: hashSeed(S.seed) || 1, t: 0, tx: 0, pos: { x: L.START.x, z: L.START.z }, face: L.START.face * Math.PI / 180, room: 'cryo', hp: 100, dread: 8, lamp: false, lampT: T.CELL_SEC, suitAir: 100, air: { inner: 'closed', outer: 'closed', press: 'norm' }, air2: 'norm',
       inv: [], rodC: T.ROD_CHARGES, torchF: 100, doors: {}, circ: { lights: true, doors: false, cams: false, pumps: true, cool: false },
       taken: {}, opened: {}, lockerC: {}, read: {}, codes: {}, puz: { lever: false, pump: false, coupling: false, relay: false, profile: false, safe: false, cold: false, tested: {} },
       drops: [], traces: {}, ev: [], seenCut: {}, camBroken: {}, hide: null, busy: null, near: null, sab: 0, stuns: 0, faints: 0, catches: 0, expose: 0, contained: false, resolved: false,
@@ -233,11 +233,28 @@
     const s = invOf(W, id);
     if (s && def.stack) { if (s.n >= def.stack) return false; s.n = Math.min(def.stack, s.n + n); return true; }
     if (s) return false;
-    if (W.inv.length >= L.SLOTS) return false;
-    W.inv.push({ id, n: def.stack ? n : 1 }); return true;
+    if (W.inv.length >= L.SLOTS) { if (!dropSpent(W, id)) return false; }
+    W.inv.push({ id, n: def.stack ? n : 1 });
+    if (id === 'card2' || id === 'card3') dropSpent(W, null);                    // a higher pass does every job of a lower one (the doors and lockers test it): the lower card is not kept
+    return true;
+  }
+  /* session 15 (act 3 chore): pockets hold 10 now, and what can no longer matter leaves them by itself, with a line. TUNING: the list is short and safe: a lower pass once a higher one is carried (the doors, lockers
+     and the goal line all accept a higher pass for a lower one), and the data chips once the archive reader has been solved (W.puz.cold; the clues they gave are already in the notebook).
+     With `need` (an item being picked up) it frees ONE slot only when the pockets are full; with null it clears every spent item. Returns true when a slot was freed. */
+  const hasPass = (W, id) => has(W, id) || (id === 'card1' && (has(W, 'card2') || has(W, 'card3'))) || (id === 'card2' && has(W, 'card3'));
+  function spentOf(W) {
+    const out = [];
+    if (has(W, 'card3')) { if (has(W, 'card2')) out.push('card2'); if (has(W, 'card1')) out.push('card1'); } else if (has(W, 'card2') && has(W, 'card1')) out.push('card1');
+    if (W.puz && W.puz.cold) for (const c of ['chipA', 'chipB', 'chipC', 'chipD', 'chipE']) if (has(W, c)) out.push(c);
+    return out;
+  }
+  function dropSpent(W, need) {
+    const sp = spentOf(W).filter((i) => i !== need); if (!sp.length) return false;
+    for (const i of need ? sp.slice(0, 1) : sp) { W.inv.splice(W.inv.indexOf(invOf(W, i)), 1); sub(W, 'You leave the ' + L.ITEMS[i].name.toLowerCase().replace(/^data chip/, 'data chip') + ' behind: you do not need it any more.', 'sys'); }
+    return true;
   }
   /* v0.5b: can this item be picked up right now? (a full stack of cells or fuses, or a full pocket, says no) */
-  function canAdd(W, id) { const def = L.ITEMS[id]; if (!def) return false; const s = invOf(W, id); if (s) return !!def.stack && s.n < def.stack; return W.inv.length < L.SLOTS; }
+  function canAdd(W, id) { const def = L.ITEMS[id]; if (!def) return false; const s = invOf(W, id); if (s) return !!def.stack && s.n < def.stack; return W.inv.length < L.SLOTS || spentOf(W).some((i) => i !== id); }
   function takeItem(W, id, n) { const s = invOf(W, id); if (!s) return false; s.n -= (n || 1); if (s.n <= 0) W.inv.splice(W.inv.indexOf(s), 1); return true; }
   function ev(W, e) { W.ev.push(e); return e; }
   function sub(W, text, kind) { ev(W, { type: 'sub', text, kind: kind || 'say' }); }
@@ -409,7 +426,7 @@
   }
   function openLocker(S, id, t) {
     const W = S.world, p = t.prop || findProp(id);
-    if (p && p.need && !has(W, p.need) && !(p.need === 'card1' && (has(W, 'card2') || has(W, 'card3')))) { sub(W, 'Locked. It wants a ' + L.ITEMS[p.need].name.toLowerCase() + '.', 'sys'); ev(W, { type: 'denied' }); return; }
+    if (p && p.need && !has(W, p.need) && !(p.need === 'card1' && (has(W, 'card2') || has(W, 'card3'))) && !(p.need === 'card2' && has(W, 'card3'))) { sub(W, 'Locked. It wants a ' + L.ITEMS[p.need].name.toLowerCase() + '.', 'sys'); ev(W, { type: 'denied' }); return; }
     if (!W.opened[id]) { W.opened[id] = 1; }
     ev(W, { type: 'panel', panel: 'locker', id, label: p ? (p.i && p.i.label) || 'Locker' : 'Locker', stash: !!(p && p.stash), hide: !!(p && /^lockers?$/.test(p.t) && !p.kind), contents: (W.lockerC[id] || []).slice() });
   }
@@ -441,7 +458,7 @@
     const st = W.doors[d.id], lk = d.lock || {};
     if (st === 'jammed') return 'is jammed: a cutting torch will open it';
     if (lk.lever && !W.puz.lever) return 'has no power: pull the manual release lever beside it';
-    if (lk.card && !has(W, 'card' + lk.card)) return 'needs a level ' + lk.card + ' pass: look in the lockers and desks of the ship';
+    if (lk.card && !hasPass(W, 'card' + lk.card)) return 'needs a level ' + lk.card + ' pass: look in the lockers and desks of the ship';
     if (lk.power && !W.circ[lk.power]) return 'has no power: the fuse panel in Ring B feeds it';
     if (lk.code) return 'wants a four-digit code, written in two halves on two notes elsewhere';
     if (lk.lockOuter) return 'is the air-lock outer door: cycle the lock from its panel';
@@ -454,7 +471,7 @@
     let best = null;
     for (const rid of ROOM_LIST) { if (!reach.has(rid)) continue; for (const t of TARGETS[rid]) {
       const k = t.iid.split(':')[0], a = t.iid.split(':')[1]; let ok = false;
-      if (t.kind === 'item') ok = !W.taken[t.spawn.id] && t.spawn.it === 'cells'; else if (k === 'locker') ok = !W.opened[a] && (W.lockerC[a] || []).includes('cells') && !(t.prop && t.prop.need && !has(W, t.prop.need));
+      if (t.kind === 'item') ok = !W.taken[t.spawn.id] && t.spawn.it === 'cells'; else if (k === 'locker') ok = !W.opened[a] && (W.lockerC[a] || []).includes('cells') && !(t.prop && t.prop.need && !hasPass(W, t.prop.need));
       if (ok) { const sc = reach.get(rid) * 1000 + hyp(t.x - W.pos.x, t.z - W.pos.z); if (!best || sc < best.sc) best = { t, sc }; } } }
     if (!best) return null; const t = best.t, lead = 'The lamp is dead: ', what = t.kind === 'item' ? 'take a lamp cell' : 'search the ' + String(t.label).replace(/^(Search|Open) (the )?/i, '').toLowerCase() + ' for a lamp cell';
     if (t.room !== W.room) { const path = roomPath(W.room, t.room, (d) => canPass(W, d)), dr = path && doorBetween(W.room, path[1]); return { text: lead + what + ', in the ' + L.ROOMS[t.room].name, room: W.room, x: dr ? dr.x : t.x, z: dr ? dr.z : t.z, iid: t.iid, far: true, cell: true }; }
@@ -481,7 +498,7 @@
     }
     // v0.9x playtest: eight pockets fill up (lamp, cells, passes, tester, fuse, rod, four chips...), and the line kept naming a pick-up that would be refused. Say what to leave, and where.
     const picks = (o.gate || o.cell) && o.iid && (o.iid.startsWith('item:') || o.iid === 'morgue' || o.iid === 'safe' || (o.iid.startsWith('locker:') && (W.lockerC[o.iid.slice(7)] || []).some((i) => !has(W, i)))) && !o.stash;
-    if (!(picks && W.inv.length >= L.SLOTS)) return o;
+    if (!(picks && W.inv.length >= L.SLOTS && !spentOf(W).length)) return o;       // spent passes and chips leave by themselves (dropSpent)
     const t0 = o.iid.startsWith('item:') ? findTarget(o.iid) : null, it0 = t0 && t0.spawn && t0.spawn.it;
     if (it0 && invOf(W, it0) && L.ITEMS[it0].stack && invOf(W, it0).n < L.ITEMS[it0].stack) return o;
     const pref = [has(W, 'card2') || has(W, 'card3') ? 'card1' : null, has(W, 'card3') ? 'card2' : null, W.puz.testedPort || W.puz.coupling ? 'tester' : null, W.puz.cold ? 'chipA' : null, W.puz.cold ? 'chipB' : null, W.puz.cold ? 'chipC' : null, W.puz.cold ? 'chipD' : null, W.doors.d_arch_g === 'open' && W.doors.d_g_ws === 'open' ? 'torch' : null, 'tester', 'card1', 'chipE', 'suit', 'fuse', 'part_gasket', 'torch'].filter(Boolean);      // session 6 (touch play, act 2): with lamp, spare fuse, gasket, cells, two chips, a pass and the third chip in hand the list was empty, the goal line named a pick-up the game refused, and a first-timer stood at the desk forever; a spare fuse and a gasket (both can be fetched again) are the last things to leave
@@ -509,7 +526,7 @@
         if (t.kind === 'item') { open = !W.taken[t.spawn.id] && canAdd(W, t.spawn.it); label = t.label; }
         else if (k === 'poi') { const p = D.POIS[a]; if (!p) continue; if (p.lock === 'P1' && !W.circ.cams || p.lock === 'P3' && !W.puz.pump || p.lock === 'P4' && !W.puz.cold) continue; if (p.room === 'sealed' && rid !== 'sealed') continue; const cl = R.cluesAt(S, a).some((c) => !S.myst.clues[c.id] && !c.poi.startsWith('role:')); open = cl || !(W.seen && W.seen[a]); rich = cl; label = 'Look at ' + p.name.toLowerCase(); }
         else if (k === 'read') open = !W.read[a];
-        else if (k === 'locker') { open = !W.opened[a] && !(t.prop && t.prop.need && !has(W, t.prop.need)); label = 'Search the ' + String(t.label).replace(/^(Search|Open) (the )?/i, '').toLowerCase(); }
+        else if (k === 'locker') { open = !W.opened[a] && !(t.prop && t.prop.need && !hasPass(W, t.prop.need)); label = 'Search the ' + String(t.label).replace(/^(Search|Open) (the )?/i, '').toLowerCase(); }
         else if (k === 'lever') { open = !W.puz.lever; label = 'Pull the manual release lever by the inner door'; }
         else if (t.iid === 'morgue') { open = !W.seenCut.morgue || (W.lockerC.morgue || []).length > 0; label = 'Open the mortuary drawers (the level 2 pass is kept here)'; }      // v0.5b: the only level 2 pass lay in a drawer the guidance never named, so the bridge door was a dead end
         if (open) todo.push({ t, label, rich, hops: reach.get(rid), d: hyp(t.x - W.pos.x, t.z - W.pos.z) });
@@ -887,7 +904,8 @@
       walkToward(W, P, W.pos.x, W.pos.z, P.speed * bold * (W.lamp ? 1 : 0.85), dt);
       if (d < 0.75 && P.hit <= 0) {
         P.hit = 2.2; W.hp = clamp(W.hp - 18, 0, 100); addDread(W, 14); ev(W, { type: 'hit', by: 'saboteur' }); presenceHit(S, 'saboteur'); sub(W, 'A shoulder drives into you. Something spills from your pockets.', 'warn');
-        const s = W.inv.filter((x) => x.id !== 'lamp'); if (s.length) { const v = pickOf(W, s); takeItem(W, v.id, v.n > 1 ? 1 : 1); W.drops.push({ id: 'drop' + W.t.toFixed(1), it: v.id, n: 1, x: W.pos.x + 0.6, z: W.pos.z + 0.6, room: W.room }); }
+        const s = W.inv.filter((x) => ['cells', 'medkit', 'fuse'].includes(x.id)); if (s.length) { const v = pickOf(W, s);      // session 15: only what can be lost without ending the walk (a hand run at 720x420, truth B1, lost the level 2 pass to the spill and the goal line could only say 'look in the lockers'; the dropped pass was never named)
+        takeItem(W, v.id, v.n > 1 ? 1 : 1); W.drops.push({ id: 'drop' + W.t.toFixed(1), it: v.id, n: 1, x: W.pos.x + 0.6, z: W.pos.z + 0.6, room: W.room }); }
         P.state = 'flee'; P.flee = 14;
       }
       P.hit -= dt; return;
@@ -1446,7 +1464,7 @@
   }
 
   const World = { T, init, step, interact, nearest, handle, drain, toggleLamp, rod, searchBody, hideIn, unhide, lockerTake, lockerStash, takeDrop, dropItem, useItem, fuseSet, keypadTry, profileTry, profileOf, airlockOp, ventLock, talk,
-    findPath, free, roomAt, camIndex, roomLit, roomPowered, roomPath, doorBetween, endExcursion, quarterEffects, params, setCrew, setLock, addItem, takeItem, has, count, invOf, traceNow, rectOf, TEXTS, TRUTH_PRESENCE, ROUTES,
+    findPath, free, roomAt, camIndex, roomLit, roomPowered, roomPath, doorBetween, endExcursion, quarterEffects, params, setCrew, setLock, addItem, canAdd, takeItem, has, count, invOf, traceNow, rectOf, TEXTS, TRUTH_PRESENCE, ROUTES,
     npcPresent, doorLabel, OBST, TARGETS, NEIGH, DOORS_OF, objective, setGoal, cancelGoal, planWalk, doorOk, approachPoint, locomote, camIndexKeep, steerGoal,  canPass, gapRect, GAPS, IN, buildNav, NAV, doorOpenAttempt, closeDoor, nearestOpenDoor, examine, pickSpawn, restAtBed, hyp, freeAny };
   root.PassageWorld = World;
   if (typeof module !== 'undefined' && module.exports) module.exports = World;

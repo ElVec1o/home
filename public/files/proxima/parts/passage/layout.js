@@ -355,7 +355,7 @@
   // </EXTRA_CAMS>
 
   L.ROOM_IDS = Object.keys(L.ROOMS);
-  L.START = { x: -6.2, z: -0.4, face: 180 };               // beside the open pod
+  L.START = { x: -6.2, z: -0.4, face: 58 };                // beside the open pod. Round 14 (review13 #7): it was 180 (the north wall and a sign, 2.5 m away); 58 degrees looks along the bay at the lit console, the lever and the way out. Undo: 180.
   L.SEAT = { x: 39.2, z: 1.75, face: 90 };                 // before the chair, council chamber
   /* the crew item catalogue (inventory, 8 slots) */
   L.ITEMS = {
@@ -367,7 +367,7 @@
     part_coupling: { name: 'Coupling K-7', tip: 'A coolant coupling, part K-7.' }, part_valve: { name: 'Valve V-2', tip: 'A coolant valve, part V-2.' }, part_seal: { name: 'Pump seal G-9', tip: 'A pump seal, part G-9.' }, part_gasket: { name: 'Gasket R-3', tip: 'A gasket, part R-3.' }, part_relay: { name: 'Relay unit', tip: 'A spare 40 amp relay unit.' },
     medkit: { name: 'Medical kit', tip: 'Heals you and steadies your nerves. One use.', stack: 2 }, suit: { name: 'Pressure suit', tip: 'Air for three minutes in vacuum. Refill at the air-lock.' }
   };
-  L.SLOTS = 8;
+  L.SLOTS = 10;       // TUNING (session 15): was 8; act 3 was a chore of leaving things in lockers. Spent passes and chips also leave by themselves (world.js dropSpent).
 
   /* Does this lens see the whole body standing at (x, z)? Pure geometry, shared by the rules (which camera to cut to), tools/camcover.js and the page. The look-at target leans toward the body
      the way scene.js frames it (kf). Returns the smallest margin, in picture units (NDC, 1 = the full half width), over the feet, hip, head and both shoulders: above 0 the body is inside the

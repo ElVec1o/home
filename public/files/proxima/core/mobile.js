@@ -112,12 +112,15 @@
     for (const id of ['modal', 'sheet', 'dossier', 'advice']) { const box = document.getElementById(id); if (box) watch.observe(box, { attributes: true }); }
   });
 
+  const canUpright = !!window.PROXIMA_PORTRAIT;
   function build() {
     const box = document.createElement('div');
     box.id = 'rotate';
     box.innerHTML = '<div class="handset" aria-hidden="true"></div><h2>Turn your ' + (phone ? 'phone' : 'tablet') + ' sideways</h2><p>PROXIMA is played in landscape only.</p>' +
       (canFill ? '<p class="small">Tap to go full screen.</p>' : standalone ? '' : '<p class="small">If it does not turn, switch off the rotation lock.<br>For full screen: tap <b>Share</b>, then <b>Add to Home Screen</b>, and open PROXIMA from there.</p>');
-    const any = document.createElement('button'); any.textContent = 'Play anyway'; any.onclick = (e) => { e.stopPropagation(); play = true; check(); }; box.append(any);
+    /* v1.02: 'Play anyway' only where the page can be played upright (the hub, Landfall: they say so with PROXIMA_PORTRAIT). Exodus and Passage lay out a 900 px page: upright it was cut at the right
+       (End turn, Menu and the first hotbar slot off the glass, measured at 390 x 844), so a button that led there was a trap. They keep the notice, without the way round it. */
+    if (canUpright) { const any = document.createElement('button'); any.textContent = 'Play anyway'; any.onclick = (e) => { e.stopPropagation(); play = true; check(); }; box.append(any); }
     document.body.append(box);
     check();
   }
@@ -126,7 +129,6 @@
      a part that can be played upright (it says so with window.PROXIMA_PORTRAIT = true before this file loads; Landfall: map on top, panels below). Other
      parts keep the shrunk 900 px page after 'Play anyway', as before. */
   const view0 = view && view.getAttribute('content');
-  const canUpright = !!window.PROXIMA_PORTRAIT;
   function check() {
     // a tablet held upright has room for the game (P2-08): only a phone, or a window narrower than 700 px, is asked to turn
     const tall = window.innerHeight > window.innerWidth;

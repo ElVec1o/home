@@ -22,7 +22,7 @@
      (inline styles, needs nothing else), stylesheets and the 3D library retried (the library from a second host on the retry), and plain words instead of black. -->
 <script>
 var proximaFailed = false;
-var proximaStatus = function (t, bad) { var e = document.getElementById('bootland'); if (!e) return; if (proximaFailed) return; if (bad) proximaFailed = true; var l = e.querySelector('.bl-line'); if (l) { l.textContent = t; l.style.color = bad ? '#ff7a9a' : '#98a2bd'; } if (bad) { var b = e.querySelector('button'); if (b) b.style.display = 'inline-block'; } };
+var proximaStatus = function (t, bad, pct) { var e = document.getElementById('boot'); if (!e) return; if (proximaFailed) return; if (bad) proximaFailed = true; var l = document.getElementById('bootline'); if (l) { l.textContent = t; l.style.color = bad ? '#ff7a9a' : ''; } if (pct != null) { var b = document.getElementById('bootbar'); if (b) b.style.width = Math.max(0, Math.min(100, pct)) + '%'; } if (bad) { var r = e.querySelector('button'); if (r) r.hidden = false; } };
 var proximaCssTries = 0;
 function proximaCss(link) {                       // a stylesheet that failed: load it again with a fresh address, up to three times
   if (!link || proximaCssTries >= 4) { proximaStatus('The style sheet did not arrive. Press Reload.', true); return; }
@@ -37,7 +37,7 @@ function proximaCss(link) {                       // a stylesheet that failed: l
   window.proximaLibFailed = function () { try { if (sessionStorage.getItem('proxima-cdn') !== '1') { sessionStorage.setItem('proxima-cdn', '1'); location.reload(); return true; } sessionStorage.removeItem('proxima-cdn'); } catch (x) { /* no storage */ } return false; };
   // watchdog: still no title after 5 s says what it is waiting for; after about 30 s it says plainly that something did not arrive
   var look = function (n) {
-    var t = document.getElementById('title'), e = document.getElementById('bootland'); if (!e || (t && !t.hidden)) return;
+    var t = document.getElementById('title'), e = document.getElementById('boot'); if (!e || (t && !t.hidden)) return;
     var css = getComputedStyle(document.documentElement).getPropertyValue('--bone').trim();
     if (!css && document.readyState === 'complete') { proximaStatus('Waiting for the style sheet...'); document.querySelectorAll('link[data-css]').forEach(function (l) { if (!l.sheet) proximaCss(l); }); }
     else if (n >= 1) proximaStatus('Still loading. The server is slow; the game starts when the last file arrives.');
@@ -65,12 +65,17 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <script src="../../core/mobile.js"></script>
 </head>
 <body>
-<div id="bootland" style="position:fixed;inset:0;z-index:99999;background:#06070d;color:#e6ebf5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Georgia,serif;text-align:center;padding:20px">
-  <div style="font-size:13px;letter-spacing:.3em;color:#e3a52c">PROXIMA III</div>
-  <div style="font-size:42px;letter-spacing:.12em;font-weight:700">LANDFALL</div>
-  <div class="bl-line" style="font:15px/1.4 sans-serif;color:#98a2bd">Loading the game...</div>
-  <button onclick="location.reload()" style="display:none;font:600 15px sans-serif;padding:10px 22px;background:#1a2036;color:#e6ebf5;border:1px solid #e3a52c;border-radius:4px;cursor:pointer">Reload</button>
+<!-- the loading card is the hub's boot card (style.css #boot): mark, title, version from version.js, a real bar, the true stage in words -->
+<div id="boot" style="background:#06070d;color:#e6ebf5">
+  <div class="card"><img src="../../assets/mark.png" alt=""><div class="who">ElVec1o's<small>GAME STUDIOS</small></div></div>
+  <div class="hint">PROXIMA III</div>
+  <h1>LANDFALL</h1>
+  <div class="verline" id="bootver"></div>
+  <div class="bar"><i id="bootbar" style="width:3%"></i></div>
+  <div class="line" id="bootline">Starting</div>
+  <button type="button" class="bootreload" hidden onclick="location.reload()">Reload</button>
 </div>
+<script src="../../version.js?v=1.03"></script>
 
 <div id="title" hidden>
   <canvas id="titleart" width="720" height="720"></canvas>
@@ -82,7 +87,8 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
       <button class="primary" id="m-continue" hidden>Continue</button>
       <button class="alt" id="m-chain" hidden>Chained start</button>
       <div class="hint" id="chaininfo" hidden></div>
-      <button class="quiet" id="m-new">Quick start</button>
+      <button class="primary" id="m-new">Quick start</button>
+      <button class="quiet" id="m-more" aria-expanded="false">More options</button>
       <div id="newbox" hidden>
         <div class="worlds" id="worlds"></div>
         <div class="seedrow"><label for="seed">Seed</label><input id="seed" type="number" value="7" min="1" max="999999" style="width:90px"><button id="seedroll" title="A new random seed">Roll</button></div>
@@ -139,7 +145,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <div class="advice" id="advice" hidden></div>
         <div class="mapstrip" id="mapstrip" hidden>
           <div class="ms-row ms-tool" id="ms-tool" hidden><b id="ms-tname"></b><span id="ms-tinfo"></span><em id="ms-twhy"></em></div>
-          <div class="ms-row ms-next" id="ms-next"><b>Next</b><span id="ms-text"></span><button id="ms-go" class="mini" data-tip="Take the view to the problem and pick the tool that fixes it">Show me</button></div>
+          <div class="ms-row ms-next" id="ms-next"><b>Next</b><span id="ms-text"></span><button id="ms-fix" class="mini primary" hidden>Fix</button><button id="ms-go" class="mini" data-tip="Take the view to the problem and pick the tool that fixes it">Show me</button></div>
         </div>
       </div>
       <div class="controls">
@@ -155,13 +161,14 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
           <button data-sp="3" data-tip="Fastest: two years a second (3)"><i class="ic ic-faster"></i></button>
         </div>
         <button id="b-step" data-tip="One month (.)">+1 mo</button>
+        <button id="b-panel" class="smallonly" data-tip="Hide or show the side panel: the map gets the whole width">Panel: on</button>
         <button id="b-guide" data-tip="Replay the guided tutorial from the start (or skip it)">Tutorial</button>
       </div>
       <div class="legend" id="legend"></div>
     </div>
     <div class="side" id="side">
       <div class="banner" id="banner"></div>
-      <div class="plate now" id="nowplate"><h2>Now</h2><div class="in" id="now"></div></div>
+      <div class="plate now" id="nowplate"><h2>Now</h2><div class="in" id="now"></div><div class="nowact"><button id="now-go" class="mini primary" hidden></button><button id="now-all" class="mini" hidden></button></div></div>
       <div id="town-panels">
         <div class="plate"><h2>Build <em id="buildmode"></em></h2><div class="in">
           <div class="toolcard" id="toolcard" hidden></div>
@@ -193,7 +200,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         <div class="plate"><h2>Air &amp; water</h2><div class="in"><div class="grid2" id="atm"></div>
           <div class="hint">Open-air living needs: 0.5 bar or more, O2 0.15 to 0.4 bar, CO2 under 0.01 bar, radiation index under 0.35, 268 to 312 K.</div></div></div>
         <div class="plate"><h2>Climate &amp; radiation</h2><div class="in"><div class="grid2" id="climate"></div></div></div>
-        <div class="plate"><h2>Terraforming programs <em id="effline"></em></h2><div class="in" id="programs"></div></div>
+        <div class="plate" id="programsplate"><h2>Terraforming programs <em id="effline"></em></h2><div class="in" id="programs"></div></div>
         <div class="plate"><h2>Magnetic shield (L1)</h2><div class="in">
           <div id="sh-state"></div><div class="est"><div class="track"><div class="range" id="sh-bar" style="left:0;width:0"></div></div></div>
           <button id="sh-btn">Start building</button>
@@ -223,12 +230,12 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 /* every game file is fetched here, in parallel, and each lost one is asked for again (up to 5 times, a fresh address each time); the files then run in order.
    A plain script tag that lost its file once left the page black (playtest: it happened again and again while the server was busy). */
 (function () {
-  var files = ["../../version.js?v=1.01", "../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "plans.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js"];
+  var files = ["../../core/manifest.js", "../../core/gfx.js", "../../core/shell.js", "../../core/audio.js", "sfx.js", "model.js", "settle.js", "plans.js", "buildcheck.js", "colony.js", "tex.js", "build3d.js", "scene3d.js", "town3d.js", "life3d.js", "people.js", "globe.js", "tutorial.js", "main.js"];
   var done = 0, total = files.length;
   function get(u, n) {
     var url = n ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now() + n : u;
     return fetch(url, n ? { cache: 'reload' } : undefined).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + u); return r.text(); })
-      .then(function (t) { done++; proximaStatus('Loading the game (' + done + ' of ' + total + ' files)'); return t; })
+      .then(function (t) { done++; proximaStatus(done < total ? 'Loading the game ' + Math.round(100 * done / total) + '%' : 'Starting the engine', false, 4 + 56 * done / total); return t; })
       .catch(function (e) { if (n >= 5) throw new Error('lost ' + u); return new Promise(function (r) { setTimeout(r, 250 * (n + 1)); }).then(function () { return get(u, n + 1); }); });
   }
   Promise.all(files.map(function (f) { return get(f, 0); })).then(function (texts) {

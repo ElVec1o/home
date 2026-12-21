@@ -178,7 +178,7 @@
   function month(S, m, opts) {
     const C = S.colony; if (!C || C.lost) return;
     if (m === 5 && S.flareNow > 0) for (const W of C.settlements) Sx.flareWarning(W, S.flareNow);
-    tradeStep(S);
+    tradeStep(S); treasuryStep(S);
     for (const W of C.settlements) Sx.month(W, { fast: !(opts && opts.live) });
   }
   function step(S, opts) {
@@ -244,7 +244,19 @@
     schooling: { name: 'Open university', base: 15000, g: 2.2, max: 5, per: 0.2, text: 'Schools reach 20% further per level (the Education map): tall blocks and labs can grow in more places.' },
     guard:   { name: 'Civil guard', base: 16000, g: 2.2, max: 5, per: 0.2, text: 'Rescue stations (fire, rescue, order) reach 20% further per level: fewer riots and smaller disasters.' },
     college: { name: 'University network', base: 19000, g: 2.3, max: 8, per: 0.3, text: 'Labs give 30% more knowledge per level, so the orbital surveys finish sooner.' },
+    /* ROUND 15 (TUNING): tiered works. They do not exist as an option until the colony has the towns for them, so there is always a bigger thing to save for. Tier II: three towns of 5,000. Tier III: six towns of 5,000 and 150,000 people. */
+    deepfarm: { name: 'Deep farms', base: 40000, g: 2.3, max: 5, per: 0.15, tier: 2, need: { big: 3 }, text: 'Farm decks under glass and lamps: every farm in every town gives 15% more food per level (on top of the seed vault).' },
+    fusion:   { name: 'Fusion grid', base: 60000, g: 2.4, max: 5, per: 0.3, tier: 2, need: { big: 3 }, text: 'Fusion plants join the grid: every fission reactor gives 30% more power per level (on top of the second generation).' },
+    arcology: { name: 'Arcologies', base: 120000, g: 2.4, max: 5, per: 0.1, tier: 3, need: { big: 6, pop: 150000 }, text: 'Whole districts under one roof: every home holds 10% more people per level (on top of habitat engineering).' },
   };
+  const UNLOCK_BIG = 5000;                                           // people a town needs to count as one of the 'big' towns of a tier
+  function unlockOf(S, id) {                                         // { ok, text }: can this work be bought at all yet, and if not, what is missing
+    const w = WORKS[id], K = S.colony; if (!w || !w.need || !K) return { ok: true, text: '' };
+    const big = K.settlements.filter((t) => !t.lost && t.pop >= UNLOCK_BIG).length, miss = [];
+    if (w.need.big && big < w.need.big) miss.push(`${w.need.big} towns of ${UNLOCK_BIG.toLocaleString('en-US')} people (you have ${big})`);
+    if (w.need.pop && K.pop < w.need.pop) miss.push(`${w.need.pop.toLocaleString('en-US')} people in all (you have ${Math.round(K.pop).toLocaleString('en-US')})`);
+    return miss.length ? { ok: false, text: 'Not yet invented: it needs ' + miss.join(' and ') + '.' } : { ok: true, text: '' };
+  }
   const worksOf = (S) => { const w = S.works || (S.works = {}); for (const k in WORKS) if (w[k] == null) w[k] = 0; return w; };
   /* ROUND 12 (TUNING): a great work is built for the whole colony, so its price also grows with the people it serves: x(1 + people / 250,000). 1.0x for a young colony (20,000 people: 1.08x), 5x at a million. Round 11 left 13,000,000 cr idle because every stage had a fixed price. */
   const WORK_PEOPLE = 250000;
@@ -253,13 +265,14 @@
   function canWork(S, id) {
     const K = S.colony, w = WORKS[id]; if (!K || K.lost || !w) return { ok: false, why: 'No colony.' };
     const n = worksOf(S)[id]; if (n >= w.max) return { ok: false, why: 'Finished.' };
+    { const u = unlockOf(S, id); if (!u.ok) return { ok: false, why: u.text, locked: true }; }
     const c = workCost(S, id); if (K.bank.funds < c) return { ok: false, why: `Needs ${c.toLocaleString('en-US')} cr in the treasury.` };
     return { ok: true, why: '', cost: c };
   }
   function applyWorks(S) {                                           // the settlement rules read these two numbers; the climate reads S.works itself
     const K = S.colony, wk = worksOf(S); if (!K) return;
-    K.effic.reactor = 1 + WORKS.reactor.per * wk.reactor; K.effic.vault = 1 + WORKS.vault.per * wk.vault;
-    K.effic.bedsX = 1 + WORKS.habitat.per * wk.habitat; K.effic.waterX = 1 + WORKS.recycle.per * wk.recycle; K.effic.indX = 1 + WORKS.yards.per * wk.yards; K.effic.knowX = 1 + WORKS.college.per * wk.college; K.effic.rad_health = 1 + WORKS.medicine.per * wk.medicine; K.effic.rad_edu = 1 + WORKS.schooling.per * wk.schooling; K.effic.rad_safe = 1 + WORKS.guard.per * wk.guard;
+    K.effic.reactor = (1 + WORKS.reactor.per * wk.reactor) * (1 + WORKS.fusion.per * wk.fusion); K.effic.vault = (1 + WORKS.vault.per * wk.vault) * (1 + WORKS.deepfarm.per * wk.deepfarm);
+    K.effic.bedsX = (1 + WORKS.habitat.per * wk.habitat) * (1 + WORKS.arcology.per * wk.arcology); K.effic.waterX = 1 + WORKS.recycle.per * wk.recycle; K.effic.indX = 1 + WORKS.yards.per * wk.yards; K.effic.knowX = 1 + WORKS.college.per * wk.college; K.effic.rad_health = 1 + WORKS.medicine.per * wk.medicine; K.effic.rad_edu = 1 + WORKS.schooling.per * wk.schooling; K.effic.rad_safe = 1 + WORKS.guard.per * wk.guard;
     for (const W of K.settlements) { for (const k of ['reactor', 'vault', 'bedsX', 'waterX', 'indX', 'knowX', 'rad_health', 'rad_edu', 'rad_safe']) W.effic[k] = K.effic[k]; W.dirty = true; }
   }
   function buildWork(S, id) {
@@ -274,6 +287,7 @@
     const K = S.colony, wk = Object.assign({}, worksOf(S)), sc = worksScale(S); let funds = K ? K.bank.funds : 0, total = 0, stop = false; const items = [];
     for (const id of ids) {
       const w = WORKS[id]; if (!w || wk[id] >= w.max) { items.push({ id, ok: false, why: 'finished' }); continue; }
+      if (!unlockOf(S, id).ok) { items.push({ id, ok: false, why: 'locked' }); stop = true; continue; }
       const cost = Math.round(w.base * Math.pow(w.g, wk[id]) * sc / 100) * 100, ok = !stop && funds >= cost;
       items.push({ id, stage: wk[id] + 1, cost, ok, why: ok ? '' : stop ? 'after an unaffordable stage' : 'not enough credits' });
       if (ok) { funds -= cost; total += cost; wk[id]++; } else stop = true;
@@ -317,6 +331,17 @@
     K.bank.funds -= r.cost; routesOf(S).push([Math.min(i, j), Math.max(i, j)]);
     S.log.push({ year: S.year, msg: `Trade route opened between ${A.name} and ${B.name} (${r.cost.toLocaleString('en-US')} cr): food is shared, about ${Math.round(routeIncome(A, B)).toLocaleString('en-US')} cr a year.`, kind: 'good' });
     return r;
+  }
+  /* ROUND 15 (TUNING): the treasury is never free to hoard. (1) Inflation: credits above a reserve (INFL.floor plus a year of the towns' running cost) lose INFL.rate a year. (2) Great works are kept up: each stage costs WORKS_UP of its unscaled price a year. Both are charged monthly from the shared treasury and shown in the Budget and on the Planet panel. */
+  const INFL = { rate: 0.08, floor: 25000 };
+  const WORKS_UP = 0.005;
+  function worksUpkeep(S) { let t = 0; const wk = worksOf(S); for (const id in WORKS) { const w = WORKS[id]; for (let i = 0; i < wk[id]; i++) t += w.base * Math.pow(w.g, i); } return Math.round(t * WORKS_UP); }     // cr a year
+  function reserveOf(S) { const K = S.colony; return INFL.floor + K.settlements.reduce((a, w) => a + (w.lost ? 0 : (w.expense || 0) * 12), 0); }
+  function treasuryStep(S) {
+    const K = S.colony; if (!K || K.lost) return;
+    const wu = worksUpkeep(S) / 12; K.bank.funds -= wu; K.worksUp = wu * 12;
+    const res = reserveOf(S), ex = Math.max(0, K.bank.funds - res), loss = ex * INFL.rate / 12; K.bank.funds -= loss; K.reserve = res; K.inflYear = loss * 12;
+    if (K.bank.funds < -2000) K.bank.funds = -2000;
   }
   function tradeStep(S) {
     const K = S.colony; if (!K) return;
@@ -388,7 +413,7 @@
       ['people', 'People', C.pop, [0.05, 0.15, 0.3, 0.5, 0.75, 1].map((p) => G.pop * p), (v) => f(v) + ' people'],
       ['land', 'Land', C.colonised, [0.15, 0.35, 0.6, 0.8, 1].map((p) => G.colonised * p), (v) => Math.round(v * 100) + '% of the land'],
       ['towns', 'Towns of 5,000', big, [2, 4, 6, 9, 12, 16, 20], (v) => v + ' towns of 5,000 people'],
-      ['works', 'Great works', wkN, [1, 3, 6, 10, 15, 24, 33, 41, 50, 59], (v) => v + ' great-work stages'],
+      ['works', 'Great works', wkN, [1, 3, 6, 10, 15, 24, 33, 41, 50, 59, 68, 77], (v) => v + ' great-work stages'],
       ['trade', 'Trade routes', nr, [1, 3, 5, 8], (v) => v + ' trade routes'],
       ['focus', 'Town focus', foc, [1, 3, 5, 8], (v) => v + ' towns with a focus'],
       ['dens', 'Raised districts', densN, [1, 3, 6, 12, 24, 48], (v) => v + ' district stages'],
@@ -407,27 +432,30 @@
     const miss = []; if (C.pop < r[1]) miss.push(`${f(C.pop)} of ${f(r[1])} people`); if (C.colonised < r[2]) miss.push(`${Math.round(C.colonised * 100)}% of ${Math.round(r[2] * 100)}% of the land`);
     return (r[0] === 'Home' ? 'The goal, then ' + G.years + ' years of holding it' : 'Next rank, ' + r[0]) + ': ' + miss.join(', ') + '.';
   }
-  function now(S) {
-    const C = S.colony; if (!C) return '';
-    if (C.lost) return 'The colony is lost.';
-    if (S.diag.Tterm < 268 && S.pCO2 < 0.05) return 'The terminator is freezing as CO2 thins. Run greenhouse-gas factories.';
-    if (S.diag.ptot < 0.3 && S.diag.shield < 0.5) return 'The air is leaking away. Build the magnetic shield.';
+  /* ROUND 15: the Planet view's NOW line carries its own button. nowFull returns the sentence and what the button does (act.kind: 'town' opens a town, 'found' picks a landing site, 'work' buys a stage, 'works' / 'trade' scroll to the panel). */
+  function nowFull(S) {
+    const C = S.colony; if (!C) return { text: '', act: null };
+    if (C.lost) return { text: 'The colony is lost.', act: null };
+    const R = (text, act) => ({ text, act: act || null }), open = (w) => w ? { kind: 'town', town: w.name, label: 'Open ' + w.name } : null;
+    if (S.diag.Tterm < 268 && S.pCO2 < 0.05) return R('The terminator is freezing as CO2 thins. Run greenhouse-gas factories.', { kind: 'programs', label: 'Open the programs' });
+    if (S.diag.ptot < 0.3 && S.diag.shield < 0.5) return R('The air is leaking away. Build the magnetic shield.', { kind: 'programs', label: 'Open the programs' });
     if (C.foodRatio < 0.98) {
       const w = C.settlements.filter((q) => !q.lost && q.pop > 1500 && q.foodRatio < 0.98).sort((x, y) => x.foodRatio - y.foodRatio)[0];
-      if (w && w.ration > 0) return `${w.name} lives on its landing ration (about ${Math.max(1, Math.round(w.ration / Math.max(1, w.pop)))} months left): zone farms there now.`;
-      return 'Food is short in ' + (w ? w.name : 'a settlement') + ': zone farms there.';
+      if (w && w.ration > 0) return R(`${w.name} lives on its landing ration (about ${Math.max(1, Math.round(w.ration / Math.max(1, w.pop)))} months left): zone farms there now.`, open(w));
+      return R('Food is short in ' + (w ? w.name : 'a settlement') + ': zone farms there.', open(w));
     }
-    if (C.powerRatio < 0.98) { const w = C.settlements.filter((q) => !q.lost && q.pop > 1500).sort((x, y) => x.power.ratio - y.power.ratio)[0]; return `Power is short in ${w ? w.name + ' (' + Math.round(w.power.ratio * 100) + '%)' : 'a settlement'}: open it and add a reactor or solar field (Plan this town adds a power pack).`; }
-    { const fr = foundReady(S); if (fr && S.year >= 14) return fr.text; }                      // round 12: money for a town beats money for a work (the NOW line said 'Great works' with the land at 3%)
-    { const D = director(S); if (D.idle && D.items.length && D.items[0].ok) return `${Math.round(D.funds).toLocaleString('en-US')} cr are idle. ` + D.items[0].text; }
+    if (C.powerRatio < 0.98) { const w = C.settlements.filter((q) => !q.lost && q.pop > 1500).sort((x, y) => x.power.ratio - y.power.ratio)[0]; return R(`Power is short in ${w ? w.name + ' (' + Math.round(w.power.ratio * 100) + '%)' : 'a settlement'}: open it and press Fix power (Plan this town adds a power pack).`, open(w)); }
+    { const fr = foundReady(S); if (fr && S.year >= 14) return R(fr.text, { kind: 'found', label: 'Choose a place' }); }                      // round 12: money for a town beats money for a work (the NOW line said 'Great works' with the land at 3%)
+    { const D = director(S); if (D.idle && D.items.length && D.items[0].ok) { const it = D.items[0]; return R(`${Math.round(D.funds).toLocaleString('en-US')} cr are idle (inflation takes ${Math.round(INFL.rate * 100)}% a year of what is above ${fmtN(reserveOf(S))}). ` + it.text, it.kind === 'found' ? { kind: 'found', label: 'Choose a place' } : it.kind === 'town' ? { kind: 'town', town: it.town, label: 'Open ' + it.town } : it.kind === 'work' ? { kind: 'work', work: it.work, label: 'Build it' } : it.kind === 'trade' ? { kind: 'trade', label: 'Trade and focus' } : null); } }
     const wk = Object.keys(WORKS).filter((id) => canWork(S, id).ok).sort((x, y) => workCost(S, y) - workCost(S, x))[0];
-    if (wk && C.bank.funds > 12000) return `${Math.round(C.bank.funds).toLocaleString('en-US')} cr are idle. Great works (panel below, Planet view): ${WORKS[wk].name}, stage ${worksOf(S)[wk] + 1}, ${workCost(S, wk).toLocaleString('en-US')} cr. ` + ladder(S);
+    if (wk && C.bank.funds > 12000) return R(`${Math.round(C.bank.funds).toLocaleString('en-US')} cr are idle. Great works (panel below, Planet view): ${WORKS[wk].name}, stage ${worksOf(S)[wk] + 1}, ${workCost(S, wk).toLocaleString('en-US')} cr. ` + ladder(S), { kind: 'works', label: 'Great works' });
     const nx = ladder(S);
     const G = goalOf(S);
-    if (C.colonised < G.colonised) return 'Spread out: found settlements in new regions (Planet view). ' + nx;
-    if (C.pop < G.pop) return 'Grow: zone more housing, jobs and services. ' + nx;
-    return 'Hold steady until the goal clock finishes.';
+    if (C.colonised < G.colonised) return R('Spread out: found settlements in new regions (Planet view). ' + nx, { kind: 'found', label: 'Choose a place' });
+    if (C.pop < G.pop) { const w = C.settlements.filter((q) => !q.lost && q.beds > 0).sort((x, y) => y.pop / y.beds - x.pop / x.beds)[0]; return R('Grow: zone more housing, jobs and services. ' + nx, open(w)); }
+    return R('Hold steady until the goal clock finishes.');
   }
+  const now = (S) => nowFull(S).text;
 
   /* ---------- the goal, said plainly (round 7): progress rows, a projection, a verdict, the director ---------- */
   const STALL_YEARS = 100;                                          // TUNING: this many years without half a point of progress and the colony stagnates (an ending, not a loss)
@@ -482,7 +510,8 @@
     ];
   }
   let outCache = null;
-  const EARLY_YEARS = 60;                           // TUNING (round 4): was 30; at year 38 with two towns the sheet already said the goal 'does not arrive in any foreseeable time', which is a verdict on a colony that has barely begun
+  const PLAN = { gap: 16, grow: 60 };               // TUNING (round 15): the plan forecast assumes a landing every 16 years, each town taking about 60 years to reach its full reach (bots that keep founding win around year 300 to 400; a human who founds early can be faster)
+  const EARLY_YEARS = 100;                          // TUNING (round 15: 100, round 4: 60, was 30); at year 38 with two towns the sheet already said the goal 'does not arrive in any foreseeable time', which is a verdict on a colony that has barely begun
   function outlook(S) {
     const C = S.colony; if (!C) return null;
     if (outCache && outCache.S === S && outCache.year === S.year && outCache.n === C.settlements.length) return outCache.v;
@@ -516,16 +545,23 @@
     if (C.powerRatio < 0.98) { const w = alive.filter((q) => q.pop > 1500).sort((a, b) => a.power.ratio - b.power.ratio)[0]; lines.push(`Power: ${w ? w.name : 'a town'} has ${Math.round(C.powerRatio * 100)}% of its power. Add a reactor.`); }
     if (C.morale < G.morale) lines.push(`Morale is ${Math.round(C.morale)}, the goal needs ${G.morale}: read the Unrest plate in the unhappiest town (cut taxes, restore services, jobs, homes).`);
     if (broke) lines.push(`Money: the treasury is ${fmtN(C.bank.funds)} cr and the towns only just pay for themselves (${net.toFixed(0)} cr a month in all). Without surplus there is no growth: build shops and industry for jobs and tax, stop buying domes the town cannot fill, and raise taxes a little (above 100% people get angry).`);
+    /* ROUND 15: an honest forecast that also says what to do. Two numbers: the PACE (the last decades, extrapolated: what happens if nothing changes) and the PLAN (what happens if a new town lands every PLAN.gap years and takes PLAN.grow years to grow). Land is the long pole on every world, and only landings add land. */
+    const landNeed = C.colonised >= G.colonised ? 0 : pot.need, clock = Math.max(0, G.years - C.goalYears);
+    const planYear = landNeed == null ? null : S.year + (landNeed > 0 ? landNeed * PLAN.gap + PLAN.grow : 0) + clock;
+    let next = '';
+    if (C.colonised < G.colonised) { if (site) next = fr && fr.ok ? `Next: found a town now (${fmtN(foundCost(S))} cr, ${FOUND.ip} Industry, ${fmtN(FOUND.people)} settlers): Choose a place on the Planet view.` : `Next: get ready for the next landing. ${fr ? fr.why : ''}`; else next = 'Next: no free site is left at the spacing; open air (Planet view, programs) gives every town a longer reach.'; }
+    else if (C.pop < G.pop) next = 'Next: fill every bed, then press Raise the district in towns that have no free ground (Plans panel).';
+    v.plan = { landNeed, year: planYear, gap: PLAN.gap, next };
+    const planText = landNeed > 0 && planYear != null ? ` A new town every ${PLAN.gap} years (${landNeed} more) would finish near year ${planYear}.` : '';
     // 2. the verdict
     const holding = rows.every((r) => r.k === 'clock' || r.ok);
     let st, head;
     if (holding) { st = 'holding'; head = `Holding the goal: ${C.goalYears} of ${G.years} years. Do not let anything slip.`; }
-    else if (S.year < EARLY_YEARS || h.length < 25) { st = 'early'; head = 'Too early to forecast. The first decades are for building the first town and a few more.'; }
-    else if (pot.col < G.colonised * 0.98 && C.colonised < G.colonised) { st = 'blocked'; head = `Out of reach as things are: ${pc(G.colonised)} of the land is the goal, but every free site together would give only ${pc(pot.col)}.`; }
+    else if (S.year < EARLY_YEARS || h.length < 25) { st = 'early'; head = 'Too early to forecast from the pace: the first decades are for the first town and a few more.' + (landNeed > 0 && planYear != null ? ` The land goal needs ${landNeed} more towns of full size. A new town every ${PLAN.gap} years finishes near year ${planYear}.` : '') + (next ? ' ' + next : ''); }
+    else if (pot.col < G.colonised * 0.98 && C.colonised < G.colonised) { st = 'blocked'; head = `Out of reach as things are: ${pc(G.colonised)} of the land is the goal, but every free site together would give only ${pc(pot.col)}. What changes it: the air and the warmth (Planet view, programs): open air doubles every town's reach.`; }
     else if (v.eta != null && v.eta <= 250) { st = 'course'; head = `On course: about year ${S.year + v.eta} at the pace of the last ${v.rate.dy} years.`; }
-    else if (v.eta != null && v.eta <= 600) { st = 'slow'; head = `Slow: about year ${S.year + v.eta} at the pace of the last ${v.rate.dy} years (${pace(v.rate)}). Faster growth needs more towns and bigger ones.`; }
-    else { st = 'stalled'; head = `Stalled: at the pace of the last ${v.rate.dy} years (${pace(v.rate)}) the goal does not arrive in ${v.eta == null ? 'any foreseeable time' : '600 years'}.`; }
-    if ((st === 'slow' || st === 'stalled') && C.colonised < G.colonised && pot.need) head += ` Land is the slow part, and only new towns add land: about ${pot.need} more ${pot.need === 1 ? 'is' : 'are'} needed (Found a settlement, Planet view).`;   // round 12: a verdict with no move in it read as doom at year 84, two towns in
+    else if (v.eta != null && v.eta <= 600) { st = 'slow'; head = `Slow: about year ${S.year + v.eta} at the pace of the last ${v.rate.dy} years (${pace(v.rate)}).` + planText + (next ? ' ' + next : ''); }
+    else { st = 'stalled'; head = `Off pace: at the last ${v.rate.dy} years (${pace(v.rate)}) the goal is more than 600 years away. That is the pace, not the verdict.` + (landNeed > 0 ? ` Land is the slow part and only new towns add land.` + planText : ' People are the slow part.') + (next ? ' ' + next : ''); }   // round 12: a verdict with no move in it read as doom at year 84; round 15: it says how far off the pace is, what a steady plan would do, and the next move
     if (C.stall >= 40 && st !== 'holding' && st !== 'early') head += ` No real progress for ${C.stall} years.`;
     v.state = st; v.headline = head; v.stall = C.stall || 0;
     return v;
@@ -565,6 +601,6 @@
   }
   const first = (S) => S.colony && S.colony.settlements[0];
 
-  const API = { foundCost, foundWarn, foundNag, foundReady, canDens, buyDens, worksScale, queueOf, queueQuote, buyQueue, SPEC_MIN_POP, specCost, canSpec, setSpec, ROUTE, routesOf, routeCost, routeIncome, canRoute, addRoute, tradeStep, milestones, GOALS, goalOf, progress, outlook, verdictLine, director, potential, bestSite, STALL_YEARS, WORKS, workCost, canWork, buildWork, applyWorks, worksOf, ladder, GOAL, FOUND, START_POP, init, step, begin, month, end, refresh, rank, now, capCells, lightAt, VEC, siteInfo, envAt, fromManifest, canFound, found, addSettlement, first, angle, KNOW_PER_SURVEY, NAMES };
+  const API = { nowFull, INFL, WORKS_UP, worksUpkeep, reserveOf, unlockOf, UNLOCK_BIG, foundCost, foundWarn, foundNag, foundReady, canDens, buyDens, worksScale, queueOf, queueQuote, buyQueue, SPEC_MIN_POP, specCost, canSpec, setSpec, ROUTE, routesOf, routeCost, routeIncome, canRoute, addRoute, tradeStep, milestones, GOALS, goalOf, progress, outlook, verdictLine, director, potential, bestSite, STALL_YEARS, WORKS, workCost, canWork, buildWork, applyWorks, worksOf, ladder, GOAL, FOUND, START_POP, init, step, begin, month, end, refresh, rank, now, capCells, lightAt, VEC, siteInfo, envAt, fromManifest, canFound, found, addSettlement, first, angle, KNOW_PER_SURVEY, NAMES };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Colony = API;
 })(typeof window !== 'undefined' ? window : globalThis);

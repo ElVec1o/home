@@ -233,7 +233,7 @@
     const fc = R.forecast(S).sort((a, b) => a.t - b.t), body = h('div', null);
     if (!fc.length) body.appendChild(h('p', { class: 'hint' }, 'The sky is quiet as far as the telescopes can see: ' + R.horizon(S) + ' quarters. Astronomy pushes that further and tightens the cones.'));
     for (const f of fc.slice(0, 5)) body.appendChild(h('div', { class: 'rowline', style: 'cursor:pointer', onclick: () => UI.app.focusHex(f.hex) }, icon('warn', 18, '#ff4d7d'), h('div', { class: 'grow' }, h('b', null, R.dateStr(f.t) + (f.sea ? ' - ocean' : '')), h('small', null, 'In ' + f.in + ' quarters, size ' + f.size + ', within ' + f.unc.toFixed(1) + ' hexes'))));
-    return plate('Impact forecast', 'telescope range ' + R.horizon(S) + ' q', body, fc.length ? 'alarm' : '');
+    return plate('Impact forecast', 'telescope range ' + R.horizon(S) + ' q', body, fc.length ? 'alarm' : 'quiet');      // ROUND 8: 'quiet' lets small windows drop the empty forecast
   }
 
   /* ---------- decisions: the dossier ---------- */
@@ -244,6 +244,8 @@
     if (fx.ind) out.push(sg(fx.ind) + ' Industry'); if (fx.kp) out.push(sg(fx.kp) + ' Knowledge'); if (fx.pc) out.push(sg(fx.pc) + ' Capital');
     if (fx.levy) out.push('costs ' + fx.levy + ' Industry out of income' + (fx.pcs ? ' and ' + fx.pcs + ' Capital' : '')); if (fx.trust) out.push('trust ' + sg(fx.trust) + ' everywhere'); if (fx.stab) out.push('stability ' + sg(fx.stab)); if (fx.seats) out.push(fx.seats + ' berths owed to others');
     for (const k in (fx.fac || {})) out.push((FAC[k] || k) + ' ' + sg(fx.fac[k])); if (fx.cutClear) out.push('opens the cut lines');
+    if (fx.ore) out.push('+' + fx.ore.kt + ' kt ' + (R.ORE_NAME[fx.ore.res] || fx.ore.res) + ' at your pad'); if (fx.boost) out.push('output ' + sg(Math.round((fx.boost.prod - 1) * 100)) + '% for ' + fx.boost.q + ' quarters'); if (fx.disc) out.push('the next crisis costs ' + Math.round(fx.disc * 100) + '% less to prepare for');
+    if (fx.blocTrust) out.push('that bloc\'s trust ' + sg(fx.blocTrust)); if (fx.blocStab) out.push('its stability ' + sg(fx.blocStab)); if (fx.food) out.push(sg(fx.food) + ' food'); if (fx.hold) out.push('pads idle ' + fx.hold + ' quarters'); if (fx.rob) out.push('a convoy loses half its load');
     return out.length ? 'Effect: ' + out.join(', ') + '.' : '';
   }
   let shownAt = 0;
@@ -260,17 +262,18 @@
     const btns = [];
     const relabel = () => { btns.forEach((b, i) => { const ch = b.querySelector('.chance'); if (ch && ev.kind === 'neg') { const p = Math.min(0.95, ev.options[i].p + (press ? 0.12 : 0)); ch.textContent = Math.round(p * 100) + '%'; ch.className = 'chance ' + (p > 0.6 ? 'hi' : p < 0.35 ? 'lo' : ''); } }); };
     ev.options.forEach((op, i) => {
-      let armed = false;
-      const b = h('button', { onclick: (e) => {
+      let armed = false; const short = ev.deal && op.cost && (op.cost.ind > S.ind || op.cost.pc > S.pc);      // ROUND 7: a dealing you cannot pay for is greyed, with the reason
+      const b = h('button', { disabled: !!short, onclick: (e) => {
         // P1-01: a decision is never taken by a key held down or by a Space/Enter meant for something else. A key press (no pointer, detail 0) is ignored for the
         // first 700 ms after the sheet opens, and an option that costs berths (seats owed to others) needs a second, deliberate press.
         if (e.detail === 0 && performance.now() - shownAt < 700) { e.preventDefault(); return; }
         if (op.fx && op.fx.seats && !armed) { armed = true; b.classList.add('armed'); const lab = b.querySelector('b'); lab.textContent = op.label + ': press again to confirm'; setTimeout(() => { armed = false; b.classList.remove('armed'); lab.textContent = op.label; }, 4000); return; }
-        sheet.hidden = true; const r = ev.kind === 'neg' ? R.answerNegotiation(S, i, press) : R.answerEvent(S, i); onDone && onDone(r, ev); } },
-        h('b', null, op.label), ev.kind === 'neg' ? h('span', { class: 'chance' }, Math.round(op.p * 100) + '%') : h('span'), h('small', null, op.tip), ev.kind === 'neg' || !fxLine(op.fx) ? null : h('small', { class: 'fxline' }, fxLine(op.fx)));
+        sheet.hidden = true; const r = ev.kind === 'neg' ? R.answerNegotiation(S, i, press) : R.answerEvent(S, i); onDone && onDone(r, ev, i); } },
+        h('b', null, op.label), ev.kind === 'neg' ? h('span', { class: 'chance' }, Math.round(op.p * 100) + '%') : h('span'), h('small', null, op.tip + (short ? ' (You cannot pay this now: ' + Math.floor(S.ind) + ' Industry, ' + Math.floor(S.pc) + ' Capital.)' : '')), ev.kind === 'neg' || !fxLine(op.fx) || (/^deal_/.test(ev.key || '') && (fxLine(op.fx).match(/\d+/g) || []).every((n) => new RegExp('(^|\\D)' + n + '(\\D|$)').test(op.tip || ''))) ? null : h('small', { class: 'fxline' }, fxLine(op.fx)));      // ROUND 10: a Dealing whose text already says every number does not say it twice
       opts.appendChild(b); btns.push(b);
     });
     // P1-01: no option is focused on opening (it used to focus the first one, so the next Space or Enter chose it); the sheet itself takes focus
+    if (ev.deal) { let eta = null; try { eta = R.arkReport(S).eta; } catch (e) { /* none */ } foot.appendChild(h('span', null, 'In hand: ' + Math.floor(S.ind) + ' Industry, ' + Math.floor(S.pc) + ' Capital' + (eta != null && S.ark.yard ? '. Ark ETA now about ' + eta + ' quarters.' : '.'))); }
     relabel(); sheet.hidden = false; shownAt = performance.now(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); sheet.setAttribute('tabindex', '-1'); sheet.focus({ preventScroll: true });
   };
 
@@ -322,5 +325,6 @@ ${T ? '<p>Touch and hold a read-out or a button to read its note.</p>' : `<h3>Ke
 <p>The science is simplified for play. Blocs, cities and ore fields are real places, their numbers are rough models. Nothing here is a forecast.</p></div>`);
   };
 
+  UI.fxLine = fxLine;
   root.ExodusUI = UI;
 })(typeof window !== 'undefined' ? window : globalThis);

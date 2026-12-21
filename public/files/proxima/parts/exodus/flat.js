@@ -11,6 +11,10 @@
   const blocHue = Wd.BLOCS.map((b) => b.hue);
   const fillOf = (i, a) => 'hsla(' + blocHue[i] + ',46%,58%,' + a + ')';
   const lineOf = (i, a) => 'hsla(' + blocHue[i] + ',55%,68%,' + a + ')';
+  // ROUND 10: ownership reads at a glance. YOURS (the coalition) is amber-ochre, the colour of the lit city rings and the action buttons, in fill and border; the other blocs keep their
+  // own hue at low strength; a lost bloc is ash. (MODEL: the hue 28 is COL.ochre's.)
+  const COAL_H = 28;
+  const ownFill = (i, st, a) => st === 'coalition' ? 'hsla(' + COAL_H + ',100%,58%,' + a + ')' : st === 'lost' ? 'rgba(14,13,13,' + (a * 3).toFixed(2) + ')' : fillOf(i, a);
 
   const F = {
     cv: null, ctx: null, board: null, view: { cx: 60, cy: TH / 2, s: 8 }, w: 0, h: 0, dpr: 1, dirty: true, t: 0, anims: [], ready: false,
@@ -71,8 +75,36 @@
     const gr = document.createElement('canvas'); gr.width = gr.height = 256; const gg2 = gr.getContext('2d'); const gd = gg2.createImageData(256, 256);
     let sd = 7; for (let i = 0; i < gd.data.length; i += 4) { sd = (sd * 16807) % 2147483647; const v = 128 + ((sd / 2147483647) - 0.5) * 70; gd.data[i] = gd.data[i + 1] = gd.data[i + 2] = v; gd.data[i + 3] = 255; }
     gg2.putImageData(gd, 0, 0); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.16; g.fillStyle = g.createPattern(gr, 'repeat'); g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    F.board = b; F.ready = true; F.dirty = true;
+    F.board = b; F.hexTones(b); F.ready = true; F.dirty = true;
   };
+  /* ROUND 10 (v1.03): the board is DRAWN from the hex data, not stretched from the photograph. The photo (2 to 3k pixels for 120 columns) was 17 px a hex, so at the
+     zoom a player plays at it was a soft, cloudy smear and the sea came out in half-resolution blocks. Now every hex is a vector fill, sharp at any zoom: a terrain colour
+     (MODEL: one base colour per terrain) tinted by the photo's mean colour in that hex (TUNING: 28 percent, so the Sahel still differs from the Gobi), the photo's light and shade
+     (TUNING: plus or minus 35 percent), a per-hex hash (plus or minus 5 percent) so no two neighbours are the same, and a bevel so each hex is a tile. Sea depth is the hex
+     distance to land (1, 2, 3 or more). The photo remains for the world thumbnail and the hex tones only. */
+  F.hexTones = function (b) {
+    const N = Wd.N, tw = W * 2, th = Math.ceil(TH * 2), t = document.createElement('canvas'); t.width = tw; t.height = th;
+    const g = t.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, tw, th); const d = g.getImageData(0, 0, tw, th).data;
+    F.tone = new Uint8Array(N * 3);
+    for (let h = 0; h < N; h++) {
+      let r = 0, gg = 0, bb = 0, n = 0; const px = Math.floor(Wd.cx(h) * 2), py = Math.floor(Wd.cy(h) * 2);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = (((px + dx) % tw) + tw) % tw, y = Math.max(0, Math.min(th - 1, py + dy)), i = (y * tw + x) * 4; r += d[i]; gg += d[i + 1]; bb += d[i + 2]; n++; }
+      F.tone[h * 3] = r / n; F.tone[h * 3 + 1] = gg / n; F.tone[h * 3 + 2] = bb / n;
+    }
+    const nb = nbTable(); F.seaD = new Uint8Array(N).fill(9); const q = [];
+    for (let h = 0; h < N; h++) if (Wd.terrain[h] !== Wd.T.SEA) { F.seaD[h] = 0; q.push(h); }
+    for (let i = 0; i < q.length; i++) { const h = q[i]; if (F.seaD[h] >= 3) continue; for (let k = 0; k < 6; k++) { const n = nb[h * 6 + k]; if (n >= 0 && F.seaD[n] === 9) { F.seaD[n] = F.seaD[h] + 1; q.push(n); } } }
+  };
+  const TBASE = [null, [124, 140, 88], [48, 92, 64], [196, 168, 116], [122, 112, 104], [214, 228, 240], [136, 152, 140]];      // MODEL: plains, forest, desert, mountain, ice, tundra
+  const TCOL = new Map();
+  function landColour(h) {
+    const t = Wd.terrain[h], b = TBASE[t], k = h * 3, pr = F.tone[k], pg = F.tone[k + 1], pb = F.tone[k + 2];
+    const L = pr * 0.3 + pg * 0.59 + pb * 0.11, dev = clamp((L - 112) / 112, -0.4, 0.4), nz = (((h * 2654435761) >>> 0) / 4294967296 - 0.5) * 0.1;
+    const m = 1 + dev * 0.35 + nz, pm = t === 4 || t === 5 ? 0.12 : 0.28, out = [0, 0, 0];
+    for (let i = 0; i < 3; i++) out[i] = clamp(Math.round((b[i] * (1 - pm) + F.tone[k + i] * pm) * m / 5) * 5, 0, 255);
+    const key = out[0] * 65536 + out[1] * 256 + out[2]; let s = TCOL.get(key); if (!s) TCOL.set(key, s = 'rgb(' + out[0] + ',' + out[1] + ',' + out[2] + ')'); return s;
+  }
+  const SEAC = ['#0a182c', '#123250', '#0f2a46', '#0c2139'];       // deep, then 1, 2, 3 hexes from land (MODEL)
   F.resize = function () {
     layer = null;
     const cv = F.cv, par = cv.parentElement; const w = par.clientWidth, h = par.clientHeight; F.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -164,9 +196,6 @@
     CV = { cx: v.cx, cy: v.cy, s, w: LW, h: LH };
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = COL.coal; c.fillRect(0, 0, LW, LH);
-    // the photo, wrapped
-    c.imageSmoothingQuality = s < 14 ? 'low' : 'high';      // zoomed out the photo is a thumbnail: 'high' cost 20 ms a frame
-    for (let k = -1; k <= 1; k++) { const x0 = LW / 2 + (k * W - v.cx) * s, y0 = LH / 2 - v.cy * s; if (x0 > LW || x0 + W * s < 0) continue; c.drawImage(F.board, x0, y0, W * s, TH * s); }
     mk('photo');
     // which hexes are on screen
     const vis = [];
@@ -174,6 +203,12 @@
     const q0 = Math.floor(v.cx - LW / 2 / s) - 2, q1 = Math.ceil(v.cx + LW / 2 / s) + 2;
     for (let r = r0; r <= r1; r++) for (let q = q0; q <= q1; q++) { const h = Wd.id(q, r); const x = LW / 2 + (q + 0.5 + 0.5 * (r & 1) - v.cx) * s, y = LH / 2 + (Wd.cy(h) - v.cy) * s; vis.push(h, x, y); }
     const detail = s >= 14;
+    // sea: deep colour everywhere, then the shelf hexes in three bands; land: one fill per hex (sharp, vector)
+    c.fillStyle = SEAC[0]; c.fillRect(0, 0, LW, LH);
+    { const sg = [[], [], [], []]; for (let i = 0; i < vis.length; i += 3) { const h = vis[i]; if (Wd.terrain[h] !== Wd.T.SEA) continue; const dd = F.seaD[h]; if (dd >= 1 && dd <= 3) sg[dd].push(vis[i + 1], vis[i + 2]); }
+      for (let dd = 3; dd >= 1; dd--) { const g = sg[dd]; if (!g.length) continue; c.beginPath(); for (let k = 0; k < g.length; k += 2) hexPath(c, g[k], g[k + 1], s, 1.004); c.fillStyle = SEAC[dd]; c.fill(); } }
+    for (let i = 0; i < vis.length; i += 3) { const h = vis[i]; if (Wd.terrain[h] === Wd.T.SEA) continue; c.beginPath(); hexPath(c, vis[i + 1], vis[i + 2], s, 1.004); c.fillStyle = landColour(h); c.fill(); }
+    mk('terrain');
     // land: territory, tint, dust. One path and one fill per bloc (not per hex): 2,700 fills a frame was a cost of the zoomed-out board
     const byBloc = new Map(), dusty = [];
     for (let i = 0; i < vis.length; i += 3) {
@@ -182,15 +217,9 @@
       if (o >= 0) { let g = byBloc.get(o); if (!g) byBloc.set(o, g = []); g.push(x, y); }
       const dust = S.dust[h]; if (dust) dusty.push(x, y, dust);
     }
-    for (const [o, g] of byBloc) { const sb = S.blocs[o]; c.beginPath(); for (let k = 0; k < g.length; k += 2) hexPath(c, g[k], g[k + 1], s, 1.002); c.fillStyle = fillOf(o, sb.status === 'coalition' ? 0.26 : sb.status === 'lost' ? 0.03 : 0.07); c.fill(); }
+    for (const [o, g] of byBloc) { const sb = S.blocs[o]; c.beginPath(); for (let k = 0; k < g.length; k += 2) hexPath(c, g[k], g[k + 1], s, 1.002); c.fillStyle = ownFill(o, sb.status, sb.status === 'coalition' ? 0.30 : sb.status === 'lost' ? 0.10 : 0.13); c.fill(); }
     for (let k = 0; k < dusty.length; k += 3) { c.beginPath(); hexPath(c, dusty[k], dusty[k + 1], s, 1.002); c.fillStyle = 'rgba(70,46,28,' + Math.min(0.62, dusty[k + 2] * 0.6).toFixed(3) + ')'; c.fill(); }
     mk('territory');
-    // P3-02: every terrain has its own value, so the picture says what a hex is good for (batched: one fill per terrain)
-    if (s >= 6) {
-      const TT = [null, 'rgba(140,190,90,0.13)', 'rgba(24,78,46,0.30)', 'rgba(236,196,116,0.26)', 'rgba(104,92,86,0.30)', 'rgba(214,236,252,0.22)', 'rgba(164,186,170,0.17)'], gp = [null, [], [], [], [], [], []];
-      for (let i = 0; i < vis.length; i += 3) { const t = Wd.terrain[vis[i]]; if (t > 0) gp[t].push(vis[i + 1], vis[i + 2]); }
-      for (let t = 1; t < 7; t++) { const g = gp[t]; if (!g.length) continue; c.beginPath(); for (let k = 0; k < g.length; k += 2) hexPath(c, g[k], g[k + 1], s, 1.002); c.fillStyle = TT[t]; c.fill(); }
-    }
     // grid lines: faint, and absent when the hexes are smaller than a thumb. Each shared edge is stroked once (east, south-east, south-west of a land hex, and
     // a coast edge to the sea on the other three sides), not twice: half the segments.
     const nb = nbTable();
@@ -203,6 +232,15 @@
       c.stroke();
       // sea grid (5 percent alpha): the full hexes of 5,000 sea cells cost 35-40 ms at s = 14 (ROUND3 job 4); now each shared edge once, and only when the hexes are big
       if (s >= 16) { c.strokeStyle = 'rgba(152,162,189,0.05)'; c.beginPath(); for (let i = 0; i < vis.length; i += 3) { const h = vis[i]; if (Wd.terrain[h] !== Wd.T.SEA) continue; const x = vis[i + 1], y = vis[i + 2]; for (let d = 0; d < 3; d++) { const n = nb[h * 6 + d]; if (n < 0 || Wd.terrain[n] !== Wd.T.SEA) continue; const e = EV[d]; c.moveTo(x + VX[e[0]] * s, y + VY[e[0]] * s); c.lineTo(x + VX[e[1]] * s, y + VY[e[1]] * s); } } c.stroke(); }
+    }
+    // tile bevel (ROUND 10): a light line inside the two top edges of every land hex, a dark one inside the two bottom edges, so a hex reads as a pressed tile and not a flat colour
+    if (s >= 12) {
+      c.lineWidth = Math.max(1, s * 0.035); c.lineCap = 'butt';
+      for (const [dirs, col, off] of [[[4, 5], 'rgba(255,255,255,0.13)', 0.93], [[1, 2], 'rgba(0,0,0,0.20)', 0.93]]) {
+        c.strokeStyle = col; c.beginPath();
+        for (let i = 0; i < vis.length; i += 3) { const h = vis[i]; if (Wd.terrain[h] === Wd.T.SEA) continue; const x = vis[i + 1], y = vis[i + 2]; for (const d of dirs) { const e = EV[d], a = e[0], b = e[1]; c.moveTo(x + VX[a] * s * off, y + VY[a] * s * off); c.lineTo(x + VX[b] * s * off, y + VY[b] * s * off); } }
+        c.stroke();
+      }
     }
     mk('grid');
     // terrain glyphs (P3-02): lit and shaded peaks, conifers, dune arcs, grass ticks; drawn only when a hex is big enough to read them
@@ -236,7 +274,7 @@
       c.beginPath(); c.moveTo(edges[i], edges[i + 1]); c.lineTo(edges[i + 2], edges[i + 3]);
       if (pass === 0) { c.lineWidth = Math.max(2.4, s * (kind === 1 ? 0.1 : 0.17)); c.strokeStyle = 'rgba(8,9,9,0.5)'; }
       else if (kind === 0) { c.lineWidth = Math.max(1, s * 0.05); c.strokeStyle = 'rgba(210,214,208,0.34)'; }
-      else { c.lineWidth = Math.max(1.4, s * (kind === 1 ? 0.05 : 0.095)); c.strokeStyle = lineOf(edges[i + 4], kind === 1 ? 0.6 : 0.98); }
+      else { c.lineWidth = Math.max(1.4, s * (kind === 1 ? 0.05 : 0.095)); c.strokeStyle = 'hsla(' + COAL_H + ',100%,' + (kind === 1 ? '60%,0.6)' : '64%,0.98)'); }
       c.stroke();
     }
     mk('borders');
@@ -318,7 +356,7 @@
     }
     cl.sort((a, b) => b[3] - a[3]);
     const cities = [];
-    for (const [ct, cap, co] of cl) { const sc = visible(ct.hex); for (let k = 0; k < sc.length; k += 2) { const sz = citySz(s, ct, cap), r = box(sc[k], sc[k + 1], sz * 1.35, sz * 1.35); if (!cap && hit(r)) continue; occ.push(r); cities.push([ct, cap, co, sc[k], sc[k + 1], sz]); } }
+    for (const [ct, cap, co] of cl) { const sc = visible(ct.hex); for (let k = 0; k < sc.length; k += 2) { const sz = citySz(s, ct, cap), up = s >= 9 ? sz * (0.9 + 0.5 * (ct.cls || 1)) : sz * 1.35, r = [sc[k] - sz * 1.35, sc[k + 1] - up, sc[k] + sz * 1.35, sc[k + 1] + sz * 1.0]; /* ROUND 10: the box includes the tower height, so Washington no longer builds over New York */ if (!cap && hit(r)) continue; occ.push(r); cities.push([ct, cap, co, sc[k], sc[k + 1], sz]); } }
     mk('placement');
     // resources (a small ore chip) when the map is close and nothing stands there
     if (s >= 12) for (let i = 0; i < vis.length; i += 3) {
@@ -503,7 +541,7 @@
     if (s < 8) return;
     const fs = clamp(Math.round(s * 0.46), 10, 15); c.font = '700 ' + fs + 'px "Source Sans Pro", "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const [ct, cap, co, x, y, sz] of cities) {
-      if (!cap && s < 16 && ct.cls < 3) continue;
+      if (!cap && !co && ((s < 12 && ct.cls < 4) || (s < 16 && ct.cls < 3))) continue;      // ROUND 10: label priority by zoom: capitals and yours always, towers of class 4 from s 8, class 3 from 12, the rest from 16
       const w = c.measureText(ct.name).width / 2 + 3, hh = fs * 0.62, g = sz * 1.1 + hh; let done = false;
       for (const [dx, dy] of [[0, g], [0, -g * 1.9], [w + sz * 1.9, 0], [-(w + sz * 1.9), 0]]) {
         const r = box(x + dx, y + dy, w, hh); if (hit(r)) continue; occ.push(r); done = true;
@@ -576,7 +614,7 @@
     if (!F.ready) return; const c = cv.getContext('2d'), w = cv.width, h = cv.height; c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(F.board, 0, 0, w, h);
     const sx = w / W, sy = h / TH;
-    for (let hx = 0; hx < Wd.N; hx++) { const o = Wd.owner[hx]; if (o < 0 || S.blocs[o].status !== 'coalition') continue; c.fillStyle = fillOf(o, 0.75); c.fillRect(Wd.cx(hx) * sx - sx * 0.5, Wd.cy(hx) * sy - sy * 0.5, Math.max(1.5, sx), Math.max(1.5, sy)); }
+    for (let hx = 0; hx < Wd.N; hx++) { const o = Wd.owner[hx]; if (o < 0 || S.blocs[o].status !== 'coalition') continue; c.fillStyle = ownFill(o, 'coalition', 0.8); c.fillRect(Wd.cx(hx) * sx - sx * 0.5, Wd.cy(hx) * sy - sy * 0.5, Math.max(1.5, sx), Math.max(1.5, sy)); }
     for (const f of R.forecast(S)) { c.fillStyle = COL.red; c.fillRect(Wd.cx(f.hex) * sx - 2, Wd.cy(f.hex) * sy - 2, 4, 4); }
     const v = F.view, vw = F.w / v.s * sx, vh = F.h / v.s * sy; c.strokeStyle = COL.lamp; c.lineWidth = 1.5; c.strokeRect(v.cx * sx - vw / 2, v.cy * sy - vh / 2, vw, vh);
   };

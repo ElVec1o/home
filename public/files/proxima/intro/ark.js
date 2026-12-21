@@ -78,19 +78,148 @@
     return tex(c, true);
   }
 
-  function buildArk(library) {
+
+  /* ---------- v1.02: REAL HULL (the S6 visor sits half a metre from the ring: smooth cream plastic was the worst picture of the film) ----------
+     One GPU bake, three maps: albedo, tangent normal, occlusion/roughness/metal. Built from a plate layout (rows and columns, brick-bonded, each plate its own level and tone),
+     seam grooves with a raised lip, bolt rows (some missing), micro-meteorite pits with bright rims, long scratches that cut to bare metal, paint that has chipped from the edges
+     and bolts down to a dull primer and then to bright steel, dust and soot streaks, stencil marks, and (ring only) recessed windows that line up with the emissive window map.
+     MODEL: sizes in film units (the ring tube is 0.3 across; the welder's camera is 0.4 to 0.6 from it). TUNING: every number in the shader. */
+  const HULL_FS = `precision highp float;
+varying vec2 vUv; uniform float uSeed, uSize, uLx, uLy, uWear, uNS; uniform int uOut, uNR, uWin; uniform vec3 uBase, uPrimer; uniform float uEdge[6], uCols[5], uOffs[5]; uniform sampler2D uMarks;
+float h21(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
+float pn(vec2 p, vec2 per){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+ float a=h21(mod(i,per)+uSeed), b=h21(mod(i+vec2(1,0),per)+uSeed), c=h21(mod(i+vec2(0,1),per)+uSeed), d=h21(mod(i+vec2(1,1),per)+uSeed); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+float pfbm(vec2 p, vec2 per){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ s+=a*pn(p,per); p*=2.0; per*=2.0; a*=0.5; } return s/0.9375; }
+float fb(vec2 u, float k){ vec2 per=floor(k*vec2(uLx,uLy)+0.5); return pfbm(u*per,per); }
+float fbA(vec2 u, vec2 per){ return pfbm(u*per,per); }
+struct Pn { vec2 id; vec2 l; vec2 cs; float de; float row; };
+Pn panel(vec2 u){
+ float y=1.0-u.y; int r=0; for(int k=0;k<5;k++){ if(k<uNR && y>=uEdge[k]) r=k; }
+ float y0=uEdge[r], y1=uEdge[r+1], cols=uCols[r]; float x=u.x*cols+uOffs[r]; float ci=floor(x); float cw=uLx/cols; float lx=fract(x)*cw; float rh=(y1-y0)*uLy, ly=(y-y0)*uLy;
+ Pn q; q.id=vec2(mod(ci,cols),float(r)); q.l=vec2(lx,ly); q.cs=vec2(cw,rh); q.de=min(min(lx,cw-lx),min(ly,rh-ly)); q.row=float(r); return q; }
+// bolts along the plate edges: x = dome height 0..1, y = dirt ring, z = hash
+vec3 bolts(Pn q){
+ float dx=min(q.l.x,q.cs.x-q.l.x), dy=min(q.l.y,q.cs.y-q.l.y); bool hz=dy<dx; float inset=0.016; float other=hz?dx:dy; if(other<0.024) return vec3(0.0);
+ float perp=(hz?dy:dx)-inset; float along=hz?q.l.x:q.l.y; float sp=0.046; float cell=floor(along/sp); float ca=(cell+0.5)*sp; float d=length(vec2(along-ca,perp));
+ float bid=h21(vec2(cell+q.id.x*31.0,(hz?1.0:2.0)+q.id.y*17.0+(hz?(q.l.y>q.cs.y*0.5?5.0:0.0):(q.l.x>q.cs.x*0.5?5.0:0.0))));
+ float miss=step(0.955,bid); float R=0.0062;
+ float dd0=clamp(d/R,0.0,1.0); float dome=(1.0-dd0*dd0)*(1.0-smoothstep(1.0,1.15,d/R))*(1.0-miss); float hole=miss*(1.0-smoothstep(0.0025,0.005,d));
+ float ring=smoothstep(R*1.7,R*1.0,d)*(1.0-smoothstep(R*1.0,R*0.7,d));
+ return vec3(dome-hole*0.8,ring*(1.0-miss*0.5),bid); }
+// windows (ring only): x = glass, y = frame, matching the emissive window map of intro/ark.js (20 windows per tile, 3 rows)
+vec2 wins(vec2 u){ if(uWin==0) return vec2(0.0); float fx=u.x*20.0; float k=floor(fx-0.156); float c=fx-(k+0.156); float yy=(1.0-u.y)*256.0-78.0; float r=floor(yy/38.0); float ly=yy-38.0*r;
+ if(r<0.0||r>2.0) return vec2(0.0); float wxU=0.703/20.0*uLx, wyU=15.0/256.0*uLy; float lxU=c/20.0*uLx, lyU=ly/256.0*uLy;
+ float dxm=min(lxU,wxU-lxU), dym=min(lyU,wyU-lyU); float dd=min(dxm,dym); float inside=step(0.0,dd);
+ float glass=inside*smoothstep(0.0015,0.005,dd); float frame=(1.0-smoothstep(0.0,0.005,abs(dd+0.004)))*0.9;
+ return vec2(glass,frame); }
+// scratches: random segments in a coarse grid, thin and bright (bare metal)
+float scr(vec2 u, float cell, float len, float wid, float seed){
+ vec2 G=floor(vec2(uLx,uLy)/cell+0.5); vec2 q=u*G, ic=floor(q); vec2 P=u*vec2(uLx,uLy); float m=0.0;
+ for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 c=ic+vec2(float(i),float(j)); vec2 cm=mod(c,G); vec2 r=h22(cm+seed+uSeed); if(r.x>0.55) continue;
+  vec2 ctr=(c+0.15+0.7*h22(cm+seed*3.0+uSeed+7.0))/G*vec2(uLx,uLy); float a=h21(cm+seed*5.0)*6.2832; vec2 dr=vec2(cos(a),sin(a)); float L=len*(0.4+0.6*h21(cm+seed*7.0));
+  vec2 dpv=P-ctr; vec2 pw=dpv; // wrap across the tile
+  pw=vec2(pw.x-uLx*floor(pw.x/uLx+0.5), pw.y-uLy*floor(pw.y/uLy+0.5)); float t=clamp(dot(pw,dr),-L*0.5,L*0.5); float dd=length(pw-dr*t);
+  m=max(m,(1.0-smoothstep(wid*0.3,wid,dd))*(0.4+0.6*h21(cm+seed*11.0))); }
+ return m; }
+// pits: micrometeorite craters, dark bowl with a bright raised rim
+vec2 pits(vec2 u, float G0, float rmax, float seed){
+ vec2 G=floor(vec2(uLx,uLy)/G0+0.5); vec2 q=u*G, ic=floor(q), fp=fract(q); float bowl=0.0, rim=0.0;
+ for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 cid=mod(ic+g,G); vec2 r=h22(cid+seed+uSeed); if(r.x>0.32) continue; vec2 o=0.2+0.6*h22(cid+seed*2.0+uSeed);
+  vec2 dv=(g+o-fp)/G*vec2(uLx,uLy); float R=rmax*(0.25+0.75*h21(cid+seed*4.0)); float d=length(dv); bowl=max(bowl,smoothstep(R,R*0.2,d)); rim=max(rim,exp(-pow((d-R*1.05)/(R*0.22),2.0))*0.8); }
+ return vec2(bowl,rim); }
+struct Sf { float h; float seam; float lip; float chip; float bare; float bolt; float ring; float sc; float pit; float rimP; float glass; float frame; float edgeW; Pn q; };
+Sf surf(vec2 u){
+ Sf s; Pn q=panel(u); s.q=q; vec3 b=bolts(q); vec2 w=wins(u); vec2 pt=pits(u,0.09,0.0042,3.0); vec2 pt2=pits(u,0.035,0.0018,9.0);
+ float sc1=scr(u,0.24,0.34,0.0034,2.0), sc2=scr(u,0.07,0.09,0.0016,6.0); s.sc=max(sc1*0.9,sc2*0.7);
+ s.seam=1.0-smoothstep(0.0,0.0042,q.de); s.lip=0.5*exp(-pow((q.de-0.0075)/0.0035,2.0)); s.edgeW=exp(-q.de/0.016);
+ float lvl=(h21(q.id*1.7+q.row*5.0+uSeed)-0.5)*1.7;
+ float ch=fb(u,24.0)*0.52+fb(u,80.0)*0.22+s.edgeW*0.40+b.y*0.08+(fb(u,5.0)-0.5)*0.3+s.sc*0.18; float wr=0.12*uWear;
+ s.chip=smoothstep(0.69-wr,0.74-wr,ch); s.bare=smoothstep(0.80-wr,0.84-wr,ch+0.05*s.sc);
+ s.bolt=b.x; s.ring=b.y; s.pit=max(pt.x,pt2.x); s.rimP=max(pt.y,pt2.y); s.glass=w.x; s.frame=w.y;
+ float h=lvl-3.2*s.seam+0.8*s.lip+(fb(u,3.0)-0.5)*0.9+1.0*s.bolt-0.55*s.chip-0.35*s.bare-1.1*s.pit+0.25*s.rimP-0.9*s.sc*0.5-3.4*s.glass+0.9*s.frame
+  +(pn(u*vec2(uLx,uLy)*90.0,floor(vec2(uLx,uLy)*90.0))-0.5)*0.18+(pn(u*vec2(uLx,uLy)*28.0,floor(vec2(uLx,uLy)*28.0))-0.5)*0.35;
+ s.h=h; return s; }
+void main(){
+ vec2 u=vUv;
+ if(uOut==1){ float e=1.0/uSize; float hx=surf(u+vec2(e,0.0)).h-surf(u-vec2(e,0.0)).h, hy=surf(u+vec2(0.0,e)).h-surf(u-vec2(0.0,e)).h; float tx=uLx/uSize*2.0, ty=uLy/uSize*2.0;
+  vec3 n=normalize(vec3(-hx*0.001/tx*uNS,-hy*0.001/ty*uNS,1.0)); gl_FragColor=vec4(n*0.5+0.5,1.0); return; }
+ Sf s=surf(u); Pn q=s.q; vec2 P=u*vec2(uLx,uLy);
+ // paint: plate tone and tint, sun-bleach and dirt in large patches, soot streaks along the ring
+ float tone=0.78+0.44*h21(q.id*2.3+q.row*3.0+uSeed*1.3); vec3 paint=uBase*tone*mix(vec3(1.0),vec3(1.04,1.0,0.93),h21(q.id+q.row*9.0+4.0));
+ paint*=0.62+0.62*fb(u,2.0); paint*=0.80+0.34*fb(u,12.0); paint*=0.88+0.24*fb(u,35.0);
+ float stk=smoothstep(0.50,0.82,fbA(u,floor(vec2(3.0,34.0)*vec2(uLx,uLy)/1.8+0.5)+vec2(0.0,0.0)))*(0.5+0.5*fb(u,6.0));
+ vec3 mk=vec3(0.0); float mka=0.0; { vec4 m4=texture2D(uMarks,u); mk=m4.rgb; mka=m4.a; }
+ paint=mix(paint,mk,mka*0.92*(1.0-0.75*s.chip));
+ paint*=1.0-0.42*stk; paint=mix(paint,vec3(0.10,0.075,0.055),0.16*s.ring*(0.5+0.5*h21(q.id+s.q.l)));       // dirt round the bolts, a little rust in it
+ float rustS=smoothstep(0.62,0.9,fb(u,16.0))*s.edgeW; paint=mix(paint,vec3(0.30,0.14,0.07),rustS*0.5);
+ paint*=1.0-0.62*s.seam; paint*=1.0-0.22*s.pit; paint+=0.025*s.rimP*(1.0-s.chip);
+ vec3 prim=uPrimer*(0.7+0.6*fb(u,50.0)); vec3 steel=vec3(0.50,0.51,0.53)*(0.75+0.45*fb(u,90.0))*(0.85+0.3*pn(u*vec2(uLx,uLy)*300.0,floor(vec2(uLx,uLy)*300.0)));
+ vec3 col=mix(paint,prim,s.chip); col=mix(col,steel,s.bare); col=mix(col,vec3(0.78,0.78,0.8),s.sc*0.55*(1.0-s.bare*0.5));
+ col=mix(col,vec3(0.012,0.016,0.024),s.glass); col=mix(col,col*0.55,s.frame*0.5);
+ float ao=clamp(1.0-0.55*s.seam-0.25*s.pit-0.35*s.glass-0.18*s.ring,0.2,1.0); col*=ao;
+ float rough=mix(0.52+0.22*fb(u,10.0)+0.12*stk,0.82,s.chip); rough=mix(rough,0.34+0.2*fb(u,60.0),s.bare); rough=mix(rough,0.3,s.sc*0.7); rough=mix(rough,0.12,s.glass); rough=mix(rough,0.86,s.seam*0.8);
+ float met=mix(0.05,0.35,s.chip); met=mix(met,0.92,s.bare); met=mix(met,0.8,s.sc*0.6); met=mix(met,0.0,s.glass);
+ if(uOut==0) gl_FragColor=vec4(clamp(col,0.0,1.0),1.0); else gl_FragColor=vec4(ao,clamp(rough,0.05,1.0),clamp(met,0.0,1.0),1.0); }`;
+  /* bakes one hull tile set: {map (sRGB), normal, orm}. o: base, primer, lx, ly (physical size of the tile), rows (edges from the top, cols, offsets), size, wear, win, marks (canvas), seed */
+  const hex3 = h => new T.Vector3(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);      // raw sRGB triple: the maps carry sRGB values and say so
+  function hullBake(renderer, o) {
+    const size = o.size || 1024, mk = (out, srgb, aniso) => {
+      const rt = new T.WebGLRenderTarget(size, size, { type: T.UnsignedByteType, format: T.RGBAFormat, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false });
+      rt.texture.wrapS = rt.texture.wrapT = T.RepeatWrapping; rt.texture.anisotropy = Math.min(aniso, renderer.capabilities.getMaxAnisotropy()); if (srgb) rt.texture.colorSpace = T.SRGBColorSpace;
+      const E = o.edges.slice(), C = o.cols.slice(), F = o.offs.slice(); while (E.length < 6) E.push(1); while (C.length < 5) C.push(1); while (F.length < 5) F.push(0);
+      const mat = new T.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: HULL_FS, depthTest: false, depthWrite: false,
+        uniforms: { uSeed: { value: o.seed || 3.3 }, uSize: { value: size }, uLx: { value: o.lx }, uLy: { value: o.ly }, uWear: { value: o.wear == null ? 1 : o.wear }, uNS: { value: o.ns || 1.0 }, uOut: { value: out }, uNR: { value: o.cols.length }, uWin: { value: o.win ? 1 : 0 },
+          uBase: { value: hex3(o.base) }, uPrimer: { value: hex3(o.primer || 0x3a342c) }, uEdge: { value: E }, uCols: { value: C }, uOffs: { value: F }, uMarks: { value: o.marks } } });
+      const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat), sc = new T.Scene(); sc.add(quad); const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(prev); quad.geometry.dispose(); mat.dispose(); return rt;
+    };
+    return { map: mk(0, true, 8).texture, normal: mk(1, false, 8).texture, orm: mk(2, false, 8).texture };
+  }
+  /* stencil marks for a tile (white paint, yellow hazard, red): panel numbers, arrows, a keep-out, in the studio sign font. Drawn on the tile in tile fractions. */
+  function hullMarks(list, w, h) {
+    const [c, g] = canvas(w, h); g.clearRect(0, 0, w, h);
+    for (const m of list) {
+      g.save(); g.translate(m.x * w, m.y * h); g.fillStyle = m.c || 'rgb(226,224,212)'; const px = m.s * h; g.font = window.Shell && Shell.font ? Shell.font.sign(px, 700) : `700 ${px}px "Barlow Semi Condensed", Impact, sans-serif`;
+      if (g.letterSpacing !== undefined) g.letterSpacing = (px * 0.1) + 'px'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (m.hz) { g.fillRect(-m.hz * w * 0.5, -px * 0.5, m.hz * w, px); g.fillStyle = 'rgba(20,20,22,0.95)'; for (let k = -12; k < 14; k++) { g.beginPath(); g.moveTo((k * 0.0165 - 0.006) * w, px * 0.5); g.lineTo((k * 0.0165 + 0.006) * w, px * 0.5); g.lineTo((k * 0.0165 + 0.018) * w, -px * 0.5); g.lineTo((k * 0.0165 + 0.006) * w, -px * 0.5); g.fill(); } }
+      else g.fillText(m.t, 0, 0);
+      g.restore();
+    }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+
+  function buildArk(library, opts) {
     lib = library; T = lib.T;
     const g = new T.Group(), M = [], mat = (o) => { const m = new T.MeshStandardMaterial(o); M.push(m); return m; };
     const white = panels('#c9c8c0', 3, 4), grey = panels('#8d9094', 8, 8), dark = panels('#45484c', 21, 4), fo = foil(4);
-    const hullW = mat({ map: white.map, roughnessMap: white.rough, bumpMap: white.bump, bumpScale: 1.2, metalness: 0.25, roughness: 1 });
-    const hullG = mat({ map: grey.map, roughnessMap: grey.rough, bumpMap: grey.bump, bumpScale: 1.2, metalness: 0.5, roughness: 1 });
-    const hullD = mat({ map: dark.map, roughnessMap: dark.rough, bumpMap: dark.bump, bumpScale: 1.2, metalness: 0.5, roughness: 1 });
+    const GR = opts && opts.renderer, phoneQ = !!(window.Mobile && window.Mobile.phone);
+    let hullW, hullG, hullD, HR = null;
+    if (GR) {      // v1.02: real hull (GPU bake). Without a renderer (the games that reuse this model) the old canvas panels stay.
+      const rows4 = { edges: [0, 0.25, 0.5, 0.75, 1], cols: [4, 4, 4, 4], offs: [0, 0.5, 0, 0.5] };
+      const mkW = hullMarks([{ t: 'A-02', x: 0.13, y: 0.12, s: 0.05 }, { t: 'NO STEP', x: 0.63, y: 0.62, s: 0.04 }, { t: 'B-11', x: 0.38, y: 0.87, s: 0.05 }], 1024, 1024), mkD = hullMarks([{ t: 'D-07', x: 0.38, y: 0.37, s: 0.05 }], 1024, 1024);
+      HR = { white: hullBake(GR, Object.assign({ base: 0xb4b2a9, primer: 0x3a3329, lx: 1, ly: 1, size: phoneQ ? 512 : 1024, wear: 0.9, seed: 3.3, marks: mkW }, rows4)), dark: hullBake(GR, Object.assign({ base: 0x454950, primer: 0x242220, lx: 1, ly: 1, size: phoneQ ? 512 : 1024, wear: 1.1, seed: 8.1, marks: mkD }, rows4)) };
+      const hm = (B, o) => mat(Object.assign({ map: B.map, normalMap: B.normal, normalScale: new T.Vector2(1, 1), roughnessMap: B.orm, metalnessMap: B.orm, metalness: 1, roughness: 1 }, o || {}));
+      hullW = hm(HR.white); hullG = hm(HR.white, { color: 0x8a8e94 }); hullD = hm(HR.dark);
+    } else {
+      hullW = mat({ map: white.map, roughnessMap: white.rough, bumpMap: white.bump, bumpScale: 1.2, metalness: 0.25, roughness: 1 });
+      hullG = mat({ map: grey.map, roughnessMap: grey.rough, bumpMap: grey.bump, bumpScale: 1.2, metalness: 0.5, roughness: 1 });
+      hullD = mat({ map: dark.map, roughnessMap: dark.rough, bumpMap: dark.bump, bumpScale: 1.2, metalness: 0.5, roughness: 1 });
+    }
+    const uvs = (g, a, b) => { const uv = g.attributes.uv; if (GR) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * a, uv.getY(i) * b); return g; };
     const gold = mat({ map: fo.map, bumpMap: fo.bump, bumpScale: 1.1, metalness: 0.55, roughness: 0.52, color: 0xdccaa0 });      // foil, not a mirror: at metalness 0.95 it reflected the fill and bloomed like a lamp
     const steel = mat({ color: 0x777a7d, metalness: 0.9, roughness: 0.42 });
     const copper = mat({ color: 0xa8683c, metalness: 0.95, roughness: 0.34 });
     const radT = radiator(), rad = mat({ map: radT.map, bumpMap: radT.bump, bumpScale: 1.4, color: 0xa8aaac, metalness: 0.3, roughness: 0.62, side: T.DoubleSide });
     const win = windows(), plate = panels('#7b7e82', 17, 4); plate.bump.repeat.set(26, 3); plate.rough.repeat.set(26, 3);
-    const ringM = mat({ map: win.map, emissiveMap: win.emissive, emissive: 0xffffff, emissiveIntensity: 1.3, bumpMap: plate.bump, bumpScale: 1.6, roughnessMap: plate.rough, metalness: 0.55, roughness: 1 });      // plate seams and rivets on the hull of the ring, for the camera that sits half a metre from it
+    let ringM;
+    if (GR) {      // the ring: one tile is 1/8 of the ring long and the whole tube round (windows: 20 per tile, matching the emissive map's 160), five rows: plate, rail, window band, rail, plate
+      const mkR = hullMarks([{ t: 'R4-07', x: 0.125, y: 0.135, s: 0.05 }, { t: 'AFT >>', x: 0.625, y: 0.135, s: 0.04 }, { t: 'NO STEP', x: 0.25, y: 0.92, s: 0.04 }, { x: 0.75, y: 0.92, s: 0.04, hz: 0.2 }, { t: 'R4-08', x: 0.875, y: 0.135, s: 0.03 }], 1024, 1024);
+      const RB = hullBake(GR, { base: 0x6c6e72, primer: 0x2a241c, lx: 2 * Math.PI * 2.25 / 8, ly: 2 * Math.PI * 0.3, size: phoneQ ? 1024 : 2048, wear: 1.0, seed: 5.7, win: true, ns: 1.0, marks: mkR,
+        edges: [0, 0.27, 0.31, 0.80, 0.84, 1], cols: [4, 1, 4, 1, 4], offs: [0, 0, 0, 0, 0.5] });
+      for (const tx of [RB.map, RB.normal, RB.orm]) tx.repeat.set(8, 1);
+      HR = HR || {}; HR.ring = RB;
+      ringM = mat({ map: RB.map, normalMap: RB.normal, normalScale: new T.Vector2(1, 1), roughnessMap: RB.orm, metalnessMap: RB.orm, metalness: 1, roughness: 1, emissiveMap: win.emissive, emissive: 0xffffff, emissiveIntensity: 1.3 });
+    } else ringM = mat({ map: win.map, emissiveMap: win.emissive, emissive: 0xffffff, emissiveIntensity: 1.3, bumpMap: plate.bump, bumpScale: 1.6, roughnessMap: plate.rough, metalness: 0.55, roughness: 1 });      // plate seams and rivets on the hull of the ring, for the camera that sits half a metre from it
     const shade = (m) => { m.castShadow = m.receiveShadow = true; return m; };
     const add = (geo, m, x, y, z, parent) => { const o = shade(new T.Mesh(geo, m)); o.position.set(x, y, z); (parent || g).add(o); return o; };
     const cyl = (r0, r1, len, seg) => { const q = new T.CylinderGeometry(r0, r1, len, seg || 40); q.rotateX(Math.PI / 2); return q; };
@@ -103,7 +232,7 @@
 
     // habitat modules (white painted), nose side
     const roundBox = (w, h, d, r) => new lib.RoundedBoxGeometry(w, h, d, 3, r);
-    add(roundBox(0.9, 0.9, 1.5, 0.08), hullW, 0, 0, -3.0); add(roundBox(0.8, 0.8, 1.1, 0.08), hullG, 0, 0, -1.9);
+    add(uvs(roundBox(0.9, 0.9, 1.5, 0.08), 1, 1), hullW, 0, 0, -3.0); add(uvs(roundBox(0.8, 0.8, 1.1, 0.08), 1, 1), hullG, 0, 0, -1.9);
     add(cyl(0.34, 0.34, 0.5, 24), steel, 0, 0, -0.9);
     // spin ring and spokes
     const ring = new T.Group(); ring.position.z = -0.9; g.add(ring);
@@ -125,10 +254,10 @@
       add(new T.CylinderGeometry(0.05, 0.05, 0.16, 10), steel, x, y, zc + 0.9 * 0.97 + 0.06).rotation.x = Math.PI / 2;     // the fill valve on the aft dome
     }
     // reactor and shadow shield, then the nozzle with its magnetic coils (a drive that hangs together: shield, reactor with cooling fins, thrust frame, coils on the bell, coolant lines to the radiators)
-    add(cyl(0.55, 0.55, 1.2, 40), hullW, 0, 0, 3.55);
-    add(cyl(0.9, 0.9, 0.08, 48), hullD, 0, 0, 2.9); add(new T.TorusGeometry(0.9, 0.035, 8, 64), steel, 0, 0, 2.9);
+    add(uvs(cyl(0.55, 0.55, 1.2, 40), 3.5, 1.2), hullW, 0, 0, 3.55);
+    add(uvs(cyl(0.9, 0.9, 0.08, 48), 5, 0.3), hullD, 0, 0, 2.9); add(new T.TorusGeometry(0.9, 0.035, 8, 64), steel, 0, 0, 2.9);
     for (let k = 0; k < 6; k++) add(cyl(0.64, 0.64, 0.035, 36), steel, 0, 0, 3.05 + k * 0.17);                      // cooling fins on the reactor
-    add(cyl(0.585, 0.585, 0.22, 36), hullD, 0, 0, 3.98);
+    add(uvs(cyl(0.585, 0.585, 0.22, 36), 3.6, 0.3), hullD, 0, 0, 3.98);
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, st = add(new T.CylinderGeometry(0.03, 0.03, 1.0, 8), steel, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 2.45); st.rotation.x = Math.PI / 2; }      // shield struts to the spine
     const nz = [new T.Vector2(0.28, 0), new T.Vector2(0.3, 0.1), new T.Vector2(0.4, 0.5), new T.Vector2(0.62, 0.95), new T.Vector2(0.95, 1.4), new T.Vector2(1.08, 1.5)];
     const nlg = new T.LatheGeometry(nz, 48); nlg.rotateX(Math.PI / 2); const noz = add(nlg, copper, 0, 0, 4.1); noz.material.side = T.DoubleSide;
@@ -169,7 +298,7 @@ void main(){
     }
     // dust shield: a heavy ablative cone on a long boom
     add(cyl(0.04, 0.04, 1.6, 8), steel, 0, 0, -4.1);
-    const cone = add(new T.ConeGeometry(1.35, 1.2, 64, 1, true).rotateX(-Math.PI / 2), hullD, 0, 0, -4.75); cone.material = mat({ map: dark.map, bumpMap: dark.bump, bumpScale: 3, roughness: 0.95, metalness: 0.2, side: T.DoubleSide });
+    const cone = add(uvs(new T.ConeGeometry(1.35, 1.2, 64, 1, true).rotateX(-Math.PI / 2), 8, 1.3), hullD, 0, 0, -4.75); cone.material = GR ? mat({ map: HR.dark.map, normalMap: HR.dark.normal, roughnessMap: HR.dark.orm, metalnessMap: HR.dark.orm, metalness: 0.9, roughness: 1, side: T.DoubleSide }) : mat({ map: dark.map, bumpMap: dark.bump, bumpScale: 3, roughness: 0.95, metalness: 0.2, side: T.DoubleSide });
     // lettering on the lead module and a hazard stripe
     const dec = new T.Mesh(new T.PlaneGeometry(1.0, 0.26), new T.MeshBasicMaterial({ map: lettering('PROXIMA', 512, 140), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     dec.position.set(0.0, 0.452, -3.0); dec.rotation.x = -Math.PI / 2; g.add(dec);

@@ -224,7 +224,7 @@
     { // ROUND4 (Hard and Cruel): scripted crises. Every announced one is a row with its countdown, what it does, what it costs to prepare and the free answer; then what is still hurting.
       const at = S.pending.length ? 1 : 0, ci = R.crisisInfo(S).filter((c) => c.state === 'open').sort((x, y) => x.left - y.left);
       ci.forEach((c, k) => items.splice(at + k, 0, { t: 'CRISIS in ' + c.left + ' q: ' + c.title + '. If it hits: ' + c.pen + '. Prepare for ' + c.cost + ' Industry out of income' + (c.pcs ? ' and ' + c.pcs + ' Capital' : '') + (c.ok ? ', or reach ' + c.ok + ' (now ' + c.now + ')' : '') + '.', lab: 'Prepare', go: () => { if (R.crisisPrepare(S, c.key)) { app.say('Prepared. ' + c.cost + ' Industry will come out of income.'); } else app.say('You need ' + c.pcs + ' Capital for that.'); app.refresh(); } }));
-      const hurt = (S.slump || []).filter((x) => x.until > S.turn).map((x) => ({ famine: 'famine', grid: 'grid failure', plague: 'plague' })[x.key] + ' (output ' + Math.round((x.prod - 1) * 100) + '%' + (x.kp < 1 ? ', Knowledge ' + Math.round((x.kp - 1) * 100) + '%' : '') + ' until Q' + R.dateOf(x.until).q + ' ' + R.dateOf(x.until).year + ')');
+      const hurt = (S.slump || []).filter((x) => x.until > S.turn && x.prod <= 1 && x.key !== 'deal').map((x) => ({ famine: 'famine', grid: 'grid failure', plague: 'plague' })[x.key] + ' (output ' + Math.round((x.prod - 1) * 100) + '%' + (x.kp < 1 ? ', Knowledge ' + Math.round((x.kp - 1) * 100) + '%' : '') + ' until Q' + R.dateOf(x.until).q + ' ' + R.dateOf(x.until).year + ')');
       if (hurt.length) items.splice(at + ci.length, 0, { t: 'Still hurting: ' + hurt.join('; ') + '.', lab: '', go: null });
       if ((S.debt || 0) > 0.5) items.splice(at + ci.length + (hurt.length ? 1 : 0), 0, { t: 'Crisis levy: ' + Math.round(S.debt) + ' Industry is still taken from income before it reaches the pool.', lab: '', go: null });
     }
@@ -323,7 +323,10 @@
   function autoUnits() { const S = app.S; if (S.autoQueue) queueEmpty(S); if (S.autoNew) for (const u of S.units) if (!u.build && !u.route && !u.auto && !u.path.length) u.auto = true; for (const u of S.units) if (u.auto && window.ExodusBots) { try { ExodusBots.unit(S, u, 'sensible'); u.auto = true; } catch (e) { u.auto = false; } } }
   function openPending() {
     const S = app.S; if (!S.pending.length || app.over) return false; if (!$('sheet-event').hidden) return true;
-    const ev = S.pending[0]; sfx(/^crisis_/.test(ev.key || '') ? 'alarm' : 'ask'); UI.showEvent(S, ev, (res, ev2) => {
+    const ev = S.pending[0], eta0 = ev.deal ? R.arkReport(S).eta : null, own0 = ev.deal ? { ind: S.ind, pc: S.pc } : null; sfx(/^crisis_/.test(ev.key || '') ? 'alarm' : 'ask'); UI.showEvent(S, ev, (res, ev2, pick) => {
+      if (ev2.deal) { try {      // ROUND 10: the toast says what was bought, and the Ark ETA whenever a design exists (it used to need the yard in orbit, so it never showed in the first half of the game)
+        const eta1 = R.arkReport(S).eta, op = ev2.options[pick] || {}, got = (UI.fxLine(op.fx) || '').replace(/^Effect: /, '').replace(/\.$/, ''), etaTxt = eta0 != null && eta1 != null ? (eta0 === eta1 ? 'Ark ETA unchanged at ' + eta1 + ' quarters. ' : 'Ark ETA ' + eta0 + ' to ' + eta1 + ' quarters. ') : '';
+        app.mileAt = S.turn; toast('DEAL DONE  ' + (op.label ? op.label + (got ? ': ' + got + '. ' : '. ') : '') + etaTxt + 'Industry ' + Math.round(own0.ind) + ' to ' + Math.round(S.ind) + ', Capital ' + Math.round(own0.pc) + ' to ' + Math.round(S.pc) + '.', 7000); } catch (e) { /* none */ } }
       note('decided'); if (res && ev2.kind === 'neg') { /* rules.js already logs the join or the refusal; a second line here printed it twice */ if (res.win) { F.addAnim('ping', Wd.BLOCS[res.bloc].capHex, 1, 1.5); } }
       app.refresh(); if (!openPending()) { if (app.running) loopRun(); }
     }); return true;
@@ -463,12 +466,14 @@
   }
   function kside() {
     const S = app.S, el = $('kside'); el.innerHTML = ''; const id = K.sel; if (!id) return; const n = D.NODE[id], k = S.know[id], cost = R.nodeCost(S, id), bl = R.nodeBlockers(S, id), on = S.active.indexOf(id) >= 0, need = R.USE_NEED[Math.min(3, k.lvl)];
-    $('k-sub').textContent = Math.round(S.d.kp) + ' KP per quarter, ' + R.slotsUsed(S) + ' of 3 nodes on' + (S.active.length > R.slotsUsed(S) ? ' (' + (S.active.length - R.slotsUsed(S)) + ' waiting for use)' : '');
+    $('k-sub').textContent = !(S.d.labs > 0) && !S.active.length ? 'No laboratory yet: build one first, then everything here opens' : Math.round(S.d.kp) + ' KP per quarter, ' + R.slotsUsed(S) + ' of 3 nodes on' + (S.active.length > R.slotsUsed(S) ? ' (' + (S.active.length - R.slotsUsed(S)) + ' waiting for use)' : '');
     const b = h('div', null, h('p', null, n.note), UI.kv('Domain', n.domain), UI.kv('Understanding', D.UNDERSTANDING[k.lvl] + (k.lvl < 4 ? ' (next: ' + D.UNDERSTANDING[k.lvl + 1] + ')' : '')), k.lvl < 4 ? UI.kv('Knowledge', Math.floor(k.kp) + ' / ' + cost) : null, k.lvl < 4 ? UI.meter(k.kp / cost, 'want') : null,
       k.lvl < 4 && need ? UI.kv('Use', Math.min(Math.floor(k.use), need) + ' / ' + need + ' quarters', k.use >= need ? 'ok' : 'want') : null, n.req.length ? UI.kv('Needs', n.req.map((r) => D.NODE[r].name + ' ' + (S.know[r].lvl >= (k.lvl >= 2 ? 2 : 1) ? '' : '(missing)')).join(', ')) : null);
     // P1-10: say what the block means. A node that is switched on but blocked is PAUSED: it takes no Knowledge and resumes by itself when the missing thing exists.
     const real = bl.filter((x) => x !== 'Mastered');
-    if (real.length) b.appendChild(h('div', { class: 'banner warn' }, (on ? 'Paused: ' : 'Cannot start: ') + real.join('; ') + '.' + (on ? ' It takes no Knowledge until then and resumes by itself. Stop it to free the slot.' : '')));
+    const needLab = real.some((x) => /lab/i.test(x)) && !(S.d.labs > 0);      // ROUND 8: the first look at the map was a wall of BLOCKED with no way out
+    if (real.length && needLab && !on) b.appendChild(h('div', { class: 'banner warn' }, 'Nothing starts until a laboratory stands: select the Engineer, Build, Laboratory (about 3 quarters).', h('div', { class: 'btnrow' }, h('button', { class: 'primary', onclick: () => $('k-close').click() }, 'Close and build it'))));
+    else if (real.length) b.appendChild(h('div', { class: 'banner warn' }, (on ? 'Paused: ' : 'Cannot start: ') + real.join('; ') + '.' + (on ? ' It takes no Knowledge until then and resumes by itself. Stop it to free the slot.' : '')));
     const use = D.USE && Object.entries(D.USE).filter(([imp, nodes]) => (Array.isArray(nodes) ? nodes : []).includes(id)).map(([imp]) => imp); if (use && use.length) b.appendChild(h('p', { class: 'hint' }, 'Rises with use: ' + use.join(', ') + ' in running order.'));
     b.appendChild(h('div', { class: 'btnrow' }, h('button', { 'data-g': 'research', class: on ? '' : 'primary', disabled: k.lvl >= 4 || (!on && (bl.length || R.slotsUsed(S) >= 3)), tip: k.lvl >= 4 ? 'Already mastered.' : on ? 'Switch this project off and free its slot.' : bl.length ? 'Cannot start: ' + bl.join('; ') + '.' : R.slotsUsed(S) >= 3 ? 'Three projects are already on. Stop one first.' : 'Switch this project on: it takes Knowledge each quarter.', onclick: () => { K.toggle(id); app.refresh(); } }, on ? 'Stop research' : R.slotsUsed(S) >= 3 ? 'Three already on' : 'Research')));
     el.appendChild(h('div', { class: 'plate' }, h('h2', null, n.name, h('em', null, ({ done: 'Mastered', use: 'Waits for use', active: 'Researching', paused: 'Paused', blocked: 'Blocked', locked: 'Locked', ready: 'Ready' })[K.status(S, id)] || '')), h('div', { class: 'in' }, b)));
@@ -608,14 +613,22 @@
   }
   function setModeSafe(m) { if (app.stage) setMode(m); else { document.body.classList.add('mode-flat'); } }
   function wireTitle() {
-    $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; if (!$('newbox').hidden) $('m-go').scrollIntoView({ block: 'nearest' }); };
+    // ROUND 9: Quick start begins at once (Standard, seed 7, the guide as the player last left it, on for a new player); More options opens the form that Quick start used to open
+    $('m-more').onclick = () => { $('newbox').hidden = !$('newbox').hidden; $('m-more').setAttribute('aria-expanded', String(!$('newbox').hidden)); if (!$('newbox').hidden) $('m-go').scrollIntoView({ block: 'nearest' }); };
+    $('m-new').onclick = () => {
+      app.wantGuide = ExodusGuide.wanted();
+      const go = () => { clearSave(); newGame({ pkg: 'standard', difficulty: 'standard', seed: 7 }); }, sv = loadSave();
+      if (!sv) return go();
+      Shell.sheet('Replace the saved game?', '<p>A game is saved (' + R.dateStr(sv.turn) + '). Quick start replaces it, and it cannot be brought back.</p><div class="btnrow" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="ng-no" class="primary">Keep my saved game</button><button id="ng-go">Replace it and begin</button></div>');
+      $('ng-no').onclick = () => Shell.closeSheet(); $('ng-go').onclick = () => { Shell.closeSheet(); go(); };
+    };
     const packs = $('packs'); packs.innerHTML = '';
     for (const id of Object.keys(D.PACKAGES)) { const p = D.PACKAGES[id]; const b = h('button', { class: id === pkgSel ? 'on' : '', 'data-id': id, onclick: () => { pkgSel = id; [...packs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); $('diffrow').hidden = !p.diffs; } }, p.name, h('small', null, p.blurb)); packs.appendChild(b); }
     const diffs = $('diffs'); diffs.innerHTML = ''; for (const id of Object.keys(D.DIFF)) { const d = D.DIFF[id]; diffs.appendChild(h('button', { class: id === diffSel ? 'on' : '', 'data-id': id, tip: d.years + ' years of warning' + (d.crisis ? '. Boarding Day comes ' + d.crisis.grace + ' quarters after the first impact. ' + d.crisis.list.length + ' scripted crises, each announced ' + d.crisis.lead + ' quarters ahead.' : ''), onclick: () => { diffSel = id; [...diffs.children].forEach((c) => c.classList.toggle('on', c.dataset.id === id)); diffNote(); } }, d.name, h('small', { class: 'yrs' }, d.years + ' yr'))); }
     function diffNote() { const d = D.DIFF[diffSel], n = $('diffnote'); if (n && d) n.textContent = d.blurb; }       // round 5: the tooltip never shows on a phone and nobody read it; the line under the row says what the choice means
     diffNote();
     $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 99999); };
-    $('g-guide').checked = ExodusGuide.wanted(); $('m-new').addEventListener('click', () => { $('g-guide').checked = ExodusGuide.wanted(); });
+    $('g-guide').checked = ExodusGuide.wanted(); $('m-more').addEventListener('click', () => { $('g-guide').checked = ExodusGuide.wanted(); });
     $('m-go').onclick = () => {
       app.wantGuide = $('g-guide').checked; ExodusGuide.setWanted(app.wantGuide);
       const go = () => { clearSave(); newGame({ pkg: pkgSel, difficulty: D.PACKAGES[pkgSel].diffs ? diffSel : undefined, seed: +$('seed').value || 7 }); }, sv = loadSave();

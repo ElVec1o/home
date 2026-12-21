@@ -19,7 +19,7 @@
   const SHOT_IDS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'TT'];
   const SHOTS = [];                        // filled once the score is loaded: [{id, t0, dur}]
   let END = 101;
-  const FADES = { S1: [0.9, 0.6], S2: [0.45, 0.7], S3: [0.7, 0.0], S4: [0.0, 0.5], S5: [0.45, 0.9], S6: [0.7, 0.0], S7: [0.0, 0.6], S8: [0.7, 0], TT: [0, 1.3] };      // [in, out] seconds of black
+  const FADES = { S1: [0.35, 0.12], S2: [0.15, 0.7], S3: [0.7, 0.0], S4: [0.0, 0.5], S5: [0.45, 0.9], S6: [0.7, 0.0], S7: [0.0, 0.6], S8: [0.7, 0], TT: [0, 1.3] };      // [in, out] seconds of black
   const TAGS = { S1: 'SURVEY LOG', S2: 'VISITOR  /  IRON-NICKEL  /  SPIN 9.0 MIN  /  TIME-LAPSE X60', S3: 'EARTH ORBIT  /  IMPACT CORRIDOR', S4: 'SEAM FAILURE  /  FRAGMENT TRAIN', S5: 'ORBITAL STATION  /  NIGHT PASS', S6: 'ARK YARD  /  RING 4  /  EVA 2', S7: 'MAIN DRIVE  /  BURN', S8: 'PROXIMA b  /  ORBIT', TT: '' };
 
   let root = null, st = null, T = null, lib = null, tex = null, scene = null, cam = null, built = false;
@@ -187,44 +187,103 @@ void main(){ vec3 d=uRot*normalize(vP); vec2 uv=vec2(atan(d.z,d.x)/6.2831853+0.5
     const group = new T.Group(), R0 = 40, noise = Gfx.NOISE.replace('i<6', 'i<5');
     const u = { uSun: { value: V(1, 0.2, 0.3).normalize() }, uSunPow: { value: 6.5 }, uT: { value: 0 }, uSeed: { value: 5.2 }, uR0: { value: R0 }, uRa: { value: R0 * 1.045 }, uSunCol: { value: new T.Color(1.0, 0.56, 0.3) } };
     const vs = 'varying vec3 vP; varying vec3 vW; varying vec3 vWp; varying vec3 vC; varying float vK; varying vec3 vMx; varying vec3 vMy; varying vec3 vMz; void main(){ vMx=normalize((modelMatrix*vec4(1.0,0.0,0.0,0.0)).xyz); vMy=normalize((modelMatrix*vec4(0.0,1.0,0.0,0.0)).xyz); vMz=normalize((modelMatrix*vec4(0.0,0.0,1.0,0.0)).xyz); vC=(modelMatrix*vec4(0.0,0.0,0.0,1.0)).xyz; vK=length((modelMatrix*vec4(1.0,0.0,0.0,0.0)).xyz); vP=position; vW=normalize((modelMatrix*vec4(normal,0.0)).xyz); vec4 w=modelMatrix*vec4(position,1.0); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
+    /* v1.02 round 7 (S8 was a B: flat blotches, no weather, no relief). Gradient noise (the value noise made honeycomb), domain-warped continents with ridged mountains and a hill-shaded relief that
+       shows at the terminator, climate by temperature (hot dry day side, dark teal and violet vegetation in the habitable belt, tundra and snow, a frozen night side with cracked sea ice, polar caps),
+       a sunlit ocean with a bright glint and a sky reflection at the limb, clouds with a substellar storm mass, self-shadow and a shadow on the ground, and a red-orange terminator glow.
+       MODEL: tidally locked, the axis is y; every colour and threshold is TUNING. */
+    const PBN = `
+vec3 hh3(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453123)*2.0-1.0; }
+float gn(vec3 p){ vec3 i=floor(p), f=fract(p); vec3 u=f*f*f*(f*(f*6.0-15.0)+10.0);
+ float a=dot(hh3(i),f), b=dot(hh3(i+vec3(1,0,0)),f-vec3(1,0,0)), c=dot(hh3(i+vec3(0,1,0)),f-vec3(0,1,0)), d=dot(hh3(i+vec3(1,1,0)),f-vec3(1,1,0));
+ float e=dot(hh3(i+vec3(0,0,1)),f-vec3(0,0,1)), g=dot(hh3(i+vec3(1,0,1)),f-vec3(1,0,1)), h=dot(hh3(i+vec3(0,1,1)),f-vec3(0,1,1)), k=dot(hh3(i+vec3(1,1,1)),f-vec3(1,1,1));
+ return mix(mix(mix(a,b,u.x),mix(c,d,u.x),u.y),mix(mix(e,g,u.x),mix(h,k,u.x),u.y),u.z); }
+float gfb(vec3 p,int o){ float a=0.5,s=0.0; for(int i=0;i<6;i++){ if(i>=o) break; s+=a*gn(p); p=p*2.02+vec3(5.2,1.3,8.7); a*=0.5; } return s; }`;
+    const PBC = `
+float cdens(vec3 n, float d, float seed, float tt){
+ vec3 q=n*vec3(1.5,2.5,1.5)+seed*2.0; q+=0.85*vec3(gn(q*1.2+3.0),gn(q*1.2+8.0),gn(q*1.2+13.0));
+ float c=0.5+0.75*gfb(q*1.4+tt*0.003,5); float dens=smoothstep(0.52,0.80,c);
+ float storm=smoothstep(0.50,0.97,d)*smoothstep(0.30,0.62,0.5+0.8*gfb(q*0.8+5.0,3)); dens=max(dens,storm*0.96);
+ dens*=0.72+0.5*(0.5+0.7*gfb(q*5.0,3)); return clamp(dens*(0.45+0.65*smoothstep(-0.35,0.7,d)),0.0,1.0); }`;
+    /* BAKE: the planet's ground (albedo, height) and its air (cloud, land, ice) are drawn ONCE into two equirectangular half-float pictures (2048 x 1024, 1024 x 512 on phones); the per-frame shaders only look them up.
+       (The first version evaluated about a hundred gradient-noise octaves per pixel every frame: S8 fell to 30 fps at 720 x 420 at ratio 2. Now one texture tap each.) The climate is baked for the sun as the film frames it
+       (Lo0: the star's direction at the start of S8, turned back by the planet's yaw), which moves less than 3 degrees during the shot. */
+    const HFN = `
+float Hf(vec3 q,int o){ float e0=0.5+0.62*gfb(q,o); float rg=1.0-abs(gn(q*3.1+3.7)); rg*=rg; return e0+rg*smoothstep(0.52,0.68,e0)*0.17; }`;
+    const BAKE_FS = `precision highp float; uniform float uSeed; uniform vec3 uLo; uniform int uOut; varying vec2 vUv;
+${PBN}
+${PBC}
+${HFN}
+void main(){
+ float lon=(vUv.x-0.5)*6.2831853, phi=(vUv.y-0.5)*3.14159265; float cph=cos(phi); vec3 n=vec3(cph*cos(lon),sin(phi),cph*sin(lon)); float d=dot(n,uLo);
+ vec3 wq=vec3(gn(n*1.5+uSeed),gn(n*1.5+uSeed+7.3),gn(n*1.5+uSeed+13.1)); vec3 q=n*1.7+0.8*wq+uSeed;
+ float H=Hf(q,5); float sea=0.5; float land=smoothstep(sea-0.005,sea+0.005,H);
+ float lat=abs(n.y); float dn=0.5+0.5*gfb(n*14.0+uSeed,4);
+ float T=0.5+0.55*d-0.32*lat-0.9*max(H-0.64,0.0);
+ vec3 desert=mix(vec3(0.50,0.27,0.13),vec3(0.66,0.46,0.27),dn); desert=mix(desert,vec3(0.14,0.085,0.065),smoothstep(0.60,0.78,0.5+0.8*gfb(n*4.5+11.0,3))*smoothstep(0.55,0.85,T));
+ float wet=smoothstep(0.42,0.66,0.5+0.8*gfb(n*3.2+19.0,3)); vec3 veg=mix(vec3(0.05,0.17,0.11),vec3(0.17,0.18,0.07),dn); veg=mix(veg,vec3(0.11,0.07,0.17),smoothstep(0.55,0.8,0.5+0.8*gfb(n*6.0+23.0,3))*0.8);
+ vec3 dry=mix(vec3(0.36,0.25,0.15),vec3(0.46,0.34,0.20),dn); vec3 temp=mix(dry,veg,wet);
+ vec3 tundra=mix(vec3(0.30,0.28,0.26),vec3(0.44,0.42,0.40),dn);
+ vec3 landC=mix(tundra,mix(temp,desert,smoothstep(0.62,0.82,T)),smoothstep(0.28,0.44,T));
+ landC=mix(landC,vec3(0.86,0.91,0.97),clamp(smoothstep(0.28,0.14,T)+smoothstep(0.76,0.90,H)*0.85,0.0,1.0));
+ landC*=0.8+0.4*(0.5+0.5*gfb(n*40.0+uSeed,3));
+ vec3 seaC=mix(vec3(0.008,0.030,0.070),vec3(0.045,0.23,0.27),smoothstep(sea-0.13,sea,H));
+ float polar=smoothstep(0.82,0.92,lat+0.07*gfb(n*6.0+31.0,3)); float night=smoothstep(0.10,-0.30,d); float iceS=clamp(night+polar,0.0,1.0);
+ float crack=(1.0-smoothstep(0.0,0.035,abs(gn(n*11.0+uSeed+2.0))))*0.45*smoothstep(0.35,0.6,0.5+0.8*gfb(n*3.0+4.0,2))+(1.0-smoothstep(0.0,0.04,abs(gn(n*33.0+uSeed+9.0))))*0.12;
+ vec3 iceC=mix(vec3(0.56,0.68,0.82),vec3(0.88,0.93,0.98),dn); iceC*=1.0-0.5*crack*(1.0-polar*0.6);
+ vec3 alb=mix(seaC,landC,land); alb=mix(alb,iceC,iceS*mix(1.0,0.72,land));
+ if(uOut==0) gl_FragColor=vec4(alb,H); else gl_FragColor=vec4(cdens(n,d,uSeed,0.0),land,iceS,1.0); }`;
+    const BW = phone() ? 1024 : 2048, BH = BW / 2, Lo0 = V(76, 18.7, -31).normalize().applyAxisAngle(V(0, 1, 0), -0.4);
+    const mkRT = () => { const rt = new T.WebGLRenderTarget(BW, BH, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false }); rt.texture.wrapS = T.RepeatWrapping; rt.texture.wrapT = T.ClampToEdgeWrapping; return rt; };
+    const rtA = mkRT(), rtB = mkRT();
+    { const rd = st.renderer, prev = rd.getRenderTarget();
+      for (const [out, rt] of [[0, rtA], [1, rtB]]) {
+        const m = new T.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: BAKE_FS, depthTest: false, depthWrite: false, uniforms: { uSeed: { value: u.uSeed.value }, uLo: { value: Lo0 }, uOut: { value: out } } });
+        const quad = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(); sc.add(quad); rd.setRenderTarget(rt); rd.render(sc, new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)); quad.geometry.dispose(); m.dispose();
+      }
+      rd.setRenderTarget(prev); }
+    u.uA = { value: rtA.texture }; u.uB = { value: rtB.texture }; u.uTW = { value: BW }; u.uTH = { value: BH };
+    const LOOK = `uniform sampler2D uA,uB; uniform float uTW,uTH;
+vec2 uvOf(vec3 n){ return vec2(atan(n.z,n.x)/6.2831853+0.5+uT*0.00012, asin(clamp(n.y,-1.0,1.0))/3.14159265+0.5); }      // the clouds slide a few degrees over the shot
+float lodOf(vec3 n){ return max(0.0,log2(max(length(fwidth(n))*uTW/6.2831853,1e-4))); }`;
     const surf = new T.Mesh(new T.SphereGeometry(R0, 128, 96), new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uSeed,uT; varying vec3 vP; varying vec3 vW; varying vec3 vWp; varying vec3 vMx; varying vec3 vMy; varying vec3 vMz;
-${noise}
+${LOOK}
 void main(){
- vec3 n=normalize(vP), Nw=normalize(vW), L=normalize(uSun);
- // r4: continents from a domain-warped field (the coasts flow instead of cutting like blotches), plus a river-like second warp at finer scale
- vec3 wq=vec3(fbm(n*2.6+uSeed+4.0),fbm(n*2.6+uSeed+9.0),fbm(n*2.6+uSeed+15.0))-0.5; vec3 nw=n+wq*0.62;
- float f2=fbm(nw*2.1+uSeed), f7=fbm(nw*7.0+uSeed*3.0), f26=fbm(n*26.0+uSeed);
- float h=f2*0.72+f7*0.2+f26*0.08;
- float d=dot(Nw,L); float sea=0.5;
- // (a bump from value noise was tried here and looked like honeycomb; removed)
- float land=smoothstep(sea-0.02,sea+0.02,h);
- float lat=abs(n.y);
- // albedo (before the red light): deep violet-teal sea, ochre and rust land, pale highlands, ice on the night side and the poles
- vec3 seaC=mix(vec3(0.020,0.045,0.095),vec3(0.07,0.16,0.26),smoothstep(sea-0.16,sea,h));
- vec3 lc=mix(vec3(0.34,0.20,0.10),vec3(0.52,0.37,0.2),smoothstep(sea,sea+0.12,h)); lc=mix(lc,vec3(0.50,0.43,0.37),smoothstep(sea+0.20,sea+0.36,h)); lc=mix(lc,vec3(0.20,0.11,0.07),smoothstep(0.45,0.7,f7)*0.55*land); lc*=0.78+0.45*fbm(n*40.0); lc=mix(lc,lc*vec3(1.2,0.9,0.7),smoothstep(0.4,0.6,fbm(nw*5.0+3.0))*0.6);
- vec3 alb=mix(seaC,lc,land);
- float iceK=smoothstep(0.12,-0.28,d)*0.97+smoothstep(0.86,0.95,lat+(h-0.5)*0.2); iceK=clamp(iceK,0.0,1.0);
- vec3 ice=vec3(0.78,0.86,0.96)*(0.85+0.3*fbm(n*18.0)); alb=mix(alb,ice,iceK*(0.55+0.45*land));
- // sunward side: a hot, slightly bleached desert near the substellar point
- float sub=smoothstep(0.55,1.0,d); alb=mix(alb,alb*vec3(1.25,1.05,0.85)+vec3(0.05,0.02,0.0),sub*land*0.5);
- // light: wrapped near the terminator (air scatters light round it), no hard edge
- float wrap=smoothstep(-0.12,0.45,d); float lit=pow(max(d,0.0),0.85)*0.85+wrap*0.22;
- vec3 V=normalize(cameraPosition-vWp); vec3 H=normalize(L+V); float NH=max(dot(Nw,H),0.0);
- float oc=(1.0-land)*(1.0-iceK); float spec=pow(NH,70.0)*oc*0.5*step(0.0,d)+pow(NH,16.0)*oc*0.06*step(0.0,d);
- vec3 amb=vec3(0.10,0.09,0.22)*0.55*(0.4+0.6*smoothstep(-0.5,0.3,d)) ;       // starlight and the sky's own glow on the night side
- vec3 c=alb*(uSunCol*uSunPow*lit+amb)+uSunCol*spec*uSunPow*0.35;
- // the sunset belt: the red sun grazing through air turns the ground a deep rose
- float belt=exp(-pow((d-0.02)/0.16,2.0)); c+=vec3(0.55,0.14,0.07)*belt*0.35*(0.4+land);
+ vec3 n=normalize(vP), Nw=normalize(vW), L=normalize(uSun), V=normalize(cameraPosition-vWp);
+ float d=dot(Nw,L); vec3 Lo=vec3(dot(L,vMx),dot(L,vMy),dot(L,vMz));
+ vec2 uv=vec2(atan(n.z,n.x)/6.2831853+0.5, asin(clamp(n.y,-1.0,1.0))/3.14159265+0.5); float lod=lodOf(n);
+ vec4 A=textureLod(uA,uv,lod); vec4 Bv=textureLod(uB,uv,lod); vec3 alb=A.rgb; float H=A.a, land=Bv.g, iceS=Bv.b;
+ // hill-shaded relief from the baked height: east and north slopes (the normal is tilted against them, only on land, fading toward the poles)
+ float cl=max(sqrt(max(1.0-n.y*n.y,0.0)),0.2); float du=3.0/uTW, dv=3.0/uTH;
+ float gE=(textureLod(uA,uv+vec2(du,0.0),lod).a-H)/(du*6.2831853*cl), gN=(textureLod(uA,uv+vec2(0.0,dv),lod).a-H)/(dv*3.14159265);
+ vec3 tE=normalize(vec3(-n.z,0.0,n.x)+vec3(1e-5,0.0,0.0)), tN=normalize(cross(n,tE)); vec3 tEw=tE.x*vMx+tE.y*vMy+tE.z*vMz, tNw=tN.x*vMx+tN.y*vMy+tN.z*vMz;
+ vec3 Nr=normalize(Nw-0.085*land*smoothstep(0.97,0.85,abs(n.y))*(gE*tEw+gN*tNw));
+ float oc=(1.0-land)*(1.0-iceS);
+ // cloud shadow on the ground: the cloud sphere is 1.3 percent above, the shadow is shifted away from the star
+ vec3 sh=-0.014*(Lo-n*dot(Lo,n))/max(d,0.25); vec3 ns=normalize(n+sh); vec2 us=vec2(atan(ns.z,ns.x)/6.2831853+0.5+uT*0.00012, asin(clamp(ns.y,-1.0,1.0))/3.14159265+0.5); float cs=textureLod(uB,us,lod).r; float shadow=1.0-0.55*cs;
+ // light
+ float dR=dot(Nr,L); float wrapL=smoothstep(-0.12,0.45,d); float lit=pow(max(dR,0.0),0.85)*0.85*smoothstep(-0.02,0.12,d)+wrapL*0.20; lit*=shadow;
+ vec3 H2=normalize(L+V); float NH=max(dot(Nw,H2),0.0); float NV=max(dot(Nw,V),0.0);
+ float F=0.02+0.98*pow(1.0-NV,5.0);
+ float glint=(pow(NH,260.0)*1.2+pow(NH,40.0)*0.10)*oc*step(0.0,d)*shadow;
+ vec3 amb=vec3(0.17,0.21,0.38)*mix(0.30,0.62,iceS)*(0.30+0.70*smoothstep(-0.85,0.25,d));       // starlight, the sky's own glow, and the ice that holds it
+ vec3 c=alb*(uSunCol*uSunPow*lit+amb)+uSunCol*glint*uSunPow*0.55;
+ // sky in the sea at grazing angles; haze over everything near the limb
+ vec3 skyC=vec3(0.30,0.42,0.95)*(0.25+0.75*smoothstep(-0.2,0.6,d)); c+=oc*F*skyC*0.55*smoothstep(-0.25,0.35,d)*uSunPow*0.16;
+ float rim=pow(1.0-NV,2.6); c+=vec3(0.28,0.42,0.95)*rim*(0.05+0.95*smoothstep(-0.2,0.7,d))*uSunPow*0.030+vec3(0.9,0.25,0.10)*rim*exp(-pow((d-0.02)/0.2,2.0))*0.5;
+ // the sunset belt: the red star grazing through the air turns the ground a deep rose, and a hot line stands on the terminator
+ float belt=exp(-pow((d-0.02)/0.15,2.0)); c+=vec3(0.60,0.15,0.07)*belt*0.30*(0.3+land+0.5*iceS);
  gl_FragColor=vec4(c,1.0); }` }));
-    const cl = new T.Mesh(new T.SphereGeometry(R0 * 1.013, 96, 64), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uSeed,uT; varying vec3 vP; varying vec3 vW; varying vec3 vWp;
-${noise}
+    const cl = new T.Mesh(new T.SphereGeometry(R0 * 1.013, 128, 80), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uSeed,uT; varying vec3 vP; varying vec3 vW; varying vec3 vWp; varying vec3 vMx; varying vec3 vMy; varying vec3 vMz;
+${LOOK}
 void main(){
- vec3 n=normalize(vP), Nw=normalize(vW), L=normalize(uSun); float d=dot(Nw,L);
- vec3 q=n*2.6+uSeed*2.0; q+=0.9*vec3(fbm(q*1.4+3.0),fbm(q*1.4+8.0),fbm(q*1.4+13.0));
- float c=fbm(q*1.6+uT*0.004); float dens=smoothstep(0.50,0.82,c)*(0.35+0.85*smoothstep(-0.1,0.9,d));      // the cap of cloud under the star
- float fine=fbm(q*9.0); dens*=0.7+0.5*fine;
- float lit=pow(max(d,0.0),0.8)*0.9+smoothstep(-0.12,0.4,d)*0.2; vec3 col=vec3(1.0,0.86,0.78)*(uSunCol*uSunPow*lit+vec3(0.06,0.055,0.12)*0.5); col+=vec3(0.5,0.12,0.05)*exp(-pow((d-0.02)/0.15,2.0))*0.4;
- gl_FragColor=vec4(col,clamp(dens,0.0,1.0)*0.82); }` }));
+ vec3 n=normalize(vP), Nw=normalize(vW), L=normalize(uSun), V=normalize(cameraPosition-vWp); float d=dot(Nw,L); vec3 Lo=vec3(dot(L,vMx),dot(L,vMy),dot(L,vMz));
+ float lod=lodOf(n); float dens=textureLod(uB,uvOf(n),lod).r;
+ // self shadow: the same cloud a little toward the star; thick tops are bright, the sides toward the star are brighter than the far ones
+ vec3 tl=(Lo-n*dot(Lo,n)); float d2=textureLod(uB,uvOf(normalize(n+tl*0.018)),lod).r; float self=clamp(1.0-0.9*max(d2-dens*0.6,0.0),0.25,1.0);
+ float lit=(pow(max(d,0.0),0.8)*0.95+smoothstep(-0.15,0.45,d)*0.18)*self;
+ vec3 col=vec3(0.96,0.86,0.78)*(uSunCol*uSunPow*lit*0.85+vec3(0.07,0.075,0.16)*0.65*(0.4+0.6*smoothstep(-0.4,0.3,d)));
+ col+=vec3(0.65,0.14,0.06)*exp(-pow((d-0.02)/0.13,2.0))*0.45*dens;
+ gl_FragColor=vec4(col,clamp(dens*0.70,0.0,1.0)); }` }));
     const at = new T.Mesh(new T.SphereGeometry(R0 * 1.045, 128, 96), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: vs, fragmentShader: `uniform vec3 uSun,uSunCol; uniform float uSunPow,uR0,uRa; varying vec3 vWp; varying vec3 vC; varying float vK;
 void main(){
  vec3 C=vC; float k=vK; float R=uR0*k, Ra=uRa*k;
@@ -279,7 +338,7 @@ void main(){
     // streaks of the entering fragments
     buildStreaks(); buildBreak();
     // the Ark yard
-    ark = ArkModel.build(lib); scene.add(ark.group);
+    ark = ArkModel.build(lib, { renderer: st.renderer }); scene.add(ark.group);
     S.arkLights = new T.Group(); scene.add(S.arkLights);
     S.seam = Yard.buildSeam(T, 2.25, 0.3, 0.27); ark.ring.add(S.seam.group);                                   // seam nine: a butt joint round the tube of ring 4
     S.sparks = Yard.buildSparks(T, 170); scene.add(S.sparks.mesh);
@@ -482,13 +541,13 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   const OBJ = { ax: 0.405, ay: 0.585, bx: 0.435, by: 0.571 };                    // where the moving point is on plate A and on plate B (fractions of the field)
   function drawPlates(t) {
     const P = plateData(), w = W, h = H, cx = w / 2, cy = h / 2, R = Math.min(w, h * 1.1) * 0.48, fs = Math.max(9, 11.5 * U);
-    const blinkOn = t > 1.0 && t < 8.3, plateB = blinkOn && Math.floor((t - 1.0) * 2) % 2 === 1, since = blinkOn ? ((t - 1.0) * 2) % 1 : 0.5;
-    const zoomK = sm(8.4, 10.4, t), z = 1 + Math.pow(zoomK, 2.2) * 34, neg = 1 - sm(8.8, 9.6, t);                         // zoom in, and the negative turns to live capture
+    const bk = (t - 0.8) * 2, blinkOn = t > 0.3 && t < 8.3, plateB = blinkOn && ((Math.floor(bk) % 2) + 2) % 2 === 1, since = blinkOn ? ((bk % 1) + 1) % 1 : 0.5;      // v1.02: the comparator is flipping from the first beat, and each flip lands on the score's relay click (1.3 + 0.5 k), not 0.3 s before it
+    const zoomK = sm(8.4, 10.4, t), z = (1 + 0.22 * sm(0, 8.4, t)) * (1 + Math.pow(zoomK, 2.2) * 34), neg = 1 - sm(8.6, 9.3, t);                         // zoom in, and the negative turns to live capture
     const ox = (plateB ? OBJ.bx : OBJ.ax), oy = (plateB ? OBJ.by : OBJ.ay);
     const px = f => cx + ((f - 0.5) * R * 2.0 - (ox - 0.5) * R * 2.0) * z + (ox - 0.5) * R * 2.0 * (1 - sm(8.4, 10.4, t)) * 0 , py = f => cy + ((f - 0.5) * R * 2.0 - (oy - 0.5) * R * 2.0) * z;
     const fx = f => cx + (f - 0.5) * R * 2.0 * z - (ox - 0.5) * R * 2.0 * z * zoomK, fy = f => cy + (f - 0.5) * R * 2.0 * z - (oy - 0.5) * R * 2.0 * z * zoomK;
     const bg = [mix(2, 205, neg), mix(3, 202, neg), mix(8, 188, neg)], ink = [mix(255, 22, neg), mix(250, 22, neg), mix(240, 20, neg)];
-    hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.fillStyle = `rgb(${bg[0] | 0},${bg[1] | 0},${bg[2] | 0})`; hx.globalAlpha = 1 - sm(9.7, 10.5, t); hx.fillRect(0, 0, w, h); hx.globalAlpha = 1;      // from 9.4 the 3-D body is underneath (shot.S1); the ground fades out over it
+    hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.fillStyle = `rgb(${bg[0] | 0},${bg[1] | 0},${bg[2] | 0})`; hx.globalAlpha = 1 - sm(9.0, 9.8, t); hx.fillRect(0, 0, w, h); hx.globalAlpha = 1;      // from 9.4 the 3-D body is underneath (shot.S1); the ground fades out over it
     hx.save(); hx.beginPath(); hx.arc(cx, cy, R * mix(1, 1.9, zoomK), 0, 7); hx.clip();                                    // the round field of the eyepiece
     for (const s of P.stars) { const X = fx(s.x), Y = fy(s.y); if (X < -20 || X > w + 20 || Y < -20 || Y > h + 20) continue; const r = s.r * (0.65 + 0.35 * Math.min(z, 6) / 3) * Math.max(0.6, U);
       const ic = `${ink[0] | 0},${ink[1] | 0},${ink[2] | 0}`; hx.fillStyle = `rgba(${ic},${s.a})`; hx.beginPath(); if (s.r < 2.2) hx.ellipse(X, Y, r * 1.35, r * 0.85, 0.5 + hash(s.x * 99, 7) * 0.3, 0, 7); else hx.arc(X, Y, r, 0, 7); hx.fill();      // faint stars are trailed a little (the sky moves during 1800 s)
@@ -496,9 +555,9 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     for (const q of P.hot) if ((q.plate === 1) === plateB && blinkOn) { hx.fillStyle = `rgba(${ink[0] | 0},${ink[1] | 0},${ink[2] | 0},0.5)`; hx.fillRect(fx(q.x), fy(q.y), 1.4, 1.4); }              // dead pixels: different on each plate
     if (!plateB && t < 8.4) { hx.strokeStyle = `rgba(${ink[0] | 0},${ink[1] | 0},${ink[2] | 0},0.22)`; hx.lineWidth = 1; hx.beginPath(); hx.moveTo(fx(0.12), fy(0.84)); hx.lineTo(fx(0.64), fy(0.22)); hx.stroke(); }  // a satellite trail, only on plate A
     // the visitor: a point no bigger than a faint star at first, then a sliver with two lobes as the view closes in
-    const X = fx(ox), Y = fy(oy), rr = (1.6 + 1.2 * Math.min(z, 4)) * Math.max(0.7, U) * (1 + 3 * sm(9.2, 10.4, t));
+    const X = fx(ox), Y = fy(oy), rr = (1.6 + 1.2 * Math.min(z, 4)) * Math.max(0.7, U) * (1 + 3 * sm(9.2, 10.4, t)) * (1 + 0.9 * Math.max(0, 1 - since * 6) * (blinkOn ? 1 : 0));      // the point pops each time the plate flips
     if (t < 8.4) { hx.fillStyle = `rgba(${ink[0] | 0},${ink[1] | 0},${ink[2] | 0},0.95)`; hx.beginPath(); hx.arc(X, Y, rr, 0, 7); hx.fill(); }
-    else { hx.globalAlpha = 1 - sm(9.7, 10.3, t); if (hx.globalAlpha > 0.01) visitorShape(X, Y, rr * (2.0 + 1.5 * sm(9.6, 10.6, t)), -0.42 + (t - 9) * 0.05, t, neg); hx.globalAlpha = 1; }
+    else { hx.globalAlpha = 1 - sm(9.4, 10.0, t); if (hx.globalAlpha > 0.01) visitorShape(X, Y, rr * (2.0 + 1.5 * sm(9.6, 10.6, t)), -0.42 + (t - 9) * 0.05, t, neg); hx.globalAlpha = 1; }
     hx.restore();
     // paper grain, always moving
     hx.globalAlpha = mix(0.1, 0.17, neg); hx.globalCompositeOperation = neg > 0.5 ? 'multiply' : 'screen'; const ofx = (Math.floor(t * 24) * 53) % 256, ofy = (Math.floor(t * 24) * 91) % 256;
@@ -762,6 +821,10 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       const k = sm(0.5, 0.76, u), qa = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), wp.clone().normalize()), qb = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), hero.clone().normalize()), dd = mix(wp.length(), hero.length(), k);
       wp.copy(V(0, 0, dd).applyQuaternion(qa.slerp(qb, k))); }      // an orbit about the body, not a straight line through it
     const camP = wp.clone(); setCam(wp.add(hh), wl, mix(34, 30, pull), 0.05 * Math.sin(t * 0.3));
+    /* v1.02 round 7: in the turn (about 14 to 20 s) the camera looks at the dark crust against the sun and the body was a near-black silhouette (graded C+). A soft key from the camera's side comes up through the turn
+       (direction blends from the old fill toward the camera, 0.85 at the most; intensity up to +2.6; the crust still reads as dark iron, only no longer lost): TUNING. */
+    { const kc = sm(0.18, 0.30, u) * (1 - sm(0.68, 0.84, u)); if (kc > 0.001) { const cd = cam.position.clone().normalize(), fd = V(-0.5, 0.55, 0.8).normalize().lerp(cd, 0.85 * kc).normalize();
+      metal.setFill(fd, new T.Color(0.9, 0.9, 1.0), mix(0.9, 2.4, sm(0.1, 0.45, u)) + 1.5 * sm(0.3, 0.4, u) * (1 - sm(0.58, 0.7, u)) + 2.2 * kc); metal.setRim(1.0 + 0.5 * sm(0.3, 0.4, u) * (1 - sm(0.58, 0.7, u)) + 0.15 * kc); } }
     dof(camP.distanceTo(wl), 1.35 * (1 - sm(0.1, 0.3, u)), 15);      // the macro is shot wide open: the plane of focus is the face under the lens, its far edge and the rim of the body fall away
     lens({ ca: 0.0004, barrel: 0, sat: 0.96 }); st.bloom.strength = 0.3; st.bloom.threshold = 2.2; st.grade.uniforms.uExp.value = mix(1.12, 1.1, sm(0.04, 0.4, u)) + 0.22 * sm(0.3, 0.4, u) * (1 - sm(0.58, 0.7, u));
     S.glint = { n: S.faceN.clone().applyQuaternion(bodyFrame(bodyTheta(s))), sun: sunDir, cam: cam.position.clone() };
@@ -887,7 +950,9 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   shot.S6 = function (u, s, t) {
     S.stars.visible = true; sky(5.3, s, 0.85); E.group.visible = true; ark.group.visible = true; S.torchTool.group.visible = true; const tl = TL(), t0 = tl.shots.S6[0];
     E.group.position.set(40, -250, -120); E.group.rotation.y = 4.1; E.setSun(V(-0.55, 0.4, -0.7).normalize()); E.u.uLights.value = 0.6; E.u.uT.value = t; E.u.uPow.value = 1;
-    const sunDir = V(-0.6, 0.42, -0.62).normalize(); sunRig(sunDir, 4.2, 0xfff0dc, true, V(0, 0.5, -0.5), 6.5); S.hemi.color.setHex(0x3a63b0); S.hemi.groundColor.setHex(0x0a0c10); S.hemi.intensity = 0.7;
+    const sunDir = V(-0.6, 0.42, -0.62).normalize(); sunRig(sunDir, 2.9, 0xfff0dc, true, V(0, 0.5, -0.5), 6.5); S.hemi.color.setHex(0x3a63b0); S.hemi.groundColor.setHex(0x0a0c10); S.hemi.intensity = 0.7;
+    // v1.02: the key was 4.2 on a hull that was cream plastic; the metal now takes 2.9 and the Earth, which fills a third of the visor, lights the underside blue (Earthshine, from the globe's own direction)
+    S.earthL.color.setHex(0x6f95e8); S.earthL.position.set(13, -83, -40); S.earthL.target.position.set(0, 0, 0); S.earthL.intensity = 1.1;
     const ang = ringAng(t); ark.update(t); ark.ring.rotation.z = ang;
     const rz = new T.Matrix4().makeRotationZ(ang), tRel = t0 + 0.58 * (tl.shots.S6[1] - t0), angRel = ringAng(tRel);
     const sway = V(noise1(t * 0.7) * 0.006, noise1(t * 0.9 + 9) * 0.007 + Math.sin(t * 1.57) * 0.003, noise1(t * 0.6 + 20) * 0.005);
@@ -959,7 +1024,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
   /* S1, the end: the 'live capture' used to be a soft 2D blob (graded C/B-: it read as a smudge, not as the iron body the rest of the film is about). From 9.4 s the real 3-D visitor is rendered under the eyepiece:
      the same body, material and sun as S2 to S4, seen as a small dark lump with one bright cut face, tumbling, closing in; the plate (the iris, the ticks, the readouts, grain) is still drawn on top and its dark ground fades out as the body comes up. */
   shot.S1 = function (u, s, t) {
-    S.stars.visible = true; sky(0.9, s, 0.0); metal.group.visible = true; const sun = SUNW(), k = sm(9.4, 10.6, t), D = mix(96, 36, ease(clamp((t - 9.4) / 1.8, 0, 1)));
+    S.stars.visible = true; sky(0.9, s, 0.0); metal.group.visible = true; const sun = SUNW(), k = sm(9.0, 9.9, t), D = mix(96, 36, ease(clamp((t - 9.0) / 2.1, 0, 1)));
     metal.setSun(sun, new T.Color(1, 0.96, 0.9), 3.4); metal.setEarthDir(V(0.5, -0.2, -0.85), 1.0); metal.setFill(V(0.5, -0.2, 0.3), new T.Color(0.4, 0.58, 1.0), 0.8); metal.time(t); sunRig(sun, 0, 0xfff1de, false);
     metal.group.position.set(0, 0, -D); metal.group.scale.setScalar(1); metal.group.rotation.set(TILT[0], TILT[1], bodyTheta(10 + (t - 9.4) * 0.9), 'XYZ');
     setCam(V(0, 0, 0), V(0, 0, -1), 26, 0); st.grade.uniforms.uExp.value = 1.0 * k + 0.0001; st.bloom.strength = 0.25; lens({ ca: 0.0004 });
@@ -986,7 +1051,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     hx.setTransform(hudK, 0, 0, hudK, 0, 0); hx.clearRect(0, 0, W, H);
     if (sh.id === 'S1') {
       drawPlates(t); ui.hud.style.opacity = '1'; st.renderer.setClearColor(0x000000, 1);
-      if (t >= 9.4) { shot.S1(u, s, t); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); metal.shadowPass(st.renderer, scene); st.grade.uniforms.uTime.value = t; st.composer.render(); } else st.renderer.clear();
+      if (t >= 9.0) { shot.S1(u, s, t); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); metal.shadowPass(st.renderer, scene); st.grade.uniforms.uTime.value = t; st.composer.render(); } else st.renderer.clear();
     }
     else {
       shot[sh.id](u, s, t); ui.hud.style.opacity = '1'; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -998,7 +1063,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     ui.tag.textContent = TAGS[sh.id] || ''; ui.tag.style.opacity = sh.id === 'S1' || sh.id === 'TT' ? '0' : String(sm(0.6, 1.6, s) * (1 - sm(sh.dur - 1.2, sh.dur - 0.4, s)));
     // black between shots
     const fi = FADES[sh.id][0] ? sm(0, FADES[sh.id][0], s) : 1, fo = FADES[sh.id][1] ? 1 - sm(sh.dur - FADES[sh.id][1], sh.dur, s) : 1;
-    let f = fi * fo; if (sh.id === 'S1') f = t < 0.4 ? sm(0, 0.9, t) * 0 + sm(0.1, 0.9, t) : fo; if (sh.id === 'TT') f = sm(0, 1.0, s) * (1 - sm(END - 1.3, END, t)); if (sh.id === 'S5' && t > tl.impact - 0.2 && t < tl.impact + 0.2) f = 1;
+    let f = fi * fo; if (sh.id === 'S1') f = t < 0.4 ? sm(0, 0.35, t) : fo; if (sh.id === 'TT') f = sm(0, 1.0, s) * (1 - sm(END - 1.3, END, t)); if (sh.id === 'S5' && t > tl.impact - 0.2 && t < tl.impact + 0.2) f = 1;
     ui.fade.style.opacity = String(1 - f);
     if (sh.id !== 'S5' && sh.id !== 'S4' && sh.id !== 'S6' && sh.id !== 'S7') ui.flash.style.opacity = '0';
     // subtitles
@@ -1037,9 +1102,14 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
     pass.rt = rt; c.renderTarget1.samples = 0; c.renderTarget2.samples = 0; c.renderTarget1.dispose(); c.renderTarget2.dispose();
     c.passes[0] = pass; c.setSize(stg.w, stg.h);
   }
+  let setupP = null;
   function setup(rootEl) {
     root = rootEl;
-    return needs().then(() => Promise.all([Gfx.ready(), fonts()])).then(() => Promise.all([Gfx.loadEarthTextures(BASE), fetch(BASE + 'intro/voice/manifest.json').then(r => r.json()).catch(() => ({ lines: [] }))])).then(res => {
+    return setupOnce().then(() => { root.hidden = false; root.classList.add('on'); st.size(); resizeHud(); });      // again on a replay: the film hid the root when it ended
+  }
+  function setupOnce() {
+    if (setupP) return setupP;
+    setupP = needs().then(() => Promise.all([Gfx.ready(), fonts()])).then(() => Promise.all([Gfx.loadEarthTextures(BASE), fetch(BASE + 'intro/voice/manifest.json').then(r => r.json()).catch(() => ({ lines: [] }))])).then(res => {
       tex = res[0]; lib = Gfx.lib; T = lib.T; voiceInfo = res[1];
       const tl = TL(); END = tl.END; SHOTS.length = 0; SHOT_IDS.forEach(id => SHOTS.push({ id, t0: tl.shots[id][0], dur: tl.shots[id][1] - tl.shots[id][0] }));
       furniture(); buildSubs(voiceInfo);
@@ -1053,27 +1123,37 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       resizeHud(); if (!built) { build(); TL().glints = findGlints().slice(0, 2).concat(TL().glints).slice(0, 2); window.IntroFilm.glints = TL().glints; }
       st.size(); resizeHud(); muteIcon();
     });
+    setupP.catch(() => { setupP = null; });
+    return setupP;
   }
   window.addEventListener('resize', () => { if (hud && root && !root.hidden) { resizeHud(); } });
 
   /* PERF: the first frame of each shot compiled its shaders on the spot (48 to 175 ms stalls at 11, 26.5, 47.5, 62 and 88 s, measured). While the sound gate is up nobody is watching the picture: one frame of each shot
      is drawn behind it, a few hundred ms apart, so that every program is compiled before the film starts. It stops the moment the film starts; the picture is a pure function of t, so nothing is left behind. */
-  function warmUp(stop) {
+  function warmUp() {
     /* v2: the first version drew 12 frames and still left 117 to 183 ms stalls at 8.5, 47.6, 62.2, 70 and 88.1 s (measured in real time, real Chrome): a program is also built when a light, a shadow flag, fog or a render target
        changes inside a shot, not only at its first frame. Now a sweep: the first frame of every shot first (these are the ones nobody can hide), then every 1.5 s of the film in two offsets, one frame per tick so the gate stays alive. */
     const ts = [], seen = {}, add = t => { const k = Math.round(t * 20); if (!seen[k] && t < END) { seen[k] = 1; ts.push(+t.toFixed(2)); } };
     SHOT_IDS.forEach(id => { const sh = TL().shots[id]; if (sh) { add(sh[0] + 0.12); add(sh[0] + 0.9); } });
-    [8.5, 11.3, 27, 38, 42.4, 47.6, 48, 56, 62.2, 63, 70, 71.5, 80.5, 88.1, 89, 97].forEach(add);
+    [8.5, 9.05, 9.3, 9.8, 11.3, 27, 38, 42.4, 47.6, 48, 56, 62.2, 63, 70, 71.5, 80.5, 88.1, 89, 97].forEach(add);
     for (let t = 0.4; t < END; t += 3) add(t); for (let t = 1.9; t < END; t += 3) add(t); for (let t = 1.15; t < END; t += 1.5) add(t);
-    ts.push(0); let i = 0;
-    const step = () => { if (stop()) return; try { at(ts[i++]); } catch (e) { /* the film itself will report it */ } if (i < ts.length) setTimeout(step, 24); };
-    setTimeout(step, 300);
+    ts.push(0); let i = 0; warmN = ts.length;
+    return new Promise(done => {
+      const step = () => { if (filmLive) { done(); return; } try { at(ts[i++]); } catch (e) { /* the film itself will report it */ } warmI = i; if (i < ts.length) setTimeout(step, 4); else done(); };
+      setTimeout(step, 120);
+    });
   }
+  /* v1.02: ONE card before the film. The hub's first card now carries the sound choice, so the film is built and warmed up behind it while the player reads it (prepare),
+     and play({ mode }) starts at once, with no second gate. Without a mode (the hub's 'Watch intro' button) the film still asks, on its own card. */
+  let warmP = null, warmI = 0, warmN = 1, filmLive = false;
+  const warm = () => warmP || (warmP = warmUp());
+  function prepare(rootEl) { return setup(rootEl).then(() => warm()); }
+  function release() { if (filmLive || !root) return; root.classList.remove('on'); root.hidden = true; }
   function play(rootEl, opts) {
     opts = opts || {}; let over = false, raf = 0, T0 = 0, lastNow = 0, hiddenAt = 0, score = null, started = false, gateDone = false, scoreFrom = 0, lastDrift = 0, miss = 0, calm = 0, scale = 1, basePr = 0;
     const cleanups = [];
     const finish = skipped => {
-      if (over) return; over = true; cancelAnimationFrame(raf); if (score) { score.stop(0.35); score = null; }
+      if (over) return; over = true; filmLive = false; cancelAnimationFrame(raf); if (score) { score.stop(0.35); score = null; }
       cleanups.forEach(f => f()); if (ui.gate) ui.gate.hidden = true; if (root) { root.classList.remove('on'); root.hidden = true; } if (opts.done) opts.done(!!skipped);
     };
     const on = (tgt, ev, fn, o) => { tgt.addEventListener(ev, fn, o); cleanups.push(() => tgt.removeEventListener(ev, fn, o)); };
@@ -1084,7 +1164,7 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       const handle = window.IntroScore.start(A.g, from); score = handle; scoreFrom = from;
     }
     function begin(mode) {
-      if (over || started) return; started = true; ui.gate.hidden = true; const A = window.ProxAudio;
+      if (over || started) return; started = true; filmLive = true; ui.gate.hidden = true; const A = window.ProxAudio; if (opts.onstart) { try { opts.onstart(); } catch (e) { /* none */ } }
       const go = seek => { T0 = performance.now() - (seek || 0) * 1000; lastNow = performance.now(); raf = requestAnimationFrame(tick); };
       if (mode !== 'sound' || !A || !A.supported) { try { if (A && A.on && mode !== 'sound' && !A.running) { /* silent */ } } catch (e) { /* none */ } muteIcon(); go(opts.seek || 0); return; }
       go(opts.seek || 0);                              // the picture starts at once; the sound joins as soon as it has decoded (a few tenths of a second)
@@ -1119,11 +1199,20 @@ void main(){ float t0=aR.w*0.14, life=0.7+aR.z*2.6; float tau=uTau-t0-aK*0.055; 
       ui.mute.onclick = e => { e.stopPropagation(); toggleMute(); };
       function toggleMute() { const A = window.ProxAudio; if (!A) return; if (!A.running) { A.setMuted(false); A.unlock().then(ok => { if (ok && !over) { A.loadVoices(BASE + 'intro/voice/', A.ctx).then(c => window.IntroScore.setVoices(c)).catch(() => 0).then(() => { if (!over) { startScore(clamp((performance.now() - T0) / 1000, 0, END - 0.5)); muteIcon(); } }); } }); return; } A.toggle(); muteIcon(); }
       const q = new URLSearchParams(location.search);
-      if (q.has('nogate')) begin('silent'); else { at(0); askGate(); warmUp(() => started || over); }
+      if (q.has('nogate')) begin('silent');
+      else if (opts.mode) {      // the hub's first card already asked: picture first (every shader compiled), then the sound that card unlocked
+        at(0); const A = window.ProxAudio;
+        warm().then(() => (opts.mode === 'sound' && opts.unlock ? opts.unlock : Promise.resolve(false)).catch(() => false)).then(ok => {
+          if (over) return; gateDone = true;
+          if (opts.mode !== 'sound' && A) A.setMuted(true);
+          begin(opts.mode === 'sound' && ok ? 'sound' : 'silent');
+        });
+      }
+      else { at(0); askGate(); warm(); }
     }).catch(e => { console.error(e); if (root) root.hidden = true; if (opts.done) opts.done(true); });
     return { skip: () => finish(true) };
   }
 
-  window.Intro = { play };
+  window.Intro = { play, prepare, release, get progress() { return warmP ? Math.min(1, warmI / warmN) : 0; } };
   window.IntroFilm = { at, setup, get END() { return END; }, SHOTS, shot, get dbg() { return { S, scene, cam, st, E, ark, metal, T, lensPass }; }, glints: [] };
 })();

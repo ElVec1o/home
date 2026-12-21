@@ -50,7 +50,7 @@
     return best;
   }
   const tilesOf = (r) => { const o = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) o.push([x, y]); return o; };
-  const mid = (r) => ({ x: (r.x0 + r.x1 + 1) / 2, y: (r.y0 + r.y1 + 1) / 2 });
+  const mid = (r) => ({ x: r.x0 + Math.floor((r.x1 - r.x0 + 1) / 2), y: r.y0 + Math.floor((r.y1 - r.y0 + 1) / 2) });   // round 15: the TILE a click must land on (footOrigin puts a w x h plant at tile - floor(w / 2)); the ring is drawn at its centre. It used to sit on a tile corner for a 3 x 3 reactor, so clicking the ring was a coin toss
   const origin = (r) => ({ x: r.x0, y: r.y0 });
 
   /* ---------- counting what the town has (the lesson reads these; it never writes) ---------- */
@@ -122,7 +122,7 @@
       task: () => T('Press <b>play</b> (' + k('Space') + ') and let two months pass.', 'Press <b>play</b> and let two months pass.'),
       done: (c) => c.n.month - c.e.month >= 2, onDone: (c, h) => h.setSpeed(0) },
     { id: 'maps', noTool: true, ch: 'Maps', title: 'Read the maps', where: 'town', glow: ['#overlays [data-k=lv]', '#overlays [data-k=power]', '#overlays [data-k=water]', '#overlays [data-k=pollution]', '#ovsel'], text: () => 'Maps colour the ground by one fact: land value, power, water, smoke.',
-      task: (c) => 'Press <b>Land value</b>, <b>Power</b>, <b>Water</b> and <b>Pollution</b> in turn (' + MAPS.filter((m) => c.flags['map:' + m]).length + ' of 4).' + T(' Key ' + k('O') + ' steps through them.', ''),
+      task: (c) => 'Press <b>Land value</b>, <b>Power</b>, <b>Water</b> and <b>Pollution</b> in turn (' + MAPS.filter((m) => c.flags['map:' + m]).length + ' of 4).' + T(' The letter key ' + k('O') + ' (not zero) steps through them.', ''),
       done: (c) => MAPS.every((m) => c.flags['map:' + m]), after: (c, h) => h.setOverlay('off') },
     { id: 'now', noTool: true, ch: 'Your advisors', title: 'The NOW card', where: 'town', glow: ['#nowplate'], text: () => 'The NOW card names the most urgent problem. Read it whenever you are lost.',
       task: () => T('Click the <b>NOW</b> card to read it all.', 'Tap the <b>NOW</b> card to read it all.'),
@@ -133,7 +133,7 @@
     { id: 'save', noTool: true, ch: 'Save', title: 'Save', where: 'town', glow: ['#b-save'], text: () => 'Save keeps the town. It also saves by itself every ten years and when you leave.',
       task: () => T('Press <b>Save</b>.', 'Tap <b>Save</b>.'),
       done: (c) => !!c.flags.save },
-    { id: 'end', ch: 'Ready', title: 'The town is yours', text: () => 'Watch the NOW card and the green Next line. Later: Planet, then Found a settlement. <b>Tutorial</b> in the menu runs this again.', finish: 'Start playing' },
+    { id: 'end', ch: 'Ready', title: 'The town is yours', text: (c) => (c && c.W && c.W.waterN && c.W.waterN.dem > 0 && c.W.waterN.ratio < 0.97 ? 'Water is still at ' + Math.round(c.W.waterN.ratio * 100) + '% (the town grew while you built): the green Next line will offer <b>Fix water</b> for one click. ' : '') + 'Watch the NOW card and the green Next line. Later: Planet, then Found a settlement. <b>Tutorial</b> in the menu runs this again.', finish: 'Start playing' },
   ];
   const AT = (id) => STEPS.findIndex((s) => s.id === id);
 

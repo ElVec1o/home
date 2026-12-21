@@ -254,6 +254,10 @@ body.exodus.mode-3d .zoomctl { top: 50%; }
 .qrep.fade { opacity: 0; } .qrep[hidden] { display: none; }
 #b-next.flash { animation: nudge .5s steps(2, jump-none) 4; box-shadow: 0 0 0 calc(3 * var(--u)) var(--ochre); }
 @media (max-width: 1000px), (max-height: 560px) { .qrep { left: calc(56 * var(--u)); translate: 0 0; bottom: auto; top: calc(60 * var(--u)); max-width: calc(100% - 330 * var(--u)); } }
+/* ROUND 10: on small screens the toast sat top-left and covered the corner of the Charter plate and the Next strip (seen at 812 x 375); it now rises from the bottom centre, clear of the ticker on the left and the side panel on the right. While the guide runs it keeps the old place under the guide card. */
+@media (max-width: 1000px), (max-height: 560px) { body.exodus .qrep { left: 50%; translate: -50% 0; top: auto; bottom: calc(10 * var(--u)); max-width: calc(100% - 700 * var(--u)); }
+  body.exodus.guiding .qrep { left: calc(56 * var(--u)); translate: 0 0; bottom: auto; top: calc(var(--rail) + var(--gh, 80px) + 14 * var(--u)); max-width: calc(100% - 330 * var(--u)); } }
+html.upright-play body.exodus .qrep { max-width: calc(100% - 16px); left: 8px; translate: 0 0; }
 /* touch: every control on the bar and in the plates is at least a finger wide as well as tall (the Run button was 29 px) */
 html.touch body.exodus .bar button, html.touch body.exodus .plate button, html.touch body.exodus .todo button { min-width: var(--tapmin); }
 html.touch body.exodus .bar { gap: calc(4 * var(--u)); }
@@ -389,3 +393,72 @@ html.touch body.exodus .bar .seg button { padding-top: 0; }
 body.guiding .charter, body.intro .charter { display: none; }
 @media (max-height: 560px) { html.touch .charter { left: calc(66 * var(--u)); width: calc(128 * var(--u)); max-height: calc(70 * var(--u)); overflow: hidden; } html.touch .charter .cht { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
 @media (max-height: 560px) { #sheet-end .endpaper .foot2 { gap: calc(6 * var(--u)); } #sheet-end .endpaper .foot2 button { font-size: calc(12 * var(--u)); padding-left: calc(8 * var(--u)); padding-right: calc(8 * var(--u)); min-width: 0; } }
+
+/* ---------- ROUND 8: small windows (720 x 420) give the map back, keep the two goal labels, let the menu card scroll ---------- */
+@media (max-width: 900px), (max-height: 560px) {
+  body.exodus #game .rail .read.goal small { display: block; font-size: calc(8.5 * var(--u)); letter-spacing: .06em; }      /* the style.css rule hides them on small windows; "220 q" and "0%" meant nothing without a name */
+}
+body.exodus .titlebox { max-height: calc(100% - 56 * var(--u)); overflow-y: auto; scrollbar-width: thin; }
+@media (max-height: 560px) { body.exodus .titlebox { max-height: calc(100% - 16 * var(--u)); } }      /* the card scrolls inside itself instead of cutting Credits and Back */
+@media (max-height: 480px) {
+  body.exodus .titlebox:has(#newbox:not([hidden])) { overflow-y: auto; }
+  body.exodus #side .minimap, body.exodus #side .plate.quiet { display: none; }      /* the map is the game: the 100 px world thumbnail and the forecast plate go (Globe has the whole planet) */
+  body.guiding .ticker { display: none; }      /* the tutorial card is the one message while it runs */
+  body.exodus .ticker { width: min(calc(300 * var(--u)), calc(100% - 232 * var(--u))); }
+  body.exodus .ticker > div > .cl { -webkit-line-clamp: 1; }
+  body.exodus .ticker > div { padding-top: calc(2 * var(--u)); padding-bottom: calc(2 * var(--u)); }
+  body.mode-3d .todo, body.mode-3d .charter, body.mode-3d .ticker { display: none; }      /* on the Globe and the Yard the planet fills the screen; the strip and plate come back on the Board (they were over the planet's top at 720 x 420) */
+  body.mode-3d .todopill:not([hidden]) { display: none; }
+}
+
+/* ---------- ROUND 9: played upright on a phone ("Play anyway", html.upright-play; the page is then laid out at the phone's own 390 px, not shrunk from 900) ---------- */
+html.upright-play body.exodus { --u: 1.15px; --rail: 46px; --bar: 160px; }
+html.upright-play body.exodus #game .rail { gap: 2px; padding: 3px 4px; flex-wrap: nowrap; overflow: hidden; }
+html.upright-play body.exodus #game .rail .sign, html.upright-play body.exodus #rd-kp, html.upright-play body.exodus #rd-pow, html.upright-play body.exodus #rd-food { display: none; }
+html.upright-play body.exodus #game .rail .read { min-width: 0; flex: 1 1 0; padding: 2px 4px; }
+html.upright-play body.exodus #game .rail .read.goal { min-width: 0; flex: 1.2 1 0; }
+html.upright-play body.exodus #game .rail .read b { font-size: 16px; }
+html.upright-play body.exodus #game .rail .read small { font-size: 8.5px; letter-spacing: .02em; }
+html.upright-play body.exodus #game .rail .tools { flex: none; }
+html.upright-play body.exodus #b-menu { min-width: 52px; min-height: 40px; font-size: 14px; padding-left: 8px; padding-right: 8px; }
+html.upright-play body.exodus .bar { flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 4px 6px; }
+html.upright-play body.exodus .bar .hexline, html.upright-play body.exodus .bar .sep { display: none; }
+html.upright-play body.exodus #b-end { order: 1; flex: 2 1 38%; min-height: 50px; font-size: 20px; }
+html.upright-play body.exodus #b-next { order: 2; flex: 1 1 24%; min-height: 50px; font-size: 14px; }
+html.upright-play body.exodus #b-run { order: 3; flex: 1 1 16%; min-height: 50px; font-size: 14px; }
+html.upright-play body.exodus .bar #views { order: 4; flex: 0 0 auto; }
+html.upright-play body.exodus .bar #views button { min-height: 44px; padding-left: 7px; padding-right: 7px; font-size: 13px; }
+html.upright-play body.exodus #b-know, html.upright-play body.exodus #b-design, html.upright-play body.exodus #b-select, html.upright-play body.exodus #b-edict { order: 5; flex: 1 1 auto; min-height: 44px; min-width: 0; font-size: 12.5px; padding-left: 5px; padding-right: 5px; }
+html.upright-play body.exodus .ticker, html.upright-play body.exodus .charter, html.upright-play body.exodus .coords { display: none; }
+html.upright-play body.exodus #side { width: min(64%, 260px); }
+html.upright-play body.exodus .zoomctl button { min-width: 44px; min-height: 44px; font-size: 13px; }
+html.upright-play body.exodus .dossier { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+html.upright-play body.exodus .dossier .pic { max-height: 120px; }
+html.upright-play body.exodus .kbody, html.upright-play body.exodus .dbody, html.upright-play body.exodus .sbody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, .8fr); }
+html.upright-play body.exodus .endframe { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, .3fr) minmax(0, .7fr); }
+html.upright-play body.exodus .titlebox { left: 10px; right: 10px; top: 10px; max-width: none; padding: 16px 14px 12px; max-height: calc(100% - 52px); }
+html.upright-play body.exodus .titlebox h1 { font-size: 40px; }
+html.upright-play body.exodus .todo { max-width: 94%; font-size: 13px; }
+html.upright-play body.exodus .todo { left: 8px; right: 8px; top: 8px; translate: none; max-width: none; width: auto; }
+html.upright-play body.exodus #todo-list { max-height: 150px; overflow-y: auto; }
+html.upright-play body.exodus #todo-list > * { flex-wrap: wrap; }
+html.upright-play body.exodus #todo-list button { min-height: 40px; font-size: 13px; }
+html.upright-play body.exodus .khead { flex-wrap: wrap; gap: 4px; padding: 6px 8px; }
+html.upright-play body.exodus .ksign { font-size: 20px; }
+html.upright-play body.exodus .ksign small { display: block; margin: 4px 0 0; white-space: normal; font-size: 10px; }
+html.upright-play body.exodus .kleg { display: none; }
+html.upright-play body.exodus .khead button { min-height: 40px; min-width: 40px; }
+html.upright-play body.exodus #todo-list > * { flex-direction: column; align-items: stretch; }
+html.upright-play body.exodus #todo-list > * > div, html.upright-play body.exodus #todo-list > * > p { max-width: none; }
+html.upright-play body.exodus .todo { flex-wrap: wrap; }
+html.upright-play body.exodus .todo > small { flex: 0 0 100%; padding-top: 0; }
+
+/* ---------- ROUND 10 (v1.03): upright phone, found by looking at 390 x 844 ---------- */
+html.upright-play body.exodus #todo-list { max-height: 112px; }      /* the Next strip was about 190 of 844 px over the board; the first row and its button now fit in about 150 */
+html.upright-play body.mode-3d .todo, html.upright-play body.mode-3d .todopill:not([hidden]) { display: none; }      /* on the Globe and the Yard it covered the planet */
+html.upright-play body.exodus #sheet-end .endframe { grid-template-rows: minmax(0, .2fr) minmax(0, .8fr); }      /* the paper gets the room: the picture took 38 percent and left four lines of text */
+html.upright-play body.exodus #end-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+html.upright-play body.exodus #end-foot button { flex: 1 1 44%; min-height: 46px; margin: 0; }
+html.upright-play body.exodus #end-foot button.primary { flex: 1 1 100%; }
+/* decision sheets (Dealings and events) on small screens: the whole page runs at --u 0.68, so option text was 8 px at 781 x 498; the sheet alone is drawn 15 to 25 percent larger (it scrolls inside itself) */
+@media (max-height: 560px) { html:not(.upright-play) body.exodus #sheet-event .dossier { --u: clamp(0.8px, min(0.1vw, 0.18vh), 1.4px); } }

@@ -45,6 +45,9 @@
   const WORKER_SHARE = 0.45;                                       // MODEL
   const RATION_MONTHS = 8;                                         // TUNING: a landing shipment carries this many months of food for its settlers (person-months in W.ration); see colony.js outpost()
   const FOOD_PER = 1;                                              // MODEL: one person-ration per person per month
+  const AGE = { free: 120, rate: 0.4, years: 200 };                // TUNING (round 15): buildings under 120 years old cost the normal upkeep (a young colony runs on a razor edge: a +3% on upkeep put two of three bot seeds into a poverty trap); after that it rises, up to +40% at a mean age of 320 years
+  const DENS_UP = 0.06;                                            // TUNING: each raised-district stage adds 6% to the town's upkeep
+  const CIVIC = { free: 12000, per: 0.0025 };                      // TUNING: cr a month for every resident above 12,000 in one town (big towns cost more per head)
   const TAX = 0.016;                                               // TUNING: cr per resident per month at tax 100%
   /* ---- UNREST (round 7: it never exceeded 38% and never did anything; tax had no effect on happiness at all) ----
      Every constant below is TUNING unless a line says MODEL. Pain is in points of happiness (1.0 = 100 points). */
@@ -183,7 +186,10 @@
   /* ---------- costs and the bank ---------- */
   const funds = (W) => W.bank.funds;
   function pay(W, c, free) { if (free) return true; if (W.bank.funds < c) return false; W.bank.funds -= c; return true; }
-  const structCost = (W, type) => Math.ceil(STRUCT[type].cost * (type === 'dome' ? (W.effic.domeCost || 1) : 1) * (1 + 0.0 * W.st.length));
+  /* ROUND 15 (TUNING): building in a big town costs more (land, labour, lifts): x(1 + (people - 15,000) / 20,000) above 15,000 people in the town. 1.0x for a young town, 2.25x at 40,000, 3.25x at 60,000. A quarter that cost 5,500 cr in a town of 6,000 people cost 5,500 cr in a town of 60,000 too, and a played colony sat on 250,000 cr at year 226 with every plan at 2% of the treasury. */
+  const SIZE = { free: 15000, per: 20000 };
+  const sizeX = (W) => 1 + Math.max(0, (W.pop || 0) - SIZE.free) / SIZE.per;
+  const structCost = (W, type) => Math.ceil(STRUCT[type].cost * (type === 'dome' ? (W.effic.domeCost || 1) : 1) * sizeX(W));
 
   /* ---------- placing: lines, roads, zones ---------- */
   function occupied(W, t) { return W.stc[t] !== 0 || W.zb[t] !== 0; }
@@ -583,16 +589,20 @@
     W.pop = Math.max(0, pop); W.popPeak = Math.max(W.popPeak, W.pop);
     // ---- money ----
     const tax = W.pop * TAX * W.tax * (0.45 + 0.7 * W.happy) + W.commerce * 3 * W.tax;
-    W.taxIn = tax; W.income = tax; W.expense = W.upkeepOut + (W.nRoad || 0) * 0.04 + (W.nPipe || 0) * 0.01;
+    /* ROUND 15 (TUNING): money stays a decision all game. Three running costs that grow with the colony: ageing (the mean age of the town's buildings raises their upkeep up to +AGE.rate), a raised district runs hotter machinery (+DENS_UP of upkeep a stage), and a town above CIVIC.free people pays CIVIC.per cr a month for every extra resident (transit, mains, courts). */
+    W.ageF = 1 + AGE.rate * Math.max(0, Math.min(1, ((W.meanAge || 0) - AGE.free) / AGE.years)); W.civic = Math.max(0, W.pop - CIVIC.free) * CIVIC.per;
+    W.taxIn = tax; W.income = tax; W.expense = W.upkeepOut * W.ageF * (1 + DENS_UP * (W.dens || 0)) + W.civic + (W.nRoad || 0) * 0.04 + (W.nPipe || 0) * 0.01;
     W.lastNet = W.income - W.expense; W.bank.funds += W.lastNet;
     if (W.bank.funds < -2000) W.bank.funds = -2000;
     // ---- structures age, maintenance ----
+    let ageSum = 0, ageN = 0;
     for (const s of W.st) {
-      if (s.gone) continue; s.age++;
+      if (s.gone) continue; s.age++; if (!(STRUCT[s.type] && STRUCT[s.type].fixed)) { ageSum += s.age; ageN++; }
       if (s.type === 'camp' && s.beds0 > 1500) s.beds0 *= 0.9982;                 // the landing camp is cannibalised for parts: 2% a year
       if (s.off > 0) { s.off--; if (!s.off) { logW(W, STRUCT[s.type].name + ' is back online.', 'good', { x: s.cx, y: s.cy }); W.dirty = true; } }
       else if (s.type === 'reactor' && o.events !== false) { const p = 0.0015 * (W.bank.funds < 0 ? 4 : 1); if (rnd(W) < p) { s.off = 2 + ((rnd(W) * 3) | 0); logW(W, 'POWER FAILURE: the reactor has tripped.', 'bad', { x: s.cx, y: s.cy }); W.dirty = true; W.events.push({ kind: 'powerfail', at: { x: s.cx, y: s.cy }, month: W.month, msg: '' }); } }
     }
+    W.meanAge = ageN ? ageSum / ageN / 12 : 0;                          // years
     for (const d of W.domes) { d.hp = Math.min(1, d.hp + 0.004); if (W.storm > 0) d.hp -= 0.01; if (d.hp < 0.15 && !d.breach && rnd(W) < 0.15) breach(W, d); }
     if (o.events !== false) disasters(W);
     // ---- the colony clock ----
@@ -804,8 +814,8 @@
     if (!W.st.some(s => !s.gone && s.type === 'water') && W.pop > 0) A('eng', 3, 'There is no water plant. Place one, ideally beside the lake or ice, and pipe it.', hub, 'nowater');
     if (!W.env.open && W.domes.length && W.airN.dem > 0 && W.airN.ratio < 0.9) A('eng', 3, 'The domes are short of air. Build an oxygen plant and join it to the pipes.', hub, 'air');
     if (W.foodRatio < 0.95) A('plan', 3, `Farms make ${Math.round(W.foodRatio * 100)}% of the food the town needs.` + (W.ration > 0 ? ` The landing ration covers the rest for about ${Math.max(1, Math.round(W.ration / Math.max(1, (1 - W.foodRatio) * W.pop)))} more months.` : '') + ' Zone farms beside a road, with power and water.', null, 'food');
-    if (W.bank.funds > 6000 && W.month > 60) A('plan', 1, `${Math.round(W.bank.funds).toLocaleString('en-US')} cr are sitting in the treasury. Spend them: more homes and jobs, a clinic or school, a dome, a great work in the Planet view (second-generation reactors, a seed vault, orbital mirrors, a heat-pump grid), or found another settlement (500 cr and 400 Industry).`, null, 'idlecash');
-    if (W.pop > W.beds * 0.8 && W.beds > 0) A('plan', W.pop > W.beds * 0.95 ? 3 : 2, `Beds are ${Math.round(W.pop / W.beds * 100)}% full.` + (W.st.some(q => !q.gone && q.type === 'camp') ? ' The landing camp loses about 2% of its beds a year.' : '') + (!W.env.open && domeRoom(W) < 12 ? ' Every dome is full: build a pressure dome (999 cr) on open ground next to the town, then zone homes inside it.' : ` Zone more housing${W.env.open ? '' : ' inside a dome'} before people are left out.`), null, 'beds');
+    if (W.bank.funds > 6000 && W.month > 60) A('plan', 1, `${Math.round(W.bank.funds).toLocaleString('en-US')} cr are sitting in the treasury. Spend them: more homes and jobs, a clinic or school, a dome, a great work in the Planet view (second-generation reactors, a seed vault, orbital mirrors, a heat-pump grid), or found another settlement (the Found strip has the price).`, null, 'idlecash');
+    if (W.pop > W.beds * 0.88 && W.beds > 0) A('plan', W.pop > W.beds * 0.95 ? 3 : 2, `Beds are ${Math.round(W.pop / W.beds * 100)}% full.` + (W.st.some(q => !q.gone && q.type === 'camp') ? ' The landing camp loses about 2% of its beds a year.' : '') + (!W.env.open && domeRoom(W) < 12 ? ' Every dome is full: build a pressure dome (999 cr) on open ground next to the town, then zone homes inside it.' : ` Zone more housing${W.env.open ? '' : ' inside a dome'} before people are left out.`), null, 'beds');
     else if (W.beds > 0 && W.month > 6 && W.pop > 500 && !W.zone.some(z => z === 1) && W.st.some(q => !q.gone && q.type === 'camp')) A('plan', 2, 'Everyone sleeps in the landing camp, and its beds wear out. Zone housing now (inside a dome) so there are homes before the camp is full.', null, 'beds0');
     if (W.stats.unemployment > 0.25) A('plan', 2, jobsLine(W), null, 'jobs');
     if (W.bank.funds < 150) A('plan', 2, 'The treasury is low. Raise taxes in the Budget, or stop building for a while.', null, 'cash');
@@ -920,7 +930,7 @@
   }
 
   const API = { noLake, N, NT, G, OFF, NC, ZONE, ZONE_NAMES, ZS, STRUCT, COST, ADVISORS, create, genTerrain, hAt, hAtV, buildable, canLine, setLine, runTiles, pathTiles, lineQuote, lineBuild, canZone, zoneRect, zoneQuote,
-    DENS, densOf, densCost, SPEC, specOf, RATION_MONTHS, refresh, footprint, canPlace, canPlaceAt, place, bulldoze, bulldozeRect, removeStruct, month, recompute, coverage, landvalue, aggregate, flareWarning, repair, advise, starter, grid, seedBuild, overlayData, stats, describe, serialize, deserialize,
+    DENS, densOf, densCost, SIZE, sizeX, AGE, CIVIC, DENS_UP, SPEC, specOf, RATION_MONTHS, refresh, footprint, canPlace, canPlaceAt, place, bulldoze, bulldozeRect, removeStruct, month, recompute, coverage, landvalue, aggregate, flareWarning, repair, advise, starter, grid, seedBuild, overlayData, stats, describe, serialize, deserialize,
     cidx, ix, inb, structCost, solarFactor, rnd, logW, rebuildDomeMask, UNREST, unrestLevel, jobsWait, jobsLine, unrestWhy, unrestText, setCurfew, arrest, arrestCost, riot, pains, STARTER_DOME_R, WORKER_SHARE, domePop, mulberry };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Settle = API;
 })(typeof window !== 'undefined' ? window : globalThis);

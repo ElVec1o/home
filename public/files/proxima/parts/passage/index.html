@@ -19,7 +19,7 @@
 <link rel="preload" href="../../assets/fonts/SourceCodePro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/Teko-Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="../../style.css">
-<link rel="stylesheet" href="part.css?r=5">
+<link rel="stylesheet" href="part.css?r=6">
 <!-- a file lost on the way would leave the loading bar at nothing for ever: try once more, then say so -->
 <script>
 var proximaLost = false;
@@ -32,6 +32,7 @@ addEventListener('error', function (e) {
 }, true);
 addEventListener('load', function () { if (proximaLost) return; try { sessionStorage.removeItem('proxima-retry'); } catch (x) { /* no storage */ } });
 </script>
+<script>window.PROXIMA_PORTRAIT = true;   // Passage can be played upright after "Play anyway": the picture on top, the council below (core/mobile.js; layout in part.css, html.upright-play)</script>
 <script src="../../core/mobile.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -44,12 +45,13 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
   <div class="titlebox">
     <div class="kick">PROXIMA II</div>
     <h1>PASSAGE</h1>
-    <p class="pitch">Seventy-one years to Proxima. Something aboard is wrong, and you woke early. Find out what with a lamp, then rule on it at the council.</p>
+    <p class="pitch">You wake at year 20 of 71. Something aboard is wrong. Find out what with a lamp, then rule on it at the council.</p>
     <div class="mainmenu">
       <button class="primary" id="m-continue" hidden>Continue</button>
       <button class="primary" id="m-chain" hidden>Chained start</button>
       <div class="hint" id="chaininfo" hidden></div>
       <button class="primary" id="m-new">Quick start</button>
+      <button id="m-more" aria-expanded="false" data-tip="Pick the scenario, the difficulty and the seed before you wake">More options</button>
       <div id="newbox" hidden>
         <div class="worlds" id="pkgs"></div>
         <div class="pkgnote" id="pkgnote" aria-live="polite"></div>
@@ -101,7 +103,7 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
         </div>
         <div id="panel" hidden><div class="paper sheet panelbox"><h2><span id="panel-title"></span><button id="panel-x" aria-label="Close">x</button></h2><div class="in" id="panel-body"></div></div></div>
         <div id="cine" hidden><div class="bar t"></div><div class="bar b"></div><div class="line" id="cine-line"></div><button id="cine-skip" class="sm">Skip</button></div>
-        <div id="loading"><div class="lt"><b>PASSAGE</b><span id="load-msg">Starting</span><div class="well"><i id="load-bar"></i></div></div></div>
+        <div id="loading"><div class="lt"><img class="lmark" src="../../assets/mark.png" alt=""><b>PASSAGE</b><span id="load-msg">Starting</span><div class="well"><i id="load-bar"></i></div><div class="lv"><em class="verline"></em><em id="load-pct" aria-live="off"></em></div><div class="ln" id="load-note">First visit: about 17 MB of ship and people. The browser keeps it for next time.</div></div></div>
         <div class="stagemsg" id="stagemsg"></div>
         <div class="nogl" id="nogl" hidden>The 3D view could not start here (it needs WebGL and a network for the Three library).</div>
       </div>
@@ -121,29 +123,29 @@ addEventListener('load', function () { if (proximaLost) return; try { sessionSto
 <div id="modal" hidden><div class="paper sheet"><h2><span id="modal-title"></span></h2><div class="in" id="modal-body"></div><div class="foot2"><button class="primary" id="modal-close">Close</button></div></div></div>
 <div id="tip"></div>
 
-<script src="../../version.js?v=1.01"></script>
+<script src="../../version.js?v=1.03"></script>
 <script src="../../core/manifest.js"></script>
 <script src="../../core/gfx.js"></script>
 <script src="../../core/shell.js"></script>
 <script src="../../intro/ark.js"></script>
-<script src="data.js?r=2"></script>
+<script src="data.js?r=3"></script>
 <script src="rules.js"></script>
-<script src="layout.js?r=3"></script>
+<script src="layout.js?r=4"></script>
 <script src="footprints.js?r=2"></script>
-<script src="world.js?r=4"></script>
+<script src="world.js?r=5"></script>
 <script src="bot.js"></script>
 <script src="kit.js"></script>
 <script src="props.js"></script>
 <script src="rooms3d.js"></script>
 <script src="fps.js?r=1"></script>
 <script src="gait.js?r=4"></script>
-<script src="people.js?r=2"></script>
+<script src="people.js?r=3"></script>
 <script src="council3d.js?r=2"></script>
-<script src="scene.js?r=4"></script>
+<script src="scene.js?r=5"></script>
 <script src="sfx.js?r=2"></script>
 <script src="ui.js?r=2"></script>
 <script src="hud.js?r=3"></script>
 <script src="tutorial.js?r=3"></script>
-<script src="main.js?r=8"></script>
+<script src="main.js?r=9"></script>
 </body>
 </html>

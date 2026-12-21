@@ -27,7 +27,7 @@
   function prebuild() {
     if (building) return building;
     const S0 = S || R.create({ seed: 1 }); Wd.init(S0);
-    const prog = (f, t) => { $('load-bar').style.width = Math.round(f * 100) + '%'; $('load-msg').textContent = t || ''; const h = $('loadhint'); if (h) h.textContent = f < 1 ? 'Loading the ship ' + Math.round(f * 100) + '%' : ''; };
+    const prog = (f, t) => { $('load-bar').style.width = Math.round(f * 100) + '%'; $('load-pct').textContent = Math.round(f * 100) + '%'; $('load-msg').textContent = t || ''; const h = $('loadhint'); if (h) h.textContent = f < 1 ? 'Loading the ship ' + Math.round(f * 100) + '%' : ''; };
     building = Scene.create($('stage3d'), S0, prog).then((v) => { view = v; glOK = true; performance.mark('ship-ready'); v.S = S || S0; v.st.start(); v.st.onFrame((dt, t) => tick(dt, t)); $('loading').hidden = true; (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => v.buildAll(), { timeout: 1500 }); return v; }).catch((e) => { console.warn('3D unavailable', e); $('nogl').hidden = false; $('loading').hidden = true; });
     return building;
   }
@@ -46,6 +46,9 @@
      The head's yaw is the body's facing (the world gets it as `fp.yaw`): what you look at is what E uses. */
   const keys = {}; const stk = { on: false, x: 0, y: 0 };
   const Tut = window.PassageTutorial || { begin() {}, event() {}, input() {}, tick() {}, target() { return null; }, arm() {}, skipAll() {}, active: false, shouldStart() { return false; }, setEnabled() {} };
+  /* round 14 (review13 #7): the ship's clock (dread, lamp, the Presence, the exposure meter) does not run from the first frame. A new game waits, with the rules frozen, for the player's first act (a look, a key, a click, a touch, the stick), so the numbers on the glass never move before the player has done anything. TUNING; undo: set grace to false in begin(). */
+  let grace = false;
+  { const tin = Tut.input; Tut.input = function (k) { if (k !== 'stick' || stk.on) grace = false; return tin && tin.apply(Tut, arguments); }; }
   let moodT = 0, lastSteps = 0;
   const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   /* a footstep is played when the head's stride crosses a footfall (scene.js counts them), so the sound is in step with the bob at any frame rate */
@@ -102,7 +105,8 @@
     const W = S.world; { const tb = $('tut'); if (tb) { tb.classList.toggle('bm', mode === 'B'); tb.style.visibility = view.cine || (!$('panel').hidden && mode === 'A' && document.documentElement.classList.contains('ptouch')) ? 'hidden' : ''; } }
     if (mode === 'A') headTick(dt);
     if (mode === 'A' && !paused && !view.cine && !S.over) {
-      const mv = moveInput(); Wd.step(S, dt, Object.assign(mv || { x: 0, z: 0, run: false }, { fp: { yaw: view.fp.yaw } }));
+      const mv = moveInput(); if (mv) grace = false;
+      if (!grace) Wd.step(S, dt, Object.assign(mv || { x: 0, z: 0, run: false }, { fp: { yaw: view.fp.yaw } }));
       footfalls(W);
       for (const e of Wd.drain(S)) onEvent(e);
     } else { if (mode === 'A') { W.sp = 0; W.speedNow = 0; W.running = false; W.turn = 0; W.roll = 0; W.pitch = 0; W.moving = false; if (W.goal) Wd.cancelGoal(S, 'paused'); } for (const e of Wd.drain(S)) onEvent(e); }
@@ -251,7 +255,7 @@
       done && done(); };
     let lastT = view.st.time;
     view.hold((dt, t, cam) => {
-      const sh = shots[i]; if (!sh) return false; const el = view.st.time - t0, k = Math.min(1, el / sh.dur), e = k * k * (3 - 2 * k), sw = sh.sway || 0.008;
+      const sh = shots[i]; if (!sh) return false; const el = view.st.time - t0, k = Math.min(1, el / sh.dur), e = k * k * (3 - 2 * k), sw = view.reduced && view.reduced() ? 0 : (sh.sway || 0.008);
       const eye = (v) => v;
       const px = sh.p[0] + (sh.p2[0] - sh.p[0]) * e + Math.sin(t * 0.9) * sw, py = sh.p[1] + (sh.p2[1] - sh.p[1]) * e + Math.sin(t * 1.3) * sw * 0.7, pz = sh.p[2] + (sh.p2[2] - sh.p[2]) * e;
       const tx = eye(sh.t[0] + (sh.t2[0] - sh.t[0]) * e), ty = sh.t[1] + (sh.t2[1] - sh.t[1]) * e, tz = sh.t[2] + (sh.t2[2] - sh.t[2]) * e;
@@ -336,10 +340,11 @@
   /* ---------- starting, resuming, ending ---------- */
   const LOAD_LINES = ['The Ark has been dark for twenty years.', 'Warming the cryo bay.', 'Somebody opened your pod early.', 'The ring corridors are cold.', 'Checking the lamps.', 'Someone aboard is hiding something.'];      // session 7: the load bar used to say only 'Loading the ship' for 15 seconds on a slow machine; the wait now carries the hook
   async function begin(state, m, resume) {
-    S = state; ctx.endDismissed = false; if (window.__titleStage) window.__titleStage.stop(); $('title').hidden = true; $('game').hidden = false; $('endsheet').hidden = true; $('dossier').hidden = true; $('dossier').dataset.shown = '';
+    S = state; grace = !resume && (m || 'A') === 'A' && !(state.world && state.world.t > 1); ctx.endDismissed = false;      // round 14: set before the load, the world used to tick behind the loading card (2.9 s of it before the wake film)
+    if (window.__titleStage) window.__titleStage.stop(); $('title').hidden = true; $('game').hidden = false; $('endsheet').hidden = true; $('dossier').hidden = true; $('dossier').dataset.shown = '';
     $('loading').hidden = !!view; if (!view) await prebuild(); if (!view) return;
     if (!view.allDone) {                                   // v0.41: every room and figure is made before play (nothing is built while you walk); on a slow machine this is the short load
-      $('loading').hidden = false; const iv = setInterval(() => { $('load-bar').style.width = Math.round((view.allFrac || 0) * 100) + '%'; { const f = view.allFrac || 0; $('load-msg').textContent = LOAD_LINES[Math.min(LOAD_LINES.length - 1, Math.floor(f * LOAD_LINES.length))]; } }, 120);
+      $('loading').hidden = false; const iv = setInterval(() => { $('load-bar').style.width = Math.round((view.allFrac || 0) * 100) + '%'; $('load-pct').textContent = Math.round((view.allFrac || 0) * 100) + '%'; { const f = view.allFrac || 0; $('load-msg').textContent = LOAD_LINES[Math.min(LOAD_LINES.length - 1, Math.floor(f * LOAD_LINES.length))]; } }, 120);
       try { await view.buildAll(); } catch (e) { console.warn('build', e); } clearInterval(iv); $('loading').hidden = true;
     }
     if (window.PassageKit && window.PassageKit.failed.length) setTimeout(() => say(window.PassageKit.failed.length + ' surface picture(s) did not load; the ship is drawn without them. Reload the page to try again.', 'sys'), 2500);
@@ -449,13 +454,15 @@
     clearTimeout(look.lt); look.lt = setTimeout(() => { if (!look.locked) { look.free = true; showLockHint(); } }, 900);
   }
   function releaseLock() { try { if (document.pointerLockElement === cv) { look.wantRelock = true; document.exitPointerLock(); } } catch (e) { /* none */ } }
+  let lockShown = 0;      // round 14: the big 'Click to look around' banner shrinks to a corner chip after 4 s (review13 #6)
   function showLockHint() {
     const h = $('lockhint'); if (!h) return;
     const idle = mode === 'A' && !look.locked && !isTouchUI() && !paused && !(view && view.cine) && S && !S.over && !(S.world && S.world.hide);
     if (!lockOK()) {       // v0.9x playtest: where the browser cannot lock the pointer a "Click to look around" button did nothing; say how to look instead, once, and never offer a dead button
       h.hidden = !(idle && !look.dragged); h.classList.add('small', 'info'); h.textContent = 'Hold the mouse button and drag to look around'; return;
     }
-    h.classList.remove('info'); h.hidden = !idle; h.classList.toggle('small', look.free || look.everLocked); h.textContent = look.free || look.everLocked ? 'Click here to capture the mouse (Esc frees it)' : 'Click to look around';
+    h.classList.remove('info'); h.hidden = !idle; if (h.hidden) lockShown = 0; else if (!lockShown) lockShown = performance.now();
+    h.classList.toggle('small', look.free || look.everLocked || (lockShown > 0 && performance.now() - lockShown > 4000)); h.textContent = look.free || look.everLocked ? 'Click here to capture the mouse (Esc frees it)' : 'Click to look around';
   }
   document.addEventListener('pointerlockchange', () => {
     const was = look.locked; look.locked = document.pointerLockElement === cv; if (look.locked) { look.everLocked = true; look.free = false; look.lockAt = performance.now(); Tut.input('lock'); }
@@ -573,7 +580,7 @@
   /* ---------- keyboard ---------- */
   addEventListener('keydown', (ev) => {
     if (!S || $('game').hidden || ev.ctrlKey || ev.metaKey || ev.altKey) return; audio();
-    const tag = ev.target.tagName; if (tag === 'SELECT' || tag === 'INPUT') return; if (Shell.isSheetOpen()) return;
+    const tag = ev.target.tagName; if (tag === 'SELECT' || tag === 'INPUT') return; if (Shell.isSheetOpen()) return; if (!(view && view.cine) && mode === 'A') grace = false;
     const k = ev.key.toLowerCase();
     if (!$('endsheet').hidden) return;
     if (!$('dossier').hidden) { const n = parseInt(k, 10); if (n >= 1 && n <= 9) { const b = $('dos-body').querySelectorAll('.opts button')[n - 1]; if (b && !b.disabled) { ev.preventDefault(); b.click(); } } return; }
@@ -624,7 +631,9 @@
   const seedVal = () => Math.max(1, Math.min(999999, parseInt($('seed').value, 10) || 7));
   const tutBtn = () => { $('m-tut').textContent = 'Tutorial: ' + (Tut.shouldStart() ? 'on' : 'off'); };
   $('m-tut').onclick = () => { Tut.setEnabled(!Tut.shouldStart()); tutBtn(); }; tutBtn();
-  $('m-new').onclick = () => { $('newbox').hidden = !$('newbox').hidden; document.querySelector('#title .titlebox').classList.toggle('picking', !$('newbox').hidden); if (!$('newbox').hidden) setTimeout(() => $('m-go').scrollIntoView({ block: 'end', behavior: 'smooth' }), 30); };
+  /* round 14 (coordinator, review13 #14): Quick start starts at once with the defaults (the first package, the seed in the box, the tutorial as set in the Tutorial button, on by default); More options opens the form */
+  $('m-new').onclick = () => { audio(); newGame({ seed: seedVal(), pkg, kind: D.PACKAGES[pkg].manifest }); };
+  $('m-more').onclick = () => { $('m-more').setAttribute('aria-expanded', String($('newbox').hidden)); $('newbox').hidden = !$('newbox').hidden; document.querySelector('#title .titlebox').classList.toggle('picking', !$('newbox').hidden); if (!$('newbox').hidden) setTimeout(() => $('m-go').scrollIntoView({ block: 'end', behavior: 'smooth' }), 30); };
   $('seedroll').onclick = () => { $('seed').value = 1 + Math.floor(Math.random() * 999998); };
   $('m-go').onclick = () => { audio(); newGame({ seed: seedVal(), pkg, kind: D.PACKAGES[pkg].manifest }); };
   $('m-chain').onclick = () => { audio(); newGame({ seed: seedVal() + Math.floor(Date.now() / 1000) % 1000, pkg: 'waking', manifest: Manifest.load() }); };
@@ -658,9 +667,10 @@
       const ark = ArkModel.build(lib); st.scene.add(ark.group);
       const key = new T.DirectionalLight(0xff8a55, 5); key.position.set(-22, 14, 22); key.castShadow = true; key.shadow.mapSize.setScalar(2048);
       const sc = key.shadow.camera; sc.left = sc.bottom = -9; sc.right = sc.top = 9; sc.far = 120; key.shadow.bias = -0.0004; st.scene.add(key);
-      st.scene.add(new T.AmbientLight(0x3a4468, 1.8)); const fill = new T.DirectionalLight(0x6f98ff, 0.7); fill.position.set(20, -6, 25); st.scene.add(fill);
+      st.scene.add(new T.AmbientLight(0x3a4468, 2.5)); const fill = new T.DirectionalLight(0x6f98ff, 1.2); fill.position.set(20, -6, 25); st.scene.add(fill);
+      const rim = new T.DirectionalLight(0xa9c2ff, 2.4); rim.position.set(24, 9, -16); st.scene.add(rim);      // round 14 (review13 #8, TUNING): a cool rim from behind the ring so the hull reads against the stars
       const star = Gfx.glow(0xff7a40, 60, 1.0); star.position.set(-400, 150, -260); star.scale.setScalar(200); st.scene.add(star);
-      st.onFrame((dt, t) => { ark.update(t); ark.group.rotation.set(0.15, 2.1 + Math.sin(t * 0.05) * 0.25, 0.06); ark.group.position.set(3.2, -0.3, 0); st.camera.position.set(0, 1.6, 20); st.camera.lookAt(1.2, 0, 0); });
+      st.onFrame((dt, t) => { ark.update(t); ark.group.rotation.set(0.15, 2.1 + Math.sin(t * 0.05) * 0.25, 0.06); const asp = st.camera.aspect || 1.78; ark.group.position.set(3.2 + Math.min(2.2, Math.max(0, (asp - 1.3) * 3.6)), -0.3, 0); st.camera.position.set(0, 1.6, 20); st.camera.lookAt(1.2, 0, 0); });      // round 14 (TUNING): on a wide screen the ship moves right (up to 2.2 units, about 150 px at 1280 x 720) so the nose cone is not behind the menu card
       window.__titleStage = st; st.start(); st.size();
     }).catch((e) => console.warn('title scene', e));
   }
@@ -680,6 +690,6 @@
     ready() { return building; }, setMode, step, render, save, say, playCine, sitDown, enterCouncil, leaveCouncil,
     teleport(room, x, z, yaw, pitch) { const W = S.world; W.room = room; W.pos.x = x; W.pos.z = z; W.sp = 0; W.vh = W.face; if (yaw != null) { W.face = yaw; look.yawT = yaw; if (view && view.fp) view.fp.yaw = yaw; } if (pitch != null) { look.pitchT = pitch; if (view && view.fp) view.fp.pitch = pitch; } W.goal = null; },
     look, aimC: () => aimC, doUse, walkTo, requestLock, releaseLock,
-    skipCine() { $('cine-skip').click(); }, openPanel, closePanel, drain, onEvent
+    skipCine() { $('cine-skip').click(); }, get grace() { return grace; }, openPanel, closePanel, drain, onEvent
   };
 })();

@@ -11,11 +11,11 @@
   D.PROXIMA_LY = 4.25;          // SOURCE: distance to Proxima Centauri in light-years
   D.DIFF = {                    // years = SOURCE (GAME_DESIGN 2.1); push = how much of the world's output reaches the common Industry pool: the shorter the warning the harder it is pushed (MODEL, TUNING ROUND3: retuned with POOL_SCALE in rules.js so the sensible bot wins Story 80-90 percent, Standard 40-60, Hard 15-35, Cruel 0). v0.84 RETUNE (TUNING): the Ark advisor, near-site Engineers and the engineering-lab-first order lifted every band, so push was cut to Story 0.41, Standard 0.575, Hard 0.80, Cruel 1.12 to hold Story ~89, Standard ~60, Hard ~40, Cruel under 10 (bands are a knife edge: 3 percent of push moves a band by 20 points; see DELEGATED_CHOICES), stay = Stayer programme speed (TUNING), ev = event pressure, kp = research cost, defl = deflection difficulty (TUNING)
     story:    { id: 'story',    name: 'Story',    years: 80, push: 0.41, stay: 0.55, ev: 0.70, kp: 0.90, defl: 0.80, blurb: '80 years of warning. Generous research time.' },
-    standard: { id: 'standard', name: 'Standard', years: 55, push: 0.575, stay: 1.3, ev: 1.00, kp: 1.00, defl: 1.00, blurb: '55 years. Tight but fair.' },
+    standard: { id: 'standard', name: 'Standard', years: 55, push: 0.575, stay: 1.45, ev: 1.00, kp: 1.00, defl: 1.00, blurb: '55 years. Tight but fair.' },
     hard:     { id: 'hard',     name: 'Hard',     years: 40, push: 0.62, stay: 1.9, ev: 1.15, kp: 0.95, defl: 1.20, blurb: '40 years. Needs early focus. Four scripted crises, a shorter Boarding Day grace.',
               crisis: { grace: 10, lead: 10, k: 3.0, list: ['famine', 'grid', 'coup', 'sabotage'], at: [0.42, 0.55, 0.68, 0.82] } },
     cruel:    { id: 'cruel',    name: 'Cruel',    years: 28, push: 1.5, stay: 1.9, ev: 1.30, kp: 1.0, defl: 1.45, blurb: '28 years. One mistake is fatal. Six scripted crises, a very short Boarding Day grace.',
-              crisis: { grace: 8, lead: 8, k: 2.35, list: ['plague', 'famine', 'grid', 'early', 'coup', 'sabotage'], at: [0.30, 0.42, 0.52, 0.62, 0.74, 0.86] } }
+              crisis: { grace: 8, lead: 8, k: 2.3, list: ['plague', 'famine', 'grid', 'early', 'coup', 'sabotage'], at: [0.30, 0.42, 0.52, 0.62, 0.74, 0.86] } }
   };
   D.DIFF_ORDER = ['story', 'standard', 'hard', 'cruel'];
 
@@ -303,6 +303,81 @@
     early:    { title: 'The shower will come early', who: 'Observatory network', pic: 'port', q: 1,
       text: 'Fresh tracking shows the debris stream is {shift} quarters closer than the warning said. In {left} quarters the first dangerous impact and Boarding Day both move {shift} quarters earlier. Re-fitting every telescope to the new orbit costs {cost} Industry (taken from income) and limits the move to {keep} quarters.',
       pen: 'the first impact and Boarding Day move 8 quarters earlier', ok: '' }
+  };
+  /* ---------- ROUND 7: DEALINGS. A rolling offer every few quarters, from the first lab until Boarding Day. Each has two or three options with visible numbers (Industry, ore at the pad, output for some quarters,
+     a bloc's trust, the next crisis' price). Amounts are written in QUARTERS OF CURRENT INCOME (v.m(q)), so the stakes rise with the economy, and a tier (1.0 at turn 12 up to 2.0 at turn 82, TUNING) widens ore and boosts.
+     Everything here is TUNING; the mechanism (a scheduled offer, applied through fx keys) is MODEL. v: u income unit, tier, m(q) money, kt(n) ore, bloc / blocI, ore, oreRes. need = condition keys rules.js checks. ---------- */
+  D.DEAL_CADENCE = { story: 7, standard: 5, hard: 5, cruel: 5 };      // TUNING: quarters between offers
+  D.DEAL_FIRST = 14;                                                     // TUNING: the first offer (after the guide's first lab has had time)
+  D.DEAL_PRICE = { story: 1, standard: 1, hard: 1, cruel: 1 };        // TUNING (Round 9): price multiplier on Industry costs; Cruel's guided player dropped from 2 to 1 of 5 when Dealings arrived, they cost Industry it needs for pads
+  D.DEAL_COOL = 36;                                                      // TUNING: the same offer does not return within 36 quarters (ROUND 10: was 28; the first 90 quarters of a hand-played game showed 'The foremen offer a surge' at 16 and 62)
+  D.DEALS = {
+    ore: { need: ['pad', 'short'], title: 'Ore on the table', pic: 'port',
+      text: (v) => v.bloc + ' has ' + v.ore + ' to spare and a price in mind. You are short of it at the pads, and a convoy cannot haul it all in time.',
+      options: (v) => [
+        { label: 'Buy it', tip: 'Pay ' + v.m(2.2) + ' Industry; ' + v.kt(16) + ' kt of ' + v.ore + ' arrive at your pad now.', fx: { ind: -v.m(2.2), ore: { res: v.oreRes, kt: v.kt(16) } } },
+        { label: 'Call in a favour', tip: 'Costs ' + v.pcc(4) + ' Political Capital and some goodwill with ' + v.bloc + '; ' + v.kt(10) + ' kt arrive at the pad.', fx: { pc: -v.pcc(4), blocTrust: -3, ore: { res: v.oreRes, kt: v.kt(10) } } },
+        { label: 'Pass', tip: 'Nothing changes.', fx: {} }] },
+    overtime: { need: [], title: 'The foremen offer a surge', pic: 'yardgate',
+      text: () => 'The pad and mine foremen can push the crews for a stretch if you let them. It is a quarter-and-a-half of output for a price that is not all in Industry.',
+      options: (v) => [
+        { label: 'Double shifts', tip: 'Output +30% for 6 quarters, but stability -3 and trust -1 everywhere.', fx: { boost: { prod: 1.3, q: 6 }, stab: -3, trust: -1 } },
+        { label: 'Fair pay', tip: 'Pay ' + v.m(1) + ' Industry; output +15% for 6 quarters, stability +1.', fx: { ind: -v.m(1), boost: { prod: 1.15, q: 6 }, stab: 1 } },
+        { label: 'Refuse', tip: 'Nothing changes; the crews are grateful, stability +1.', fx: { stab: 1 } }] },
+    demand: { need: ['blocs2'], title: 'A bloc wants more', pic: 'council',
+      text: (v) => v.bloc + ' says it carries its share of the Ark and gets a seat at nobody\'s table. It wants something it can show its people, and it wants an answer now.',
+      options: (v) => [
+        { label: 'Fund its depots', tip: 'Pay ' + v.m(1.6) + ' Industry; ' + v.bloc + ' trust +10 and stability +6.', fx: { ind: -v.m(1.6), blocTrust: 10, blocStab: 6 } },
+        { label: 'Promise berths', tip: 'Costs nothing now: ' + v.seats + ' berths owed to others at selection. ' + v.bloc + ' trust +12.', fx: { seats: v.seats, blocTrust: 12 } },
+        { label: 'Refuse', tip: v.bloc + ' trust -8 and stability -5.', fx: { blocTrust: -8, blocStab: -5 } }] },
+    grant: { need: ['lab'], title: 'A grant with strings', pic: 'lab',
+      text: () => 'A foundation offers a large grant for the laboratories. The only question is who owns what the labs find.',
+      options: (v) => [
+        { label: 'Publish openly', tip: 'About ' + v.kpq(1.8) + ' Knowledge now, but the open-access terms cost ' + v.m(1.5) + ' Industry; trust +2, the Corporates -6.', fx: { kp: v.kpq(1.8), ind: -v.m(1.5), trust: 2, fac: { corporates: -6 } } },
+        { label: 'License it', tip: '+' + v.m(1.5) + ' Industry now, but the labs lose about ' + v.kpq(1.5) + ' Knowledge to paperwork; the Corporates +5.', fx: { ind: v.m(1.5), kp: -v.kpq(1.5), fac: { corporates: 5 } } },
+        { label: 'Decline', tip: 'Nothing changes.', fx: {} }] },
+    insurer: { need: ['crises'], title: 'Cover against the next blow', pic: 'office',
+      text: () => 'A reinsurance syndicate has priced the shower and your coalition\'s soft spots. It offers to underwrite part of the next crisis if you pay the premium today.',
+      options: (v) => [
+        { label: 'Full cover', tip: 'Pay ' + v.m(3) + ' Industry; the next crisis costs 50% less to prepare for.', fx: { ind: -v.m(3), disc: 0.5 } },
+        { label: 'Partial cover', tip: 'Pay ' + v.m(1.5) + ' Industry; the next crisis costs 25% less to prepare for.', fx: { ind: -v.m(1.5), disc: 0.25 } },
+        { label: 'No premium', tip: 'Nothing changes.', fx: {} }] },
+    poach: { need: ['lab'], title: 'Corporate recruiters at the gate', pic: 'glass',
+      text: () => 'A firm with its own ark ambitions is offering your pad engineers double. The engineers are polite about it and are waiting for your answer.',
+      options: (v) => [
+        { label: 'Raise wages', tip: 'Pay ' + v.m(2) + ' Industry; the Corporates -3.', fx: { ind: -v.m(2), fac: { corporates: -3 } } },
+        { label: 'Offer shares', tip: 'Costs ' + v.pcc(2) + ' Political Capital; the Corporates +5, trust -1.', fx: { pc: -v.pcc(2), trust: -1, fac: { corporates: 5 } } },
+        { label: 'Let them go', tip: 'The launch complex loses two quarters of lifting.', fx: { hold: 2 } }] },
+    toll: { need: ['mine'], title: 'Wardens on the ore road', pic: 'camp',
+      text: () => 'Local wardens have put a gate across the convoy road and want a toll. Your haulers are waiting in a line.',
+      options: (v) => [
+        { label: 'Pay the toll', tip: 'Pay ' + v.m(1) + ' Industry; the cut lines open.', fx: { ind: -v.m(1), cutClear: 1 } },
+        { label: 'Send escorts', tip: 'Costs ' + v.pcc(3) + ' Political Capital, stability -1; the cut lines open.', fx: { pc: -v.pcc(3), stab: -1, cutClear: 1 } },
+        { label: 'Drive through', tip: 'Free, but a convoy loses half its load.', fx: { rob: 1 } }] },
+    grain: { need: ['hungry'], title: 'Grain on the water', pic: 'square',
+      text: () => 'Traders have grain on the water and not enough buyers. Your food balance is thinner than it looks.',
+      options: (v) => [
+        { label: 'Buy grain', tip: 'Pay ' + v.m(1.2) + ' Industry; +60 food.', fx: { ind: -v.m(1.2), food: 60 } },
+        { label: 'Ration', tip: 'Stability -3; +30 food.', fx: { stab: -3, food: 30 } },
+        { label: 'Wait', tip: 'Nothing changes.', fx: {} }] },
+    defector: { need: ['lab'], title: 'An engineer comes over', pic: 'glass',
+      text: () => 'A senior engineer from a corporate programme has walked out with drive plans and wants to talk to you before anyone else.',
+      options: (v) => [
+        { label: 'Take the plans', tip: 'About ' + v.kpq(2) + ' Knowledge now; security and a bounty cost ' + v.m(2) + ' Industry; the Corporates -8, trust -2.', fx: { kp: v.kpq(2), ind: -v.m(2), trust: -2, fac: { corporates: -8 } } },
+        { label: 'Debrief in public', tip: 'About ' + v.kpq(1) + ' Knowledge and 2 Political Capital for ' + v.m(0.8) + ' Industry; the Corporates -2.', fx: { kp: v.kpq(1), pc: 2, ind: -v.m(0.8), fac: { corporates: -2 } } },
+        { label: 'Send him back', tip: 'Nothing changes; trust +1.', fx: { trust: 1 } }] },
+    court: { need: ['free'], title: 'A free bloc is being courted', pic: 'hall',
+      text: (v) => 'Corporate envoys are courting ' + v.free + ' with cheap credit. You have not been to its capital yet, and its government has noticed.',
+      options: (v) => [
+        { label: 'Send aid ahead', tip: 'Pay ' + v.m(1.5) + ' Industry; ' + v.free + ' trust in you +14, so the talks go better when your Envoy arrives.', fx: { ind: -v.m(1.5), blocTrust: 14 } },
+        { label: 'Quiet diplomacy', tip: 'Costs ' + v.pcc(3) + ' Political Capital; ' + v.free + ' trust in you +9.', fx: { pc: -v.pcc(3), blocTrust: 9 } },
+        { label: 'Not now', tip: v.free + ' trust in you -5; the Corporates +2.', fx: { blocTrust: -5, fac: { corporates: 2 } } }] },
+    summit: { need: ['blocs2'], title: 'The blocs ask for a summit', pic: 'hall',
+      text: () => 'Two blocs have asked for a summit before they will commit more. A week of speeches, or a week of private deals.',
+      options: (v) => [
+        { label: 'Hold the summit', tip: 'Costs ' + v.pcc(4) + ' Political Capital; trust +3 and stability +2 everywhere.', fx: { pc: -v.pcc(4), trust: 3, stab: 2 } },
+        { label: 'Private deals', tip: '+2 Political Capital; trust -4 and stability -3 everywhere.', fx: { pc: 2, trust: -4, stab: -3 } },
+        { label: 'Skip it', tip: 'Nothing changes.', fx: {} }] }
   };
   D.LEADER_TITLES = ['President', 'Prime Minister', 'Chancellor', 'Premier', 'Secretary General', 'First Minister', 'Speaker', 'Governor-General'];
 

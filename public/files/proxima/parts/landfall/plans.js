@@ -179,6 +179,7 @@
     const shortNow = (W.waterN.dem > 0 && W.waterN.ratio < 0.97) || (W.power.dem > 0 && W.power.ratio < 0.97) || (!open && W.airN.dem > 0 && W.airN.ratio < 0.97);
     const waterOnly = W.waterN.dem > 0 && W.waterN.ratio < 0.97 && W.power.ratio >= 0.97 && (open || W.airN.ratio >= 0.97) && pwHead >= 30;
     if (shortNow) { const first = waterOnly ? 'water' : 'power', i = order.indexOf('power'); if (i >= 0) order.splice(i, 1); order.unshift(first); if (first === 'water') nd.why.water = `water is only ${Math.round(W.waterN.ratio * 100)}% of demand`; if (first === 'power') nd.why.power = W.waterN.ratio < 0.97 ? `water is only ${Math.round(W.waterN.ratio * 100)}% of demand` : W.power.ratio < 0.97 ? `power is only ${Math.round(W.power.ratio * 100)}% of demand` : 'air is short'; }
+    if (o.only) { order.length = 0; order.push(o.only); nd.why[o.only] = o.only === 'water' ? `water is ${Math.round(W.waterN.ratio * 100)}% of demand` : o.only === 'power' ? `power is ${Math.round(W.power.ratio * 100)}% of demand` : ''; }   // ROUND 14: 'Fix water' / 'Fix power' on the Next strip: this one quarter only, nothing else
     if (o.mini) { const i = order.indexOf('power'); if (i >= 0) order[i] = 'mini'; if (order.includes('water')) order.splice(order.indexOf('water'), 1); }
     const used = [];
     const net = new Uint8Array(NT); let anyNet = false;                                   // tiles that carry road, power line and pipe together: the network a new quarter can join
@@ -223,7 +224,7 @@
       while (plan.steps.length > 1 && plan.cost > W.bank.funds) { const s = plan.steps.pop(); plan.cost -= s.cost; plan.notes.push(`${s.name} left out: not enough funds yet.`); }
       plan.tiles = []; for (const s of plan.steps) { const q = quote(W, lib[s.k], s.ox, s.oy); for (const t of q.tiles) plan.tiles.push(t); }
     }
-    if (!o.mini && shortNow && plan.steps.length && plan.steps[0].k === 'power' && plan.steps[0].cost > W.bank.funds) return planTown(W, Object.assign({}, o, { mini: true }));   // the full pack is out of reach: the smallest fix first
+    if (!o.mini && (shortNow || o.only === 'power') && plan.steps.length && plan.steps[0].k === 'power' && plan.steps[0].cost > W.bank.funds) return planTown(W, Object.assign({}, o, { mini: true }));   // the full pack is out of reach: the smallest fix first
     plan.ok = plan.steps.length > 0 && plan.cost <= W.bank.funds;
     if (plan.steps.length && plan.cost > W.bank.funds) plan.notes.push(`Needs ${Math.ceil(plan.cost).toLocaleString('en-US')} cr, the treasury has ${Math.floor(W.bank.funds).toLocaleString('en-US')} cr.`);
     return plan;

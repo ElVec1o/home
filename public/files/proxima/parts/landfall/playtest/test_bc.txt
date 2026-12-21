@@ -1,1 +1,0 @@
-PASS build check agrees with the rules on 27648 line tiles, 46080 zone tiles, 82944 structure spots; next step: "35% of workers have no job. Zone industry, commerce or research."

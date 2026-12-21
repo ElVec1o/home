@@ -6,6 +6,7 @@
   let T = null, clone = null, FBX = null;
   const src = {}, tex = {};
   let BASE = '../../assets/people/';
+  const SMALL = 'people512/';          // MODEL: pre-sized 512 px pictures of the background people (this part's own folder)
   const NO_OPACITY = 'm11 m12 m13 m14 m15 m16 m17 m18 m19 m20 m21 mb4 cf1 cf2 cm1 cm2'.split(' ');
   const DETAILED = ['f01', 'f03', 'f05', 'f07', 'm01', 'm03', 'm05', 'm07'];
 
@@ -22,7 +23,10 @@
   async function loadOne(id, o) {
     if (src[id]) return src[id]; o = o || {};
     const names = ['head', 'body'].concat(DETAILED.includes(id) && !o.plain ? ['head_n', 'body_n'] : []).concat(NO_OPACITY.includes(id) ? [] : ['opacity']);
-    const pics = Promise.all(names.map((n) => retry(() => texture(BASE + id + '_' + n + (n === 'opacity' ? '.png' : '.jpg'), !n.endsWith('_n'), !!o.small))));
+    /* round 14 (download): a background person's pictures are drawn down to 512 px anyway, so the page asks first for the 512 px copies in people512/ (tools/mk_people512.sh: 3.3 MB for the 17 figures instead of 8.6 MB); a copy that is missing falls back to the full file */
+    const pic = (n) => { const full = BASE + id + '_' + n + (n === 'opacity' ? '.png' : '.jpg'), col = !n.endsWith('_n'); if (!o.small || n.endsWith('_n')) return retry(() => texture(full, col, !!o.small));
+      return texture(SMALL + id + '_' + n + (n === 'opacity' ? '.webp' : '.jpg'), col, true).then((t) => t || retry(() => texture(full, col, true))); };
+    const pics = Promise.all(names.map(pic));
     const bytes = await retry(() => fetch(BASE + id + '.fbx').then((r) => r.ok ? r.arrayBuffer() : null));
     const got = await pics; if (!bytes) return null;
     const model = await (turn = turn.catch(() => {}).then(() => {
