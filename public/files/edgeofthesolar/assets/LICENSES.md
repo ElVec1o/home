@@ -7,4 +7,4 @@
 | mark.png | ElVec1o's Game Studios | own |
 | Three.js 0.170.0 | jsDelivr, not stored | MIT |
 
-Story, names and places: *The Long Fall, Book One*, (c) Shadab, all rights reserved. **Not cleared for publishing.**
+Story, names and places: *The Long Fall, Book One*, (c) Shadab, all rights reserved. Used with the author's agreement.

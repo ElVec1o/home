@@ -61,6 +61,11 @@
     if ($('hud').hidden) return; const thin = window.Mobile && Mobile.touch ? 14 : 0, u = App.unit(), T0 = (58 - thin / 2) * u, B0 = innerHeight - 56 * u, L0 = ($('crew').offsetWidth + 16 * u), R0 = $('sheet').hidden ? innerWidth - 6 : innerWidth - $('sheet').offsetWidth - 14 * u, box = [];
     for (const w of ORDER) { const s = size[w]; if (!s) continue; const p = Scene.where(w); if (!p) continue; box.push({ w, s, x: p.x - s[0] / 2, y: p.y + (w === 'moon' ? -p.r - s[1] - (thin ? -5 : 9) * u : p.r + (thin ? -4 : 8) * u), ok: p.front && p.x > L0 - 60 * u && p.x < R0 + 60 * u && p.y > T0 - 50 * u && p.y < B0 + 50 * u }); }
     for (let k = 0; k < 14; k++) for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const a = box[i], b = box[j], dx = Math.min(a.x + a.s[0], b.x + b.s[0]) - Math.max(a.x, b.x) + 4, dy = Math.min(a.y + a.s[1], b.y + b.s[1]) - Math.max(a.y, b.y) + 4 - thin; if (dx > 0 && dy > 0) { const up = a.y < b.y ? 1 : -1; a.y -= up * dy / 2; b.y += up * dy / 2; } }
+    /* on a phone a name steps up when a news slip lies where it would stand */
+    const note = window.Mobile && Mobile.phone && $('slips').firstElementChild, nr = note && note.getBoundingClientRect();
+    if (nr && nr.width) for (const b of box) if (b.x < nr.right && b.x + b.s[0] > nr.left && b.y + b.s[1] - 7 > nr.top) b.y = nr.top - b.s[1] + 4;
+    /* and the names above it step up in turn, so that none lies on another */
+    if (nr && nr.width) { const low = box.filter((b) => b.ok).sort((a, b) => b.y - a.y); for (let i = 1; i < low.length; i++) for (let j = 0; j < i; j++) { const a = low[i], b = low[j]; if (a.x < b.x + b.s[0] && a.x + a.s[0] > b.x && a.y + a.s[1] - 10 > b.y) a.y = b.y - a.s[1] + 10; } }
     for (const b of box) { b.x = Math.max(L0, Math.min(R0 - b.s[0], b.x)); b.y = Math.max(T0, Math.min(B0 - b.s[1], b.y)); b.s[2].style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`; b.s[2].style.visibility = b.ok ? '' : 'hidden'; }
   };
 
