@@ -3,25 +3,31 @@
   'use strict';
   const R = Rules, D = Data, { WORLDS, PEOPLE, SHIPS, LEVELS } = D, $ = UI.$, go = UI.go;
   const slot = SaveSlot('edge-v1', { fix: (s) => (s && s.S && s.S.v === 1 && s.S.worlds && s.S.worlds.earth && s.S.truths && s.S.people && s.S.ships && Array.isArray(s.S.log) && Array.isArray(s.S.keys) && typeof s.S.fix === 'number' && D.CREW.every((p) => s.S.people[p]) && D.FLEET.every((h) => s.S.ships[h]) && (!s.S.card || D.CARDS[s.S.card]) && LEVELS[s.S.level] ? s : null) });
-  let S = null, back = [], opened = null, peek = false, gloom = false, ended = false, passed = 0; const opt = { level: 'standard', seed: '', lesson: true };
+  let S = null, back = [], opened = null, peek = false, gloom = false, ended = false, passed = 0, hold = 0; const opt = { level: 'standard', seed: '', lesson: true };
   const App = window.App = { sel: null, view: null, draft: null, seenTruth: {}, get S() { return S; }, tutOn: () => Tut.on && !Tut.last(), undoable: () => back.length > 0 };
   App.unit = () => Math.max(1, Math.min(3, innerWidth * 0.00078, innerHeight * 0.0014));
 
   const state = () => (S ? { S, tut: Tut.on ? Tut.i : -1, at: Date.now() } : null);
   function save() { if (S) slot.save(state()); }
-  App.save = save;
+  App.save = save; App.layout = () => layout();
   App.render = function () {
     if (!S) return; if (twice) { clearTimeout(twice.end); twice = null; $('sheet')._h = ''; } UI.S = S; Scene.set(S); Scene.select(App.sel); if (!S.over) { gloom = S.fix >= (gloom ? 50 : 60); Sfx.mood(gloom ? 'dusk' : 'play'); }
     UI.top(S); UI.crew(S); UI.sheet(S); UI.tags(S); UI.foot(S); layout();
     Scene.route = App.view === 'draft' && App.draft.to ? { from: S.ships[App.draft.ship].at, to: App.draft.to, mode: App.draft.mode, n: R.travel(S, App.draft.ship, App.draft.to, App.draft.mode) } : null;
-    if (S.over && !peek) { if (opened !== 'end') { opened = 'end'; UI.end(S); if (!ended) { ended = true; Sfx.mood(S.over.won ? 'won' : 'lost'); Sfx.say(S.over.won ? 'won' : 'lost'); } } }
+    if (S.over && !peek) { if (opened !== 'end') { opened = 'end'; const first = !ended; if (first) { ended = true; Sfx.mood(S.over.won ? 'won' : 'lost'); Sfx.say(S.over.won ? 'won' : 'lost'); }
+      /* it has lost us: first the sky, with its stars back, then the paper */
+      if (first && S.over.won && performance.now() - passed < 1500 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.body.classList.add('won'); hold = setTimeout(() => { sky(); if (S && S.over && opened === 'end') UI.end(S); }, WON); } else UI.end(S); } }
+    else if ((S.news || S.card) && !opened && performance.now() - passed < LOOK) { clearTimeout(look); look = setTimeout(() => { if (S && !opened && $('modal').hidden) App.render(); }, LOOK - performance.now() + passed + 5); }
     else if (S.news) { if (opened !== 'news') { opened = 'news'; UI.news(S.news); Sfx.play('bad'); } }
     else if (S.card) { if (opened !== S.card) { opened = S.card; UI.card(S); Sfx.play('card'); } }
     Tut.tick();
   };
+  /* tell the camera which part of the glass is free */
+  const WON = 3400, LOOK = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550; let look = 0;      /* TUNING: ms the sky has to itself after a win, and after a week before its message comes */
+  const sky = () => { clearTimeout(hold); hold = 0; document.body.classList.remove('won'); };
   function layout() {
-    const u = App.unit(), sh = $('sheet').hidden ? 0 : $('sheet').offsetWidth + 10 * u; $('zoom').style.right = 10 * u + sh + 'px'; $('zoom').hidden = !!(sh && window.Mobile && Mobile.phone);
-    if ($('title').hidden) Scene.free((sh - $('crew').offsetWidth) / 2, 0); else Scene.free(-Math.min(440 * u, innerWidth * 0.62) / 2, 0);
+    const u = App.unit(), W = innerWidth, H = innerHeight, sh = $('sheet').hidden ? 0 : $('sheet').offsetWidth + 10 * u; $('zoom').style.right = 10 * u + sh + 'px'; $('zoom').hidden = !!((sh || Tut.room()) && window.Mobile && Mobile.phone);
+    if ($('title').hidden) { const c = $('crew').offsetWidth; Scene.free(c ? c + 10 * u : 0, $('top').offsetHeight, W - (sh || Tut.room()), H - $('foot').offsetHeight); } else Scene.free(Math.min(440 * u, W * 0.62) * 0.8, 0, W, H);
   }
   /* every order goes through here: try, tell, keep one step back */
   App.order = function (o) {
@@ -31,8 +37,8 @@
     if (o.k !== 'task') UI.toast(x.said); if (o.k === 'card') { UI.unmodal(); opened = null; } save(); App.render(); return true;
   };
   App.next = function () {
-    if (!S) return; if (S.over) { DO.ended(); return; } if (S.card) { opened = null; App.render(); return; }
-    const x = R.next(S); if (!x.ok) { UI.toast(x.why, true); return; } back = []; Sfx.play(S.log.some((l) => l.t === S.turn && l.kind === 'bad') ? 'bad' : 'week'); if (App.view === 'draft' && S.ships[App.draft.ship].to) App.view = null; save(); App.render();
+    if (!S) return; if (S.over) { DO.ended(); return; } if (S.card || S.news) { opened = null; passed = 0; App.render(); return; }
+    const x = R.next(S); if (!x.ok) { UI.toast(x.why, true); return; } back = []; passed = performance.now(); $('toasts').innerHTML = ''; Sfx.play(S.log.some((l) => l.t === S.turn && l.kind === 'bad') ? 'bad' : 'week'); if (App.view === 'draft' && S.ships[App.draft.ship].to || S.over) App.view = App.sel = null; save(); App.render();
   };
   App.open = function (w) { if (!S) return; App.sel = w; App.view = 'world'; App.draft = null; App.render(); Sfx.play('click'); toSheet(); };
   /* the keyboard goes into a sheet that a key opened, and back to the button it came from. A number key came from nowhere: then Space stays the week */
@@ -47,12 +53,12 @@
     if (slot.has()) slot.backup(); S = R.create(seed, level); fresh(); App.seenTruth = {}; enter(); if (lesson) Tut.start(0); save(); App.render();
   }
   function enter() { $('title').hidden = true; $('hud').hidden = false; $('labels').hidden = false; UI.unmodal(); layout(); Scene.fit(); }
-  function fresh() { Tut.stop(true); back = []; opened = null; peek = ended = false; App.sel = App.view = App.draft = null; }
+  function fresh() { sky(); Tut.stop(true); back = []; opened = null; peek = ended = false; App.sel = App.view = App.draft = null; }
   function resume(s) { S = s.S; fresh(); enter(); if (s.tut >= 0) Tut.start(s.tut); App.render(); }
   const newSeed = () => 1 + Math.floor(Math.random() * 99999);
   /* ---- title ---- */
   App.title = function () {
-    if (S) slot.keep(state()); Tut.stop(true); S = null; UI.unmodal(); $('sheet').hidden = true; $('hud').hidden = true; $('labels').hidden = true; $('title').hidden = false; opened = null; const s = slot.load(), old = s && !s.S.over;
+    if (S) slot.keep(state()); sky(); Tut.stop(true); S = null; UI.unmodal(); $('sheet').hidden = true; $('hud').hidden = true; $('labels').hidden = true; $('title').hidden = false; opened = null; const s = slot.load(), old = s && !s.S.over;
     UI.put($('title'), `<div class="side"><h1>Edge of the Solar</h1><p>Something in the dark steers by our noise. You have a seat, a few friends and four ships. Silence eight worlds before it is sure where we are.</p><div class="menu">${old ? go('Continue', 'week ' + s.S.turn, 'continue', 'want') : ''}${go('Quick start', 'Standard', 'quick', old ? '' : 'want')}${go('More options', '', 'options')}${go('How to play', '', 'how')}</div></div><footer><span class="verline">v${VERSION}</span>. ElVec1o's Game Studios. ${slot.persistent ? '' : 'This browser keeps no saves. '}<button class="plain" data-do="film">Watch the opening</button><button class="plain snd" data-do="mute">Sound on</button><button class="plain" data-do="credits">Credits</button></footer>`);
     const show = R.create(7); Scene.set(show); Scene.select(null); Scene.route = null; layout(); Scene.fit(); Sfx.hush(); Sfx.mood('title'); soundWord();
     /* what Quick start needs first, once the title has settled */
@@ -60,7 +66,7 @@
   };
   const soundWord = () => document.querySelectorAll('.snd').forEach((e) => { e.textContent = 'Sound ' + (Sfx.on ? 'on' : 'off'); });
   function options() { UI.modal(`<h2>A new run</h2><p>How well does it hear, and how long must we hold our breath?</p>${Object.keys(LEVELS).map((k) => `<div class="ans"><button class="tk ${opt.level === k ? 'on' : ''}" data-do="level:${k}" aria-pressed="${opt.level === k}"><span>${LEVELS[k].name}</span></button><small>Hearing line ${LEVELS[k].line}. Hold for ${LEVELS[k].hold} weeks. Fix starts at ${LEVELS[k].fix0}.</small></div>`).join('')}<div class="set"><span>Seed</span><input type="text" id="seed" inputmode="numeric" maxlength="6" placeholder="any" value="${opt.seed}" aria-label="Seed number"><small>The same seed gives the same run.</small></div><div class="set"><span>Lesson</span><button class="tk ${opt.lesson ? 'on' : ''}" data-do="lesson" aria-pressed="${opt.lesson}"><span>${opt.lesson ? 'On' : 'Off'}</span></button></div><div class="tks" style="margin-top:12px">${go('Start', LEVELS[opt.level].name, 'begin', 'want')}${go('Cancel', '', 'shut')}</div>${slot.has() ? '<p style="margin-top:10px">Your saved run is kept as a copy: Menu, then Bring back the last run.</p>' : ''}`); }
-  function how() { UI.modal(`<h2>How to play</h2><p class="say">It hears us. Every week that our noise is over the hearing line, its Fix on us grows. At 100 it has us.</p><p><b>To win</b>, keep the noise under the line for ${LEVELS.standard.hold} weeks in a row (Standard). You lose if the Fix reaches 100, if three worlds die, or if the year ends.</p><p><b>Switches</b> make worlds quiet, but beacons bring food, broadcasts keep people calm, and works bring votes. A world only switches off what it trusts you with.</p><p><b>Speaking is noise.</b> An order to a world where you have nobody goes by radio. Someone on the spot orders in silence, so send people. Ships that drift are silent and slow; under torch they are fast and heard.</p><p><b>The plan that works:</b> end the singing, find truths and show them, win trust, fill the stores, then shut everything together.</p><p>${window.Mobile && Mobile.touch ? 'One finger turns the map, two fingers move and zoom it. Hold a finger on a button to read what it does.' : 'Keys: Space next week, 1 to 8 worlds, U undo, T truths, L log, M sound, Esc back. Drag turns the map, right drag moves it, the wheel zooms.'}</p>${go('Close', '', 'shut', 'want')}`); }
+  function how() { UI.modal(`<h2>How to play</h2><p class="say">It hears us. Every week that our noise is over the hearing line, its Fix on us grows. At 100 it has us.</p><p><b>To win</b>, keep the noise under the line for ${LEVELS.standard.hold} weeks in a row (Standard). You lose if the Fix reaches 100, if three worlds die, or if the year ends.</p><p><b>Switches</b> make worlds quiet, but beacons bring food, broadcasts keep people calm, and works bring votes. A world only switches off what it trusts you with. In the dark a world eats its stores, and empty shelves call for help, which is noise. A ship can bring more.</p><p><b>Speaking is noise.</b> An order to a world where you have nobody goes by radio. Someone on the spot orders in silence, so send people. Ships that drift are silent and slow; under torch they are fast and heard.</p><p><b>The plan that works:</b> end the singing, find truths and show them, win trust, fill the stores, then shut everything together.</p><p>${window.Mobile && Mobile.touch ? 'One finger turns the map, two fingers move and zoom it. Hold a finger on a button to read what it does.' : 'Keys: Space next week, 1 to 8 worlds, U undo, T truths, L log, M sound, Esc back. Drag turns the map, right drag moves it, the wheel zooms.'}</p>${go('Close', '', 'shut', 'want')}`); }
   function credits() { UI.modal(`<h2>Credits</h2><p>Created by ElVec1o. Code, pictures, music and game writing: Made with Claude. The narrator is a computer voice.</p><p>From the novel <i>The Long Fall, Book One</i> by Shadab, all rights reserved. The game leaves the book on 12 October 2191; what happens then is ours, and simplified for play.</p><p>Earth: NASA Blue Marble, public domain. Lettering: EB Garamond and Inconsolata, SIL Open Font License. 3D: Three.js, MIT.</p><p>2026, v${VERSION}</p>${go('Close', '', 'shut', 'want')}`); }
   function menu() { UI.modal(`<h2>Menu</h2><p>Saved by itself after every order.${slot.persistent ? '' : ' <span class="red">This browser keeps no saves: closing the page ends the run.</span>'}</p><div class="set"><span>Music</span><input type="range" min="0" max="1" step="0.05" value="${Sfx.vol.music}" data-vol="music" aria-label="Music volume"></div><div class="set"><span>Voice</span><input type="range" min="0" max="1" step="0.05" value="${Sfx.vol.voice}" data-vol="voice" aria-label="Voice volume"></div><div class="set"><span>Effects</span><input type="range" min="0" max="1" step="0.05" value="${Sfx.vol.fx}" data-vol="fx" aria-label="Effects volume"></div><div class="tks">${go('Go on', '', 'shut', 'want')}${go('Sound ' + (Sfx.on ? 'on' : 'off'), 'M', 'mute')}${go('How to play', '', 'how')}${go('Log', '', 'log')}${go('Lesson again', '', 'relesson')}${document.documentElement.requestFullscreen ? go('Full screen', '', 'full') : ''}${go('Bring back the last run', '', 'restore', '', 'Swaps this run with the copy kept when you last started a new one. Press it again to swap back.')}${go('Title', '', 'totitle')}</div>`); }
 
@@ -72,7 +78,7 @@
     advice() { const a = Advice.hint(S); if (a && a.w) App.open(a.w); }, crew() { App.view = App.view === 'crew' ? null : 'crew'; App.sel = null; App.render(); if (App.view) toSheet(); }, film() { Tut.stop(true); $('title').hidden = true; UI.unmodal(); Intro.play(App.title); }, skipfilm: () => Intro.stop(),
     zin: () => Scene.zoom(0.8), zout: () => Scene.zoom(1.25), zfit: () => Scene.fit(),
     quick: () => start(newSeed(), 'standard', true), begin() { const v = parseInt(($('seed') || {}).value, 10); start(v > 0 ? v : newSeed(), opt.level, opt.lesson); }, lesson() { opt.seed = $('seed').value; opt.lesson = !opt.lesson; options(); },
-    continue() { const s = slot.load(); if (s) resume(s); else UI.toast('The saved run could not be read.', true); }, newrun() { UI.unmodal(); opened = null; options(); }, ended() { peek = false; opened = null; App.render(); }, sameseed: () => start(S.seed, S.level, false), lookend() { peek = true; opened = null; UI.unmodal(); App.render(); }, totitle: () => App.title(),
+    continue() { const s = slot.load(); if (s) resume(s); else UI.toast('The saved run could not be read.', true); }, newrun() { UI.unmodal(); opened = null; options(); }, ended() { sky(); peek = false; opened = null; App.render(); }, sameseed: () => start(S.seed, S.level, false), lookend() { peek = true; opened = null; UI.unmodal(); App.render(); }, totitle: () => App.title(),
     newsok() { delete S.news; opened = null; UI.unmodal(); save(); App.render(); }, mute() { Sfx.mute(); soundWord(); if (!$('modal').hidden) menu(); else if (S) UI.toast('Sound ' + (Sfx.on ? 'on' : 'off')); }, relesson() { if (S.over) { UI.toast('This run is over. The lesson needs a new one.', true); return; } UI.unmodal(); opened = null; Tut.start(0); App.render(); },
     full() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => UI.toast('This browser does not allow full screen here.', true)); }, restore() { save(); const s = slot.restore(); if (s) resume(s); else UI.toast('There is no earlier run.', true); },
     scroll() { const b = $('sheet').querySelector('.body'); b.scrollBy({ top: b.clientHeight * 0.8, behavior: 'smooth' }); },
@@ -101,7 +107,7 @@
     if (b.dataset.o) { App.order(JSON.parse(b.dataset.o)); return; }
     const [k, v] = (b.dataset.do || '').split(':'); if (v !== undefined && DO1[k]) DO1[k](v); else if (DO[k]) DO[k]();
   }
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && (b.dataset.do || b.dataset.o || b.dataset.w)) press(b);
+  document.addEventListener('click', (e) => { let b = e.target.closest && e.target.closest('button'); if (b && b.classList.contains('tag') && e.detail > 0) b = UI.nameAt(e.clientX, e.clientY) || b; if (b && (b.dataset.do || b.dataset.o || b.dataset.w)) press(b);
     /* after a mouse or a finger no button keeps the keyboard, or Space would press it again instead of passing the week */
     const a = document.activeElement; if (e.detail > 0 && a && a.tagName === 'BUTTON') a.blur(); });
   addEventListener('pointerdown', () => { UI.byKey = false; }, true); addEventListener('keydown', () => { UI.byKey = true; }, true);

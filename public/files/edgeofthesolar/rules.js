@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const D = typeof module !== 'undefined' && module.exports ? require('./data.js') : root.Data;
-  const { C, LEVELS, SWITCHES, WORLDS, ORDER, PEOPLE, CREW, TASKS, SHIPS, FLEET, TRUTHS, PROOFS, CARDS, DECK, MARKS } = D;
+  const { C, LEVELS, SWITCHES, WORLDS, ORDER, PEOPLE, CREW, TASKS, SHIPS, FLEET, TRUTHS, PROOFS, CARDS, DECK, HOLD_CARDS, CARD_WEEKS, MARKS } = D;
   const SW = Object.keys(SWITCHES);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const round1 = (v) => Math.round(v * 10) / 10;
@@ -51,7 +51,7 @@
   function worldNoise(S, w) {
     const o = S.worlds[w], d = WORLDS[w]; if (o.lost) return 0;
     let n = 0; for (const s of SW) if (o.sw[s]) n += d.sw[s];
-    return n + (o.beam ? d.dish : 0);
+    return n + (o.beam ? d.dish : 0) + (o.stock <= 0 ? C.CRY : 0);
   }
   function loud(S) {
     let worlds = 0; for (const w of ORDER) worlds += worldNoise(S, w);
@@ -72,7 +72,7 @@
     const o = S.worlds[w], d = WORLDS[w], who = here(S, w).filter((p) => awake(S, p)), f = [], t = [];
     const task = (k) => who.filter((p) => S.people[p].task === k);
     let stock = 0;
-    if (d.stock < 99) { stock = o.sw.beacons ? 1 : task('grow').length ? 0 : -1; if (o.stock + stock > C.CAP) stock = Math.max(0, C.CAP - o.stock); }
+    if (d.stock < 99) { stock = o.sw.beacons ? 1 : task('grow').length ? 0 : -1; if (stock > 0 && o.stock >= d.cap) stock = 0; }
     const after = d.stock < 99 ? Math.max(0, o.stock + stock) : 99;
     if (d.sw.broadcast) f.push(o.sw.broadcast ? ['the news calms them', -1] : ['no news, no music', LEVELS[S.level].dark]);
     if (o.beam) f.push(['the Children are singing here', 1]);
@@ -90,10 +90,12 @@
     return { stock, after, fear: add(f), trust: add(t), why: { fear: f, trust: t } };
   }
 
+  /* how much faster its Fix climbs, now that it is near */
+  const closer = (turn) => 1 + C.CLOSE_STEP * Math.max(0, turn - C.CLOSE_AT);
   /* THE forecast: next week if nothing changes */
   function forecast(S) {
-    const L = loud(S), H = line(S), lv = LEVELS[S.level], up = L.total > H ? (L.total - H) * lv.k : -C.FIX_FALL;
-    const fix = clamp(S.fix + up, 0, 100), weeks = up > 0 ? Math.ceil((100 - S.fix) / up) : null;
+    const L = loud(S), H = line(S), lv = LEVELS[S.level], base = L.total > H ? (L.total - H) * lv.k : 0, up = base ? base * closer(S.turn) : -C.FIX_FALL;
+    const fix = clamp(S.fix + up, 0, 100); let weeks = null; if (base > 0) { let x = S.fix; weeks = 0; while (x < 100 && weeks < 99) x += base * closer(S.turn + weeks++); }
     const worlds = {}; for (const w of alive(S)) worlds[w] = worldWeek(S, w);
     return { loud: L.total, line: H, up: round1(up), fix, weeks, quiet: L.total <= H ? S.quiet + 1 : 0, votes: S.votes + income(S), worlds };
   }
@@ -127,15 +129,28 @@
   }
   /* what a storming would do here, now: the button and the order both read it */
   function stormEffect(S, w) { const g = here(S, w).some((p) => S.people[p].task === 'guard') ? 0.5 : 1, x = C.STORM; return { dead: Math.round(x.dead * g), fear: x.fear * g, fearAll: x.fearAll * g, trust: x.trust, trustAll: x.trustAll }; }
+  /* a storehouse is only so big. A run saved before v0.5 may hold more than fits now: it keeps that, and gets no more */
+  const fill = (w, have, n) => Math.max(0, Math.min(have + n, Math.max(have, WORLDS[w].cap)));
   /* stores on a world when a ship that leaves now arrives, if nothing else changes; lost = it comes too late */
   function arrival(S, w, weeks, loads) {
     const o = S.worlds[w], step = o.sw.beacons ? 1 : here(S, w).some((p) => awake(S, p) && S.people[p].task === 'grow') ? 0 : -1; let n = o.stock, empty = o.empty;
     for (let i = 1; i <= weeks; i++) {
-      n = clamp(n + step, 0, C.CAP);
-      for (const h of FLEET) if (S.ships[h].to === w && S.ships[h].left === i) n = Math.min(C.CAP, n + S.ships[h].load * C.LOAD);
+      n = fill(w, n, step);
+      for (const h of FLEET) if (S.ships[h].to === w && S.ships[h].left === i) n = fill(w, n, S.ships[h].load * C.LOAD);
       if (i === weeks) break; empty = n > 0 ? 0 : empty + 1; if (empty >= 4) return { lost: true, stock: 0, spill: 0 };
     }
-    const all = n + loads * C.LOAD; return { lost: false, stock: Math.min(C.CAP, all), spill: Math.max(0, all - C.CAP) };
+    const got = fill(w, n, loads * C.LOAD); return { lost: false, stock: got, spill: n + loads * C.LOAD - got };
+  }
+  /* weeks until the shelves are empty if the beacons are off from now on, counting the ships on their way. null = never: Earth, or a greenhouse */
+  function lasts(S, w) {
+    const o = S.worlds[w]; if (WORLDS[w].stock >= 99 || here(S, w).some((p) => awake(S, p) && S.people[p].task === 'grow')) return null;
+    let n = o.stock;
+    for (let i = 1; i < 99; i++) {
+      n = fill(w, n, -1);
+      for (const h of FLEET) if (S.ships[h].to === w && S.ships[h].left === i) n = fill(w, n, S.ships[h].load * C.LOAD);
+      if (n <= 0) return i;
+    }
+    return 99;
   }
   const unseen = (S, w) => PROOFS.filter((t) => S.truths[t].found && !S.truths[t].out && !S.worlds[w].shown[t]);
 
@@ -221,9 +236,12 @@
   }
 
   /* "Moon" takes an article inside a sentence, and only there */
-  const en = (t) => t && t.replace(/\b(to|on|On|for|at|or|from|reached|reaches) Moon\b/g, '$1 the Moon').replace(/(^|[.?!:] )Moon (?=[a-z])/g, '$1The Moon ');
+  const en = (t) => t && t.replace(/\b(to|on|On|for|at|or|from|reached|reaches|because) Moon\b/g, '$1 the Moon').replace(/(^|[.?!:] )Moon (?=[a-z])/g, '$1The Moon ');
   const note = (S, kind, text, w) => { S.log.push({ t: S.turn, kind, text: en(text), w: w || null }); if (S.log.length > 160) S.log.shift(); };
-  const key = (S, text) => { S.keys.push({ t: S.turn, text: en(text) }); };
+  /* moments for the end sheet. big 2 = turned the run, 1 = mattered, 0 = an answer to a message */
+  const key = (S, text, big) => { S.keys.push({ t: S.turn, text: en(text), big: big === undefined ? 1 : big }); };
+  /* the n moments that tell the run best, in their order */
+  function story(S, n) { const a = S.keys.map((k, i) => ({ k, i, big: k.big === undefined ? 1 : k.big })); return a.sort((x, y) => y.big - x.big || y.i - x.i).slice(0, n).sort((x, y) => x.i - y.i).map((x) => x.k); }
   function dropTask(S, w, t) { for (const p of CREW) if (S.people[p].at === w && S.people[p].task === t) S.people[p].task = null; }
   function endBeam(S, w) { S.worlds[w].beam = null; S.worlds[w].gather = 0; dropTask(S, w, 'talk'); dropTask(S, w, 'cut'); }
 
@@ -235,7 +253,7 @@
       const o = S.worlds[id]; if (o.lost) return;
       if (x.trust) o.trust = clamp(o.trust + x.trust, 0, 100);
       if (x.fear) o.fear = clamp(o.fear + x.fear, 0, 100);
-      if (x.stock && WORLDS[id].stock < 99) o.stock = clamp(o.stock + x.stock, 0, C.CAP);
+      if (x.stock && WORLDS[id].stock < 99) o.stock = fill(id, o.stock, x.stock);
       if (x.talk && o.beam) { o.beam.prog += x.talk; if (o.beam.prog >= WORLDS[id].talk) { endBeam(S, id); key(S, WORLDS[id].name + ': the Children switched it off themselves'); } }
     };
     if (e.all) for (const id of ORDER) one(id, e.all);
@@ -243,17 +261,21 @@
     if (e.beam && !e.beam[1] && S.worlds[e.beam[0]].beam) { endBeam(S, e.beam[0]); S.storms++; }
     if (e.dead) S.dead += e.dead;
   }
+  /* what a sudden noise does to the quiet: said on every button that makes one */
+  function breaks(S, n) { const now = loud(S).total, H = line(S); return now > H || !n ? '' : now + n > H ? ', over the line' + (S.quiet ? (S.quiet === 1 ? ': the week of quiet is lost' : ': the ' + S.quiet + ' weeks of quiet are lost') : '') : ', still under the line'; }
   /* the words under an option come from the same data that apply() uses */
   /* with S it leaves out dead worlds and says what the Fix can really do */
   function describe(e, S) {
+    /* stores that do not fit are not promised */
+    const fits = (id, n) => S ? fill(id, S.worlds[id].stock, n) - S.worlds[id].stock : n;
     const out = [], sg = (n) => (n > 0 ? '+' : '') + n, fix = e.fix && S ? round1(clamp(S.fix + e.fix, 0, 99) - S.fix) : e.fix;
     if (e.beam) out.push(WORLDS[e.beam[0]].name + ': transmitter goes silent');
     if (e.dead) out.push(e.dead + ' people die');
     if (e.votes) out.push(sg(e.votes) + ' votes');
-    if (e.noise) out.push(sg(e.noise) + ' noise this week');
+    if (e.noise) out.push(sg(e.noise) + ' noise this week' + (S ? breaks(S, e.noise) : ''));
     if (e.fix) out.push('Fix ' + sg(fix));
-    const part = (x) => [x.trust && 'trust ' + sg(x.trust), x.fear && 'fear ' + sg(x.fear), x.stock && 'stores ' + sg(x.stock) + (Math.abs(x.stock) === 1 ? ' week' : ' weeks'), x.talk && 'the talks move on by ' + x.talk].filter(Boolean).join(', ');
-    if (e.w) for (const id of Object.keys(e.w)) if (!S || !S.worlds[id].lost) out.push(WORLDS[id].name + ': ' + part(e.w[id]));
+    const part = (x, id) => [x.trust && 'trust ' + sg(x.trust), x.fear && 'fear ' + sg(x.fear), x.stock && 'stores ' + (id && fits(id, x.stock) !== x.stock ? (fits(id, x.stock) ? sg(fits(id, x.stock)) + (Math.abs(fits(id, x.stock)) === 1 ? ' week' : ' weeks') + ', no more ' + (x.stock > 0 ? 'fits' : 'is there') : x.stock > 0 ? 'are full' : 'are empty already') : sg(x.stock) + (Math.abs(x.stock) === 1 ? ' week' : ' weeks')), x.talk && 'the talks move on by ' + x.talk].filter(Boolean).join(', ');
+    if (e.w) for (const id of Object.keys(e.w)) if (!S || !S.worlds[id].lost) out.push(WORLDS[id].name + ': ' + part(e.w[id], id));
     if (e.all) out.push('Every world: ' + part(e.all));
     return out;
   }
@@ -280,7 +302,7 @@
     } else if (o.k === 'storm') {
       const x = stormEffect(S, o.w); endBeam(S, o.w); S.storms++; S.dead += x.dead;
       for (const id of alive(S)) { const w = S.worlds[id], at = id === o.w; w.fear = clamp(w.fear + (at ? x.fear : x.fearAll), 0, 100); w.trust = clamp(w.trust - (at ? x.trust : x.trustAll), 0, 100); }
-      said = WORLDS[o.w].name + ': stormed. ' + x.dead + ' dead.'; key(S, said);
+      said = WORLDS[o.w].name + ': stormed. ' + x.dead + ' dead.'; key(S, said, 2);
     } else if (o.k === 'show') {
       show(S, o.w, o.t); said = WORLDS[o.w].name + ' has seen ' + low(o.t) + ': trust +' + TRUTHS[o.t].trust + '.';
     } else if (o.k === 'showall') {
@@ -292,7 +314,7 @@
       said = T.name + (T.many ? ' are' : ' is') + ' out on every channel.'; key(S, said);
     } else if (o.k === 'card') {
       const c = CARDS[S.card], op = c.opts[o.i]; S.votes += price(o, S); apply(S, op.eff);
-      said = c.title + ': ' + op.t[0].toLowerCase() + op.t.slice(1) + '.'; key(S, said); S.card = null;
+      said = c.title + ': ' + op.t[0].toLowerCase() + op.t.slice(1) + '.'; key(S, said, op.eff.dead ? 2 : 0); S.card = null;
     }
     note(S, 'order', said, o.w || o.to || null);
     return { ok: true, said: en(said) };
@@ -301,7 +323,7 @@
   /* ---- the week ---- */
   function next(S) {
     if (S.over || S.card) return { ok: false, why: S.card ? 'A message is waiting. Answer it first.' : 'The run is over.' };
-    const L = loud(S), f = forecast(S), was = { fix: S.fix, votes: S.votes };
+    const L = loud(S), f = forecast(S), was = { fix: S.fix, votes: S.votes }, broke = S.quiet && !f.quiet ? { n: S.quiet, why: heard(S, L, f.line), text: 'We were heard: noise ' + round1(L.total) + ', line ' + f.line } : null;
     S.hist.push({ t: S.turn, loud: L.total, fix: round1(S.fix), line: f.line });
     for (const w of ORDER) { S.worlds[w].sum += worldNoise(S, w); if (S.worlds[w].beam) S.worlds[w].sang++; }
     S.fix = f.fix; S.quiet = f.quiet; S.votes = f.votes;
@@ -311,6 +333,13 @@
       o.stock = x.after; o.fear = clamp(o.fear + x.fear, 0, 100); o.trust = clamp(o.trust + x.trust, 0, 100);
     }
     S.turn++; S.noise = 0;
+    if (S.turn === C.CLOSE_AT) { note(S, 'bad', 'It is close now. In every week over the line its Fix climbs faster than the week before.'); key(S, 'It is close', 1); }
+    if (S.quiet === 1) { note(S, 'good', 'We are under the line. The quiet begins.'); key(S, 'Under the line', 2); }
+    if (broke) {
+      note(S, 'bad', broke.text + ', because ' + broke.why + '. ' + (broke.n > 1 ? 'The ' + broke.n + ' weeks of quiet are lost.' : 'The week of quiet is lost.'));
+      if (broke.n < 3) { const i = S.keys.map((k) => k.text).lastIndexOf('Under the line'); if (i >= 0) S.keys.splice(i, 1); } else key(S, 'Heard after ' + wk(broke.n) + ' of quiet, because ' + broke.why, 2);
+      if (!S.best || broke.n >= S.best.n) S.best = { n: broke.n, t: S.turn, why: en(broke.why) };
+    }
     /* ships first: a load that comes in the last week still saves the world */
     for (const h of FLEET) sail(S, h);
     for (const w of alive(S)) worldEvents(S, w, talks[w]);
@@ -320,6 +349,16 @@
     S.week = { noise: [L.total, loud(S).total], fix: round1(S.fix - was.fix), votes: S.votes - was.votes };
     if (!S.over) { mark(S); deal(S); }
     return { ok: true };
+  }
+  /* why a quiet ended, in half a sentence */
+  function heard(S, L, H) {
+    const cry = alive(S).find((w) => S.worlds[w].stock <= 0), sing = alive(S).find((w) => S.worlds[w].beam && !S.worlds[w].beam.weeks && S.turn), slip = alive(S).find((w) => S.worlds[w].slip === S.turn);
+    if (cry) return WORLDS[cry].name + ' had empty shelves and called for help';
+    if (sing) return 'the Children took ' + WORLDS[sing].dishName;
+    if (L.words && L.total - L.words <= H) return 'of the words spoken that week';
+    if (L.ships && L.total - L.ships <= H) return 'a ship flew under torch';
+    if (slip) return WORLDS[slip].name + ' lost patience with the dark';
+    return 'our noise was more than the line allows';
   }
   function worldEvents(S, w, talk) {
     const o = S.worlds[w], d = WORLDS[w], guarded = here(S, w).some((p) => S.people[p].task === 'guard');
@@ -341,14 +380,14 @@
         else note(S, 'bad', d.name + ': crowds with candles at ' + d.dishName + '. ' + wk(C.GATHER - o.gather) + ' to calm them.', w);
       } else o.gather = 0;
     }
-    for (const s of SW) if (d.sw[s] && !o.sw[s] && o.trust < SWITCHES[s].need - C.SLIP) { o.sw[s] = true; note(S, 'bad', d.name + ' lost patience and turned its ' + SWITCHES[s].name.toLowerCase() + ' on again.', w); break; }
+    for (const s of SW) if (d.sw[s] && !o.sw[s] && o.trust < SWITCHES[s].need - C.SLIP) { o.sw[s] = true; o.slip = S.turn; note(S, 'bad', d.name + ' lost patience and turned its ' + SWITCHES[s].name.toLowerCase() + ' on again.', w); break; }
     if (d.stock < 99) {
       if (o.stock <= 0) {
         o.empty++;
-        if (o.empty >= 4) { o.lost = true; o.beam = null; S.dead += d.name === 'Ceres' ? 90000 : d.name === 'Moon' ? 9000 : 400; note(S, 'bad', d.name + ' is lost. The last message was a list of names.', w); key(S, d.name + ' lost'); for (const p of here(S, w)) S.people[p].task = null; }
-        else note(S, 'bad', d.name + ': the shelves are empty. ' + wk(4 - o.empty) + ' left.', w);
+        if (o.empty >= 4) { o.lost = true; o.beam = null; S.dead += d.name === 'Ceres' ? 90000 : d.name === 'Moon' ? 9000 : 400; for (const x of alive(S)) { const q = S.worlds[x]; q.fear = clamp(q.fear + C.LOST.fear, 0, 100); q.trust = clamp(q.trust - C.LOST.trust, 0, 100); } note(S, 'bad', d.name + ' is lost. The last message was a list of names. Every other world: fear +' + C.LOST.fear + ', trust -' + C.LOST.trust + '.', w); key(S, d.name + ' lost', 2); for (const p of here(S, w)) S.people[p].task = null; }
+        else { if (o.empty === 1) key(S, d.name + ': empty shelves'); note(S, 'bad', d.name + ': the shelves are empty. They call for help, +' + C.CRY + ' noise. ' + wk(4 - o.empty) + ' left.', w); }
       } else o.empty = 0;
-      if (o.stock === 3 && !o.sw.beacons) note(S, 'warn', d.name + ': stores for 3 weeks. Send a load, or turn the beacons on.', w);
+      if (o.stock === 3 && !o.sw.beacons && lasts(S, w) === 3) note(S, 'warn', d.name + ': stores for 3 weeks. Send a load, or turn the beacons on.', w);
     }
   }
   function study(S, p) {
@@ -361,18 +400,19 @@
     const x = S.ships[h]; if (!x.to) return; x.left--; if (x.left > 0) return;
     const w = x.to; x.at = w; x.to = null; x.mode = null;
     for (const p of CREW) if (S.people[p].ship === h) Object.assign(S.people[p], { at: w, ship: null });
-    const o = S.worlds[w], n = x.load; x.load = 0;
-    if (n && !o.lost && WORLDS[w].stock < 99) { o.stock = Math.min(C.CAP, o.stock + n * C.LOAD); o.empty = 0; o.fear = clamp(o.fear - n, 0, 100); }
+    const o = S.worlds[w], n = x.load; x.load = 0; S.fed = (S.fed || 0) + n;
+    if (n && !o.lost && WORLDS[w].stock < 99) { o.stock = fill(w, o.stock, n * C.LOAD); o.empty = 0; o.fear = clamp(o.fear - n, 0, 100); }
     note(S, 'good', SHIPS[h].name + ' has reached ' + WORLDS[w].name + (n ? ' with ' + n + (n > 1 ? ' loads' : ' load') + ' of stores.' : '.'), w);
   }
   function mark(S) {
     const m = MARKS[S.marks]; if (!m || S.fix < m.at) return;
-    S.marks++; apply(S, m.eff); const gone = S.worlds.triton.lost; S.news = { from: gone ? 'The Commission, Geneva' : 'Triton, Deep Sky Observatory', title: m.title, text: gone && m.gone || m.text, eff: describe(m.eff, S) }; note(S, 'bad', m.title + '. Fix ' + Math.round(S.fix) + '.'); key(S, m.title);
+    S.marks++; apply(S, m.eff); const gone = S.worlds.triton.lost; S.news = { from: gone ? 'The Commission, Geneva' : 'Triton, Deep Sky Observatory', title: m.title, text: gone && m.gone || m.text, eff: describe(m.eff, S) }; note(S, 'bad', m.title + '. Fix ' + Math.round(S.fix) + '.'); key(S, m.title, 2);
   }
-  /* cards come on fixed weeks, from a hash of seed and week, so they disturb no other draw */
+  /* messages come on fixed weeks, and on fixed weeks of an unbroken quiet; which one is a hash of seed and week, so they disturb no other draw */
   function deal(S) {
-    if (S.turn < 2 || (S.turn - 2) % 4 !== 0) return;
-    const fit = DECK.filter((c) => { const k = CARDS[c]; return !S.seen[c] && S.turn >= (k.from || 0) && S.turn <= (k.until || 99) && (!k.when || k.when(S)); });
+    const free = (c, k) => !S.seen[c] && S.turn >= (k.from || 0) && S.turn <= (k.until || 99) && (!k.when || k.when(S));
+    const late = HOLD_CARDS.includes(S.quiet) ? DECK.filter((c) => CARDS[c].hold && CARDS[c].hold <= S.quiet && free(c, CARDS[c])) : [];
+    const fit = late.length ? late : CARD_WEEKS.includes(S.turn) ? DECK.filter((c) => !CARDS[c].hold && free(c, CARDS[c])) : [];
     if (!fit.length) return;
     const pick = S.turn === 2 && fit.includes('brandt') ? 'brandt' : fit[Math.floor(rand(S.seed, S.turn, 'card') * fit.length)];
     S.seen[pick] = S.turn; S.card = pick;
@@ -397,6 +437,7 @@
   function nextTime(S) {
     const out = [], total = ORDER.reduce((n, w) => n + S.worlds[w].sum, 0) || 1, top = ORDER.slice().sort((a, b) => S.worlds[b].sum - S.worlds[a].sum)[0];
     const sang = ORDER.slice().sort((a, b) => S.worlds[b].sang * (WORLDS[b].dish || 0) - S.worlds[a].sang * (WORLDS[a].dish || 0))[0];
+    if (S.best && S.best.n >= 3) out.push('Your longest quiet was ' + S.best.n + ' of ' + holdNeed(S) + ' weeks. It ended in week ' + S.best.t + ', because ' + S.best.why + '.');
     if (S.over && S.over.why === 'lost') out.push('Worlds with the beacons off eat one week of stores a week. Fill them first, or send loads: ' + ORDER.filter((w) => S.worlds[w].lost).map((w) => WORLDS[w].name).join(', ') + ' ran dry.');
     if (S.worlds[sang].sang > 8) out.push('The transmitter on ' + WORLDS[sang].name + ' sang for ' + S.worlds[sang].sang + ' weeks. Send your best talker there first.');
     if (S.radios > 12) out.push('You gave ' + S.radios + ' orders by radio, ' + C.RADIO + ' noise each. A person on the spot orders in silence.');
@@ -405,6 +446,6 @@
     return out.slice(0, 2).map(en);
   }
 
-  const api = { D, SW, rand, create, angle, pos, travel, here, awake, alive, silent, worldNoise, loud, line, holdNeed, income, worldWeek, forecast, talkRate, truthHere, price, needRadio, studyWeeks, cutWeeks, workLeft, stormEffect, arrival, unseen, low, canDo, en, act, describe, next, ENDS, nextTime, clamp };
+  const api = { D, SW, rand, create, angle, pos, travel, here, awake, alive, silent, worldNoise, loud, line, holdNeed, income, worldWeek, forecast, talkRate, truthHere, price, needRadio, studyWeeks, cutWeeks, workLeft, stormEffect, arrival, lasts, breaks, story, unseen, low, canDo, en, act, describe, next, ENDS, nextTime, clamp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : globalThis);
