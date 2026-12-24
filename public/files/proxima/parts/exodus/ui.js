@@ -301,7 +301,7 @@
 <h3>2. Zoom, fit and centre</h3>
 <p>${T ? 'Pinch with two fingers, or use' : 'Use the wheel, or'} the <b>+</b> and <b>&minus;</b> buttons at the left${T ? '' : ' (<kbd>+</kbd> <kbd>-</kbd>)'}. <b>Fit</b>${T ? '' : ' (<kbd>F</kbd>)'} shows the whole world; <b>Centre</b>${T ? '' : ' (<kbd>C</kbd>)'} returns to what is selected. ${T ? 'Drag with one finger to pan.' : 'Drag or the arrow keys pan (<kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> also pan; <kbd>S</kbd> is Ark design).'} The little world map at the top right jumps anywhere.</p>
 <h3>3. Envoys and negotiation</h3>
-<p><b>Envoys</b> go to a bloc's capital and press <b>Negotiate</b>. Read the offer, then choose: each choice shows its chance of success, and one Political Capital adds 12 points. <b>Aid</b> raises trust first. A nation that joins gives you its cities, ore, labs and people. A refusal closes the door for five quarters.</p>
+<p><b>Envoys</b> go to a nation's capital and press <b>Negotiate</b>. Read the offer, then choose: each choice shows its chance of success, and one Political Capital adds 12 points. <b>Aid</b> raises trust first. A nation that joins gives you its cities, ore, labs and people. A refusal closes the door for five quarters.</p>
 <h3>4. Engineers: build</h3>
 <p>Select an <b>Engineer</b> on land of a bloc that stands with you, and its <b>Build</b> list appears in the panel: <b>Laboratory</b> (research, in four kinds), <b>Mines</b> (the hex decides the ore), <b>Reactors</b>, <b>Bunkers</b>, <b>Farms</b>, <b>Relief depots</b>, <b>Launch pads</b> (better near the equator), <b>Seed vaults</b>, <b>Archives</b>. <b>Convoys</b> carry ore from mines to pads; set a route with <b>Set route</b>.</p>
 <h3>5. Cities and the quarter</h3>
