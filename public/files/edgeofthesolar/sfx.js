@@ -17,7 +17,8 @@
   const lost = (e) => console.warn('sound: ' + (e && e.message));
   const RETRY = 30000;                                    /* TUNING: ms before a missing piece is asked for again */
   const gone = (n) => bad[n] > performance.now(), miss = (n) => (e) => { bad[n] = performance.now() + RETRY; lost(e); };
-  X.fetch = (list) => list.forEach((n) => bytes(n).catch(lost));
+  /* done(part) hears how far it is; the promise ends when all have come or failed */
+  X.fetch = (list, done) => { let k = 0; return Promise.all(list.map((n) => bytes(n).catch(lost).then(() => { k++; if (done) done(k / list.length); }))); };
 
   function graph() {
     /* on an iPhone the silent switch would mute the music as if it were a ring tone */
@@ -58,10 +59,12 @@
   function lower(t, d) { duck.gain.setTargetAtTime(vol.voice > 0.05 ? DUCK : 1, Math.max(ctx.currentTime, t - 0.25), 0.12); duck.gain.setTargetAtTime(1, t + d, 0.45); }
 
   /* ---- the film: music and voice start together, and the picture follows their clock ---- */
-  X.startFilm = (lines) => {
+  /* from() = the film's second at the moment the sound is ready: a late sound joins the running picture */
+  X.startFilm = (lines, from) => {
     if (!live()) return Promise.reject(new Error('not running')); X.hush(); const mine = filmOn = { src: [] }; const old = heard(); if (old) fade(old, 0.8); cur = null; want = null;
     /* a missing line costs that line, not the film */
-    return Promise.all([load('film')].concat(lines.map((l) => load('voice/' + l[0]).catch((e) => { lost(e); return null; })))).then((b) => { if (filmOn !== mine) throw new Error('stopped'); const t = ctx.currentTime + 0.15, g = mine.g = ctx.createGain(); g.connect(music); const v = mine.v = ctx.createGain(); v.connect(voice); mine.src.push(start(b[0], g, t)); lines.forEach((l, i) => { if (!b[i + 1]) return; mine.src.push(start(b[i + 1], v, t + l[1])); lower(t + l[1], b[i + 1].duration); }); return () => ctx.currentTime - t; });
+    return Promise.all([load('film')].concat(lines.map((l) => load('voice/' + l[0]).catch((e) => { lost(e); return null; })))).then((b) => { if (filmOn !== mine) throw new Error('stopped'); const off = Math.max(0, from()), t0 = ctx.currentTime + 0.15, t = t0 - off, room = b[0].duration - off; if (room < 1) throw new Error('film over');
+      const g = mine.g = ctx.createGain(); g.connect(music); const v = mine.v = ctx.createGain(); v.connect(voice); mine.src.push(start(b[0], g, t0, off)); lines.forEach((l, i) => { if (!b[i + 1] || l[1] < off) return; mine.src.push(start(b[i + 1], v, t + l[1])); lower(t + l[1], b[i + 1].duration); }); return () => ctx.currentTime - t; });
   };
   X.endFilm = () => { const p = filmOn; filmOn = null; if (!p || !p.g) return; fade({ g: p.g, src: p.src }, 1.4); p.v.gain.setTargetAtTime(0, ctx.currentTime, 0.06); const n = ctx.currentTime; duck.gain.cancelScheduledValues(n); duck.gain.setTargetAtTime(1, n, 0.4); };
 

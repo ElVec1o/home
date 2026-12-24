@@ -135,12 +135,15 @@
   (async function () {
     if (window.gameLost) return;
     const bar = $('bootbar'), say = (t, n) => { $('bootline').textContent = t; bar.style.width = n + '%'; }; Tip.init(); say('Loading the lettering', 20);
+    /* the first visit opens with the film, and the film needs its sound: ask for it first */
+    const film = !Intro.seen() && !matchMedia('(prefers-reduced-motion: reduce)').matches; let part = 0, tell = null; const sound = Sfx.fetch(film ? Intro.FILES.concat('fx') : ['fx', 'title'], (p) => { part = p; if (tell) tell(); });
     const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all([document.fonts.load('40px Garamond12'), document.fonts.load('14px Slip')]).catch(() => 0), 6000);
     document.querySelector('#boot h1').style.fontFamily = 'Garamond12'; say('Loading the sky', 45);
     const slow = setTimeout(() => say('Still waiting for the 3D library', 55), 6000);
     try { await Scene.start($('sky')); } catch (e) { clearTimeout(slow); console.error(e); say('The sky could not be drawn. Check the connection, then reload the page. This game needs WebGL.', 55); return; }
-    clearTimeout(slow); Scene.onLabels = UI.placeTags; Scene.set(R.create(7)); Scene.stage.renderOnce(); if (window.gameLost) return; soundWord(); say(window.Mobile && Mobile.touch ? 'Tap to start. Headphones recommended.' : 'Press any key. Headphones recommended.', 100);
-    Sfx.fetch(Intro.seen() ? ['fx', 'title'] : ['fx'].concat(Intro.FILES));
+    clearTimeout(slow); Scene.onLabels = UI.placeTags; Scene.set(R.create(7)); Scene.stage.renderOnce(); if (window.gameLost) return; soundWord();
+    if (film && Sfx.on) { tell = () => say('Loading the opening', 60 + 38 * part); tell(); await wait(sound, 25000); tell = null; if (window.gameLost) return; }
+     say(window.Mobile && Mobile.touch ? 'Tap to start. Headphones recommended.' : 'Press any key. Headphones recommended.', 100);
     const open = (e) => { if (window.Mobile && Mobile.blocked) return; if (e.type === 'keydown' && (e.metaKey || e.ctrlKey)) return; removeEventListener('keydown', open); removeEventListener('click', open); $('boot').hidden = true; if (Intro.seen() || matchMedia('(prefers-reduced-motion: reduce)').matches) App.title(); else Intro.play(App.title); }; addEventListener('keydown', open); addEventListener('click', open);
   })();
 })();

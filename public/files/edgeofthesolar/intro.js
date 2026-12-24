@@ -46,8 +46,8 @@
   X.play = function (then) {
     done = then; X.t = 0; clock = null; stuck = 0; said = ''; X.on = true; X.still = false; $('film').hidden = false; $('filmwords').textContent = '';
     const s = Rules.create(7); full = {}; for (const w of ORDER) full[w] = Rules.worldNoise(s, w); Scene.set(s); Scene.select(null); Scene.route = null; Scene.free(0, 0); Scene.fit();
-    /* wait a moment for the sound; without it the film plays silent on its own clock */
-    const run = {}; X.run = run; wait = 4; Sfx.wake().then(() => { if (X.run !== run || wait <= 0) throw new Error('too late'); return Sfx.startFilm(VOICE); }).then((c) => { if (X.run !== run) return; if (wait > 0) { clock = c; wait = 0; } else Sfx.endFilm(); }).catch(() => { if (X.run === run) wait = 0; });
+    /* wait a moment for the sound; a late one joins the picture where it is; without any the film plays silent on its own clock */
+    const run = {}; X.run = run; wait = 4; Sfx.wake().then(() => { if (X.run !== run) throw new Error('film over'); return Sfx.startFilm(VOICE, () => X.t); }).then((c) => { if (X.run !== run) return; clock = c; wait = 0; stuck = 0; }).catch(() => { if (X.run === run) wait = 0; });
     Scene.film = function (dt) {
       const go = !X.hold && !document.hidden && !X.still; if (wait > 0) { if (go) wait -= dt; }
       else if (go && clock) { const c = clock(); if (c > X.t) { X.t = c; stuck = 0; } else if (c > 0 && (stuck += dt) > 1.5) { clock = null; Sfx.endFilm(); } }
