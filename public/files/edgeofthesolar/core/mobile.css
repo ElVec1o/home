@@ -1,0 +1,11 @@
+/* KIT: the "turn your phone / make the window wider" notice that mobile.js builds. Origin: Proxima's style.css lines 318 to 346. Uses the names of kit/ui/base.css. */
+#rotate { display: none; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 4vw; padding: 8vw; text-align: center; background: var(--bg); color: var(--sky-text); }
+html.portrait #rotate, html.cramped #rotate { display: flex; }
+#rotate h2 { font: 400 7.4vw/1.1 var(--font-title); }
+#rotate p { font-size: 4.4vw; line-height: 1.45; color: var(--sky-2); } #rotate p.small { font-size: 3.6vw; }
+#rotate .handset { width: 18vw; height: 32vw; border: 1vw solid var(--want-sky); margin-bottom: 8vw; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0deg); } 65%, 100% { transform: rotate(-90deg); } }
+#rotate.desk { gap: 14px; padding: 24px; } #rotate.desk h2 { font-size: clamp(30px, 8vw, 54px); } #rotate.desk p { font-size: 17px; max-width: 30em; } #rotate.desk p.small { font-size: 14px; }
+#rotate.desk button { font-size: 15px; padding: 11px 24px; }
+#rotate .pane { width: 76px; height: 54px; border: 4px solid var(--want); border-top-width: 12px; margin-bottom: 14px; }
+html.touch #rotate button { min-height: 52px; min-width: 210px; font-size: 16px; }

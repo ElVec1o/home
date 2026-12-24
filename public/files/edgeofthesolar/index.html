@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edge of the Solar, ElVec1o's Game Studios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Something in the dark steers by our noise. Silence eight worlds before it is sure where we are. A strategy game.">
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="assets/mark.png">
+<style>html,body{margin:0;height:100%;background:#05080c;color:#dde5e8;font-family:Menlo,monospace}#boot{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#05080c;text-align:center}#boot img{width:84px;height:84px}#boot h1{font-weight:400;font-size:42px;margin:0}#boot .bar{width:min(360px,60vw);height:3px;background:#2a3947}#boot .bar i{display:block;height:100%;width:0;background:#dde5e8}</style>
+<script>
+var gameLost = false;
+addEventListener('error', function (e) {
+  if (!e.target || !/^(SCRIPT|LINK)$/.test(e.target.tagName)) return;
+  gameLost = true;
+  try { if (!sessionStorage.getItem('edge-retry')) { sessionStorage.setItem('edge-retry', '1'); return location.reload(); } } catch (x) { /* no storage: fall through to the words */ }
+  var say = function () { var t = document.getElementById('bootline'); if (t) t.textContent = 'A file did not arrive. Reload the page.'; };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say); else say();
+}, true);
+addEventListener('load', function () { if (gameLost) return; try { sessionStorage.removeItem('edge-retry'); } catch (x) { /* no storage */ } });
+window.GAME = { name: 'Edge of the Solar', portrait: false, words: [], popups: ['sheet', 'modal'] };
+</script>
+<link rel="stylesheet" href="style.css?v=0.2">
+<link rel="stylesheet" href="core/mobile.css?v=0.2">
+<script src="core/mobile.js?v=0.2"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="Map of the solar system. The same worlds are listed as buttons."></canvas></div>
+<div id="labels"></div>
+
+<div id="hud" hidden>
+  <header id="top"></header>
+  <aside id="crew" aria-label="Your people and ships"></aside>
+  <div id="slips" role="log" aria-live="polite"></div>
+  <div id="foot"></div>
+  <div id="zoom"><button class="mini" data-do="zin" aria-label="Zoom in" data-tip="Zoom in">+</button><button class="mini" data-do="zout" aria-label="Zoom out" data-tip="Zoom out">-</button><button class="mini" data-do="zfit" data-tip="Show the whole map">all</button></div>
+</div>
+<section id="sheet" hidden aria-label="Sheet"></section>
+<div id="toasts" role="status"></div>
+<div id="tut" hidden></div>
+<div id="modal" hidden role="dialog" aria-modal="true"></div>
+<main id="title" hidden></main>
+<section id="film" hidden aria-label="Opening film"><p id="filmwords" aria-live="polite"></p><button class="tk" data-do="skipfilm"><span>Skip</span></button></section>
+<div id="boot"><img src="assets/mark.png" alt=""><b>ElVec1o's Game Studios</b><h1>Edge of the Solar</h1><div class="verline"></div><div class="bar"><i id="bootbar"></i></div><div id="bootline" role="status">Starting</div></div>
+<div id="tip"></div>
+<script src="version.js?v=0.2"></script>
+<script src="core/tooltip.js?v=0.2"></script>
+<script src="core/save.js?v=0.2"></script>
+<script src="core/stage.js?v=0.2"></script>
+<script src="data.js?v=0.2"></script>
+<script src="rules.js?v=0.2"></script>
+<script src="advice.js?v=0.2"></script>
+<script src="scene.js?v=0.2"></script>
+<script src="sfx.js?v=0.2"></script>
+<script src="intro.js?v=0.2"></script>
+<script src="ui.js?v=0.2"></script>
+<script src="tutorial.js?v=0.2"></script>
+<script src="main.js?v=0.2"></script>
+</body>
+</html>

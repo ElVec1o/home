@@ -313,5 +313,17 @@
     "vibe": true,
     "size": "~67 MB",
     "date": "2026-12-24"
+  },
+  {
+    "id": "edgeofthesolar",
+    "name": "Edge of the Solar v0.2",
+    "type": "game",
+    "description": "Strategy game after the novel The Long Fall. Something in the dark steers by our noise: silence eight worlds before it is sure where we are. Best on a computer; phones play it held sideways. The first load fetches about 1 MB.",
+    "filename": "edgeofthesolar/index.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "~1 MB",
+    "date": "2026-12-24"
   }
 ]
