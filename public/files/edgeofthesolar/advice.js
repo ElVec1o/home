@@ -29,7 +29,7 @@
     for (const w of R.alive(S)) {
       const o = S.worlds[w];
       if (!o.sw.beacons && o.stock <= 2 && WORLDS[w].stock < 99 && !(S.quiet && R.holdNeed(S) - S.quiet <= o.stock + 2)) {
-        const x = { k: 'switch', w, s: 'beacons' }; if (ok(S, x)) return { order: x, w, text: WORLDS[w].name + ' has stores for ' + Math.floor(o.stock) + ' weeks. Turn its beacons on.' };
+        const x = { k: 'switch', w, s: 'beacons' }; if (ok(S, x)) return { order: x, w, text: WORLDS[w].name + ' has stores for ' + Math.floor(o.stock) + (Math.floor(o.stock) === 1 ? ' week' : ' weeks') + '. Turn its beacons on.' };
       }
     }
     /* 2. show what we know, where we stand */
@@ -94,6 +94,7 @@
     if (L.total <= H) return say(null, 'We are under the line. ' + wk(hold) + ' more of this, and it loses us.');
     const idle = CREW.filter((p) => { const q = S.people[p]; return R.awake(S, p) && !q.ship && !q.task && !S.worlds[q.at].lost && bestTask(S, p, q.at); });
     if (idle.length) return say(S.people[idle[0]].at, idle.length > 1 ? idle.length + ' of your people have nothing to do.' : PEOPLE[idle[0]].name + ' has nothing to do on ' + W(S.people[idle[0]].at) + '.');
+    const left = CREW.find((p) => S.people[p].at && S.worlds[S.people[p].at].lost && R.awake(S, p)); if (left) return say(S.people[left].at, PEOPLE[left].name + ' is still on ' + W(S.people[left].at) + ', where nobody answers any more.');
     for (const t of PROOFS) if (S.truths[t].found && !S.truths[t].out) { const w = live.find((x) => R.silent(S, x) && !S.worlds[x].shown[t] && S.worlds[x].trust < 86); if (w) return say(w, 'On ' + W(w) + ' they do not know all that you know.'); }
     const top = live.slice().sort((a, b) => R.worldNoise(S, b) - R.worldNoise(S, a)), song = top.find((w) => S.worlds[w].beam && !R.here(S, w).some((p) => ['talk', 'cut'].includes(S.people[p].task)));
     if (song) return say(song, 'The Children are singing on ' + W(song) + ', and nobody is with them.');

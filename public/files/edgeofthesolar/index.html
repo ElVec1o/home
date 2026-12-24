@@ -20,9 +20,9 @@ addEventListener('error', function (e) {
 addEventListener('load', function () { if (gameLost) return; try { sessionStorage.removeItem('edge-retry'); } catch (x) { /* no storage */ } });
 window.GAME = { name: 'Edge of the Solar', portrait: false, words: [], popups: ['sheet', 'modal'] };
 </script>
-<link rel="stylesheet" href="style.css?v=0.21">
-<link rel="stylesheet" href="core/mobile.css?v=0.21">
-<script src="core/mobile.js?v=0.21"></script>
+<link rel="stylesheet" href="style.css?v=0.4">
+<link rel="stylesheet" href="core/mobile.css?v=0.4">
+<script src="core/mobile.js?v=0.4"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -31,31 +31,32 @@ window.GAME = { name: 'Edge of the Solar', portrait: false, words: [], popups: [
 
 <div id="hud" hidden>
   <header id="top"></header>
+  <div id="week" role="status" hidden></div>
   <aside id="crew" aria-label="Your people and ships"></aside>
   <div id="slips" role="log" aria-live="polite"></div>
   <div id="foot"></div>
   <div id="zoom"><button class="mini" data-do="zin" aria-label="Zoom in" data-tip="Zoom in">+</button><button class="mini" data-do="zout" aria-label="Zoom out" data-tip="Zoom out">-</button><button class="mini" data-do="zfit" data-tip="Show the whole map">all</button></div>
 </div>
-<section id="sheet" hidden aria-label="Sheet"></section>
+<section id="sheet" hidden tabindex="-1" aria-label="Sheet"></section>
 <div id="toasts" role="status"></div>
 <div id="tut" hidden></div>
 <div id="modal" hidden role="dialog" aria-modal="true"></div>
 <main id="title" hidden></main>
-<section id="film" hidden aria-label="Opening film"><p id="filmwords" aria-live="polite"></p><button class="tk" data-do="skipfilm"><span>Skip</span></button></section>
+<section id="film" hidden aria-label="Opening film"><p id="filmwords" aria-live="polite"></p><div class="tks"><button class="tk" data-do="mute"><span class="snd">Sound on</span></button><button class="tk" data-do="skipfilm"><span>Skip</span></button></div></section>
 <div id="boot"><img src="assets/mark.png" alt=""><b>ElVec1o's Game Studios</b><h1>Edge of the Solar</h1><div class="verline"></div><div class="bar"><i id="bootbar"></i></div><div id="bootline" role="status">Starting</div></div>
 <div id="tip"></div>
-<script src="version.js?v=0.21"></script>
-<script src="core/tooltip.js?v=0.21"></script>
-<script src="core/save.js?v=0.21"></script>
-<script src="core/stage.js?v=0.21"></script>
-<script src="data.js?v=0.21"></script>
-<script src="rules.js?v=0.21"></script>
-<script src="advice.js?v=0.21"></script>
-<script src="scene.js?v=0.21"></script>
-<script src="sfx.js?v=0.21"></script>
-<script src="intro.js?v=0.21"></script>
-<script src="ui.js?v=0.21"></script>
-<script src="tutorial.js?v=0.21"></script>
-<script src="main.js?v=0.21"></script>
+<script src="version.js?v=0.4"></script>
+<script src="core/tooltip.js?v=0.4"></script>
+<script src="core/save.js?v=0.4"></script>
+<script src="core/stage.js?v=0.4"></script>
+<script src="data.js?v=0.4"></script>
+<script src="rules.js?v=0.4"></script>
+<script src="advice.js?v=0.4"></script>
+<script src="scene.js?v=0.4"></script>
+<script src="sfx.js?v=0.4"></script>
+<script src="intro.js?v=0.4"></script>
+<script src="ui.js?v=0.4"></script>
+<script src="tutorial.js?v=0.4"></script>
+<script src="main.js?v=0.4"></script>
 </body>
 </html>

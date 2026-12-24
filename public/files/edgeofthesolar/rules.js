@@ -8,6 +8,8 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const round1 = (v) => Math.round(v * 10) / 10;
 
+  const wk = (n) => n + (n === 1 ? ' week' : ' weeks'), low = (t) => TRUTHS[t].name.replace(/^The /, 'the ');
+
   function rand(seed, turn, key) {
     let h = (seed ^ 0x9e3779b9) >>> 0;
     for (const ch of turn + '|' + key) { h = Math.imul(h ^ ch.charCodeAt(0), 2654435761); h ^= h >>> 15; }
@@ -18,9 +20,11 @@
   function create(seed, level) {
     const L = LEVELS[level] ? level : 'standard';
     const S = { v: 1, seed: seed >>> 0, level: L, turn: 0, votes: C.START_VOTES, fix: LEVELS[L].fix0, quiet: 0, noise: 0, worlds: {}, people: {}, ships: {}, truths: {}, card: null, seen: {}, marks: 0, dead: 0, storms: 0, radios: 0, over: null, log: [], hist: [], keys: [] };
+    /* each seed has its own trouble */
+    const own = (id, k) => Math.round((rand(S.seed, 0, k + id) * 2 - 1) * C.SHIFT);
     for (const id of ORDER) {
       const w = WORLDS[id];
-      S.worlds[id] = { sw: {}, beam: w.beam ? { prog: 0, weeks: 0 } : null, trust: w.trust, fear: w.fear, stock: w.stock, gather: 0, empty: 0, lost: false, shown: {}, sum: 0, sang: 0 };
+      S.worlds[id] = { sw: {}, beam: w.beam ? { prog: 0, weeks: 0 } : null, trust: clamp(w.trust + own(id, 'trust'), 0, 100), fear: clamp(w.fear + own(id, 'fear'), 0, 100), stock: w.stock, gather: 0, empty: 0, lost: false, shown: {}, sum: 0, sang: 0 };
       for (const s of SW) S.worlds[id].sw[s] = w.sw[s] > 0;
     }
     for (const p of CREW) S.people[p] = { at: PEOPLE[p].at, ship: null, task: null };
@@ -107,6 +111,34 @@
     return PROOFS.find((t) => !S.truths[t].found && TRUTHS[t].at.includes(w) && TRUTHS[t].by.includes(p) && (!TRUTHS[t].after || S.truths[TRUTHS[t].after].found)) || null;
   }
 
+  /* two people on one truth work twice as fast; so the weeks left depend on who else is at it */
+  function studyWeeks(S, p, w) {
+    const t = truthHere(S, p, w); if (!t) return 0;
+    const more = here(S, w).filter((q) => q !== p && S.people[q].task === 'study' && truthHere(S, q, w) === t).length;
+    return Math.ceil((TRUTHS[t].weeks - S.truths[t].prog) / (1 + more));
+  }
+  const cutWeeks = (S, w) => C.CUT_WEEKS - (S.worlds[w].beam.cut || 0);
+  /* weeks until the task of this person is done, or null for work without an end */
+  function workLeft(S, p) {
+    const q = S.people[p]; if (q.ship || !q.task) return null; const b = S.worlds[q.at].beam;
+    if (q.task === 'study') return studyWeeks(S, p, q.at) || null;
+    if (q.task === 'talk' && b) return Math.max(1, Math.ceil((WORLDS[q.at].talk - b.prog) / talkRate(S, q.at)));
+    return q.task === 'cut' && b ? cutWeeks(S, q.at) : null;
+  }
+  /* what a storming would do here, now: the button and the order both read it */
+  function stormEffect(S, w) { const g = here(S, w).some((p) => S.people[p].task === 'guard') ? 0.5 : 1, x = C.STORM; return { dead: Math.round(x.dead * g), fear: x.fear * g, fearAll: x.fearAll * g, trust: x.trust, trustAll: x.trustAll }; }
+  /* stores on a world when a ship that leaves now arrives, if nothing else changes; lost = it comes too late */
+  function arrival(S, w, weeks, loads) {
+    const o = S.worlds[w], step = o.sw.beacons ? 1 : here(S, w).some((p) => awake(S, p) && S.people[p].task === 'grow') ? 0 : -1; let n = o.stock, empty = o.empty;
+    for (let i = 1; i <= weeks; i++) {
+      n = clamp(n + step, 0, C.CAP);
+      for (const h of FLEET) if (S.ships[h].to === w && S.ships[h].left === i) n = Math.min(C.CAP, n + S.ships[h].load * C.LOAD);
+      if (i === weeks) break; empty = n > 0 ? 0 : empty + 1; if (empty >= 4) return { lost: true, stock: 0, spill: 0 };
+    }
+    const all = n + loads * C.LOAD; return { lost: false, stock: Math.min(C.CAP, all), spill: Math.max(0, all - C.CAP) };
+  }
+  const unseen = (S, w) => PROOFS.filter((t) => S.truths[t].found && !S.truths[t].out && !S.worlds[w].shown[t]);
+
   /* ---- orders ---- */
   const price = (o, S) => o.k === 'switch' ? (S.worlds[o.w].sw[o.s] ? SWITCHES[o.s].cost : 0) : o.k === 'storm' ? C.STORM_COST : o.k === 'send' ? (o.loads || 0) * C.LOAD_COST : 0;
   const needRadio = (S, o) => (o.k === 'switch' || o.k === 'storm') && !silent(S, o.w);
@@ -128,7 +160,7 @@
     }
     if (o.k === 'task') {
       const P = PEOPLE[o.p], q = S.people[o.p];
-      if (!awake(S, o.p)) return P.name + ' is still asleep in the medbay: ' + (P.wakes - S.turn) + ' weeks more.';
+      if (!awake(S, o.p)) return P.name + ' is still asleep in the medbay: ' + wk(P.wakes - S.turn) + ' more.';
       if (q.ship) return P.name + ' is on the way to ' + WORLDS[S.ships[q.ship].to].name + '.';
       if (o.t === null) return null;
       const at = S.worlds[q.at], name = WORLDS[q.at].name;
@@ -143,16 +175,20 @@
     }
     if (o.k === 'send') {
       const h = S.ships[o.ship], d = SHIPS[o.ship];
-      if (h.to) return 'The ' + d.name + ' is under way: ' + h.left + ' weeks to ' + WORLDS[h.to].name + '.';
+      if (h.to) return 'The ' + d.name + ' is under way: ' + wk(h.left) + ' to ' + WORLDS[h.to].name + '.';
       if (!WORLDS[o.to]) return 'Choose where it goes.';
       if (o.to === h.at) return 'The ship is already there.';
-      if (S.worlds[o.to].lost) return WORLDS[o.to].name + ' does not answer any more.';
-      const crew = o.crew || [];
+      if (o.mode !== 'drift' && o.mode !== 'torch') return 'Choose how it flies.';
+      const crew = o.crew || [], n = o.loads || 0;
+      if (!Number.isInteger(n) || n < 0) return 'Only whole loads.';
+      /* a dead world can still be reached to bring your own people home */
+      if (S.worlds[o.to].lost && (n || !here(S, o.to).length)) return WORLDS[o.to].name + (n ? ' has nobody left to feed.' : ' does not answer any more.');
       if (crew.length > d.seats) return 'Only ' + d.seats + ' seats.';
       for (const p of crew) { if (S.people[p].at !== h.at || S.people[p].ship) return PEOPLE[p].name + ' is not here.'; if (!awake(S, p)) return PEOPLE[p].name + ' cannot travel yet.'; }
-      const n = o.loads || 0;
       if (n > d.loads) return 'The hold takes ' + d.loads + ' loads.';
       if (n && !WORLDS[h.at].yard) return 'Stores are loaded at Earth, Mars or Callisto only.';
+      if (n && S.worlds[h.at].lost) return 'Nobody is left on ' + WORLDS[h.at].name + ' to load stores.';
+      if (n && WORLDS[o.to].stock >= 99) return 'Earth feeds itself. Send the ship without stores.';
       if (n * C.LOAD_COST > S.votes) return 'Not enough votes for the stores: ' + (n * C.LOAD_COST - S.votes) + ' more.';
       return null;
     }
@@ -168,6 +204,7 @@
       if (!silent(S, o.w)) return 'Nobody of yours is on ' + WORLDS[o.w].name + ' to show it. Bring someone by ship.';
       return null;
     }
+    if (o.k === 'showall') { const t = unseen(S, o.w)[0]; return t ? refuse(S, { k: 'show', w: o.w, t }) : 'There is nothing new to show them.'; }
     if (o.k === 'publish') return !S.truths[o.t].found ? 'This truth has not been found yet.' : S.truths[o.t].out ? 'It is out already.' : null;
     if (o.k === 'card') {
       if (!S.card) return 'No message is waiting.';
@@ -180,11 +217,11 @@
   function studyHint(S, p) {
     const open = PROOFS.filter((t) => !S.truths[t].found && TRUTHS[t].by.includes(p));
     if (!open.length) return PEOPLE[p].name + ' has found everything there was to find.';
-    return 'Nothing to find here. ' + open.map((t) => TRUTHS[t].name + ': ' + TRUTHS[t].at.map((x) => WORLDS[x].name).join(' or ') + (TRUTHS[t].after && !S.truths[TRUTHS[t].after].found ? ', after ' + TRUTHS[TRUTHS[t].after].name.replace(/^The /, 'the ') : '')).join('. ') + '.';
+    return 'Nothing to find here. ' + open.map((t) => TRUTHS[t].name + ': ' + TRUTHS[t].at.map((x) => WORLDS[x].name).join(' or ') + (TRUTHS[t].after && !S.truths[TRUTHS[t].after].found ? ', after ' + low(TRUTHS[t].after) : '')).join('. ') + '.';
   }
 
   /* "Moon" takes an article inside a sentence, and only there */
-  const en = (t) => t && t.replace(/\b(to|on|On|for|at) Moon\b/g, '$1 the Moon').replace(/(^|\. )Moon (?=[a-z])/g, '$1The Moon ');
+  const en = (t) => t && t.replace(/\b(to|on|On|for|at|or|from|reached|reaches) Moon\b/g, '$1 the Moon').replace(/(^|[.?!:] )Moon (?=[a-z])/g, '$1The Moon ');
   const note = (S, kind, text, w) => { S.log.push({ t: S.turn, kind, text: en(text), w: w || null }); if (S.log.length > 160) S.log.shift(); };
   const key = (S, text) => { S.keys.push({ t: S.turn, text: en(text) }); };
   function dropTask(S, w, t) { for (const p of CREW) if (S.people[p].at === w && S.people[p].task === t) S.people[p].task = null; }
@@ -207,19 +244,24 @@
     if (e.dead) S.dead += e.dead;
   }
   /* the words under an option come from the same data that apply() uses */
-  function describe(e) {
-    const out = [], sg = (n) => (n > 0 ? '+' : '') + n;
+  /* with S it leaves out dead worlds and says what the Fix can really do */
+  function describe(e, S) {
+    const out = [], sg = (n) => (n > 0 ? '+' : '') + n, fix = e.fix && S ? round1(clamp(S.fix + e.fix, 0, 99) - S.fix) : e.fix;
     if (e.beam) out.push(WORLDS[e.beam[0]].name + ': transmitter goes silent');
     if (e.dead) out.push(e.dead + ' people die');
     if (e.votes) out.push(sg(e.votes) + ' votes');
     if (e.noise) out.push(sg(e.noise) + ' noise this week');
-    if (e.fix) out.push('Fix ' + sg(e.fix));
-    const part = (x) => [x.trust && 'trust ' + sg(x.trust), x.fear && 'fear ' + sg(x.fear), x.stock && 'stores ' + sg(x.stock) + ' weeks', x.talk && 'the talks move on by ' + x.talk].filter(Boolean).join(', ');
-    if (e.w) for (const id of Object.keys(e.w)) out.push(WORLDS[id].name + ': ' + part(e.w[id]));
+    if (e.fix) out.push('Fix ' + sg(fix));
+    const part = (x) => [x.trust && 'trust ' + sg(x.trust), x.fear && 'fear ' + sg(x.fear), x.stock && 'stores ' + sg(x.stock) + (Math.abs(x.stock) === 1 ? ' week' : ' weeks'), x.talk && 'the talks move on by ' + x.talk].filter(Boolean).join(', ');
+    if (e.w) for (const id of Object.keys(e.w)) if (!S || !S.worlds[id].lost) out.push(WORLDS[id].name + ': ' + part(e.w[id]));
     if (e.all) out.push('Every world: ' + part(e.all));
     return out;
   }
 
+  function show(S, w, t) {
+    const T = TRUTHS[t], o = S.worlds[w]; o.shown[t] = true; o.trust = clamp(o.trust + T.trust, 0, 100);
+    if (T.calm) o.fear = clamp(o.fear - T.calm, 0, 100);
+  }
   function act(S, o) {
     const why = canDo(S, o); if (why) return { ok: false, why };
     let said = '';
@@ -234,21 +276,20 @@
       const h = S.ships[o.ship], n = travel(S, o.ship, o.to, o.mode);
       Object.assign(h, { from: h.at, to: o.to, total: n, left: n, mode: o.mode === 'torch' ? 'torch' : 'drift', load: o.loads || 0, sent: S.turn });
       for (const p of o.crew || []) Object.assign(S.people[p], { ship: o.ship, at: null, task: null });
-      h.at = null; said = SHIPS[o.ship].name + ' leaves for ' + WORLDS[o.to].name + ', ' + n + (n === 1 ? ' week.' : ' weeks.');
+      h.at = null; said = SHIPS[o.ship].name + ' leaves for ' + WORLDS[o.to].name + ', ' + wk(n) + '.';
     } else if (o.k === 'storm') {
-      const g = here(S, o.w).some((p) => S.people[p].task === 'guard') ? 0.5 : 1;
-      endBeam(S, o.w); S.storms++; S.dead += Math.round(8 * g);
-      for (const id of alive(S)) S.worlds[id].fear = clamp(S.worlds[id].fear + (id === o.w ? 22 : 6) * g, 0, 100);
-      S.worlds[o.w].trust = clamp(S.worlds[o.w].trust - 12, 0, 100);
-      said = WORLDS[o.w].name + ': stormed. ' + Math.round(8 * g) + ' dead.'; key(S, said);
+      const x = stormEffect(S, o.w); endBeam(S, o.w); S.storms++; S.dead += x.dead;
+      for (const id of alive(S)) { const w = S.worlds[id], at = id === o.w; w.fear = clamp(w.fear + (at ? x.fear : x.fearAll), 0, 100); w.trust = clamp(w.trust - (at ? x.trust : x.trustAll), 0, 100); }
+      said = WORLDS[o.w].name + ': stormed. ' + x.dead + ' dead.'; key(S, said);
     } else if (o.k === 'show') {
-      const T = TRUTHS[o.t], w = S.worlds[o.w]; w.shown[o.t] = true; w.trust = clamp(w.trust + T.trust, 0, 100);
-      if (T.calm) w.fear = clamp(w.fear - T.calm, 0, 100);
-      said = WORLDS[o.w].name + ' has seen ' + T.name.toLowerCase().replace("vance", 'Vance') + ': trust +' + T.trust + '.';
+      show(S, o.w, o.t); said = WORLDS[o.w].name + ' has seen ' + low(o.t) + ': trust +' + TRUTHS[o.t].trust + '.';
+    } else if (o.k === 'showall') {
+      const all = unseen(S, o.w); for (const t of all) show(S, o.w, t);
+      said = WORLDS[o.w].name + ' has seen ' + all.map(low).join(', ') + ': trust +' + all.reduce((n, t) => n + TRUTHS[t].trust, 0) + '.';
     } else if (o.k === 'publish') {
       const T = TRUTHS[o.t]; S.truths[o.t].out = true; S.noise += C.PUBLISH;
       for (const id of alive(S)) { const w = S.worlds[id]; if (!w.shown[o.t]) { w.trust = clamp(w.trust + Math.round(T.trust * 0.6), 0, 100); w.fear = clamp(w.fear + T.fear - (T.calm || 0) / 2, 0, 100); w.shown[o.t] = true; } }
-      said = T.name + ' is out on every channel.'; key(S, said);
+      said = T.name + (T.many ? ' are' : ' is') + ' out on every channel.'; key(S, said);
     } else if (o.k === 'card') {
       const c = CARDS[S.card], op = c.opts[o.i]; S.votes += price(o, S); apply(S, op.eff);
       said = c.title + ': ' + op.t[0].toLowerCase() + op.t.slice(1) + '.'; key(S, said); S.card = null;
@@ -260,7 +301,7 @@
   /* ---- the week ---- */
   function next(S) {
     if (S.over || S.card) return { ok: false, why: S.card ? 'A message is waiting. Answer it first.' : 'The run is over.' };
-    const L = loud(S), f = forecast(S);
+    const L = loud(S), f = forecast(S), was = { fix: S.fix, votes: S.votes };
     S.hist.push({ t: S.turn, loud: L.total, fix: round1(S.fix), line: f.line });
     for (const w of ORDER) { S.worlds[w].sum += worldNoise(S, w); if (S.worlds[w].beam) S.worlds[w].sang++; }
     S.fix = f.fix; S.quiet = f.quiet; S.votes = f.votes;
@@ -270,11 +311,13 @@
       o.stock = x.after; o.fear = clamp(o.fear + x.fear, 0, 100); o.trust = clamp(o.trust + x.trust, 0, 100);
     }
     S.turn++; S.noise = 0;
+    /* ships first: a load that comes in the last week still saves the world */
+    for (const h of FLEET) sail(S, h);
     for (const w of alive(S)) worldEvents(S, w, talks[w]);
     for (const p of CREW) study(S, p);
-    for (const h of FLEET) sail(S, h);
     for (const p of CREW) if (PEOPLE[p].wakes === S.turn) note(S, 'good', PEOPLE[p].name + ' is awake on ' + WORLDS[S.people[p].at].name + '.', S.people[p].at);
     finish(S);
+    S.week = { noise: [L.total, loud(S).total], fix: round1(S.fix - was.fix), votes: S.votes - was.votes };
     if (!S.over) { mark(S); deal(S); }
     return { ok: true };
   }
@@ -295,7 +338,7 @@
       if (o.fear >= C.FEAR_RIOT && !guarded) {
         o.gather++;
         if (o.gather >= C.GATHER) { o.beam = { prog: 0, weeks: 0 }; o.gather = 0; note(S, 'bad', d.name + ': the Children have taken ' + d.dishName + '. +' + d.dish + ' noise.', w); key(S, d.name + ': transmitter seized'); }
-        else note(S, 'bad', d.name + ': crowds with candles at ' + d.dishName + '. ' + (C.GATHER - o.gather) + ' weeks to calm them.', w);
+        else note(S, 'bad', d.name + ': crowds with candles at ' + d.dishName + '. ' + wk(C.GATHER - o.gather) + ' to calm them.', w);
       } else o.gather = 0;
     }
     for (const s of SW) if (d.sw[s] && !o.sw[s] && o.trust < SWITCHES[s].need - C.SLIP) { o.sw[s] = true; note(S, 'bad', d.name + ' lost patience and turned its ' + SWITCHES[s].name.toLowerCase() + ' on again.', w); break; }
@@ -303,7 +346,7 @@
       if (o.stock <= 0) {
         o.empty++;
         if (o.empty >= 4) { o.lost = true; o.beam = null; S.dead += d.name === 'Ceres' ? 90000 : d.name === 'Moon' ? 9000 : 400; note(S, 'bad', d.name + ' is lost. The last message was a list of names.', w); key(S, d.name + ' lost'); for (const p of here(S, w)) S.people[p].task = null; }
-        else note(S, 'bad', d.name + ': the shelves are empty. ' + (4 - o.empty) + ' weeks left.', w);
+        else note(S, 'bad', d.name + ': the shelves are empty. ' + wk(4 - o.empty) + ' left.', w);
       } else o.empty = 0;
       if (o.stock === 3 && !o.sw.beacons) note(S, 'warn', d.name + ': stores for 3 weeks. Send a load, or turn the beacons on.', w);
     }
@@ -312,7 +355,7 @@
     const q = S.people[p]; if (q.task !== 'study' || q.ship) return;
     const t = truthHere(S, p, q.at); if (!t) { q.task = null; return; }
     S.truths[t].prog++;
-    if (S.truths[t].prog >= TRUTHS[t].weeks) { S.truths[t].found = true; S.truths[t].when = S.turn; q.task = null; note(S, 'good', 'Found: ' + TRUTHS[t].name + '. Show it on a world, or publish it.', q.at); key(S, 'Found ' + TRUTHS[t].name.replace(/^The /, 'the ')); }
+    if (S.truths[t].prog >= TRUTHS[t].weeks) { S.truths[t].found = true; S.truths[t].when = S.turn; q.task = null; note(S, 'good', 'Found: ' + TRUTHS[t].name + '. Show it on a world, or publish it.', q.at); key(S, 'Found ' + low(t)); }
   }
   function sail(S, h) {
     const x = S.ships[h]; if (!x.to) return; x.left--; if (x.left > 0) return;
@@ -324,7 +367,7 @@
   }
   function mark(S) {
     const m = MARKS[S.marks]; if (!m || S.fix < m.at) return;
-    S.marks++; apply(S, m.eff); S.news = { title: m.title, text: m.text, eff: describe(m.eff) }; note(S, 'bad', m.title + '. Fix ' + Math.round(S.fix) + '.'); key(S, m.title);
+    S.marks++; apply(S, m.eff); const gone = S.worlds.triton.lost; S.news = { from: gone ? 'The Commission, Geneva' : 'Triton, Deep Sky Observatory', title: m.title, text: gone && m.gone || m.text, eff: describe(m.eff, S) }; note(S, 'bad', m.title + '. Fix ' + Math.round(S.fix) + '.'); key(S, m.title);
   }
   /* cards come on fixed weeks, from a hash of seed and week, so they disturb no other draw */
   function deal(S) {
@@ -357,11 +400,11 @@
     if (S.over && S.over.why === 'lost') out.push('Worlds with the beacons off eat one week of stores a week. Fill them first, or send loads: ' + ORDER.filter((w) => S.worlds[w].lost).map((w) => WORLDS[w].name).join(', ') + ' ran dry.');
     if (S.worlds[sang].sang > 8) out.push('The transmitter on ' + WORLDS[sang].name + ' sang for ' + S.worlds[sang].sang + ' weeks. Send your best talker there first.');
     if (S.radios > 12) out.push('You gave ' + S.radios + ' orders by radio, ' + C.RADIO + ' noise each. A person on the spot orders in silence.');
-    const never = PROOFS.filter((t) => !S.truths[t].found); if (never.length >= 4) out.push('Only ' + (5 - never.length) + ' of 5 truths were found. Each one opens switches on every world you show it to.');
+    const never = PROOFS.filter((t) => !S.truths[t].found); if (never.length >= 4) out.push((never.length === 5 ? 'None of the 5 truths was found.' : 'Only 1 of 5 truths was found.') + ' Each one opens switches on every world you show it to.');
     if (out.length < 2) out.push(WORLDS[top].name + ' made ' + Math.round(100 * S.worlds[top].sum / total) + '% of all the noise.');
-    return out.slice(0, 2);
+    return out.slice(0, 2).map(en);
   }
 
-  const api = { D, SW, rand, create, angle, pos, travel, here, awake, alive, silent, worldNoise, loud, line, holdNeed, income, worldWeek, forecast, talkRate, truthHere, price, needRadio, canDo, en, act, describe, next, ENDS, nextTime, clamp };
+  const api = { D, SW, rand, create, angle, pos, travel, here, awake, alive, silent, worldNoise, loud, line, holdNeed, income, worldWeek, forecast, talkRate, truthHere, price, needRadio, studyWeeks, cutWeeks, workLeft, stormEffect, arrival, unseen, low, canDo, en, act, describe, next, ENDS, nextTime, clamp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;
 })(typeof window !== 'undefined' ? window : globalThis);

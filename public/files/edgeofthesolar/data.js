@@ -12,6 +12,8 @@
     LOAD: 3,              // TUNING: weeks of stores in one load
     LOAD_COST: 1,         // TUNING: votes
     STORM_COST: 8,        // TUNING: votes
+    STORM: { dead: 8, fear: 22, trust: 12, fearAll: 6, trustAll: 12 }, // TUNING: storming, here and on every other world. With 10 a storm in week 0 still paid on Hard
+    SHIFT: 8,             // TUNING: trust and fear of each world start up to this much higher or lower, by the seed
     GATHER: 3,            // MODEL: weeks of open fear before a transmitter is seized
     FEAR_RIOT: 75,        // MODEL
     SLIP: 15,             // MODEL: a world turns a switch back on when trust falls this far under what it asked for
@@ -33,11 +35,11 @@
   };
   /* r, a0 (degrees), period (weeks): MODEL, a compressed map as in the book. sw = noise of each switch, votes = weekly from works. TUNING */
   const WORLDS = {
-    earth:    { name: 'Earth',    place: 'Geneva and eleven billion others', r: 2.0, a0: 128, period: 52,   sw: { beacons: 4, broadcast: 6, works: 5 }, votes: 2, trust: 28, fear: 30, stock: 99, dish: 5, dishName: 'the old radar dishes', yard: true, tie: 'Áile Somby reads the core to anyone who will listen.' },
+    earth:    { name: 'Earth',    place: 'Geneva and eleven billion others', r: 2.0, a0: 128, period: 52,   sw: { beacons: 4, broadcast: 6, works: 5 }, votes: 2, trust: 28, fear: 30, stock: 99, dish: 5, dishName: 'the old radar dishes', talk: 14, yard: true, tie: 'Áile Somby reads the core to anyone who will listen.' },
     moon:     { name: 'Moon',     place: 'Shackleton, 200,000 people',       r: 2.0, a0: 128, period: 52,   sw: { beacons: 3, broadcast: 2, works: 4 }, votes: 1, trust: 32, fear: 44, stock: 8, dish: 8, dishName: 'the Shackleton mirrors', beam: true, talk: 14, tie: 'Rafa grew up here. His oldest friend runs the mirrors.', tieP: 'rafa', tieV: 3 },
     mars:     { name: 'Mars',     place: 'New Jezero and the Phobos Ring',   r: 3.0, a0: 22,  period: 98,   sw: { beacons: 3, broadcast: 3, works: 3 }, votes: 1, trust: 38, fear: 38, stock: 9, dish: 5, dishName: 'the Phobos dish', beam: true, talk: 12, yard: true, tie: 'Elena lives here. People know her voice.', tieP: 'elena', tieV: 2 },
     ceres:    { name: 'Ceres',    place: 'the belt city, two million',       r: 4.0, a0: 62,  period: 240,  sw: { beacons: 2, broadcast: 2, works: 3 }, votes: 1, trust: 36, fear: 48, stock: 7, dish: 5, dishName: 'the Ceres mast', beam: true, talk: 12, tie: 'Grandmother Rose sells water and fears nobody. She helps whoever comes.', tieP: '*', tieV: 2 },
-    callisto: { name: 'Callisto', place: 'Valhalla, the ice co-op',          r: 5.3, a0: 214, period: 618,  sw: { beacons: 2, broadcast: 1, works: 3 }, votes: 1, trust: 52, fear: 25, stock: 9, dish: 5, dishName: 'the yard antenna', yard: true, tie: 'The co-op looks after its own. The Lark is its own.' },
+    callisto: { name: 'Callisto', place: 'Valhalla, the ice co-op',          r: 5.3, a0: 214, period: 618,  sw: { beacons: 2, broadcast: 1, works: 3 }, votes: 1, trust: 52, fear: 25, stock: 9, dish: 5, dishName: 'the yard antenna', talk: 10, yard: true, tie: 'The co-op looks after its own. The Lark is its own.' },
     titan:    { name: 'Titan',    place: 'Huygens Station, 1,100 people',    r: 6.6, a0: 146, period: 1530, sw: { beacons: 1, broadcast: 1, works: 1 }, votes: 0, trust: 42, fear: 30, stock: 9, dish: 4, dishName: 'the Huygens dish', beam: true, talk: 10, tie: 'Losa Tavake is thirteen and flies. The station listens to her.', tieP: '*', tieV: 2 },
     oberon:   { name: 'Oberon',   place: 'the outpost, six people',          r: 7.9, a0: 58,  period: 4370, sw: { beacons: 1, broadcast: 1, works: 0 }, votes: 0, trust: 74, fear: 10, stock: 11, tie: 'Yara Ndiaye never raises her voice.' },
     triton:   { name: 'Triton',   place: 'Deep Sky Observatory, four people', r: 9.1, a0: 316, period: 8570, sw: { beacons: 1, broadcast: 1, works: 0 }, votes: 0, trust: 80, fear: 8, stock: 11, tie: 'Sigrid Halvorsen saw the first bent star.' }
@@ -71,11 +73,11 @@
   };
   const FLEET = ['lark', 'vasco', 'hypatia', 'geyser'];
   const TRUTHS = {
-    papers: { name: "Vance's papers", at: ['callisto'], by: ['iris'], weeks: 3, trust: 14, fear: 6, text: '"It came because they called." Typed on cream paper, a circle with a dot at the top. Somebody knew.' },
+    papers: { name: "Vance's papers", at: ['callisto'], by: ['iris'], weeks: 3, trust: 14, fear: 6, many: true, text: '"It came because they called." Typed on cream paper, a circle with a dot at the top. Somebody knew.' },
     voice:  { name: 'The voice',      at: ['mars'], by: ['elena'], weeks: 4, trust: 14, fear: 0, calm: 8, text: 'A mother sings to a child on a ship, 56 million years ago. Then the wind takes it.' },
     core:   { name: 'The core',       at: ['earth'], by: ['lin', 'iris'], weeks: 4, trust: 14, fear: 5, text: 'Comet dust, then fire, in the same mud from Svalbard. The dust came first. Nine thousand years of falling.' },
     line:   { name: 'The line',       at: ['triton', 'oberon'], by: ['iris'], weeks: 3, trust: 10, fear: 4, line: 3, text: 'Ten bent stars, one line, and the line has turned toward us. Now we know how well it hears.' },
-    blood:  { name: 'The proteins',   at: ['mars'], by: ['lin'], weeks: 6, after: 'core', trust: 22, fear: 8, text: 'From the couch on the old ship. Lin Mei ran it four times. She has told nobody but you what it says.' }
+    blood:  { name: 'The proteins',   at: ['mars'], by: ['lin'], weeks: 6, after: 'core', trust: 22, fear: 8, many: true, text: 'From the couch on the old ship. Lin Mei ran it four times. She has told nobody but you what it says.' }
   };
   const PROOFS = ['papers', 'voice', 'core', 'line', 'blood'];
   /* Cards. eff: votes, fix, noise (this week only), all:{trust,fear}, w:{id:{trust,fear,stock}}, sw:[world,switch,on], beam:[world, on/off], dead.
@@ -83,7 +85,7 @@
   const live = (S, id) => !S.worlds[id].lost, on = (S, id) => live(S, id) && !!S.worlds[id].beam;
   const CARDS = {
     brandt: { title: 'Orders to storm', who: 'Captain Hana Brandt, Shackleton', text: 'I have forty officers and an order to go in at six. There are a hundred and forty of them, and some are sixteen. My sister is inside. Give me a reason to wait.', until: 14, when: (S) => on(S, 'moon'),
-      opts: [{ t: 'Let her go in', eff: { beam: ['moon', false], w: { moon: { fear: 22, trust: -12 } }, all: { fear: 5 }, dead: 7 } }, { t: 'Ask her to wait', eff: { votes: -4, w: { moon: { trust: 6 } } } }] },
+      opts: [{ t: 'Let her go in', eff: { beam: ['moon', false], w: { moon: { fear: 22, trust: -12 } }, all: { fear: 5, trust: -10 }, dead: 7 } }, { t: 'Ask her to wait', eff: { votes: -4, w: { moon: { trust: 6 } } } }] },
     losa: { title: 'She was saying shh', who: 'Losa Tavake, Titan', text: 'You all think the mother on the recording is singing. She is not singing. My baby cousin does not stop for singing. She is saying shh. Can I tell everyone that?', when: (S) => live(S, 'titan'),
       opts: [{ t: 'Tell Titan', eff: { w: { titan: { trust: 16, fear: -10 } } } }, { t: 'Tell every world', eff: { noise: 5, all: { trust: 4, fear: -3 } } }] },
     rose: { title: 'Two kinds of singing', who: 'Grandmother Rose, Ceres', text: 'The girl from my stall has gone to the mast with them. Fourteen. I can walk the twenty kilometres and sit beside her. Or I can stay and keep the water line honest. I am eighty. Not both.', when: (S) => on(S, 'ceres'),
@@ -92,17 +94,17 @@
       opts: [{ t: 'Give her the hour', eff: { noise: 14, all: { fear: -8 } } }, { t: 'Refuse', eff: { all: { fear: 4 } } }, { t: 'Answer her in public', eff: { votes: -5, noise: 4, all: { trust: 3 } } }] },
     wedding: { title: 'A wedding', who: 'Ella Roe, the Lark', text: 'They are getting married. In the galley, with the scarred table, and I am playing. People on nine stations have asked if they can listen. They have not had anything nice in a while.', from: 5,
       opts: [{ t: 'Let them listen', eff: { noise: 7, all: { fear: -7, trust: 2 } } }, { t: 'Keep it in the galley', eff: { votes: 2 } }] },
-    tanker: { title: 'A dark tanker', who: 'The Little Geyser, Saturn', text: 'We turned the transponder off on Tuesday. Nobody noticed. If the Commission said it was allowed, others would do it too. Some of them will hit things.', from: 4,
+    tanker: { title: 'A dark tanker', who: 'The Little Geyser, Saturn', text: 'We turned the transponder off on Tuesday. Nobody noticed. If the Commission said it was allowed, others would do it too. Some of them will hit things.', from: 4, when: (S) => live(S, 'titan'),
       opts: [{ t: 'Allow it', eff: { votes: -3, all: { trust: 2 }, w: { titan: { stock: -2 }, callisto: { stock: -2 } } } }, { t: 'Forbid it', eff: { votes: 3, w: { titan: { trust: -5 } } } }] },
-    officer: { title: 'A custody officer', who: 'Lin Mei', text: 'A man with a good letter and a small pin, a circle with a dot, wants the vials moved for their safety. The letter has no errors in it at all. I have never seen a letter with no errors.', from: 6,
+    officer: { title: 'A custody officer', who: 'Lin Mei', text: 'A man with a good letter and a small pin, a circle with a dot, wants the vials moved for their safety. The letter has no errors in it at all. I have never seen a letter with no errors.', from: 6, when: (S) => live(S, 'mars'),
       opts: [{ t: 'Carry them out in a bag', eff: { w: { mars: { trust: 6 } }, all: { fear: 1 } } }, { t: 'Show his face to everyone', eff: { noise: 5, votes: 5, all: { fear: 3 } } }] },
     star: { title: 'It flickered', who: 'Yara Ndiaye, Oberon', text: 'A star went out and came back. Three times, in a rhythm. Ilse says it is the rhythm of the name on the recording. I have the outpost dark. I am using the last of my power to tell you this.', from: 12, when: (S) => live(S, 'oberon'),
       opts: [{ t: 'Tell the worlds', eff: { noise: 4, all: { trust: 7, fear: 9 } } }, { t: 'Keep it on Oberon', eff: { votes: -4 } }] },
     fleet: { title: 'Ships in a ring', who: 'Commander Sara Okeke', text: 'Nineteen warships around the old wreck, all with radar on, all watching each other. I can bring ours home dark. The others say that is how a war starts.', from: 5,
       opts: [{ t: 'Bring them home', eff: { votes: -6, fix: -4, w: { earth: { trust: 5 } } } }, { t: 'Leave them there', eff: { fix: 3, votes: 2 } }] },
-    boats: { title: 'Fourteen ships', who: 'Sigrid Halvorsen, Triton', text: 'Twelve lifeboats and two black ships, running dark toward Sedna. Four thousand of the richest people alive. I am the only one who has seen them go. They left the rest of us the noise.', from: 8,
+    boats: { title: 'Fourteen ships', who: 'Sigrid Halvorsen, Triton', text: 'Twelve lifeboats and two black ships, running dark toward Sedna. Four thousand of the richest people alive. I am the only one who has seen them go. They left the rest of us the noise.', from: 8, when: (S) => live(S, 'triton'),
       opts: [{ t: 'Tell everyone', eff: { noise: 4, votes: 7, all: { fear: 6 } } }, { t: 'Say nothing', eff: { all: { trust: -2 } } }] },
-    comets: { title: 'Naked eye', who: 'Lia Moore, ten, Mars', text: 'I have counted fifty-one. You do not need a telescope now. My class wants to know if they are pretty or if they are bad. I said I would ask somebody.', from: 7,
+    comets: { title: 'Naked eye', who: 'Lia Moore, ten, Mars', text: 'I have counted fifty-one. You do not need a telescope now. My class wants to know if they are pretty or if they are bad. I said I would ask somebody.', from: 7, when: (S) => live(S, 'mars'),
       opts: [{ t: 'Tell her the truth', eff: { all: { trust: 4, fear: 5 } } }, { t: 'Say they are pretty', eff: { all: { fear: -5, trust: -3 } } }] },
     adastra: { title: 'Ad Astra', who: 'The yard at Shackleton', text: 'Ten thousand people have tickets for the big ship. Lighting its engine for one test will be heard past Neptune. Stopping it will break the yard, and the yard votes.', from: 9, when: (S) => live(S, 'moon'),
       opts: [{ t: 'Allow the test', eff: { noise: 16, votes: 6 } }, { t: 'Stop it', eff: { votes: -4, w: { moon: { trust: -8 } } } }] },
@@ -112,11 +114,11 @@
       opts: [{ t: 'Open the reserve', eff: { w: { mars: { stock: -3, fear: -12 } } } }, { t: 'Let him shout', eff: { noise: 2, w: { mars: { fear: 5, trust: 5 } } } }] }
   };
   const DECK = Object.keys(CARDS);
-  /* what it does when its Fix passes a mark. One each; no choice, only a consequence that was announced on the Fix gauge */
+  /* what it does when its Fix passes a mark. One each; no choice, only a consequence that was announced on the Fix gauge. gone: the words when Triton is dead */
   const MARKS = [
     { at: 40, title: 'It has turned', text: 'The dark stars no longer lie on the old line. The line has bent. It bent toward the loudest of us.', eff: { all: { fear: 5 } } },
     { at: 65, title: 'It is saying it back', text: 'Two hundred stars flicker, one short, one long, three times. It is the name from the recording. It is saying the name back.', eff: { all: { fear: 8, trust: 4 } } },
-    { at: 85, title: 'One blue circle', text: 'Halvorsen has drawn where the line meets an orbit. She will not say on the radio which one. There are only weeks.', eff: { all: { fear: 8, trust: 8 } } }
+    { at: 85, title: 'One blue circle', text: 'Halvorsen has drawn where the line meets an orbit. She will not say on the radio which one. There are only weeks.', gone: 'A line has been drawn to where it meets an orbit. Nobody is left on Triton to say which one. There are only weeks.', eff: { all: { fear: 8, trust: 8 } } }
   ];
   const api = { C, LEVELS, SWITCHES, WORLDS, ORDER, PEOPLE, CREW, TASKS, SHIPS, FLEET, TRUTHS, PROOFS, CARDS, DECK, MARKS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Data = api;

@@ -1,5 +1,5 @@
 /* The opening, in the game's own sky. One sentence: something steers by our noise, and to ask for quiet you have to speak.
-   Every frame is a function of the second: Intro.at(t) says where the camera is and how loud each world is. All times live in SHOTS, WORDS and CUES. */
+   Every frame is a function of the second: Intro.at(t) says where the camera is and how loud each world is. All times live in SHOTS, WORDS and VOICE. */
 (function () {
   'use strict';
   const END = 41, $ = (id) => document.getElementById(id), ORDER = Data.ORDER;
@@ -34,30 +34,29 @@
     return { t, n, cam, at, fix, beams, fog };
   };
 
-  /* sounds: [second, [[note, delay, length, volume], ...]] */
-  const CUES = [[0.7, [[130.8, 0, 5, 0.09]]], [1.6, [[329.6, 0, 2.4, 0.07], [493.9, 1.1, 4.5, 0.08]]]];
-  LIT.forEach((w, i) => CUES.push([SHOTS.worlds + 0.9 + i * 0.62, [[[196, 220, 261.6, 293.7, 329.6, 392, 440][i], 0, 1.8, 0.055]]]));
-  for (let i = 0; i < 10; i++) CUES.push([SHOTS.stars + 1.1 + i * 0.62, [[587.3 / Math.pow(1.0905, i), 0, 1.1, 0.05 - i * 0.002]]]);
-  CUES.push([SHOTS.dark + 0.5, [[49, 0, 6.5, 0.16], [73.4, 0.4, 6, 0.08]]], [SHOTS.dark + 3.4, [[164.8, 0, 1.4, 0.05], [246.9, 1, 3, 0.05]]]);
-  HUSH.forEach((w, i) => CUES.push([SHOTS.quiet + 0.4 + i * 0.52, [[[440, 392, 329.6, 293.7, 261.6, 220, 196, 130.8][i], 0, 0.9, 0.05]]]));
-  CUES.push([SHOTS.speak + 0.1, [[329.6, 0, 2.4, 0.1], [493.9, 0.9, 5, 0.11], [130.8, 0, 5, 0.1]]]);
-  CUES.sort((a, b) => a[0] - b[0]);
+  /* the narrator: [file, second]. Music and voice are files that start together; the picture follows their clock */
+  const VOICE = [['f1', 1], ['f2', 7.6], ['f3', 15.2], ['f4', 23.2], ['f5', 30.4], ['f6', 36.2]];
+  X.FILES = ['film'].concat(VOICE.map((v) => 'voice/' + v[0]));
 
-  let done = null, cue = 0, full = null, said = '';
+  let done = null, clock = null, wait = 0, stuck = 0, full = null, said = '';
   function words(t) {
     const w = WORDS.find((x) => t >= x[0] && t < x[1]), p = $('filmwords'), s = w ? w[2] : ''; if (s !== said) { said = s; if (s) p.textContent = s; }
     p.style.opacity = w ? Math.min(1, (t - w[0]) / 0.5, (w[1] - t) / 0.4).toFixed(2) : 0;
   }
   X.play = function (then) {
-    done = then; X.t = 0; cue = 0; said = ''; X.on = true; X.still = false; Sfx.film = true; $('film').hidden = false; $('filmwords').textContent = '';
+    done = then; X.t = 0; clock = null; stuck = 0; said = ''; X.on = true; X.still = false; $('film').hidden = false; $('filmwords').textContent = '';
     const s = Rules.create(7); full = {}; for (const w of ORDER) full[w] = Rules.worldNoise(s, w); Scene.set(s); Scene.select(null); Scene.route = null; Scene.free(0, 0); Scene.fit();
+    /* wait a moment for the sound; without it the film plays silent on its own clock */
+    const run = {}; X.run = run; wait = 4; Sfx.wake().then(() => { if (X.run !== run || wait <= 0) throw new Error('too late'); return Sfx.startFilm(VOICE); }).then((c) => { if (X.run !== run) return; if (wait > 0) { clock = c; wait = 0; } else Sfx.endFilm(); }).catch(() => { if (X.run === run) wait = 0; });
     Scene.film = function (dt) {
-      if (!X.hold && !document.hidden && !X.still) X.t += dt; const t = X.t; words(t);
-      while (cue < CUES.length && CUES[cue][0] <= t) { if (t - CUES[cue][0] < 0.5) Sfx.tones(CUES[cue][1]); cue++; }
-      if (t >= END) { X.stop(); return null; } const f = X.at(t, Scene.home(), full); let sum = 0; for (const w of ORDER) sum += f.n[w]; Sfx.noise(sum * (f.beams ? 0.35 : 1)); return f;
+      const go = !X.hold && !document.hidden && !X.still; if (wait > 0) { if (go) wait -= dt; }
+      else if (go && clock) { const c = clock(); if (c > X.t) { X.t = c; stuck = 0; } else if (c > 0 && (stuck += dt) > 1.5) { clock = null; Sfx.endFilm(); } }
+      else if (go) X.t += dt;
+      const t = X.t; words(t);
+      if (t >= END) { X.stop(); return null; } return X.at(t, Scene.home(), full);
     };
   };
-  X.stop = function () { if (!X.on) return; X.on = false; Scene.film = null; Sfx.film = false; $('film').hidden = true; try { localStorage.setItem('edge-film', '1'); } catch (e) { /* no storage: it plays again next time */ } const f = done; done = null; if (f) f(); };
+  X.stop = function () { if (!X.on) return; X.on = false; Scene.film = null; X.run = null; Sfx.endFilm(); $('film').hidden = true; try { localStorage.setItem('edge-film', '1'); } catch (e) { /* no storage: it plays again next time */ } const f = done; done = null; if (f) f(); };
   X.seen = function () { if (/[?&]skipintro\b/.test(location.search)) return true; try { return localStorage.getItem('edge-film') === '1'; } catch (e) { return false; } };
   X.jump = function (t) { X.t = t; X.still = true; };      /* for looking at one second: tests and stills */
   addEventListener('keydown', (e) => { if (!X.on || X.hold) return; if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); X.stop(); } }, true);

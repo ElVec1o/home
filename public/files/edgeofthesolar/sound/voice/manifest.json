@@ -1,0 +1,423 @@
+{
+ "lines": [
+  {
+   "id": "f1",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 2.99,
+   "text": "For three hundred years, we have talked into the dark.",
+   "speechEnd": 2.74,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.74,
+     "text": "For three hundred years, we have talked into the dark."
+    }
+   ]
+  },
+  {
+   "id": "f2",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 3.6,
+   "text": "Eight worlds now. Radio, engines, music.",
+   "speechEnd": 3.35,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.03,
+     "text": "Eight worlds now."
+    },
+    {
+     "t0": 1.45,
+     "t1": 3.35,
+     "text": "Radio, engines, music."
+    }
+   ]
+  },
+  {
+   "id": "f3",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.9,
+   "text": "Far out, the stars are going dark, one after the other, in a line.",
+   "speechEnd": 4.62,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 4.62,
+     "text": "Far out, the stars are going dark, one after the other, in a line."
+    }
+   ]
+  },
+  {
+   "id": "f4",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 3.1,
+   "text": "Something is coming. It steers by our noise.",
+   "speechEnd": 2.82,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.05,
+     "text": "Something is coming."
+    },
+    {
+     "t0": 1.47,
+     "t1": 2.82,
+     "text": "It steers by our noise."
+    }
+   ]
+  },
+  {
+   "id": "f5",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 2.32,
+   "text": "If we are quiet, it loses us.",
+   "speechEnd": 2.07,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.07,
+     "text": "If we are quiet, it loses us."
+    }
+   ]
+  },
+  {
+   "id": "f6",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 3.5,
+   "text": "But to tell eight worlds to be quiet, you have to speak.",
+   "speechEnd": 3.23,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 3.23,
+     "text": "But to tell eight worlds to be quiet, you have to speak."
+    }
+   ]
+  },
+  {
+   "id": "l1",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 7.7,
+   "text": "This light is us. Every ring is noise: radio, engines, music. And something far out steers by it.",
+   "speechEnd": 7.4,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.19,
+     "text": "This light is us."
+    },
+    {
+     "t0": 1.61,
+     "t1": 5.04,
+     "text": "Every ring is noise: radio, engines, music."
+    },
+    {
+     "t0": 5.46,
+     "t1": 7.4,
+     "text": "And something far out steers by it."
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 7.6,
+   "text": "At the top left is our noise. Under the white mark, it cannot hear us. Stay there for long enough, and it loses us.",
+   "speechEnd": 7.27,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.75,
+     "text": "At the top left is our noise."
+    },
+    {
+     "t0": 2.17,
+     "t1": 4.38,
+     "text": "Under the white mark, it cannot hear us."
+    },
+    {
+     "t0": 4.8,
+     "t1": 7.27,
+     "text": "Stay there for long enough, and it loses us."
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 3.6,
+   "text": "Most of your people start on Callisto. Go and see who is there.",
+   "speechEnd": 3.35,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.82,
+     "text": "Most of your people start on Callisto."
+    },
+    {
+     "t0": 2.24,
+     "t1": 3.35,
+     "text": "Go and see who is there."
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 6.8,
+   "text": "Iris has papers to read. A truth makes worlds trust you, and a world only switches off what it trusts you with.",
+   "speechEnd": 6.51,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.43,
+     "text": "Iris has papers to read."
+    },
+    {
+     "t0": 1.85,
+     "t1": 6.51,
+     "text": "A truth makes worlds trust you, and a world only switches off what it trusts you with."
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 8.0,
+   "text": "A red circle is a stolen transmitter. People there are singing to the dark. Elena is on Mars. Let her talk them out.",
+   "speechEnd": 7.65,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.34,
+     "text": "A red circle is a stolen transmitter."
+    },
+    {
+     "t0": 2.76,
+     "t1": 4.34,
+     "text": "People there are singing to the dark."
+    },
+    {
+     "t0": 4.76,
+     "t1": 6.14,
+     "text": "Elena is on Mars."
+    },
+    {
+     "t0": 6.56,
+     "t1": 7.65,
+     "text": "Let her talk them out."
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.8,
+   "text": "Speaking is noise, too. So do not call. Send someone.",
+   "speechEnd": 4.54,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.5,
+     "text": "Speaking is noise, too."
+    },
+    {
+     "t0": 1.92,
+     "t1": 3.19,
+     "text": "So do not call."
+    },
+    {
+     "t0": 3.61,
+     "t1": 4.54,
+     "text": "Send someone."
+    }
+   ]
+  },
+  {
+   "id": "l7",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 6.9,
+   "text": "Rafa has an old friend on the Moon. Drift is silent and slow. Torch is fast, and it hears the engine.",
+   "speechEnd": 6.56,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.8,
+     "text": "Rafa has an old friend on the Moon."
+    },
+    {
+     "t0": 2.22,
+     "t1": 3.91,
+     "text": "Drift is silent and slow."
+    },
+    {
+     "t0": 4.33,
+     "t1": 6.56,
+     "text": "Torch is fast, and it hears the engine."
+    }
+   ]
+  },
+  {
+   "id": "l8",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.8,
+   "text": "Lin Mei is on Earth, where the second truth lies in very old mud.",
+   "speechEnd": 4.45,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 4.45,
+     "text": "Lin Mei is on Earth, where the second truth lies in very old mud."
+    }
+   ]
+  },
+  {
+   "id": "l9",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 1.88,
+   "text": "Now let a week pass.",
+   "speechEnd": 1.63,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.63,
+     "text": "Now let a week pass."
+    }
+   ]
+  },
+  {
+   "id": "l10",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 6.3,
+   "text": "The end is one long held breath. Win trust, fill the stores, then shut everything together.",
+   "speechEnd": 6.03,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.47,
+     "text": "The end is one long held breath."
+    },
+    {
+     "t0": 2.89,
+     "t1": 6.03,
+     "text": "Win trust, fill the stores, then shut everything together."
+    }
+   ]
+  },
+  {
+   "id": "l11",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 5.2,
+   "text": "The line at the bottom names the problem. What to do about it is yours. Good luck.",
+   "speechEnd": 4.91,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.74,
+     "text": "The line at the bottom names the problem."
+    },
+    {
+     "t0": 2.16,
+     "t1": 3.91,
+     "text": "What to do about it is yours."
+    },
+    {
+     "t0": 4.33,
+     "t1": 4.91,
+     "text": "Good luck."
+    }
+   ]
+  },
+  {
+   "id": "won",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.8,
+   "text": "It has lost us. Listen. Not a sound. Well done.",
+   "speechEnd": 4.5,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 1.09,
+     "text": "It has lost us."
+    },
+    {
+     "t0": 1.51,
+     "t1": 2.02,
+     "text": "Listen."
+    },
+    {
+     "t0": 2.44,
+     "t1": 3.43,
+     "text": "Not a sound."
+    },
+    {
+     "t0": 3.85,
+     "t1": 4.5,
+     "text": "Well done."
+    }
+   ]
+  },
+  {
+   "id": "lost",
+   "chain": "nar",
+   "voice": "com.apple.siri.natural.Martha",
+   "engine": "siri",
+   "dur": 4.7,
+   "text": "We could not stay quiet for long enough. Come. Let us try again.",
+   "speechEnd": 4.41,
+   "parts": [
+    {
+     "t0": 0.0,
+     "t1": 2.13,
+     "text": "We could not stay quiet for long enough."
+    },
+    {
+     "t0": 2.55,
+     "t1": 3.0,
+     "text": "Come."
+    },
+    {
+     "t0": 3.42,
+     "t1": 4.41,
+     "text": "Let us try again."
+    }
+   ]
+  }
+ ]
+}
