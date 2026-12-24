@@ -137,6 +137,8 @@
     const bar = $('bootbar'), say = (t, n) => { $('bootline').textContent = t; bar.style.width = n + '%'; }; Tip.init(); say('Loading the lettering', 20);
     /* the first visit opens with the film, and the film needs its sound: ask for it first */
     const film = !Intro.seen() && !matchMedia('(prefers-reduced-motion: reduce)').matches; let part = 0, tell = null; const sound = Sfx.fetch(film ? Intro.FILES.concat('fx') : ['fx', 'title'], (p) => { part = p; if (tell) tell(); });
+    /* the title's music comes while the film runs, so that no silence follows it */
+    if (film) sound.then(() => Sfx.fetch(['title']));
     const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]); await wait(Promise.all([document.fonts.load('40px Garamond12'), document.fonts.load('14px Slip')]).catch(() => 0), 6000);
     document.querySelector('#boot h1').style.fontFamily = 'Garamond12'; say('Loading the sky', 45);
     const slow = setTimeout(() => say('Still waiting for the 3D library', 55), 6000);
