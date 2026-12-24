@@ -59,6 +59,33 @@
           "href": "files/slrc-video.html"
         },
         {
+          "id": "lonely-runner-np-complete",
+          "type": "Paper",
+          "title": "Deciding loneliness is NP-complete: papers, Lean 4 sources and exact checks",
+          "href": "https://doi.org/10.5281/zenodo.25525017",
+          "repo": "https://github.com/ElVec1o/lonely-runner-np-complete",
+          "doi": "10.5281/zenodo.25525017",
+          "note": "Two papers on the complexity of deciding whether the maximum loneliness of a set of integer speeds (given in binary) is at least a rational δ: NP-complete for every fixed δ in (0, 1/2), in P at δ = 1/2; deciding equality with δ part of the input is DP-complete; with Lean 4 sources and exact Rust checks (version 1.4.1)."
+        },
+        {
+          "id": "lonely-runner-tight-sets",
+          "type": "Paper",
+          "title": "Tight sets and one added speed in the lonely runner problem, with Lean-certified spectrum values",
+          "href": "https://doi.org/10.5281/zenodo.25553521",
+          "repo": "https://github.com/ElVec1o/lonely-runner-tight-sets",
+          "doi": "10.5281/zenodo.25553521",
+          "note": "An exact formula for ML(V ∪ {x}) for every integer x ≥ 2(max V)², an effective form of a mechanism of Kravitz; deciding whether one added speed changes ML is NP-hard; the known six- and seven-speed values 5/33 and 3/23 certified in Lean 4. Nothing here bears on the truth of the conjecture (version 1.0.0)."
+        },
+        {
+          "id": "lonely-runner-zonotope-hardness",
+          "type": "Paper",
+          "title": "Approximating the covering radius of lonely-runner zonotopes is Π₂-hard in the weak sense",
+          "href": "https://doi.org/10.5281/zenodo.25553523",
+          "repo": "https://github.com/ElVec1o/lonely-runner-zonotope-hardness",
+          "doi": "10.5281/zenodo.25553523",
+          "note": "For the shifted form of the conjecture: approximating 1/2 − ML∀(V) within any factor below 3/2 is Π₂-hard, deduced from the sup-norm case of a theorem of Haviv and Regev; the hardness is in a weak sense (version 1.0.0)."
+        },
+        {
           "id": "lonely-runner-time-windows",
           "type": "Paper",
           "title": "Eight added speeds, but not nine: a time window for lonely runners",
@@ -170,7 +197,8 @@
           "title": "Two-cycles of the arithmetic derivative and Erdős Problem #307: any solution involves at least 61 primes",
           "href": "files/erdos307-short-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos307-two-cycles",
-          "doi": "10.5281/zenodo.24987900"
+          "doi": "10.5281/zenodo.24987900",
+          "note": "Short note, version 1.0.0 (8 December 2026). The side bounds it states (two, three or four primes force 1414, 209 or 66 primes) predate the main paper’s 1.78 series, which gives 1418 and 211."
         },
         {
           "id": "erdos307-barrier",
@@ -179,6 +207,7 @@
           "href": "files/erdos307-barrier-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos307",
           "doi": "10.5281/zenodo.20684626",
+          "note": "Version 1.78.5: every solution with |P ∪ Q| = 61 contains every prime up to 173 (computer-assisted, not formalised in Lean). Earlier in the 1.78 series: a member with exactly three primes forces |P ∪ Q| ≥ 211 (1.78.4), and a member with two primes forces |P ∪ Q| ≥ 1418, from H. Wang’s note (1.78.3). Any solution has at least 61 primes; the problem remains open.",
           "companions": [
             {
               "label": "Pythagorean layers (density)",
@@ -204,7 +233,7 @@
         {
           "id": "e634-primes-and-200",
           "type": "Paper",
-          "title": "Congruent dissections of a triangle: prime counts, tile counts up to 400, and a family of isosceles targets (Erdős #634)",
+          "title": "Congruent dissections of a triangle: prime counts, the counts up to 400 and a census update, and a family of isosceles targets (Erdős #634)",
           "href": "files/e634-primes-and-200-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos634_primes_and_N200",
           "doi": "10.5281/zenodo.23400433"
@@ -248,7 +277,13 @@
           "title": "Formalizing triangle tiling in Lean",
           "href": "files/e634-lean-formalization-viewer.html",
           "repo": "https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean",
-          "doi": "10.5281/zenodo.23624586"
+          "doi": "10.5281/zenodo.23624586",
+          "companions": [
+            {
+              "label": "Optional part (version 4.0.1, DOI 10.5281/zenodo.25121713)",
+              "href": "https://doi.org/10.5281/zenodo.25121713"
+            }
+          ]
         }
       ]
     },
@@ -301,7 +336,7 @@
     {
       "id": "geometry",
       "name": "Geometry, sequences and calendars",
-      "blurb": "Moving sofa, reflection sequences, distances, and the leap-year count.",
+      "blurb": "Moving sofa, reflection sequences and the reflection group growth series, distances, and the leap-year count.",
       "papers": [
         {
           "id": "moving-sofa-niche",
@@ -322,10 +357,19 @@
         {
           "id": "pythagorean-reflection-sequence",
           "type": "Paper",
-          "title": "The Universal Right-Triangle Reflection Sequence",
+          "title": "The Universal Right-Triangle Reflection Sequence (Unequal Legs)",
           "href": "files/pythagorean-reflection-viewer.html",
           "repo": "https://github.com/ElVec1o/pythagorean-reflection-sequence",
           "doi": "10.5281/zenodo.20370090"
+        },
+        {
+          "id": "right-triangle-growth-nondfinite",
+          "type": "Paper",
+          "title": "The growth series of the generic right-triangle reflection group is not D-finite",
+          "href": "https://doi.org/10.5281/zenodo.25051694",
+          "repo": "https://github.com/ElVec1o/right-triangle-growth-nondfinite",
+          "doi": "10.5281/zenodo.25051694",
+          "note": "The spherical growth series (OEIS A396406) is meromorphic on the unit disc with infinitely many poles, transcendental and not D-finite, with the unit circle as natural boundary and growth rate 1.4916177871…; Lean checks and computer certificates (version 1.4.1)."
         },
         {
           "id": "five-distance-sharp",
@@ -342,6 +386,40 @@
           "href": "files/leap-viewer.html",
           "repo": "https://github.com/ElVec1o/nested-leap-complexity",
           "doi": "10.5281/zenodo.22540620"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other notes",
+      "blurb": "Goldbach’s conjecture through the Legendre sieve, matching polynomials and permanents, and the spectrum of an instanton moduli space.",
+      "papers": [
+        {
+          "id": "goldbach-legendre-sieve",
+          "type": "Paper",
+          "title": "The Legendre sieve for Goldbach pairs: the truncation constant e^γ/2, a hyperbola expectation, and where the unproved error sits",
+          "href": "https://doi.org/10.5281/zenodo.25343574",
+          "repo": "https://github.com/ElVec1o/goldbach-legendre-sieve",
+          "doi": "10.5281/zenodo.25343574",
+          "note": "A bookkeeping study with exact computations; no new theorem about Goldbach’s conjecture is claimed (version 1.1)."
+        },
+        {
+          "id": "rama-notes",
+          "type": "Paper",
+          "title": "Notes on d-matching polynomials, gcd-matrix permanents, and partition self-divisibility, with Lean 4 formalizations",
+          "href": "https://doi.org/10.5281/zenodo.21433867",
+          "repo": "https://github.com/ElVec1o/rama-notes",
+          "doi": "10.5281/zenodo.21433867",
+          "note": "Four notes, each with a Lean 4 / Mathlib formalization. Final release (version 6.8); it carries a correction to versions 5.0 to 5.2: the conjectured matching-polynomial form of a question of Hall, Puder and Sawin is false, by a 41-vertex counterexample due to Chris Hall."
+        },
+        {
+          "id": "instanton-spectrum",
+          "type": "Paper",
+          "title": "The L² spectral geometry of the charge-one SU(2) instanton moduli space on S⁴",
+          "href": "https://doi.org/10.5281/zenodo.20370060",
+          "repo": "https://github.com/ElVec1o/instanton-collar-spectrum",
+          "doi": "10.5281/zenodo.20370060",
+          "note": "Certified enclosures for the Friedrichs ground state, the Neumann spectral gap and the volume; version 2.1 makes the eigenvalue bounds rigorous and withdraws one incorrect statement from version 2.0."
         }
       ]
     }
