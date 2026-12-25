@@ -44,8 +44,8 @@
       "shape": "tall",
       "tag": "Clicker",
       "description": "Vending machine clicker under neon and rain: sell snacks, stock new products, chase a high score. The shop is simulated; no real money.",
-      "version": "0.11",
-      "path": "games/midnight-vend/v0.11/index.html"
+      "version": "0.12",
+      "path": "games/midnight-vend/v0.12/index.html"
     },
     {
       "id": "touchline-roar",
@@ -53,8 +53,8 @@
       "shape": "tall",
       "tag": "Football manager",
       "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
-      "version": "0.1",
-      "path": "games/touchline-roar/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/touchline-roar/v0.11/index.html"
     },
     {
       "id": "root-and-rent",
