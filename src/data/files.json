@@ -377,5 +377,31 @@
     "size": "455 KB",
     "date": "2026-12-26",
     "cabinet": true
+  },
+  {
+    "id": "blacktop-kings",
+    "name": "Blacktop Kings v0.1",
+    "type": "game",
+    "description": "3 on 3 street basketball, summer 1996: dunks, steals and a four-court story tournament. Keyboard on a computer; on phones, hold it sideways.",
+    "filename": "coin-up/blacktop-kings.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "167 KB",
+    "date": "2026-12-26",
+    "cabinet": true
+  },
+  {
+    "id": "twin-dragons",
+    "name": "Twin Dragons v0.1",
+    "type": "game",
+    "description": "Neon brawler: fight through streets, rooftop and dojo with punches, kicks, pipes and cans. Keyboard on a computer; on phones, hold it sideways.",
+    "filename": "coin-up/twin-dragons.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "2.0 MB",
+    "date": "2026-12-26",
+    "cabinet": true
   }
 ]

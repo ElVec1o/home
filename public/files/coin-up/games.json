@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.11"
+    "version": "0.2"
   },
   "games": [
     {
@@ -64,6 +64,88 @@
       "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
       "version": "0.2",
       "path": "games/root-and-rent/v0.2/index.html"
+    },
+    {
+      "id": "blacktop-kings",
+      "name": "Blacktop Kings",
+      "shape": "wide",
+      "tag": "Street basketball",
+      "description": "3 on 3 street basketball, summer 1996: dunks, steals and a four-court story tournament. Keyboard on a computer; on phones, hold it sideways.",
+      "keys": [
+        [
+          "← ↑ ↓ → / WASD",
+          "Move"
+        ],
+        [
+          "K / Space",
+          "Shoot (hold), block"
+        ],
+        [
+          "J",
+          "Pass, steal"
+        ],
+        [
+          "L",
+          "Shove"
+        ],
+        [
+          "I",
+          "Switch man"
+        ],
+        [
+          "Enter",
+          "Select"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/blacktop-kings/v0.1/index.html"
+    },
+    {
+      "id": "twin-dragons",
+      "name": "Twin Dragons",
+      "shape": "wide",
+      "tag": "Beat 'em up",
+      "description": "Neon brawler: fight through streets, rooftop and dojo with punches, kicks, pipes and cans. Keyboard on a computer; on phones, hold it sideways.",
+      "keys": [
+        [
+          "← ↑ ↓ → / WASD",
+          "Move"
+        ],
+        [
+          "J",
+          "Punch"
+        ],
+        [
+          "K",
+          "Kick"
+        ],
+        [
+          "Space",
+          "Jump"
+        ],
+        [
+          "Enter",
+          "Start"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/twin-dragons/v0.1/index.html"
     }
   ]
 }
