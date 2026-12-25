@@ -328,7 +328,7 @@
   },
   {
     "id": "crypt-knight",
-    "name": "Crypt Knight v0.1",
+    "name": "Crypt Knight v0.11",
     "type": "game",
     "description": "Coin-op action platformer: a knight against the crypt. Keyboard on a computer; on phones, hold it sideways and use the on-screen pad.",
     "filename": "coin-up/crypt-knight.html",
@@ -341,14 +341,14 @@
   },
   {
     "id": "midnight-vend",
-    "name": "Midnight Vend v0.1",
+    "name": "Midnight Vend v0.11",
     "type": "game",
     "description": "Vending machine clicker under neon and rain: sell snacks, stock new products, chase a high score. The shop is simulated; no real money.",
     "filename": "coin-up/midnight-vend.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "132 KB",
+    "size": "134 KB",
     "date": "2026-12-26",
     "cabinet": true
   },

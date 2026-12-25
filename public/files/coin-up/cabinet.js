@@ -36,6 +36,13 @@
     document.body.dataset.shape = games[at].shape;
     document.body.classList.toggle('playing', playing);
     document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode && b.tagName === 'BUTTON'));
+    const keys = mode === 'computer' ? games[at].keys : null;
+    $('keys').hidden = !keys;
+    $('keys').replaceChildren(...(keys || []).map(([key, does]) => {
+      const row = document.createElement('div');
+      row.append(Object.assign(document.createElement('dt'), { textContent: key }), Object.assign(document.createElement('dd'), { textContent: does }));
+      return row;
+    }));
     $('play').hidden = playing;
     $('stop').hidden = $('full').hidden = !playing;
   }
@@ -66,9 +73,18 @@
   $('next').onclick = () => { stop(); pick(at + 1); };
   $('play').onclick = play;
   $('stop').onclick = stop;
-  $('full').onclick = () => $('screen').requestFullscreen?.();
+  const refocus = () => $('screen').querySelector('iframe')?.contentWindow.focus();
+  $('full').onclick = () => $('screen').requestFullscreen?.().then(refocus);
+  document.addEventListener('fullscreenchange', refocus);
   addEventListener('keydown', (e) => {
-    if (playing) return;
+    if (playing) {
+      /* a key meant for the game must not press a cabinet button: hand the keyboard back */
+      if (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'KeyX') {
+        e.preventDefault();
+        refocus();
+      }
+      return;
+    }
     if (e.key === 'ArrowLeft') pick(at - 1);
     else if (e.key === 'ArrowRight') pick(at + 1);
     else if (e.key === 'Enter' && e.target === document.body) play();

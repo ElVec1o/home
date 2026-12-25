@@ -45,3 +45,8 @@ body[data-mode=phone] #screen{aspect-ratio:4/3}
 body[data-mode=phone].playing[data-shape=tall] #screen{width:100%;height:auto;aspect-ratio:390/760}
 body[data-mode=phone].playing[data-shape=wide] #screen{aspect-ratio:16/9}
 @media (max-width:600px){#cab{padding:8px 14px 12px}.bezel{padding:6px}#list{grid-template-columns:repeat(2,1fr)}}
+#keys{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin:12px 0 0}
+#keys div{display:flex;align-items:center;gap:6px}
+#keys dt{font-weight:700;background:#f2e8d5;color:#120b0a;border:2px solid #000;border-radius:5px;box-shadow:0 3px 0 #000;padding:2px 9px;min-width:30px;text-align:center}
+#keys dd{margin:0;font-size:13px}
+body.playing[data-shape=wide] #screen{max-height:calc(100vh - 190px)}

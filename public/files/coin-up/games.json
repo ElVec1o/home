@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.1"
+    "version": "0.11"
   },
   "games": [
     {
@@ -9,8 +9,34 @@
       "shape": "wide",
       "tag": "Arcade platformer",
       "description": "Coin-op action platformer: a knight against the crypt. Keyboard on a computer; on phones, hold it sideways and use the on-screen pad.",
-      "version": "0.1",
-      "path": "games/crypt-knight/v0.1/index.html"
+      "keys": [
+        [
+          "← → / A D",
+          "Move"
+        ],
+        [
+          "↑ ↓ / W S",
+          "Climb, duck"
+        ],
+        [
+          "Space",
+          "Jump"
+        ],
+        [
+          "X",
+          "Attack"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ]
+      ],
+      "version": "0.11",
+      "path": "games/crypt-knight/v0.11/index.html"
     },
     {
       "id": "midnight-vend",
@@ -18,8 +44,8 @@
       "shape": "tall",
       "tag": "Clicker",
       "description": "Vending machine clicker under neon and rain: sell snacks, stock new products, chase a high score. The shop is simulated; no real money.",
-      "version": "0.1",
-      "path": "games/midnight-vend/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/midnight-vend/v0.11/index.html"
     },
     {
       "id": "touchline-roar",
