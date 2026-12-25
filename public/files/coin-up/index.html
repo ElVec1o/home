@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120b0a">
+<title>Coin-Up — ElVec1o's Game Studios</title>
+<link rel="stylesheet" href="cabinet.css">
+</head>
+<body>
+<header class="top">
+  <a href="../../games/">&larr; All games</a>
+  <div class="modes" role="group" aria-label="Play mode">
+    <button type="button" data-mode="computer">Computer</button>
+    <button type="button" data-mode="phone">Phone</button>
+  </div>
+</header>
+
+<main id="cab">
+  <div class="marquee">
+    <h1>Coin-Up</h1>
+    <p><img src="mark.png" alt="">ElVec1o's Game Studios</p>
+  </div>
+  <div class="bezel">
+    <div id="screen"><img id="shot" alt=""></div>
+  </div>
+  <div class="deck">
+    <button type="button" id="prev" aria-label="Previous game"><i class="left"></i></button>
+    <div class="now"><b id="title"></b><span id="meta"></span></div>
+    <button type="button" id="next" aria-label="Next game"><i class="right"></i></button>
+    <button type="button" id="play">Play</button>
+    <button type="button" id="stop" hidden>Choose game</button>
+    <button type="button" id="full" hidden>Full screen</button>
+  </div>
+  <p id="about"></p>
+  <ul id="list"></ul>
+</main>
+
+<footer>Coin-Up cabinet <span id="ver"></span> &middot; &copy; 2026 ElVec1o's Game Studios</footer>
+<script src="cabinet.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "cabinet": {
+    "version": "0.1"
+  },
+  "games": [
+    {
+      "id": "crypt-knight",
+      "name": "Crypt Knight",
+      "shape": "wide",
+      "tag": "Arcade platformer",
+      "description": "Coin-op action platformer: a knight against the crypt. Keyboard on a computer; on phones, hold it sideways and use the on-screen pad.",
+      "version": "0.1",
+      "path": "games/crypt-knight/v0.1/index.html"
+    },
+    {
+      "id": "midnight-vend",
+      "name": "Midnight Vend",
+      "shape": "tall",
+      "tag": "Clicker",
+      "description": "Vending machine clicker under neon and rain: sell snacks, stock new products, chase a high score. The shop is simulated; no real money.",
+      "version": "0.1",
+      "path": "games/midnight-vend/v0.1/index.html"
+    },
+    {
+      "id": "touchline-roar",
+      "name": "Touchline Roar",
+      "shape": "tall",
+      "tag": "Football manager",
+      "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
+      "version": "0.1",
+      "path": "games/touchline-roar/v0.1/index.html"
+    },
+    {
+      "id": "root-and-rent",
+      "name": "Root & Rent",
+      "shape": "tall",
+      "tag": "Life sim",
+      "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
+      "version": "0.1",
+      "path": "games/root-and-rent/v0.1/index.html"
+    }
+  ]
+}
