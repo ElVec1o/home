@@ -36,8 +36,8 @@
       "shape": "tall",
       "tag": "Life sim",
       "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
-      "version": "0.1",
-      "path": "games/root-and-rent/v0.1/index.html"
+      "version": "0.2",
+      "path": "games/root-and-rent/v0.2/index.html"
     }
   ]
 }

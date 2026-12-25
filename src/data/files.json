@@ -367,14 +367,14 @@
   },
   {
     "id": "root-and-rent",
-    "name": "Root & Rent v0.1",
+    "name": "Root & Rent v0.2",
     "type": "game",
     "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
     "filename": "coin-up/root-and-rent.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "392 KB",
+    "size": "455 KB",
     "date": "2026-12-26",
     "cabinet": true
   }
