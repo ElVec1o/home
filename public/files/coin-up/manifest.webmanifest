@@ -1,0 +1,16 @@
+{
+  "name": "Coin-Up",
+  "short_name": "Coin-Up",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#120b0a",
+  "theme_color": "#120b0a",
+  "icons": [
+    {
+      "src": "mark.png",
+      "sizes": "384x384",
+      "type": "image/png"
+    }
+  ]
+}
