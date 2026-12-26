@@ -328,15 +328,15 @@
   },
   {
     "id": "crypt-knight",
-    "name": "Crypt Knight v0.13",
+    "name": "Crypt Knight v0.14",
     "type": "game",
     "description": "Coin-op action platformer: a knight against the crypt. Keyboard on a computer; on phones, hold it sideways and use the on-screen pad.",
     "filename": "coin-up/crypt-knight.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "807 KB",
-    "date": "2026-12-26",
+    "size": "809 KB",
+    "date": "2026-12-27",
     "cabinet": true
   },
   {
@@ -354,14 +354,14 @@
   },
   {
     "id": "touchline-roar",
-    "name": "Touchline Roar v0.14",
+    "name": "Touchline Roar v0.15",
     "type": "game",
     "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
     "filename": "coin-up/touchline-roar.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "166 KB",
+    "size": "169 KB",
     "date": "2026-12-27",
     "cabinet": true
   },
@@ -406,20 +406,20 @@
   },
   {
     "id": "beach-masters",
-    "name": "Beach Masters v0.1",
+    "name": "Beach Masters v0.2",
     "type": "game",
     "description": "Two on two beach volleyball, 1996: bump, set, spike and block through a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
     "filename": "coin-up/beach-masters.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "536 KB",
+    "size": "540 KB",
     "date": "2026-12-27",
     "cabinet": true
   },
   {
     "id": "twin-dragons",
-    "name": "Twin Dragons v0.21",
+    "name": "Twin Dragons v0.22",
     "type": "game",
     "description": "Neon brawler: fight through streets, rooftop and dojo, alone or two on one keyboard. On phones, hold it sideways.",
     "filename": "coin-up/twin-dragons.html",
@@ -427,7 +427,7 @@
     "playable": true,
     "vibe": true,
     "size": "2.0 MB",
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "cabinet": true
   },
   {
@@ -445,14 +445,14 @@
   },
   {
     "id": "tavolino",
-    "name": "Ace of Coins v0.2",
+    "name": "Ace of Coins v0.3",
     "type": "game",
     "description": "Scopa, Briscola and Scala 40 at Nonno Tore's table: against the regulars, two players on one screen, or two devices joined by a room code or QR codes. English and Italian.",
     "filename": "coin-up/tavolino.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "600 KB",
+    "size": "610 KB",
     "date": "2026-12-27",
     "cabinet": true
   }

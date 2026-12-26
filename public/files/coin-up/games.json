@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.4"
+    "version": "0.5"
   },
   "games": [
     {
@@ -36,8 +36,8 @@
           "Mute"
         ]
       ],
-      "version": "0.13",
-      "path": "games/crypt-knight/v0.13/index.html"
+      "version": "0.14",
+      "path": "games/crypt-knight/v0.14/index.html"
     },
     {
       "id": "midnight-vend",
@@ -56,8 +56,8 @@
       "orient": "portrait",
       "tag": "Football manager",
       "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
-      "version": "0.14",
-      "path": "games/touchline-roar/v0.14/index.html"
+      "version": "0.15",
+      "path": "games/touchline-roar/v0.15/index.html"
     },
     {
       "id": "root-and-rent",
@@ -214,8 +214,8 @@
           "Arrows, , hit, . roll, / tip, L super"
         ]
       ],
-      "version": "0.1",
-      "path": "games/beach-masters/v0.1/index.html"
+      "version": "0.2",
+      "path": "games/beach-masters/v0.2/index.html"
     },
     {
       "id": "twin-dragons",
@@ -262,8 +262,8 @@
           "Arrows, , punch, . kick, / jump"
         ]
       ],
-      "version": "0.21",
-      "path": "games/twin-dragons/v0.21/index.html"
+      "version": "0.22",
+      "path": "games/twin-dragons/v0.22/index.html"
     },
     {
       "id": "fernando",
@@ -330,8 +330,8 @@
           "Mute"
         ]
       ],
-      "version": "0.2",
-      "path": "games/tavolino/v0.2/index.html"
+      "version": "0.3",
+      "path": "games/tavolino/v0.3/index.html"
     }
   ]
 }
