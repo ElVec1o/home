@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.3"
+    "version": "0.4"
   },
   "games": [
     {
@@ -56,8 +56,8 @@
       "orient": "portrait",
       "tag": "Football manager",
       "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
-      "version": "0.13",
-      "path": "games/touchline-roar/v0.13/index.html"
+      "version": "0.14",
+      "path": "games/touchline-roar/v0.14/index.html"
     },
     {
       "id": "root-and-rent",
@@ -120,6 +120,102 @@
       ],
       "version": "0.21",
       "path": "games/blacktop-kings/v0.21/index.html"
+    },
+    {
+      "id": "sunset-smash",
+      "name": "Sunset Smash",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Arcade tennis",
+      "description": "Arcade tennis, 1996: a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+      "keys": [
+        [
+          "← ↑ ↓ → / WASD",
+          "Move"
+        ],
+        [
+          "K / Space",
+          "Hit, serve"
+        ],
+        [
+          "J",
+          "Lob"
+        ],
+        [
+          "L",
+          "Drop shot"
+        ],
+        [
+          "I",
+          "Super shot"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ],
+        [
+          "2P: left",
+          "WASD, F hit, G lob, H drop, R super"
+        ],
+        [
+          "2P: right",
+          "Arrows, , hit, . lob, / drop, L super"
+        ]
+      ],
+      "version": "0.2",
+      "path": "games/sunset-smash/v0.2/index.html"
+    },
+    {
+      "id": "beach-masters",
+      "name": "Beach Masters",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Beach volleyball",
+      "description": "Two on two beach volleyball, 1996: bump, set, spike and block through a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+      "keys": [
+        [
+          "← ↑ ↓ → / WASD",
+          "Move"
+        ],
+        [
+          "K / Space",
+          "Bump, set, spike, block, serve"
+        ],
+        [
+          "J",
+          "Roll shot"
+        ],
+        [
+          "L",
+          "Tip"
+        ],
+        [
+          "I",
+          "Super spike"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ],
+        [
+          "2P: left",
+          "WASD, F hit, G roll, H tip, R super"
+        ],
+        [
+          "2P: right",
+          "Arrows, , hit, . roll, / tip, L super"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/beach-masters/v0.1/index.html"
     },
     {
       "id": "twin-dragons",
@@ -198,12 +294,12 @@
           "Mute"
         ]
       ],
-      "version": "0.1",
-      "path": "games/fernando/v0.1/index.html"
+      "version": "0.2",
+      "path": "games/fernando/v0.2/index.html"
     },
     {
       "id": "tavolino",
-      "name": "Tavolino",
+      "name": "Ace of Coins",
       "shape": "wide",
       "orient": "any",
       "tag": "Italian cards",
@@ -234,56 +330,8 @@
           "Mute"
         ]
       ],
-      "version": "0.1",
-      "path": "games/tavolino/v0.1/index.html"
-    },
-    {
-      "id": "sunset-smash",
-      "name": "Sunset Smash",
-      "shape": "wide",
-      "orient": "landscape",
-      "tag": "Arcade tennis",
-      "description": "Arcade tennis, 1996: a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
-      "keys": [
-        [
-          "← ↑ ↓ → / WASD",
-          "Move"
-        ],
-        [
-          "K / Space",
-          "Hit, serve"
-        ],
-        [
-          "J",
-          "Lob"
-        ],
-        [
-          "L",
-          "Drop shot"
-        ],
-        [
-          "I",
-          "Super shot"
-        ],
-        [
-          "P",
-          "Pause"
-        ],
-        [
-          "M",
-          "Mute"
-        ],
-        [
-          "2P: left",
-          "WASD, F hit, G lob, H drop, R super"
-        ],
-        [
-          "2P: right",
-          "Arrows, , hit, . lob, / drop, L super"
-        ]
-      ],
-      "version": "0.1",
-      "path": "games/sunset-smash/v0.1/index.html"
+      "version": "0.2",
+      "path": "games/tavolino/v0.2/index.html"
     }
   ]
 }

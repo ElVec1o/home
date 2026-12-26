@@ -354,15 +354,15 @@
   },
   {
     "id": "touchline-roar",
-    "name": "Touchline Roar v0.13",
+    "name": "Touchline Roar v0.14",
     "type": "game",
     "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
     "filename": "coin-up/touchline-roar.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "160 KB",
-    "date": "2026-12-26",
+    "size": "166 KB",
+    "date": "2026-12-27",
     "cabinet": true
   },
   {
@@ -392,6 +392,32 @@
     "cabinet": true
   },
   {
+    "id": "sunset-smash",
+    "name": "Sunset Smash v0.2",
+    "type": "game",
+    "description": "Arcade tennis, 1996: a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+    "filename": "coin-up/sunset-smash.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "543 KB",
+    "date": "2026-12-27",
+    "cabinet": true
+  },
+  {
+    "id": "beach-masters",
+    "name": "Beach Masters v0.1",
+    "type": "game",
+    "description": "Two on two beach volleyball, 1996: bump, set, spike and block through a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+    "filename": "coin-up/beach-masters.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "536 KB",
+    "date": "2026-12-27",
+    "cabinet": true
+  },
+  {
     "id": "twin-dragons",
     "name": "Twin Dragons v0.21",
     "type": "game",
@@ -406,41 +432,28 @@
   },
   {
     "id": "fernando",
-    "name": "Fernando's Family Tours v0.1",
+    "name": "Fernando's Family Tours v0.2",
     "type": "game",
     "description": "Coin-op travel strategy: take three families across Vietnam, Thailand and Japan before MegaTour takes your little agency.",
     "filename": "coin-up/fernando.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "136 KB",
-    "date": "2026-12-26",
+    "size": "145 KB",
+    "date": "2026-12-27",
     "cabinet": true
   },
   {
     "id": "tavolino",
-    "name": "Tavolino v0.1",
+    "name": "Ace of Coins v0.2",
     "type": "game",
     "description": "Scopa, Briscola and Scala 40 at Nonno Tore's table: against the regulars, two players on one screen, or two devices joined by a room code or QR codes. English and Italian.",
     "filename": "coin-up/tavolino.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "578 KB",
-    "date": "2026-12-26",
-    "cabinet": true
-  },
-  {
-    "id": "sunset-smash",
-    "name": "Sunset Smash v0.1",
-    "type": "game",
-    "description": "Arcade tennis, 1996: a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
-    "filename": "coin-up/sunset-smash.html",
-    "noDownload": true,
-    "playable": true,
-    "vibe": true,
-    "size": "538 KB",
-    "date": "2026-12-26",
+    "size": "600 KB",
+    "date": "2026-12-27",
     "cabinet": true
   }
 ]
