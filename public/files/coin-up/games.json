@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.22"
+    "version": "0.3"
   },
   "games": [
     {
@@ -168,6 +168,122 @@
       ],
       "version": "0.21",
       "path": "games/twin-dragons/v0.21/index.html"
+    },
+    {
+      "id": "fernando",
+      "name": "Fernando's Family Tours",
+      "shape": "tall",
+      "orient": "portrait",
+      "tag": "Travel strategy",
+      "description": "Coin-op travel strategy: take three families across Vietnam, Thailand and Japan before MegaTour takes your little agency.",
+      "keys": [
+        [
+          "C",
+          "Insert coin"
+        ],
+        [
+          "← ↑ ↓ →",
+          "Choose"
+        ],
+        [
+          "Enter / Space",
+          "Select"
+        ],
+        [
+          "Esc",
+          "Back"
+        ],
+        [
+          "M",
+          "Mute"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/fernando/v0.1/index.html"
+    },
+    {
+      "id": "tavolino",
+      "name": "Tavolino",
+      "shape": "wide",
+      "orient": "any",
+      "tag": "Italian cards",
+      "description": "Scopa, Briscola and Scala 40 at Nonno Tore's table: against the regulars, two players on one screen, or two devices joined by a room code or QR codes. English and Italian.",
+      "keys": [
+        [
+          "← ↑ ↓ →",
+          "Choose"
+        ],
+        [
+          "Enter / Space",
+          "Select"
+        ],
+        [
+          "1 – 9",
+          "Pick a card"
+        ],
+        [
+          "H",
+          "Hint"
+        ],
+        [
+          "P / Esc",
+          "Menu, back"
+        ],
+        [
+          "M",
+          "Mute"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/tavolino/v0.1/index.html"
+    },
+    {
+      "id": "sunset-smash",
+      "name": "Sunset Smash",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Arcade tennis",
+      "description": "Arcade tennis, 1996: a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+      "keys": [
+        [
+          "← ↑ ↓ → / WASD",
+          "Move"
+        ],
+        [
+          "K / Space",
+          "Hit, serve"
+        ],
+        [
+          "J",
+          "Lob"
+        ],
+        [
+          "L",
+          "Drop shot"
+        ],
+        [
+          "I",
+          "Super shot"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ],
+        [
+          "2P: left",
+          "WASD, F hit, G lob, H drop, R super"
+        ],
+        [
+          "2P: right",
+          "Arrows, , hit, . lob, / drop, L super"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/sunset-smash/v0.1/index.html"
     }
   ]
 }

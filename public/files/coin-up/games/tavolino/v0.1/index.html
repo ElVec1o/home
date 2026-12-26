@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tavolino v0.1 — ElVec1o's Game Studios</title>
+<style>
+*{margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#05030d}
+body{display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas#g{display:block;image-rendering:pixelated;touch-action:none}
+.crt{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0000001f 2px 3px)}
+</style>
+<link rel="manifest" href="../../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../../../mark.png">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<canvas id="g" aria-label="Tavolino: Scopa, Briscola and Scala 40"></canvas>
+<div class="crt"></div>
+<script>window.EV_GAME='tavolino';</script>
+<script src="./rules.js"></script>
+<script src="./core.js"></script>
+<script src="./art.js"></script>
+<script src="./link.js"></script>
+<script src="./duo.js"></script>
+<script src="./ui.js"></script>
+<script src="./studio.js" data-name="Tavolino" data-version="0.1" data-orient="any"></script>
+</body>
+</html>

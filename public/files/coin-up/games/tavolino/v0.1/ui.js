@@ -1,0 +1,774 @@
+/* Tavolino at the coin-op: splash, story, menus, the table, two players on one device or on two. */
+(() => {
+  const R = window.Salon, A = window.TavArt, C = window.TavCore;
+  const { text: T, wrap, face, back: backCard, bust, BIG, DECKS } = A;
+  const cv = document.getElementById('g'), x = cv.getContext('2d');
+  let W = 240, H = 400, btns = [], focus = 0, kb = false, now = 0;
+
+  const STR = {
+    en: {
+      one: '1 PLAYER', two: '2 PLAYERS, ONE SCREEN', link: 'TWO DEVICES', rules: 'RULES', story: 'STORY', sound: 'SOUND', on: 'ON', off: 'OFF', press: 'PRESS START',
+      back: 'BACK', deal: 'DEAL THE CARDS', opp: 'OPPONENTS', extra: 'EXTRA PLAYERS', level: 'LEVEL', target: 'PLAY TO', deck: 'DECK', friend: 'FRIEND SITS', rival: 'AGAINST YOU', partner: 'WITH YOU',
+      you: 'YOU', p1: 'PLAYER 1', p2: 'PLAYER 2', pal: 'FRIEND', pass: 'PASS THE DEVICE TO', ready: 'TAP WHEN ONLY YOU CAN SEE', yourTurn: 'YOUR TURN', wait: 'WAITING', hostDeals: 'THE HOST IS SETTING THE TABLE',
+      play: 'PLAY', drop: 'DROP', take: 'TAKE', cancel: 'CANCEL', hint: 'HINT', menu: 'MENU', resume: 'RESUME', quit: 'LEAVE THE TABLE', next: 'NEXT HAND', again: 'NEW MATCH', hostNext: 'THE HOST DEALS THE NEXT HAND',
+      win: 'THE TABLE IS YOURS', them: 'OTHERS', goesOut: 'GOES OUT', lose: 'THE HOUSE WINS', hand: 'HAND OVER', clean: 'TABLE CLEAR', thinking: 'THINKING',
+      lay: 'MELD', discard: 'DISCARD', undo: 'UNDO', stock: 'STOCK', open: 'OPEN', blocked: 'TABLE BLOCKED', pick: 'PICK CARDS', nope: 'NOT ALLOWED',
+      callT: 'CALL A CARD', trumpW: 'TRUMP', card: 'CARD', call: 'CALL', called: 'CALLED', secret: 'PARTNER?', cards: 'CARDS', coins: 'COINS', prim: 'PRIMIERA', bello: 'SETTEBELLO', scope: 'SCOPE', gained: 'POINTS', total: 'TOTAL', pts: 'POINTS', hands: 'HANDS', pen: 'PENALTY', record: 'WON', skip: 'SKIP', go: 'NEXT >', left: 'THE OTHER PLAYER LEFT',
+      scala: 'SCALA 40', scopa: 'SCOPA', briscola: 'BRISCOLA', easy: 'EASY', normal: 'NORMAL', sharp: 'SHARP',
+    },
+    it: {
+      one: '1 GIOCATORE', two: '2 GIOCATORI, UNO SCHERMO', link: 'DUE DISPOSITIVI', rules: 'REGOLE', story: 'STORIA', sound: 'SUONO', on: 'SI', off: 'NO', press: 'PREMI START',
+      back: 'INDIETRO', deal: 'DAI LE CARTE', opp: 'AVVERSARI', extra: 'ALTRI GIOCATORI', level: 'LIVELLO', target: 'SI ARRIVA A', deck: 'MAZZO', friend: "L'AMICO GIOCA", rival: 'CONTRO', partner: 'IN COPPIA',
+      you: 'TU', p1: 'GIOCATORE 1', p2: 'GIOCATORE 2', pal: 'AMICO', pass: 'PASSA A', ready: 'TOCCA QUANDO VEDI SOLO TU', yourTurn: 'TOCCA A TE', wait: 'ATTESA', hostDeals: "L'OSPITE PREPARA IL TAVOLO",
+      play: 'GIOCA', drop: 'LASCIA', take: 'PRENDI', cancel: 'ANNULLA', hint: 'AIUTO', menu: 'MENU', resume: 'RIPRENDI', quit: 'ALZATI DAL TAVOLO', next: 'ALTRA MANO', again: 'ALTRA PARTITA', hostNext: "L'OSPITE DA' LE CARTE",
+      win: 'IL TAVOLO E TUO', them: 'ALTRI', goesOut: 'CHIUDE', lose: 'VINCE LA CASA', hand: 'MANO CONCLUSA', clean: 'TAVOLO PULITO', thinking: 'PENSA',
+      lay: 'CALA', discard: 'SCARTA', undo: 'ANNULLA', stock: 'MAZZO', open: 'APERTURA', blocked: 'TAVOLO BLOCCATO', pick: 'SCEGLI LE CARTE', nope: 'NON SI PUO',
+      callT: 'CHIAMA UNA CARTA', trumpW: 'BRISCOLA', card: 'CARTA', call: 'CHIAMA', called: 'CHIAMATA', secret: 'SOCIO?', cards: 'CARTE', coins: 'DENARI', prim: 'PRIMIERA', bello: 'SETTEBELLO', scope: 'SCOPE', gained: 'PUNTI', total: 'TOTALE', pts: 'PUNTI', hands: 'MANI', pen: 'PENALITA', record: 'VINTE', skip: 'SALTA', go: 'AVANTI >', left: "L'ALTRO SE NE' ANDATO",
+      scala: 'SCALA 40', scopa: 'SCOPA', briscola: 'BRISCOLA', easy: 'FACILE', normal: 'NORMALE', sharp: 'ESPERTO',
+    },
+  };
+  const gameKey = { scopa: 'scopa', briscola: 'briscola', scala40: 'scala' };
+  const DECK_IDS = ['napoletane', 'piacentine', 'siciliane', 'francesi'];
+
+  /* ---------- saved choices ---------- */
+  const prefs = { lang: 'en', deck: 'napoletane', sound: true, game: 'scopa', bots: 1, extra: 0, difficulty: 'normal', target: 11, partner: false, dealt: 0, won: 0, seenStory: false };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem('tavolino-cab') || '{}')); } catch (_) { /* first visit */ }
+  const save = () => { try { localStorage.setItem('tavolino-cab', JSON.stringify(prefs)); } catch (_) { /* private window */ } };
+  const s = (k) => (STR[prefs.lang] || STR.en)[k];
+
+  /* ---------- sound ---------- */
+  let ac = null;
+  const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (_) { /* no sound here */ } };
+  function tone(f, d, type = 'square', v = 0.04, when = 0) {
+    if (!ac || !prefs.sound) return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  }
+  const tune = (a, step = 0.08) => a.forEach((f, i) => f && tone(f, step * 1.7, 'square', 0.045, i * step));
+  const sfx = {
+    tick: () => tone(740, 0.05), card: () => { tone(190, 0.06, 'triangle', 0.14); tone(430, 0.03); }, take: () => tune([523, 784], 0.06),
+    scopa: () => tune([523, 659, 784, 1047, 0, 784, 1047]), win: () => tune([392, 523, 659, 784, 659, 1047], 0.12), lose: () => tune([392, 330, 262, 196], 0.2),
+    no: () => tune([160, 120], 0.1), coin: () => { tone(988, 0.08); tone(1319, 0.3, 'square', 0.045, 0.08); },
+  };
+  const MEL = [659, 0, 659, 698, 659, 587, 523, 0, 494, 523, 587, 0, 523, 494, 440, 0], BASS = [220, 165, 175, 165];
+  let beat = 0;
+  setInterval(() => {
+    if (!ac || !prefs.sound || document.hidden || window.evRotated || !['splash', 'title', 'story'].includes(screen)) return;
+    const n = MEL[beat % 16];
+    if (n) { tone(n, 0.1, 'square', 0.014); tone(n, 0.1, 'square', 0.01, 0.09); }
+    if (!(beat % 4)) tone(BASS[(beat >> 2) % 4], 0.3, 'triangle', 0.07);
+    beat++;
+  }, 190);
+
+  /* ---------- state ---------- */
+  let screen = 'splash', back = 'title';
+  let core = null;               // the table, on a single device or on the host
+  let V = null;                  // what the player looking at the screen may see
+  let viewer = 0, humans = 1, hot = false;
+  let net = null;                // { duo, link, host, guestSeat }
+  let sel = [], shown = null, holdUntil = 0, lastSeq = 0, pulse = [], toast = null, quip = null, counted = 0, splashAt = null, storyAt = 0, storyStep = 0;
+  let call = { trump: 'denari', suit: 'coppe', rank: 1 };
+
+  const nameOf = (i) => {
+    const p = V.players[i];
+    if (p.bot) return p.name.toUpperCase();
+    if (hot) return p.name === 'P1' ? s('p1') : s('p2');
+    return i === V.me ? s('you') : s('pal');
+  };
+  const faceOf = (i) => (V.players[i].bot ? V.players[i].name : V.players[i].name);
+  const say = (msg, ms = 1600) => { toast = { msg, until: now + ms }; };
+
+  const QUIPS = {
+    en: { scopa: ['SCOPA! SWEEP IT UP!', 'CLEAN AS A PLATE.', 'MAMMA MIA, THE BROOM!'], trick: ['GRAZIE MILLE.', 'THAT ONE IS MINE.', 'YOU LEFT IT FOR ME!'], win: ['ANOTHER ROUND? YOUR BILL.'], lose: ['YOU PLAY LIKE MY NONNA.'] },
+    it: { scopa: ['SCOPA! E PULIZIA!', 'PULITO COME UN PIATTO.', 'MAMMA MIA, LA SCOPA!'], trick: ['GRAZIE MILLE.', 'QUESTA E MIA.', "ME L'HAI LASCIATA!"], win: ['UN ALTRO GIRO? PAGHI TU.'], lose: ['GIOCHI COME MIA NONNA.'] },
+  };
+  const quipFor = (seat, key) => {
+    if (!V.players[seat]?.bot) return;
+    const list = QUIPS[prefs.lang][key];
+    quip = { seat, msg: list[Math.random() * list.length | 0], until: now + 2200 };
+  };
+
+  /* what just happened, in words */
+  function describe(ev) {
+    if (!ev || !V) return '';
+    const it = prefs.lang === 'it', n = nameOf(ev.seat), you = !V.players[ev.seat].bot && !hot && ev.seat === V.me;
+    const verb = (en, enYou, ita, itaYou) => (it ? (you ? itaYou : ita) : (you ? enYou : en));
+    const c = (card) => (card ? R.cardName(card, prefs.lang).toUpperCase() : '');
+    if (ev.blocked) return s('blocked');
+    if (ev.k === 'deal') return it ? 'CARTE DATE.' : 'CARDS ARE DEALT.';
+    if (ev.k === 'call') return `${n} ${verb('CALLS', 'CALL', 'CHIAMA', 'CHIAMI')} ${c({ deckKind: 'italian', suit: ev.suit, rank: ev.rank })}`;
+    if (ev.scopa) return `${n}: SCOPA!`;
+    if (ev.trick) { const w = ev.trick.winner; return `${nameOf(w)} ${!V.players[w].bot && !hot && w === V.me ? (it ? 'PRENDI' : 'WIN') : (it ? 'PRENDE' : 'WINS')} ${ev.trick.pts} ${s('pts')}`; }
+    if (ev.took?.length) return `${n} ${verb('TAKES', 'TAKE', 'PRENDE', 'PRENDI')} ${ev.took.map((k) => R.rankGlyph(k, prefs.lang)).join('+')} (${R.rankGlyph(ev.card, prefs.lang)})`;
+    if (ev.k === 'draw') return `${n} ${verb('DRAWS', 'DRAW', 'PESCA', 'PESCHI')}`;
+    if (ev.k === 'meld') return `${n} ${verb('LAYS A MELD', 'LAY A MELD', 'CALA', 'CALI')}`;
+    if (ev.k === 'layoff' || ev.k === 'swap') return `${n} ${verb('ADDS A CARD', 'ADD A CARD', 'ATTACCA', 'ATTACCHI')}`;
+    if (ev.k === 'undo') return s('undo');
+    if (ev.card) return `${n} ${verb('PLAYS', 'PLAY', 'GIOCA', 'GIOCHI')} ${c(ev.card)}`;
+    return '';
+  }
+
+  /* ---------- the table's clock ---------- */
+  function react(ev) {
+    if (!ev || ev.seq === lastSeq) return;
+    lastSeq = ev.seq;
+    let hold = 650;
+    if (ev.k === 'deal') { sfx.card(); hold = 500; }
+    else if (ev.scopa) { sfx.scopa(); shown = ev; hold = 1700; quipFor(ev.seat, 'scopa'); }
+    else if (ev.trick) { sfx[ev.trick.pts ? 'take' : 'card'](); shown = ev; hold = 1700; if (ev.trick.pts >= 10) quipFor(ev.trick.winner, 'trick'); }
+    else if (ev.took?.length) { sfx.take(); shown = ev; hold = 1200; }
+    else { sfx.card(); if (ev.k === 'play' || ev.k === 'turn') hold = 800; if (ev.k === 'call') hold = 1500; if (['draw', 'meld', 'layoff', 'swap', 'undo'].includes(ev.k)) hold = 250; }
+    if (shown && shown !== ev) shown = null;
+    holdUntil = now + hold;
+    sel = []; pulse = [];
+    if (ev.over && V.matchOver && counted !== V.handNo + ev.seq) {
+      counted = V.handNo + ev.seq; prefs.dealt++;
+      if (V.won) { prefs.won++; setTimeout(sfx.win, 400); } else { setTimeout(sfx.lose, 400); quipFor(V.players.findIndex((p) => p.bot), 'win'); }
+      save();
+    }
+  }
+  const send = () => { if (net?.host && net.link) net.link.send({ t: 'view', v: core.view(net.guestSeat) }); };
+  function after(ev) {
+    if (!ev) return false;
+    V = core.view(viewer);
+    react(ev);
+    send();
+    return true;
+  }
+  /* a move by the player at this screen */
+  function act(a) {
+    if (!V || V.turn !== V.me || now < holdUntil - 400) return;
+    if (net && !net.host) { net.link.send({ t: 'do', a }); sel = []; return; }
+    if (!after(core.apply(V.me, a))) { sfx.no(); say(s('nope')); }
+  }
+  function tick() {
+    if (!core || (screen !== 'table' && screen !== 'menu') || window.evRotated) return;
+    if (net && !net.link) return;
+    if (screen === 'menu' && !net) return;          // the menu pauses a game on one device
+    if (now < holdUntil) return;
+    if (core.st.over) { if (screen === 'table') { shown = null; screen = 'result'; } return; }
+    const who = core.actor();
+    if (who === null) return;
+    const seat = core.seats[who];
+    if (seat.bot) { after(core.botStep()); return; }
+    if (hot && who !== viewer && screen === 'table') { screen = 'cover'; sel = []; }
+  }
+
+  /* ---------- starting and leaving ---------- */
+  function seatOfHuman(h) { return core.seats.findIndex((p) => p.human === h); }
+  function start() {
+    const bots = humans === 1 ? prefs.bots : prefs.extra;
+    core = C.create({ game: prefs.game, humans, bots, partner: prefs.partner, difficulty: prefs.difficulty, target: prefs.target });
+    viewer = seatOfHuman(0);
+    if (net) net.guestSeat = seatOfHuman(1);
+    lastSeq = 0; counted = 0; shown = null; sel = []; quip = null; toast = null;
+    V = core.view(viewer);
+    react(core.ev);
+    screen = 'table';
+    send();
+    if (hot && !core.seats[core.actor()].bot) screen = 'cover';
+  }
+  function nextHand() {
+    core.nextHand(); shown = null; sel = [];
+    V = core.view(viewer); react(core.ev); screen = 'table'; send();
+    const who = core.actor();
+    if (hot && who !== null && !core.seats[who].bot) screen = 'cover';
+  }
+  function toTitle() {
+    net?.duo.close(); net = null; core = null; V = null; hot = false; humans = 1; shown = null; quip = null; screen = 'title';
+  }
+  function pair() {
+    screen = 'title';
+    const duo = window.EvDuo.open({
+      title: 'TWO DEVICES',
+      up(link, host) {
+        net = { duo, link, host, guestSeat: 1 };
+        humans = 2; hot = false; core = null; V = null; lastSeq = 0;
+        sfx.coin();
+        screen = host ? 'setup' : 'wait';
+      },
+      data: onData,
+      lost: () => { toTitle(); say(s('left'), 2600); },
+      back: () => { screen = 'title'; },
+    });
+    net = null;
+  }
+  const str = (v) => typeof v === 'string' && v.length < 60;
+  function onData(m) {
+    if (!net || !m) return;
+    if (net.host) {
+      const a = m.a;
+      if (m.t !== 'do' || !core || !a || !str(a.k)) return;
+      if ([a.card, a.meld, a.end, a.from, a.trump, a.suit].some((v) => v != null && !str(v))) return;
+      if ([a.take, a.ids].some((v) => v != null && !(Array.isArray(v) && v.length <= 20 && v.every(str)))) return;
+      after(core.apply(net.guestSeat, a));
+    } else if (m.t === 'view' && m.v?.players) {
+      const fresh = !V || m.v.ev.seq !== lastSeq, wasOver = V?.over;
+      V = m.v; viewer = V.me;
+      if (screen === 'wait' || (screen === 'result' && !V.over) || (wasOver && !V.over)) { screen = 'table'; shown = null; }
+      if (fresh) react(V.ev);
+    } else if (m.t === 'menu') { V = null; screen = 'wait'; }
+  }
+  /* the guest has no table of its own: it shows the result once the pause is over */
+  function guestTick() {
+    if (net && !net.host && V?.over && screen === 'table' && now >= holdUntil) { shown = null; screen = 'result'; }
+  }
+  function hint() {
+    if (!V || V.turn !== V.me) return;
+    if (V.game === 'scopa') {
+      let best = null, score = -1;
+      for (const c of V.hand) {
+        const opts = R.captureOptions(c.rank, V.table);
+        if (!opts.length) { const v = -c.rank / 100 - (c.suit === 'denari' ? 0.5 : 0) - (c.rank === 7 ? 0.5 : 0); if (v > score) { score = v; best = c.id; } }
+        for (const o of opts) {
+          const all = [c, ...o];
+          const v = all.length + all.filter((k) => k.suit === 'denari').length + (all.some(R.isSettebello) ? 5 : 0) + (o.length === V.table.length ? 9 : 0);
+          if (v > score) { score = v; best = c.id; }
+        }
+      }
+      pulse = [best];
+    } else if (V.game === 'briscola') {
+      if (V.phase !== 'play') return;
+      const me = V.hand.filter((c) => !V.mustFollow || !V.trick.length || c.suit === V.trick[0].card.suit);
+      const list = me.length ? me : V.hand;
+      const cost = (c) => R.briscolaPoints([c]) * 3 + (c.suit === V.trumpSuit ? 4 : 0) + c.rank / 100;
+      const pts = V.trick.reduce((a, t) => a + R.briscolaPoints([t.card]), 0);
+      const wins = V.trick.length ? list.filter((c) => R.trickWinner([...V.trick, { player: V.me, card: c }], V.trumpSuit) === V.me) : [];
+      pulse = [(wins.length && pts >= 3 ? wins : list).sort((a, b) => cost(a) - cost(b))[0].id];
+    } else {
+      if (V.phase === 'draw') { say(V.takeOk ? s('take') + '?' : s('stock')); return; }
+      const h = V.hand;
+      for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) for (let k = j + 1; k < h.length; k++) if (R.tryMeld([h[i], h[j], h[k]])) { pulse = [h[i].id, h[j].id, h[k].id]; return; }
+      const at = V.opened[V.me] && h.find((c) => V.melds.some((m) => R.attachEnd(m, c)));
+      if (at) pulse = [at.id]; else { const worst = [...h].filter((c) => !c.joker).sort((a, b) => R.handPenalty(b) - R.handPenalty(a))[0]; if (worst) pulse = [worst.id]; say(s('discard')); }
+    }
+  }
+
+  /* ---------- drawing helpers ---------- */
+  const box = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a | 0, b | 0, w | 0, h | 0); };
+  const shadow = (str_, a, b, c, k = 1, al = 1) => { T(x, str_, a + k, b + k, '#000', k, al); T(x, str_, a, b, c, k, al); };
+  const panel = (a, b, w, h) => { box(a - 2, b - 2, w + 4, h + 4, '#ffd34d'); box(a, b, w, h, '#140b3a'); };
+  const focused = () => kb && btns.length === focus;
+  function ring(a, b, w, h) { for (const [dx, dy, ww, hh] of [[0, 0, w, 2], [0, h - 2, w, 2], [0, 0, 2, h], [w - 2, 0, 2, h]]) box(a + dx, b + dy, ww, hh, '#fff'); }
+  function hit(a, b, w, h, fn) { if (focused()) ring(a - 2, b - 2, w + 4, h + 4); btns.push({ a, b, w, h, fn }); }
+  function btn(a, b, w, h, label, fn, o = {}) {
+    const f = focused();
+    btns.push({ a, b, w, h, fn: o.off ? () => sfx.no() : fn });
+    box(a, b + 2, w, h, '#000'); box(a, b, w, h, f ? '#fff' : o.off ? '#555' : o.edge || '#ffd34d'); box(a + 2, b + 2, w - 4, h - 4, o.off ? '#26222f' : o.bg || '#35206b');
+    T(x, label, a + w / 2, b + (h - 7) / 2, o.off ? '#777' : o.fg || '#fff', 1, 1);
+  }
+  function card(a, b, c, o = {}) {
+    const w = o.w || 34, h = o.h || 52;
+    const img = c && !o.down ? face(c, prefs.deck, prefs.lang, R.rankGlyph(c, prefs.lang), w, h) : backCard(w, h);
+    const k = o.k || 1;
+    x.drawImage(img, a | 0, b | 0, w * k, h * k);
+    if (o.dim) box(a + k, b + k, (w - 2) * k, (h - 2) * k, '#05030d88');
+    if (o.glow) ring(a - 1, b - 1, w * k + 2, h * k + 2);
+  }
+  function room(t) {
+    box(0, 0, W, H, '#1a0d24');
+    for (let i = 0; i < W; i += 24) box(i, 0, 12, H, '#20102c');
+    /* bunting, lamps */
+    for (let i = 0; i < W; i += 14) { const c = ['#2f9e44', '#f4f4f4', '#d0342c'][(i / 14) % 3]; box(i, 0, 12, 4, c); box(i + 3, 4, 6, 4, c); box(i + 5, 8, 2, 3, c); }
+    void t;
+  }
+  function felt(a, b, w, h) {
+    box(a - 3, b - 3, w + 6, h + 6, '#000'); box(a - 2, b - 2, w + 4, h + 4, '#8a5a2a'); box(a, b, w, h, '#17603e');
+    x.fillStyle = '#1d7048';
+    for (let j = b + 2; j < b + h - 1; j += 5) for (let i = a + 2 + ((j - b) % 10 ? 0 : 3); i < a + w - 1; i += 7) x.fillRect(i, j, 1, 1);
+  }
+
+  /* ---------- screens before the game ---------- */
+  function fan(cx, cy, cards, spread, t) {
+    const n = cards.length;
+    cards.forEach((c, i) => {
+      const u = (i - (n - 1) / 2);
+      card(cx + u * spread - 17, cy + u * u * 3 + Math.sin(t / 400 + i) * 2, c);
+    });
+  }
+  const SHOW = [{ deckKind: 'italian', suit: 'bastoni', rank: 10 }, { deckKind: 'italian', suit: 'spade', rank: 9 }, { deckKind: 'italian', suit: 'denari', rank: 7 }, { deckKind: 'italian', suit: 'coppe', rank: 1 }, { deckKind: 'italian', suit: 'denari', rank: 10 }];
+  function logo(y, k) { shadow('TAVOLINO', W / 2, y, '#ffd34d', k); shadow('SCOPA - BRISCOLA - SCALA 40', W / 2, y + 7 * k + 7, '#ff8a9a'); }
+
+  function splash(t) {
+    if (splashAt === null) splashAt = t;
+    const u = (t - splashAt) / 1000;
+    room(t);
+    const k = W >= 280 ? 5 : 4, top = H * 0.08;
+    const drop = Math.min(1, u / 0.5);
+    logo(top - (1 - drop) * (1 - drop) * 90, k);
+    const ty = H * 0.6;
+    felt(8, ty, W - 16, H - ty - 8);
+    /* candle and flask */
+    box(20, ty - 18, 8, 18, '#f4ecd0'); box(22, ty - 24 - (t / 120 % 2 | 0), 4, 6, '#ffb02a'); box(23, ty - 22, 2, 3, '#fff6c0');
+    box(W - 34, ty - 30, 14, 30, '#3f6b3a'); box(W - 30, ty - 40, 6, 10, '#3f6b3a'); box(W - 36, ty - 14, 18, 14, '#c9a35a'); box(W - 30, ty - 43, 6, 3, '#8a5a2a');
+    /* the hand is dealt one card at a time */
+    const n = Math.min(5, Math.max(0, Math.floor((u - 0.6) / 0.22) + 1));
+    const cy = H * 0.34 + (H > 320 ? 10 : 0);
+    SHOW.slice(0, n).forEach((c, i) => {
+      const age = Math.min(1, (u - 0.6 - i * 0.22) / 0.25), ux = i - 2;
+      const tx = W / 2 + ux * 30 - 17, y = cy + ux * ux * 4 + Math.sin(t / 420 + i) * 2;
+      card(W / 2 - 17 + (tx - W / 2 + 17) * age, -60 + (y + 60) * age, c);
+    });
+    ['Lucia', 'Marco', 'Giulia', 'Enzo'].forEach((name, i) => bust(x, name, W / 2 - 62 + i * 33, ty + 16 + Math.round(Math.sin(t / 300 + i * 1.7)), 2));
+    if (u > 1.6 && (t / 450 | 0) % 2) shadow(s('press'), W / 2, ty + Math.min(58, H - ty - 30), '#fff', 2);
+    T(x, "(C) ELVEC1O'S GAME STUDIOS", W / 2, H - 19, '#9fd8b4', 1, 1);
+    btns.push({ a: 0, b: 0, w: W, h: H, fn: () => { sfx.coin(); if (prefs.seenStory) screen = 'title'; else tell(); } });
+  }
+
+  const STORY = {
+    en: [['Tore', 'WELCOME TO MY TRATTORIA! I AM NONNO TORE. THE SOUP IS HOT AND THE TABLE IS SMALL.'], ['Tore', 'FOUR REGULARS HOLD IT EVERY NIGHT: LUCIA, MARCO, GIULIA AND ENZO. THEY HAVE NOT LET A STRANGER WIN SINCE EASTER.'], ['Lucia', 'A NEW FACE! SIT DOWN, SIT DOWN. LOSER BUYS THE COFFEE.'], ['Tore', 'SCOPA, BRISCOLA OR SCALA QUARANTA. PICK YOUR GAME AND MAKE THE TABLE YOURS.']],
+    it: [['Tore', 'BENVENUTO ALLA MIA TRATTORIA! SONO NONNO TORE. LA ZUPPA E CALDA E IL TAVOLINO E PICCOLO.'], ['Tore', 'OGNI SERA LO TENGONO IN QUATTRO: LUCIA, MARCO, GIULIA ED ENZO. DA PASQUA NON VINCE UN FORESTIERO.'], ['Lucia', 'UNA FACCIA NUOVA! SIEDITI, SIEDITI. CHI PERDE PAGA IL CAFFE.'], ['Tore', 'SCOPA, BRISCOLA O SCALA QUARANTA. SCEGLI IL GIOCO E PRENDITI IL TAVOLO.']],
+  };
+  function tell() { screen = 'story'; storyStep = 0; storyAt = now; }
+  function story(t) {
+    room(t);
+    const lines = STORY[prefs.lang], [who, line] = lines[storyStep];
+    const k = H > 320 ? 7 : 5, py = H * 0.12;
+    bust(x, who, W / 2 - 6 * k, py, k);
+    const bh = 92, by = H - bh - 46, n = (t - storyAt) / 26 | 0;
+    felt(8, py + 12 * k, W - 16, 10);
+    panel(10, by, W - 20, bh);
+    T(x, who === 'Tore' ? 'NONNO TORE' : who, 18, by + 8, '#ffd34d');
+    let c = 0;
+    wrap(line, Math.floor((W - 36) / 6)).forEach((l, i) => { T(x, l.slice(0, Math.max(0, n - c)), 18, by + 24 + i * 11); c += l.length + 1; });
+    const done = () => { prefs.seenStory = true; save(); screen = 'title'; };
+    btn(10, H - 34, 70, 22, s('skip'), done, { bg: '#333' });
+    btn(W - 110, H - 34, 100, 22, s('go'), () => {
+      if (n < line.length) { storyAt = -1e6; return; }
+      sfx.tick();
+      if (++storyStep >= lines.length) { storyStep = 0; done(); } else storyAt = now;
+    });
+  }
+
+  function title(t) {
+    room(t);
+    logo(H > 320 ? 26 : 14, W >= 280 ? 5 : 4);
+    const wide = W > H, bw = 176, bx = wide ? W - bw - 16 : (W - bw) / 2;
+    const items = [[s('one'), () => { humans = 1; hot = false; screen = 'setup'; }], [s('two'), () => { humans = 2; hot = true; screen = 'setup'; }], [s('link'), () => { wake(); pair(); }], [s('rules'), () => { back = 'title'; screen = 'rules'; }], [s('story'), tell]];
+    const gap = wide ? 30 : 34, y0 = wide ? 74 : Math.max(H * 0.42, 150);
+    if (wide) { const cx = (W - bw - 16) / 2; fan(cx, 108, SHOW, 24, t); ['Lucia', 'Marco', 'Giulia', 'Enzo'].forEach((n, i) => bust(x, n, cx - 62 + i * 33, 190, 2)); }
+    else if (y0 > 160) fan(W / 2, 80, SHOW, 28, t);
+    items.forEach(([label, fn], i) => btn(bx, y0 + i * gap, bw, 24, label, () => { sfx.tick(); fn(); }, i === 0 ? { bg: '#1d6a3a' } : {}));
+    const yb = y0 + items.length * gap + 4;
+    btn(bx, yb, 84, 20, prefs.lang === 'en' ? 'ITALIANO' : 'ENGLISH', () => { prefs.lang = prefs.lang === 'en' ? 'it' : 'en'; save(); }, { bg: '#222' });
+    btn(bx + 92, yb, 84, 20, `${s('sound')} ${prefs.sound ? s('on') : s('off')}`, () => { prefs.sound = !prefs.sound; save(); }, { bg: '#222' });
+  }
+
+  function rules() {
+    room(0);
+    panel(8, 8, W - 16, H - 46);
+    shadow(s(gameKey[prefs.game]), W / 2, 14, '#ffd34d', 2);
+    const paras = R.rulesFor(prefs.lang, prefs.game), per = Math.floor((W - 30) / 6);
+    const lines = [];
+    for (const p of paras) { lines.push(...wrap(p, per), ''); }
+    const fit = Math.floor((H - 92) / 9), pages = Math.max(1, Math.ceil(lines.length / fit));
+    rulePage %= pages;
+    lines.slice(rulePage * fit, rulePage * fit + fit).forEach((l, i) => T(x, l, 15, 36 + i * 9, '#d8ccff'));
+    ['scopa', 'briscola', 'scala40'].forEach((g, i) => { if (g !== prefs.game) return; void i; });
+    btn(8, H - 30, 70, 22, s('back'), () => { rulePage = 0; screen = back; }, { bg: '#333' });
+    if (pages > 1) btn(W - 78, H - 30, 70, 22, `${rulePage + 1}/${pages} >`, () => { rulePage++; });
+    if (back === 'title') btn(84, H - 30, W - 168, 22, s(gameKey[prefs.game]), () => { const g = ['scopa', 'briscola', 'scala40']; prefs.game = g[(g.indexOf(prefs.game) + 1) % 3]; rulePage = 0; save(); }, { bg: '#1d5c4a' });
+  }
+  let rulePage = 0;
+
+  function setup(t) {
+    room(t);
+    const wide = W > H, colW = wide ? Math.floor((W - 30) / 2) : W - 20;
+    let y = 8;
+    shadow(s(humans === 1 ? 'one' : net ? 'link' : 'two'), W / 2, y, '#ffd34d', 1); y += 14;
+    const seg = (a, b, w, list, cur, set, h = 20) => {
+      const cw = Math.floor((w - (list.length - 1) * 4) / list.length);
+      list.forEach(([v, label], i) => btn(a + i * (cw + 4), b, cw, h, label, () => { sfx.tick(); set(v); save(); }, v === cur ? { bg: '#8a1f6b', edge: '#fff' } : { bg: '#241658', edge: '#6a54b0' }));
+    };
+    const label = (a, b, str_) => T(x, str_, a, b, '#9ff');
+    const L = 10;
+    let a = L, yy = y;
+    seg(a, yy, colW, [['scopa', s('scopa')], ['briscola', s('briscola')], ['scala40', 'SCALA']], prefs.game, (v) => { prefs.game = v; }, 24); yy += 32;
+    const solo = humans === 1;
+    label(a, yy, solo ? s('opp') : s('extra')); yy += 10;
+    seg(a, yy, colW, (solo ? [1, 2, 3, 4] : [0, 1, 2, 3]).map((n) => [n, String(n)]), solo ? prefs.bots : prefs.extra, (v) => { if (solo) prefs.bots = v; else prefs.extra = v; }); yy += 28;
+    if (solo || prefs.extra > 0) { label(a, yy, s('level')); yy += 10; seg(a, yy, colW, [['easy', s('easy')], ['normal', s('normal')], ['sharp', s('sharp')]], prefs.difficulty, (v) => { prefs.difficulty = v; }); yy += 28; }
+    if (wide) { a = L + colW + 10; yy = y; }
+    if (prefs.game === 'scopa') { label(a, yy, s('target')); yy += 10; seg(a, yy, colW, [[11, '11'], [21, '21']], prefs.target, (v) => { prefs.target = v; }); yy += 28; }
+    if (humans === 2 && prefs.extra === 2 && prefs.game !== 'scala40') { label(a, yy, s('friend')); yy += 10; seg(a, yy, colW, [[false, s('rival')], [true, s('partner')]], prefs.partner, (v) => { prefs.partner = v; }); yy += 28; }
+    label(a, yy, s('deck')); yy += 10;
+    const step = Math.min(56, colW / 4);
+    DECK_IDS.forEach((id, i) => {
+      const cx = a + i * step + (step - 34) / 2;
+      x.drawImage(face({ deckKind: 'italian', suit: 'coppe', rank: 10 }, id, prefs.lang, R.rankGlyph({ deckKind: 'italian', rank: 10 }, prefs.lang), 34, 52), cx | 0, yy);
+      if (prefs.deck === id) ring(cx - 3, yy - 3, 40, 58);
+      hit(cx, yy, 34, 52, () => { prefs.deck = id; save(); sfx.tick(); });
+    });
+    yy += 58;
+    T(x, R.templateName(prefs.lang, prefs.deck), a + colW / 2, yy, '#ffd34d', 1, 1); yy += 12;
+    const total = (solo ? 1 + prefs.bots : 2 + prefs.extra);
+    wrap(R.variantNote(prefs.lang, prefs.game, total - 1), Math.floor(colW / 6)).slice(0, 3).forEach((l, i) => T(x, l, a, yy + i * 9, '#a99bd0'));
+    const by = H - 34;
+    btn(10, by, 70, 24, s('back'), () => { if (net) toTitle(); else screen = 'title'; }, { bg: '#333' });
+    btn(W - 160, by, 150, 24, s('deal'), () => { sfx.coin(); start(); }, { bg: '#1d7a3a' });
+    if (prefs.dealt) T(x, `${s('record')} ${prefs.won}/${prefs.dealt}`, W / 2, by - 11, '#667', 1, 1);
+  }
+
+  function waitScreen(t) {
+    room(t);
+    logo(40, W >= 280 ? 5 : 4);
+    fan(W / 2, H * 0.4, SHOW, 28, t);
+    wrap(s('hostDeals'), Math.floor((W - 20) / 6)).forEach((l, i) => shadow(l, W / 2, H * 0.68 + i * 10, '#fff'));
+    shadow('.'.repeat(1 + (t / 300 | 0) % 3), W / 2, H * 0.68 + 26, '#ffd34d', 2);
+    btn((W - 140) / 2, H - 36, 140, 24, s('quit'), toTitle, { bg: '#333' });
+  }
+
+  /* ---------- the table ---------- */
+  function layout() {
+    const wide = W > H;
+    const rows = !wide && V.hand.length > 7 ? 2 : 1;
+    /* twice the size for a short hand on an upright phone */
+    const k = !wide && V.game !== 'scala40' && V.hand.length <= 3 ? 2 : 1;
+    const handH = k === 2 ? 110 : rows * 55 + 2;
+    const handY = H - handH - 12;
+    const barY = handY - 26;
+    const oppY = 20, oppH = wide ? 28 : 34;
+    const feltY = oppY + oppH + 6;
+    return { wide, rows, k, handY, barY, oppY, oppH, feltY, feltH: barY - feltY - 14 };
+  }
+  function scoreOf(i) {
+    if (V.game === 'scopa') return V.scores[R.sideOf(i, V.n)];
+    if (V.game === 'briscola') return V.vp[i];
+    return V.scores[i];
+  }
+  function top() {
+    box(0, 0, W, 17, '#0d0724');
+    T(x, s(gameKey[V.game]), 4, 5, '#ffd34d');
+    const me = V.game === 'scopa' ? `${scoreOf(V.me)}/${V.target}` : V.game === 'briscola' ? `${V.vp[V.me]} - ${V.points[V.me]} ${s('pts')}` : `${V.scores[V.me]}`;
+    T(x, me, W / 2 + 6, 5, '#7dff8a', 1, 1);
+    btn(W - 42, 1, 40, 14, s('menu'), () => { sfx.tick(); screen = 'menu'; }, { bg: '#241658' });
+  }
+  function opponents(L) {
+    const others = [];
+    for (let k = 1; k < V.n; k++) others.push((V.me + k) % V.n);
+    const cw = Math.floor(W / others.length);
+    others.forEach((i, j) => {
+      const a = j * cw + 2, active = V.turn === i && !V.over;
+      box(a, L.oppY, cw - 4, L.oppH, active ? '#3a2a6a' : '#160d30');
+      if (active) box(a, L.oppY + L.oppH - 2, cw - 4, 2, '#ffd34d');
+      const big = cw >= 70;
+      if (big) bust(x, faceOf(i), a + 2, L.oppY + (L.oppH - 24) / 2, 2);
+      const tx = a + (big ? 29 : 2), space = Math.floor((cw - (big ? 33 : 6)) / 6);
+      const partner = (V.n === 4 && V.game !== 'scala40' && (i - V.me + 4) % 4 === 2) || (V.game === 'briscola' && V.partner === i);
+      T(x, (partner ? '+' : '') + nameOf(i).slice(0, space), tx, L.oppY + 3, partner ? '#7dff8a' : '#fff');
+      /* cards in hand, then what they have */
+      const count = V.counts[i];
+      for (let c = 0; c < Math.min(count, 5); c++) { box(tx + c * 4, L.oppY + 13, 5, 8, '#ffd34d'); box(tx + c * 4 + 1, L.oppY + 14, 3, 6, '#8a1f3d'); }
+      if (count > 5) T(x, String(count), tx + 24, L.oppY + 14, '#aaa');
+      const info = V.game === 'scopa' ? `${scoreOf(i)}P ${V.taken[i]}C` : V.game === 'briscola' ? `${V.vp[i]}H ${V.points[i]}` : `${V.scores[i]}${V.opened[i] ? '*' : ''}`;
+      if (L.oppH >= 34) T(x, info.slice(0, space), tx, L.oppY + 25, '#9ff'); else if (cw >= 90) T(x, info, a + cw - 8, L.oppY + 14, '#9ff', 1, 2);
+    });
+  }
+  /* cards laid side by side, wrapping, centred in the given box */
+  function spread(cards, a, b, w, h, draw) {
+    const fits = (k) => { const per = Math.floor((w + 3) / (34 * k + 3)); return per > 0 && Math.ceil(cards.length / per) * (52 * k + 3) <= h; };
+    const k = W < H && fits(2) ? 2 : 1, cw = 34 * k + 3, ch = 52 * k;
+    const per = Math.max(1, Math.floor((w + 3) / cw)), rows = Math.ceil(cards.length / per);
+    const stepY = rows > 1 ? Math.min(ch + 3, (h - ch) / (rows - 1)) : 0;
+    const y0 = b + Math.max(0, (h - (ch + stepY * (rows - 1))) / 2);
+    cards.forEach((c, i) => {
+      const r = i / per | 0, inRow = Math.min(per, cards.length - r * per);
+      draw(c, a + (w - (inRow * cw - 3)) / 2 + (i % per) * cw, y0 + r * stepY, k);
+    });
+  }
+
+  function scopaFelt(L) {
+    const mine = V.turn === V.me && now >= holdUntil;
+    const picked = mine && sel.length ? V.hand.find((c) => c.id === sel[0]) : null;
+    const opts = picked ? R.captureOptions(picked.rank, V.table) : [];
+    const lit = new Set((opts[0] || []).map((c) => c.id));
+    if (!V.table.length) T(x, s('clean'), W / 2, L.feltY + L.feltH / 2 - 4, '#8fd6ae', 1, 1);
+    spread(V.table, 8, L.feltY + 4, W - 16, L.feltH - 18, (c, a, b, k) => card(a, b, c, { k, glow: opts.length === 1 && lit.has(c.id) }));
+    T(x, `${s('stock')} ${V.deck}`, W - 12, L.feltY + L.feltH - 10, '#8fd6ae', 1, 2);
+  }
+  function briscolaFelt(L) {
+    const cx = 12, cy = L.feltY + 6;
+    if (V.phase === 'call') { callPanel(L); return; }
+    if (V.deck > 0) {
+      if (V.trumpCard) card(cx + 12, cy, V.trumpCard);
+      card(cx, cy + 6, null, { down: true });
+      T(x, String(V.deck), cx + 17, cy + 61, '#fff', 1, 1);
+    } else {
+      const suit = prefs.deck === 'francesi' ? { denari: 'diamonds', coppe: 'hearts', spade: 'spades', bastoni: 'clubs' }[V.trumpSuit] : V.trumpSuit;
+      box(cx + 6, cy, 24, 24, A.DECKS[prefs.deck].face); A.sprite(x, BIG[suit], cx + 11, cy + 5, A.DECKS[prefs.deck], 2);
+      T(x, s('trumpW'), cx + 18, cy + 28, '#ffd34d', 1, 1);
+    }
+    if (V.call) {
+      T(x, s('called'), W - 12, cy, '#ffd34d', 1, 2);
+      T(x, `${R.rankGlyph({ deckKind: 'italian', rank: V.call.rank }, prefs.lang)} ${R.suitName(V.call.suit, prefs.lang)}`, W - 12, cy + 10, '#fff', 1, 2);
+      T(x, V.partner === null ? s('secret') : nameOf(V.partner), W - 12, cy + 20, '#7dff8a', 1, 2);
+    }
+    const plays = shown?.trick ? shown.trick.plays : V.trick;
+    const k = !L.wide && V.n <= 3 && L.feltH >= 200 ? 2 : 1, cw = 34 * k + 8;
+    const w = Math.min(W - 16, plays.length * cw - 8), x0 = W / 2 - w / 2;
+    const y = Math.min(L.feltY + L.feltH - 52 * k - 14, Math.max(L.feltY + (L.wide ? 8 : 76), L.feltY + L.feltH / 2 - 26 * k));
+    const x1 = L.wide ? Math.max(x0, 70) : x0;
+    plays.forEach((p, i) => {
+      const a = x1 + i * cw, winner = shown?.trick && p.player === shown.trick.winner;
+      card(a, y - (winner ? 4 : 0), p.card, { glow: winner, k });
+      T(x, nameOf(p.player).slice(0, 6 * k), a + 17 * k, y + 52 * k + 3, winner ? '#ffd34d' : '#cfe', 1, 1);
+    });
+  }
+  function callPanel(L) {
+    if (V.caller !== V.me) { T(x, `${nameOf(V.caller)}: ${s('callT')}`, W / 2, L.feltY + L.feltH / 2, '#fff', 1, 1); return; }
+    const a = 8, w = W - 16;
+    let y = L.feltY + 4;
+    const row = (list, cur, set, h) => {
+      const cw = Math.floor((w - 8 - (list.length - 1) * 2) / list.length);
+      list.forEach(([v, label, off], i) => btn(a + 4 + i * (cw + 2), y, cw, h, label, () => { set(v); sfx.tick(); }, { off, bg: v === cur ? '#8a1f6b' : '#241658', edge: v === cur ? '#fff' : '#6a54b0' }));
+    };
+    const suits = ['denari', 'coppe', 'spade', 'bastoni'];
+    const tight = L.feltH < 100, h = tight ? 14 : 18, gap = tight ? 1 : 10;
+    const suitLabel = (v) => R.suitName(v, prefs.lang).slice(0, Math.floor((w - 16) / 4 / 6));
+    if (!tight) { T(x, s('trumpW'), W / 2, y, '#ffd34d', 1, 1); y += gap; }
+    row(suits.map((v) => [v, suitLabel(v)]), call.trump, (v) => { call.trump = v; }, h); y += h + 4;
+    if (!tight) { T(x, s('callT'), W / 2, y, '#ffd34d', 1, 1); y += gap; }
+    row(suits.map((v) => [v, suitLabel(v)]), call.suit, (v) => { call.suit = v; }, h); y += h + 3;
+    const held = (r) => V.hand.some((c) => c.suit === call.suit && c.rank === r);
+    row([1, 3, 10, 9, 8, 7].map((r) => [r, R.rankGlyph({ deckKind: 'italian', rank: r }, prefs.lang), held(r)]), call.rank, (v) => { call.rank = v; }, h);
+  }
+  function scalaFelt(L) {
+    const mine = V.turn === V.me && now >= holdUntil, draw = mine && V.phase === 'draw';
+    const sx = 12, sy = L.feltY + 6;
+    card(sx, sy, null, { down: true });
+    T(x, String(V.stock), sx + 17, sy + 55, '#fff', 1, 1);
+    if (draw) { if ((now / 350 | 0) % 2) ring(sx - 2, sy - 2, 38, 56); hit(sx, sy, 34, 52, () => act({ k: 'draw', from: 'stock' })); }
+    const dx = sx + 40, dy = sy;
+    if (V.discardTop) card(dx, dy, V.discardTop, { dim: draw && !V.takeOk });
+    if (draw && V.takeOk) { ring(dx - 2, dy - 2, 38, 56); hit(dx, dy, 34, 52, () => act({ k: 'draw', from: 'discard' })); }
+    if (!V.opened[V.me] && V.turn === V.me && V.phase === 'play') T(x, `${s('open')} ${V.laid}/40`, L.wide ? W - 12 : sx + 86, L.wide ? L.feltY + L.feltH - 10 : sy + 22, V.laid ? '#ffd34d' : '#8fd6ae', 1, L.wide ? 2 : 0);
+    const one = mine && V.phase === 'play' && V.opened[V.me] && sel.length === 1 ? V.hand.find((c) => c.id === sel[0]) : null;
+    const left = L.wide ? 96 : 8, right = W - 8;
+    let a = left, b = L.wide ? L.feltY + 4 : L.feltY + 70;
+    const step = 10;
+    for (const m of V.melds) {
+      const w = 18 + step * (m.slots.length - 1);
+      if (a + w > right) { a = left; b += 29; }
+      if (b + 26 > L.feltY + L.feltH + 4) break;
+      m.slots.forEach((slot, i) => card(a + i * step, b, slot.card, { w: 18, h: 26 }));
+      if (one) {
+        const end = R.attachEnd(m, one), swap = R.canSwap(m, one);
+        if (end || swap) { ring(a - 2, b - 2, w + 4, 30); hit(a, b, w, 26, () => act(swap ? { k: 'swap', card: one.id, meld: m.id } : { k: 'layoff', card: one.id, meld: m.id, end })); }
+      }
+      a += w + 6;
+    }
+  }
+
+  function hand(L) {
+    const mine = V.turn === V.me && !V.over && now >= holdUntil;
+    const cards = V.hand, per = L.rows === 2 ? Math.ceil(cards.length / 2) : cards.length;
+    for (let r = 0; r < L.rows; r++) {
+      const row = cards.slice(r * per, (r + 1) * per);
+      const k = L.k, cw = 34 * k;
+      const step = row.length > 1 ? Math.min(cw + 3, (W - 16 - cw) / (row.length - 1)) : 0;
+      const x0 = (W - (cw + step * (row.length - 1))) / 2;
+      row.forEach((c, i) => {
+        const up = sel.includes(c.id), a = x0 + i * step, b = L.handY + r * 55 - (up ? 6 : 0) + 4;
+        let ok = mine;
+        if (V.game === 'briscola') ok = mine && V.phase === 'play' && (!V.mustFollow || !V.trick.length || c.suit === V.trick[0].card.suit || !V.hand.some((k) => k.suit === V.trick[0].card.suit));
+        if (V.game === 'scala40') ok = mine && V.phase === 'play';
+        card(a, b, c, { dim: !ok && mine, glow: up, k });
+        if (pulse.includes(c.id) && (now / 250 | 0) % 2) ring(a - 2, b - 2, cw + 4, 52 * k + 4);
+        if (ok) {
+          /* only the part of a card that shows takes the tap */
+          hit(a, b, i === row.length - 1 ? cw : Math.max(8, step), 52 * k, () => pickCard(c));
+        }
+      });
+    }
+  }
+  function pickCard(c) {
+    sfx.tick(); pulse = [];
+    if (V.game === 'scala40') { sel = sel.includes(c.id) ? sel.filter((i) => i !== c.id) : [...sel, c.id]; return; }
+    if (sel[0] === c.id) play(); else sel = [c.id];
+  }
+  function play() {
+    const c = V.hand.find((k) => k.id === sel[0]);
+    if (!c) return;
+    if (V.game === 'scopa') {
+      const opts = R.captureOptions(c.rank, V.table);
+      if (opts.length <= 1) act({ k: 'play', card: c.id, take: opts[0] ? opts[0].map((k) => k.id) : null });
+    } else act({ k: 'play', card: c.id });
+  }
+
+  function bar(L) {
+    const y = L.barY, mine = V.turn === V.me && !V.over && now >= holdUntil;
+    if (!mine) {
+      if (V.turn !== null && !V.over && V.turn !== V.me) T(x, `${nameOf(V.turn)} ${s('thinking')}${'.'.repeat((now / 300 | 0) % 4)}`, 8, y + 8, '#a99bd0');
+      return;
+    }
+    if (V.game === 'briscola' && V.phase === 'call') {
+      btn(W / 2 - 60, y, 120, 22, s('call'), () => act({ k: 'call', trump: call.trump, suit: call.suit, rank: call.rank }), { bg: '#1d7a3a', off: V.hand.some((c) => c.suit === call.suit && c.rank === call.rank) });
+      return;
+    }
+    const hintB = () => btn(W - 48, y, 44, 22, s('hint'), () => { sfx.tick(); hint(); }, { bg: '#333' });
+    if (V.game === 'scala40') {
+      if (V.phase === 'draw') { T(x, `${s('yourTurn')}: ${s('stock')}${V.takeOk ? ' / ' + s('take') : ''}`, 8, y + 8, '#ffd34d'); hintB(); return; }
+      const chosen = V.hand.filter((c) => sel.includes(c.id)), meld = chosen.length >= 3 ? R.tryMeld(chosen) : null;
+      const stuck = (V.mustUse && V.hand.some((c) => c.id === V.mustUse)) || (!V.opened[V.me] && V.laid > 0 && V.laid < 40);
+      const bw = Math.min(70, Math.floor((W - 62) / 3));
+      btn(4, y, bw, 22, meld ? `${s('lay')} ${R.meldPoints(meld)}` : s('lay'), () => act({ k: 'meld', ids: chosen.map((c) => c.id) }), { off: !meld, bg: '#1d7a3a' });
+      btn(8 + bw, y, bw, 22, s('discard'), () => act({ k: 'discard', card: chosen[0].id }), { off: chosen.length !== 1 || !!stuck, bg: '#8a1f3d' });
+      btn(12 + bw * 2, y, bw, 22, s('undo'), () => act({ k: 'undo' }), { off: !V.canUndo, bg: '#241658' });
+      hintB();
+      return;
+    }
+    const c = V.hand.find((k) => k.id === sel[0]);
+    if (!c) { T(x, s('yourTurn'), 8, y + 8, '#ffd34d'); hintB(); return; }
+    if (V.game === 'scopa') {
+      const opts = R.captureOptions(c.rank, V.table);
+      if (opts.length > 1) {
+        const bw = Math.min(64, Math.floor((W - 56) / Math.min(4, opts.length)) - 3);
+        opts.slice(0, 4).forEach((o, i) => btn(4 + i * (bw + 3), y, bw, 22, o.map((k) => R.rankGlyph(k, prefs.lang)).join('+'), () => act({ k: 'play', card: c.id, take: o.map((k) => k.id) }), { bg: '#1d7a3a' }));
+      } else btn(4, y, 110, 22, opts.length ? `${s('take')} ${opts[0].map((k) => R.rankGlyph(k, prefs.lang)).join('+')}` : s('drop'), play, { bg: opts.length ? '#1d7a3a' : '#8a1f3d' });
+    } else btn(4, y, 110, 22, s('play'), play, { bg: '#1d7a3a' });
+    btn(W - 48, y, 44, 22, 'X', () => { sel = []; }, { bg: '#333' });
+  }
+
+  function table(t) {
+    if (!V) return;
+    room(t);
+    const L = layout();
+    top(); opponents(L);
+    felt(6, L.feltY, W - 12, L.feltH);
+    if (V.game === 'scopa') scopaFelt(L); else if (V.game === 'briscola') briscolaFelt(L); else scalaFelt(L);
+    bar(L); hand(L);
+    T(x, V.n && hot ? nameOf(V.me) : '', 4, H - 9, '#667');
+    /* the last move, big enough to follow */
+    const msg = toast && now < toast.until ? toast.msg : describe(V.ev);
+    if (msg) T(x, msg.slice(0, Math.floor((W - 16) / 6)), W / 2, L.barY - 7, toast && now < toast.until ? '#ff9a9a' : '#cfe8ff', 1, 1);
+    if (shown && now < holdUntil && shown.took?.length) {
+      const list = [shown.card, ...shown.took], step = Math.min(37, (W - 40) / list.length), w = step * (list.length - 1) + 34, y = L.feltY + L.feltH / 2 - 36;
+      panel(W / 2 - w / 2 - 6, y - 4, w + 12, 74);
+      list.forEach((c, i) => card(W / 2 - w / 2 + i * step, y, c, { glow: i === 0 }));
+      T(x, shown.scopa ? 'SCOPA!' : nameOf(shown.seat), W / 2, y + 58, shown.scopa ? '#ffd34d' : '#fff', 1, 1);
+    }
+    if (shown?.scopa && now < holdUntil) shadow('SCOPA!', W / 2, L.feltY + 6, (t / 120 | 0) % 2 ? '#ffd34d' : '#ff5ca8', 4);
+    if (quip && now < quip.until) {
+      const lines = wrap(quip.msg, 22), w = Math.max(...lines.map((l) => l.length)) * 6 + 8;
+      box(W / 2 - w / 2, L.feltY + 2, w, lines.length * 9 + 14, '#fff');
+      T(x, nameOf(quip.seat), W / 2, L.feltY + 5, '#8a1f3d', 1, 1);
+      lines.forEach((l, i) => T(x, l, W / 2, L.feltY + 14 + i * 9, '#14062a', 1, 1));
+    }
+  }
+
+  function cover(t) {
+    room(t);
+    const who = core.seats[core.actor()];
+    shadow(s('pass'), W / 2, H * 0.2, '#fff', 1);
+    shadow(who.human === 0 ? s('p1') : s('p2'), W / 2, H * 0.2 + 16, '#ffd34d', 2);
+    bust(x, who.name, W / 2 - 30, H * 0.36, 5);
+    wrap(s('ready'), Math.floor((W - 20) / 6)).forEach((l, i) => T(x, l, W / 2, H * 0.36 + 70 + i * 10, '#9ff', 1, 1));
+    btn(W / 2 - 60, H - 52, 120, 28, "OK", () => { viewer = core.actor(); V = core.view(viewer); sel = []; screen = 'table'; holdUntil = now; sfx.tick(); }, { bg: '#1d7a3a' });
+  }
+
+  function menu(t) {
+    table(t);
+    btns = [];
+    box(0, 0, W, H, '#05030dcc');
+    const bx = W / 2 - 80;
+    let y = H / 2 - 66;
+    shadow(s('menu'), W / 2, y - 22, '#ffd34d', 2);
+    const item = (label, fn, o) => { btn(bx, y, 160, 24, label, () => { sfx.tick(); fn(); }, o); y += 32; };
+    item(s('resume'), () => { screen = 'table'; }, { bg: '#1d7a3a' });
+    item(s('rules'), () => { back = 'menu'; prefs.game = V.game; screen = 'rules'; });
+    item(`${s('sound')} ${prefs.sound ? s('on') : s('off')}`, () => { prefs.sound = !prefs.sound; save(); });
+    item(s('quit'), toTitle, { bg: '#8a1f3d' });
+  }
+
+  function result(t) {
+    if (!V) return;
+    room(t);
+    const match = V.matchOver;
+    shadow(match ? (V.won ? s('win') : s('lose')) : s('hand'), W / 2, 12, match && !V.won ? '#ff6b6b' : '#ffd34d', match && W >= 240 ? 2 : 2);
+    if (match && V.won) for (let i = 0; i < 40; i++) box((i * 47 + t / 30) % W, (i * 31 + t / (14 + i % 5)) % H, 3, 3, ['#ffd34d', '#ff5ca8', '#4de3ff', '#7dff8a'][i % 4]);
+    let y = 40;
+    const rows = [], heads = [];
+    if (V.game === 'scopa') {
+      const sides = V.breakdown.sides;
+      sides.forEach((q) => heads.push(q.ids.length > 1 ? (q.ids.includes(V.me) ? s('you') : s('them')) : nameOf(q.ids[0])));
+      rows.push([s('cards'), sides.map((q) => q.cards)], [s('coins'), sides.map((q) => q.denari)], [s('prim'), sides.map((q) => q.primiera ?? '-')], [s('bello'), sides.map((q) => (q.settebello ? '*' : ''))], [s('scope'), sides.map((q) => q.scope)], [s('gained'), sides.map((q) => '+' + q.gained)], [s('total'), V.scores]);
+    } else {
+      V.players.forEach((_, i) => heads.push(nameOf(i)));
+      if (V.game === 'briscola') rows.push([s('pts'), V.points], [s('hands'), V.vp]);
+      else rows.push([s('pen'), V.penalties.map((p) => '+' + p)], [s('total'), V.scores]);
+    }
+    const lw = 62, cw = Math.floor((W - 16 - lw) / heads.length), per = Math.max(2, Math.floor(cw / 6));
+    panel(8, y - 4, W - 16, rows.length * 14 + 22);
+    heads.forEach((h, i) => T(x, h.slice(0, per), 8 + lw + i * cw + cw / 2, y, '#ff9ec4', 1, 1));
+    y += 14;
+    rows.forEach(([label, vals], r) => {
+      T(x, label.slice(0, 10), 12, y + r * 14, '#9ff');
+      vals.forEach((v, i) => T(x, String(v), 8 + lw + i * cw + cw / 2, y + r * 14, '#fff', 1, 1));
+    });
+    y += rows.length * 14 + 14;
+    if (V.game === 'scala40' && V.winner === null) T(x, s('blocked'), W / 2, y, '#ffd34d', 1, 1);
+    else if (V.game === 'scala40') T(x, `${nameOf(V.winner)} - ${s('goesOut')}`, W / 2, y, '#ffd34d', 1, 1);
+    const who = V.players.findIndex((p) => p.bot);
+    if (who >= 0 && H - y > 110) bust(x, V.players[who].name, W / 2 - 18, y + 16, 3);
+    if (net && !net.host) wrap(s('hostNext'), Math.floor((W - 20) / 6)).forEach((l, i) => T(x, l, W / 2, H - 62 + i * 10, '#fff', 1, 1));
+    else btn(W / 2 - 75, H - 62, 150, 24, match ? s('again') : s('next'), () => { sfx.coin(); nextHand(); }, { bg: '#1d7a3a' });
+    btn(W / 2 - 75, H - 32, 150, 22, s('quit'), toTitle, { bg: '#333' });
+  }
+
+  const SCREENS = { splash, story, title, rules, setup, wait: waitScreen, table, cover, menu, result };
+  function draw(t) {
+    btns = [];
+    now = t;
+    (SCREENS[screen] || title)(t);
+    if (screen === 'title' && toast && t < toast.until) { box(0, H - 14, W, 14, '#8a1f3d'); T(x, toast.msg, W / 2, H - 11, '#fff', 1, 1); }
+  }
+
+  /* ---------- size, input, loop ---------- */
+  function fit() {
+    const vw = innerWidth, vh = innerHeight, ratio = vw / vh;
+    if (ratio < 1) { W = 240; H = Math.round(Math.min(520, Math.max(400, W / ratio))); }
+    else { H = 270; W = Math.round(Math.min(600, Math.max(360, H * ratio))); }
+    cv.width = W; cv.height = H; x.imageSmoothingEnabled = false;
+    const k = Math.min(vw / W, vh / H);
+    cv.style.width = Math.floor(W * k) + 'px'; cv.style.height = Math.floor(H * k) + 'px';
+  }
+  addEventListener('resize', fit);
+  fit();
+  const press = (i) => { const b = btns[i]; if (b) { btns = []; b.fn(); } };
+  cv.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); kb = false; wake();
+    const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+    for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (px >= b.a && px <= b.a + b.w && py >= b.b && py <= b.b + b.h) { press(i); break; } }
+  });
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    wake();
+    if (k === 'm') { prefs.sound = !prefs.sound; save(); }
+    else if (k === 'escape' || k === 'p') {
+      if (screen === 'table') screen = 'menu';
+      else if (screen === 'menu') screen = 'table';
+      else if (screen === 'rules') screen = back;
+      else if (screen === 'setup') { if (net) toTitle(); else screen = 'title'; }
+    } else if (k === 'h' && screen === 'table') hint();
+    else if (/^[1-9]$/.test(k) && screen === 'table' && V && V.turn === V.me && now >= holdUntil) { const c = V.hand[+k - 1]; if (c) pickCard(c); }
+    else if (k.startsWith('arrow')) { e.preventDefault(); if (kb && btns.length) focus = (focus + (k === 'arrowup' || k === 'arrowleft' ? -1 : 1) + btns.length) % btns.length; kb = true; }
+    else if (k === 'enter' || k === ' ') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (screen === 'splash') press(0);
+      else if (!kb) { kb = true; focus = 0; } else press(Math.min(focus, btns.length - 1));
+    }
+  });
+  function loop(t) {
+    now = t;
+    tick(); guestTick();
+    draw(t);
+    if (focus >= btns.length) focus = 0;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  /* for the tests: what is on screen, without touching it */
+  window.tavState = () => ({ screen, V, W, H, btns: btns.map((b) => [b.a, b.b, b.w, b.h]), holdUntil, now });
+})();
