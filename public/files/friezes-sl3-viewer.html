@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SL(3) 2-friezes over Z/nZ: a generating function, the tower without an exceptional prime, and the width-6 local zeta | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>SL(3) 2-friezes over Z/nZ: a generating function, the tower without an exceptional prime, and the width-6 local zeta</h1>
+                <div class="meta">
+                    <span>Paper · version 1.0.0, August 2026</span>
+                    <span><a href="https://github.com/ElVec1o/sl3-two-friezes" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.21730518" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#friezes" class="back-link">← Back to maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+    <p>Enumeration of SL(3) 2-frieze patterns over <code>Z/nZ</code>. For <code>3</code> not dividing <code>m</code> the prime-power tower <code>N_3(m,p^e) = N_3(m,p) p^((2m-8)(e-1))</code> holds at every prime with no exceptional case. The monodromy variety <code>V_(3,m)</code> is smooth iff <code>3</code> does not divide <code>m</code>; when <code>3</code> divides <code>m</code> its singular locus is exactly three SL(2) relation varieties, with corank given by a component count on a triangle. The width-6 local zeta function has a double pole. Includes a Lean 4 / Mathlib formalization, sorry-free and axiom-clean.</p>
+
+    <div class="callout">Machine-checked part: <code>lake build Frieze</code> clean, axioms limited to <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code> (as stated in the release notes). The paper is 32 pages; the repository also holds exact-integer verification scripts.</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/sl3-two-friezes/blob/v1.0.0/paper/frieze_sl3.pdf" class="button primary" target="_blank">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/sl3-two-friezes" class="button" target="_blank">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.21730518" class="button" target="_blank">DOI 10.5281/zenodo.21730518</a>
+        <a href="https://github.com/ElVec1o/sl3-two-friezes/releases/tag/v1.0.0" class="button" target="_blank">Release v1.0.0</a>
+    </div>
+
+    <h2>Details</h2>
+    <table>
+        <tr><th>Version</th><td>1.0.0 (GitHub release v1.0.0, 1 August 2026)</td></tr>
+        <tr><th>Concept DOI</th><td><a href="https://doi.org/10.5281/zenodo.21730518">10.5281/zenodo.21730518</a></td></tr>
+        <tr><th>Version DOI</th><td><a href="https://doi.org/10.5281/zenodo.21730519">10.5281/zenodo.21730519</a></td></tr>
+        <tr><th>Author</th><td>Vico Bonfioli</td></tr>
+        <tr><th>Licence</th><td>Apache-2.0 (repository); CC-BY-4.0 (Zenodo record)</td></tr>
+        <tr><th>Contents</th><td>paper (32 pp.), Lean 4 / Mathlib formalization (31 modules), code</td></tr>
+        <tr><th>Repository</th><td><a href="https://github.com/ElVec1o/sl3-two-friezes">ElVec1o/sl3-two-friezes</a></td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>
+@misc{bonfioli_sl3_two_friezes,
+  author    = {Bonfioli, Vico},
+  title     = {{SL(3)} 2-friezes over Z/nZ: a generating function, the tower without an exceptional prime, and the width-6 local zeta},
+  year      = {2026},
+  version   = {1.0.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.21730518},
+  url       = {https://doi.org/10.5281/zenodo.21730518}
+}
+</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+</body>
+</html>

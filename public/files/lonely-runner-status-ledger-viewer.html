@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lonely runner status ledger | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Lonely runner status ledger</h1>
+                <div class="meta">
+                    <span>Dataset &middot; version 0.1.2, 27 December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-status-ledger" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.25659948" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#lonely-runner-status-ledger" class="back-link">&larr; Maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>About this ledger</h2>
+    <p>A sourced, dated ledger of the state of the Lonely Runner Conjecture: proven cases by number of runners, shifted variants and counterexamples, complexity results, covering and classification results, spectrum tables, and formalisations in Lean 4. Every row gives the exact statement, the author and source (DOI, arXiv identifier or URL), the date, a status label, and what the maintainer did and did not check. The ledger is machine readable (<code>ledger.tsv</code>, <code>ledger.json</code>) and is validated by a small Rust program. Version 0.1.2 has 49 rows.</p>
+    <p>Version 0.1.2 updates row CASES-012 (Bound1536 profiles searched on GitHub Actions; no counterexample in the searched region under the maintainer's reading; open items listed) and adds rows WORST-002 to WORST-004. The rows WORST-002 to WORST-004 are dated statements of the maintainer about his own results whose supporting repositories are not public releases; the README labels them as not yet checkable by readers.</p>
+
+    <div class="callout">Not peer reviewed. Written with AI assistance (Anthropic Claude models) under the direction of the author. The ledger states what a source says and what the maintainer checked; it does not rank people, assign priority or judge work the maintainer has not checked. Nothing in it bears on the truth of the conjecture.</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-status-ledger" class="button primary">GitHub (ledger)</a>
+        <a href="https://doi.org/10.5281/zenodo.25659948" class="button">Dataset on Zenodo (concept DOI)</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-status-ledger/blob/v0.1.2/LEDGER.md" class="button">LEDGER.md (readable)</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-status-ledger/releases/tag/v0.1.2" class="button">Release v0.1.2</a>
+    </div>
+
+    <h2>Files and formats</h2>
+    <table>
+        <tr><th>File</th><th>Content</th></tr>
+        <tr><td><code>ledger.tsv</code></td><td>The ledger, one row per claim, tab separated, 14 columns. The source of truth.</td></tr>
+        <tr><td><code>ledger.json</code></td><td>The same rows as JSON (generated).</td></tr>
+        <tr><td><code>LEDGER.md</code></td><td>Human-readable version sorted by topic (generated).</td></tr>
+        <tr><td><code>reports/VERIFICATION_REPORT.md</code></td><td>Cleaned report on rows CASES-009 to CASES-012 (Section 7: update of version 0.1.2).</td></tr>
+        <tr><td><code>ledger-check/</code></td><td>Small Rust program that validates the schema.</td></tr>
+        <tr><td><code>SHA256SUMS</code></td><td>Checksums of all files in the repository (regenerated by <code>scripts/make_sums.sh</code>).</td></tr>
+    </table>
+    <p>Columns: <code>id</code> (TOPIC-NNN), <code>topic</code>, <code>claim</code>, <code>statement</code>, <code>who</code>, <code>doi</code>, <code>url</code>, <code>date</code> (YYYY-MM-DD, date of the source), <code>status</code>, <code>lean_ref</code>, <code>axioms</code>, <code>our_check</code>, <code>verification</code>, <code>notes</code>. Status labels: PROVED-published, PROVED-unrefereed, CLAIMED-unverified, FORMALISED-Lean, COMPUTED, FALSE; their exact meanings are in the README.</p>
+
+    <h2>Details</h2>
+    <table>
+        <tr><th>Latest release</th><td>v0.1.2, 27 December 2026 (GitHub release and Zenodo publication date; the ledger text and CITATION.cff date this version 2026-12-28)</td></tr>
+        <tr><th>Version DOI</th><td><a href="https://doi.org/10.5281/zenodo.25694084">10.5281/zenodo.25694084</a> (version 0.1.1: 10.5281/zenodo.25659949)</td></tr>
+        <tr><th>Concept DOI</th><td><a href="https://doi.org/10.5281/zenodo.25659948">10.5281/zenodo.25659948</a> (all versions)</td></tr>
+        <tr><th>Maintainer</th><td>Vico Bonfioli</td></tr>
+        <tr><th>Licence</th><td>Text and data CC-BY-4.0; code Apache-2.0</td></tr>
+        <tr><th>Type</th><td>Dataset (ledger)</td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>Bonfioli, Vico. Lonely runner status ledger: a sourced record of proven cases,
+variants, complexity results and formalisations. Version 0.1.2, 2026. Zenodo.
+https://doi.org/10.5281/zenodo.25659948 (concept DOI, all versions);
+version DOI 10.5281/zenodo.25694084.
+https://github.com/ElVec1o/lonely-runner-status-ledger</pre>
+</main>
+
+<footer>
+    elvec1o &mdash; 2026 &middot; summary page for version 0.1.2 (27 December 2026); the repository and the Zenodo record are the reference.
+</footer>
+
+</body>
+</html>

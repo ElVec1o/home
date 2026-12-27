@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The four-speed lonely runner spectrum below 1/4: a kernel-checked formalization | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>The four-speed lonely runner spectrum below 1/4: a kernel-checked formalization</h1>
+                <div class="meta">
+                    <span>Formalisation · version 1.0.0, 19 November 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-four-speed" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.24357909" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#lonely-runner" class="back-link">← Back to maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+    <p>A complete formalization in Lean 4 with Mathlib of the statement that, for four distinct positive integer speeds, the values of the maximum loneliness <code>ML</code> below 1/4 are exactly <code>j/(4j+2)</code> with <code>j ≥ 2</code> and <code>j ≠ 3</code> (the inclusion, the attainment of every value, and the equivalence), with no <code>sorry</code>, no <code>native_decide</code>, and no axiom beyond <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>. The proof uses a computer-generated certificate (15 depth-one nodes, 5,010 child points, 408,232 line checks, 765 kernel-evaluated theorems) that the Lean kernel checks, an exact analysis of two infinite families of speeds on the critical tori, and one sporadic tuple <code>(1,3,4,14)</code>.</p>
+    <p>The theorem is not new: it is due to Yi, Gill and Bu (arXiv:2610.40694), with an effective computer-assisted proof, after Jain and Kravitz (Combinatorial Theory 6 (2026), Paper 1) and the conjecture of Fan and Sun (Electron. J. Combin. 33 (2026), P1.38). No first proof is claimed; the contribution is the kernel check and the exact tail analysis. The archive contains the paper (28 pages), the 103 Lean modules of the dependency closure, the Rust certificate generators and a reproduction entry point.</p>
+
+    <div class="callout">Not peer reviewed. No proof of the lonely runner conjecture is claimed. The Lean modules, the Rust generators and the first draft of the paper were produced by an AI system (Claude, Anthropic); the questions, directions and the decision to formalize this statement came from the author. The Lean kernel, not a human reader, checks the proofs.</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-four-speed/releases/download/v1.0.0/main.pdf" class="button primary">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-four-speed" class="button">GitHub</a>
+        <a href="https://doi.org/10.5281/zenodo.24357909" class="button">Zenodo, DOI 10.5281/zenodo.24357909</a>
+    </div>
+
+    <h2>Details</h2>
+    <table>
+        <tr><th>Latest version</th><td>1.0.0 (released 19 November 2026)</td></tr>
+        <tr><th>Concept DOI (all versions)</th><td><a href="https://doi.org/10.5281/zenodo.24357909">10.5281/zenodo.24357909</a></td></tr>
+        <tr><th>Version DOI</th><td><a href="https://doi.org/10.5281/zenodo.24357910">10.5281/zenodo.24357910</a> (Zenodo publication date 2026-11-19)</td></tr>
+        <tr><th>Repository</th><td><a href="https://github.com/ElVec1o/lonely-runner-four-speed">https://github.com/ElVec1o/lonely-runner-four-speed</a></td></tr>
+        <tr><th>Licence</th><td>CC-BY-4.0</td></tr>
+        <tr><th>Type</th><td>Formalisation</td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>@software{bonfioli_four_speed,
+  author  = {Bonfioli, Vico},
+  title   = {The four-speed lonely runner spectrum below 1/4: a kernel-checked formalization},
+  version = {1.0.0},
+  year    = {2026},
+  doi     = {10.5281/zenodo.24357909},
+  url     = {https://github.com/ElVec1o/lonely-runner-four-speed}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026. Summary page for version 1.0.0; the paper itself is the reference.
+</footer>
+
+</body>
+</html>

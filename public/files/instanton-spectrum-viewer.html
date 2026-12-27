@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The L² spectral geometry of the charge-one SU(2) instanton moduli space on S⁴ | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>The L² spectral geometry of the charge-one SU(2) instanton moduli space on S⁴</h1>
+                <div class="meta">
+                    <span>Paper · version 2.1, July 2026</span>
+                    <span><a href="https://github.com/ElVec1o/instanton-collar-spectrum" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.20370060" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#instanton-spectrum" class="back-link">← Back to maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+        <p>Certified enclosures for the charge-one SU(2) instanton moduli space with the L² metric. The Liouville substitution sends the separated problem to Schrödinger form with an increasing potential, giving rigorous lower bounds; with Rayleigh–Ritz upper bounds: Friedrichs ground state in [0.8203116, 0.8203177] r<sup>−2</sup>; Neumann spectral gap in [0.9988337, 0.9988386] r<sup>−2</sup>; volume in [943.29, 943.50] r<sup>5</sup>.</p>
+    <p>Version 2.1 proves that the spectral gap is the five-fold k = 1 vector multiplet, withdraws a statement of v2.0 on inverse-symbolic searches (no claim about closed forms is made), and demotes the two-term Weyl refinement to a remark conditional on Ivrii’s non-periodicity condition, which is not verified.</p>
+
+        <div class="callout">The README states that the manuscript was produced with extensive LLM assistance and has not been reviewed by a human expert. Versions through v1.3 (superseded) identified the L² metric with hyperbolic 5-space; that identification is incorrect and those results do not hold.</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/instanton-collar-spectrum/blob/v2.1/paper/CORRECTED/corrected_core.pdf" class="button primary">PDF Paper (v2.1, 5 pp)</a>
+        <a href="https://github.com/ElVec1o/instanton-collar-spectrum" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.20370060" class="button">DOI 10.5281/zenodo.20370060</a>
+        
+        <a href="https://doi.org/10.5281/zenodo.20370060" class="button">Zenodo</a>
+    </div>
+
+        <h2>Details</h2>
+    <table class="metric-table">
+        <tr><td>Version</td><td>2.1 (latest release, 2026-07-19)</td></tr>
+        <tr><td>Authors</td><td>Vico Bonfioli</td></tr>
+        <tr><td>DOI (all versions)</td><td><a href="https://doi.org/10.5281/zenodo.20370060">10.5281/zenodo.20370060</a></td></tr>
+        <tr><td>DOI (this version)</td><td><a href="https://doi.org/10.5281/zenodo.21444577">10.5281/zenodo.21444577</a></td></tr>
+        <tr><td>Repository</td><td><a href="https://github.com/ElVec1o/instanton-collar-spectrum">github.com/ElVec1o/instanton-collar-spectrum</a></td></tr>
+        <tr><td>Licence</td><td>Paper CC BY 4.0, code MIT (README)</td></tr>
+        <tr><td>Type</td><td>Paper</td></tr>
+        <tr><td>Latest update</td><td>2026-07-19, version 2.1</td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>@misc{bonfioli2026instanton,
+  title={The L² spectral geometry of the charge-one SU(2) instanton moduli space on S⁴},
+  author={Bonfioli, Vico},
+  year={2026},
+  note={Version 2.1},
+  doi={10.5281/zenodo.20370060},
+  url={https://github.com/ElVec1o/instanton-collar-spectrum}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+</body>
+</html>

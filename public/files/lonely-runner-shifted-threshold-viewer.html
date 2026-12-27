@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NP-hardness of the shifted lonely runner problem at the threshold 1/(n+1) of the conjecture | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>NP-hardness of the shifted lonely runner problem at the threshold 1/(n+1) of the conjecture</h1>
+                <div class="meta">
+                    <span>Paper &middot; version 1.3.0, 27 December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-shifted-threshold" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.25613689" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#lonely-runner-shifted-threshold" class="back-link">&larr; Maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+    <p>For positive integers <code>v_1,...,v_n</code> and rational starting positions <code>s_1,...,s_n</code> put <code>ML(V;s) = max_t min_i ||v_i t + s_i||</code>, where <code>||.||</code> is the distance to the nearest integer. The shifted Lonely Runner Conjecture asserts <code>ML(V;s) &ge; 1/(n+1)</code>; it is false in general. We show that, with <code>v_i</code> and <code>s_i</code> given in binary, deciding whether <code>ML(V;s) &ge; 1/(n+1)</code> is NP-complete, and that it is already NP-hard to distinguish the value exactly <code>1/(n+1)</code> from values below <code>1/(n+1) - 1/(4(n+1)^2)</code>. Moving three starting positions of the anchor by <code>1/(8(n+1)^2)</code> gives a two-sided gap, so that the strict inequality <code>ML(V;s) &gt; 1/(n+1)</code> is NP-complete as well. Hard instances exist for every <code>n</code> beyond a polynomial in the size of the formula, while for each fixed <code>n</code> the problem is polynomial. The hardness is weak (speeds of size <code>exp(O(n^(1/3)))</code> with polynomial bit length). The proof combines an anchor configuration of Poliakova with residue-class gadgets whose speeds carry a common factor <code>D</code>. The same method gives hardness at the thresholds <code>c/(n+1)</code> for every rational <code>c</code> in (255/256, 1]. We also prove that approximating the covering radius of lonely-runner zonotopes and approximating the l_infinity covering radius of lattices are equivalent up to a factor 1+epsilon. Nothing is claimed about the unshifted conjecture.</p>
+    <p>Version 1.3.0 adds a multiplicative inapproximability gap for the weak shifted problem (an NP-hard promise problem, factor <code>n/(1373 ln n)</code>, shifted problem only), a remark on weak hardness, and 42 Lean modules (clean rebuild of the 134-module closure, repository ElVec1o/lrc-g1-s1-lean-ci, run 51992010976, standard axioms only). The Lean statements for the shifted problem are existence statements; the hardness content is in the modules <code>G1_PT</code> and <code>gap_np_hard*</code>. The strict and two-sided promise versions, thresholds <code>c/(n+1)</code>, size bounds and numerical checks are not formalised (see the repository README for the exact list).</p>
+
+    <div class="callout">Not peer reviewed; AI-produced, no human expert has read the paper. Related work credited in the release: Silver (Theorem 8.1), Rossner&ndash;Seifert 1996, Eisenbrand&ndash;Rothvoss 2009 (slides only read), Lagarias 1985. The author states that D. H. Silver's Theorem 8.1 proves NP-completeness of the shifted problem at the threshold 1/N by a different reduction, that it was not audited here, and that no comparison of merit is made.</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-shifted-threshold/blob/v1.3.0/paper/paper.pdf" class="button primary">PDF Paper (v1.3.0)</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-shifted-threshold" class="button">GitHub</a>
+        <a href="https://doi.org/10.5281/zenodo.25613689" class="button">Zenodo (concept DOI)</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-shifted-threshold/releases/tag/v1.3.0" class="button">Release v1.3.0</a>
+    </div>
+
+    <h2>Details</h2>
+    <table>
+        <tr><th>Latest release</th><td>v1.3.0, 27 December 2026 (GitHub release and Zenodo publication date)</td></tr>
+        <tr><th>Version DOI</th><td><a href="https://doi.org/10.5281/zenodo.25694142">10.5281/zenodo.25694142</a></td></tr>
+        <tr><th>Concept DOI</th><td><a href="https://doi.org/10.5281/zenodo.25613689">10.5281/zenodo.25613689</a> (all versions)</td></tr>
+        <tr><th>Author</th><td>Vico Bonfioli</td></tr>
+        <tr><th>Licence</th><td>Text CC-BY-4.0; code Apache-2.0</td></tr>
+        <tr><th>Type</th><td>Preprint with Rust programs and Lean 4 files</td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>Bonfioli, Vico. NP-hardness of the shifted lonely runner problem at the
+threshold 1/(n+1) of the conjecture. Version 1.3.0, 2026. Zenodo.
+https://doi.org/10.5281/zenodo.25613689 (concept DOI, all versions);
+version DOI 10.5281/zenodo.25694142.
+https://github.com/ElVec1o/lonely-runner-shifted-threshold</pre>
+</main>
+
+<footer>
+    elvec1o &mdash; 2026 &middot; summary page for version 1.3.0 (27 December 2026); the repository and the Zenodo record are the reference.
+</footer>
+
+</body>
+</html>

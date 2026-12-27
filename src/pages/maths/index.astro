@@ -6,6 +6,11 @@ const base = import.meta.env.BASE_URL;
 // External links (DOI, GitHub) are used as-is; internal ones get the site base path.
 const link = (href: string) => (href.startsWith('http') ? href : `${base}/${href}`);
 const ext = (href: string) => href.startsWith('http');
+// Build-time only: no client JS. An entry is NEW for NEW_DAYS days after its 'updated' date.
+const NEW_DAYS = 30;
+const buildTime = Date.now();
+const isNew = (d?: string) => !!d && (buildTime - Date.parse(d + 'T00:00:00Z')) / 86400000 <= NEW_DAYS;
+const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 <Base title="Maths — elvec1o">
   <h1>Maths</h1>
@@ -24,6 +29,8 @@ const ext = (href: string) => href.startsWith('http');
             <div class="paper-head">
               <span class="type-tag">{paper.type}</span>
               <span class="status">{paper.status ?? 'Preprint (Zenodo)'}</span>
+              {paper.updated && <span class="updated">updated {fmt(paper.updated)}</span>}
+              {isNew(paper.updated) && <span class="new-badge">NEW</span>}
             </div>
             <a class="paper-title" href={link(paper.href)} target={ext(paper.href) ? '_blank' : undefined}>{paper.title}</a>
             {paper.note && <div class="paper-note">{paper.note}</div>}
@@ -75,6 +82,8 @@ const ext = (href: string) => href.startsWith('http');
   .paper-head { display: flex; gap: 0.6rem; align-items: center; font-size: 0.75rem; color: #666; margin-bottom: 0.25rem; }
   .type-tag { border: 1px solid #111; padding: 0.05rem 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.65rem; }
   .status { color: #888; }
+  .updated { color: #888; }
+  .new-badge { background: #111; color: #fff; padding: 0.05rem 0.4rem; font-size: 0.65rem; letter-spacing: 0.05em; }
   .paper-title { font-weight: 600; }
   .paper-note { margin-top: 0.25rem; font-size: 0.85rem; color: #555; }
   .paper-links { margin-top: 0.3rem; font-size: 0.8rem; display: flex; gap: 1rem; flex-wrap: wrap; }

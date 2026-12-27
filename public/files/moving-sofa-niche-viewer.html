@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The niche of Romik’s ambidextrous sofa in convex-linear data, and a stability bound under a curvature condition | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>The niche of Romik’s ambidextrous sofa in convex-linear data, and a stability bound under a curvature condition</h1>
+                <div class="meta">
+                    <span>Paper · version 1.30.0, September 2026</span>
+                    <span><a href="https://github.com/ElVec1o/moving-sofa-local-max" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.20434287" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#geometry" class="back-link">← Back to maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+    <p>The ambidextrous moving sofa problem asks for the largest shape that can be manoeuvred around a right-angled corner of a unit-width hallway turning both ways. Romik's candidate <code>Σ</code> has area <code>A_R* = 1.6449552184254408…</code>; its optimality is open. (Baek, arXiv:2411.19826, settled the one-corner problem, proving Gerver's sofa optimal; his hallway has a single corner and his argument does not address the ambidextrous variant.)</p>
+    <p>This work develops the cap/niche decomposition <code>Σ = C_2</code> minus two congruent niches, in which the corner path is affine in the cap's support function, so the two arms and the reach are convex-linear. In those coordinates the niche area has an exact closed form, the cap area is an exact quadratic form, and the functional <code>Q = |C_2| - 2V</code> satisfies <code>Q(Σ) = A_R*</code> structurally. Its first variation vanishes identically in Romik's constants, so his ODE families are the Euler–Lagrange equations of <code>Q</code>.</p>
+    <p>The load-bearing hypothesis is (RC): the cap is nowhere flatter than a circle of the corridor's width, i.e. the absolutely continuous part of <code>H + H''</code> is at most 1. Main theorem: on the convex domain <code>D</code> cut out by (RC), a separation inequality and Σ's own sign pattern, every ambidextrous sofa <code>T</code> with cap data <code>H = H_Σ + η</code> satisfies <code>|T| ≤ A_R* - (73/100) ||η||² </code> in <code>L²(0,π)</code>, with Σ the unique member attaining <code>A_R*</code>. The constant is sharp to within 0.1 percent, the best constant being the first eigenvalue <code>c* = 0.7309566…</code> of a 2×2 Sturm–Liouville system. Every step of the certificate is carried out in arb ball arithmetic.</p>
+    <p>Limits are recorded rather than smoothed over: <code>D</code> is a <code>C²</code>-neighbourhood of Σ; (RC) is sharp; the separation inequality is independent of (RC) and cannot be removed; and the construction does not recover Gerver's sofa, whose cap violates (RC). Optimality of Σ remains open. Lean 4: 894 theorems, no <code>sorry</code>.</p>
+
+    <div class="callout">Optimality of Romik's sofa remains open; this is a local stability bound under a curvature condition, not a solution. An earlier line of work in the repository (local maximality via second variation in <code>H²</code>) is withdrawn; the repository's <code>paper/PROGRAM.md</code> holds the full ledger. Labels used in the repository: VERIFIED (machine-checked in Lean 4), PROVED (complete human proof), HEURISTIC (computational evidence only), OPEN.</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/moving-sofa-local-max/blob/v1.30.0/paper/manuscript.pdf" class="button primary" target="_blank">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/moving-sofa-local-max" class="button" target="_blank">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.20434287" class="button" target="_blank">DOI 10.5281/zenodo.20434287</a>
+        <a href="https://github.com/ElVec1o/moving-sofa-local-max/releases/tag/v1.30.0" class="button" target="_blank">Release v1.30.0</a>
+    </div>
+
+    <h2>Details</h2>
+    <table>
+        <tr><th>Version</th><td>1.30.0 (GitHub release v1.30.0, 13 September 2026)</td></tr>
+        <tr><th>Concept DOI</th><td><a href="https://doi.org/10.5281/zenodo.20434287">10.5281/zenodo.20434287</a></td></tr>
+        <tr><th>Version DOI</th><td><a href="https://doi.org/10.5281/zenodo.22734294">10.5281/zenodo.22734294</a></td></tr>
+        <tr><th>Author</th><td>Vico Bonfioli</td></tr>
+        <tr><th>Licence</th><td>MIT</td></tr>
+        <tr><th>Contents</th><td>manuscript, note, Lean 4 formalization, code, figures</td></tr>
+        <tr><th>Repository</th><td><a href="https://github.com/ElVec1o/moving-sofa-local-max">ElVec1o/moving-sofa-local-max</a></td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>
+@misc{bonfioli_sofa_niche,
+  author    = {Bonfioli, Vico},
+  title     = {The niche of Romik's ambidextrous sofa in convex-linear data, and a stability bound under a curvature condition},
+  year      = {2026},
+  version   = {1.30.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.20434287},
+  url       = {https://doi.org/10.5281/zenodo.20434287}
+}
+</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+</body>
+</html>

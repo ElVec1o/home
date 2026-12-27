@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formalizing triangle tiling in Lean: optional part (version 4.0.1) | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Formalizing triangle tiling in Lean: optional part (version 4.0.1)</h1>
+                <div class="meta">
+                    <span>Formalisation (supplementary package) · version 4.0.1, December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.25121713" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#e634-lean-formalization" class="back-link">← Back to maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+        <p>Optional part of version 4.0.1 of the Lean 4 / Mathlib formalization “Formalizing triangle tiling in Lean” (GitHub release v4.0.1, doi:10.5281/zenodo.25121062). It contains 1,283 Lean modules (about 545 MB of sources) that are not in the main repository because single Lean processes for them are very large or they need search certificates beyond those of version 3.0: 12 modules moved from version 3.0, 5 leaf modules cut from main-repository modules with their aggregate AllG3CLeaves, 1,114 search-certificate modules (Erdos634.Refl*) and 151 other modules that need them. They witness 18 entries of the main repository’s index.</p>
+    <p>Not standalone: the package overlays the v4.0.1 main repository (copy its lean/ directory over the main one; Lean v4.30.0, Mathlib v4.30.0; build one module at a time). Memory: G3CIso2673 and G3CF1n3240 have a recorded peak of up to 14.7 GB in one Lean process.</p>
+
+        <div class="callout">The modules were kernel-checked locally in the project; they were not built in continuous integration, the package as shipped was not rebuilt, and nobody outside the project has checked any of it. This package does not claim a solution of Erdős problem 634. The Zenodo record states that Claude (Anthropic) assisted with the Lean files, the internal reads and the text.</div>
+
+    <div class="buttons">
+        <a href="https://doi.org/10.5281/zenodo.25121713" class="button primary">PDF: none (Zenodo package)</a>
+        <a href="https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean" class="button">Repository</a>
+        <a href="https://doi.org/10.5281/zenodo.25121713" class="button">DOI 10.5281/zenodo.25121713</a>
+        <a href="e634-lean-formalization-viewer.html" class="button">Main formalization viewer</a>
+        <a href="https://doi.org/10.5281/zenodo.25121713" class="button">Zenodo</a>
+    </div>
+
+        <h2>Details</h2>
+    <table class="metric-table">
+        <tr><td>Version</td><td>4.0.1 (latest release, 2026-12-12)</td></tr>
+        <tr><td>Authors</td><td>Vico Bonfioli</td></tr>
+        <tr><td>DOI (all versions)</td><td><a href="https://doi.org/10.5281/zenodo.25121713">10.5281/zenodo.25121713</a></td></tr>
+        <tr><td>DOI (this version)</td><td><a href="https://doi.org/10.5281/zenodo.25121714">10.5281/zenodo.25121714</a></td></tr>
+        <tr><td>Repository</td><td><a href="https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean">github.com/ElVec1o/formalizing-triangle-tiling-in-lean</a></td></tr>
+        <tr><td>Licence</td><td>Text CC BY 4.0; Lean code MIT</td></tr>
+        <tr><td>Type</td><td>Formalisation (supplementary package)</td></tr>
+        <tr><td>Latest update</td><td>2026-12-12, version 4.0.1</td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>@misc{bonfioli2026trianglelean-optional,
+  title={Formalizing triangle tiling in Lean: optional part (version 4.0.1)},
+  author={Bonfioli, Vico},
+  year={2026},
+  note={Version 4.0.1},
+  doi={10.5281/zenodo.25121713},
+  url={https://github.com/ElVec1o/formalizing-triangle-tiling-in-lean}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026
+</footer>
+
+</body>
+</html>

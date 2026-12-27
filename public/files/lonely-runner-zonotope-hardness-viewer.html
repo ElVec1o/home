@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Approximating the covering radius of lonely-runner zonotopes is Π₂-complete in the weak sense | elvec1o</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #fafafa;
+        }
+        a { color: #0066cc; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Dark header matching Kimi */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .logo img { height: 32px; width: auto; }
+        .title-info h1 { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+        .title-info .meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .header-nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+        main { max-width: 800px; margin: 0 auto; padding: 0 1rem 2rem; }
+        .breadcrumb { font-size: 0.9rem; margin-bottom: 1.5rem; color: #666; }
+        h1 { font-size: 2rem; margin-bottom: 1rem; font-weight: 600; }
+        h2 { font-size: 1.4rem; margin: 2rem 0 1rem; font-weight: 600; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; font-weight: 600; }
+        p { margin-bottom: 1rem; }
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+            line-height: 1.4;
+        }
+        code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th { background: #f5f5f5; font-weight: 600; }
+        tr:nth-child(even) { background: #fafafa; }
+        .metric-table th { text-align: right; }
+        .metric-table td:first-child { font-weight: 500; }
+        blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul, ol { margin: 1rem 0 1rem 2rem; }
+        li { margin-bottom: 0.5rem; }
+        .section { margin: 2rem 0; }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 3rem;
+        }
+        .buttons { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+        .button {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            background: white;
+            color: #0066cc;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button:hover { background: #0066cc; color: white; text-decoration: none; }
+        .button.primary { background: #0066cc; color: white; }
+        figure { margin: 1.5rem 0; }
+        figure img { width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
+        figcaption { font-size: 0.85rem; color: #666; margin-top: 0.5rem; text-align: center; }
+        .callout {
+            background: #f9f7e8;
+            border-left: 3px solid #d4a017;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <a href="https://elvec1o.github.io/home/" class="logo">
+                <img src="https://elvec1o.github.io/home/img/logo-elvec1o.png" alt="elvec1o">
+            </a>
+            <div class="title-info">
+                <h1>Approximating the covering radius of lonely-runner zonotopes is Π₂-complete in the weak sense</h1>
+                <div class="meta">
+                    <span>Paper · version 1.1.0, 24 December 2026</span>
+                    <span><a href="https://github.com/ElVec1o/lonely-runner-zonotope-hardness" target="_blank">GitHub Repo</a></span>
+                    <span><a href="https://doi.org/10.5281/zenodo.25553523" target="_blank">Zenodo DOI</a></span>
+                </div>
+            </div>
+        </div>
+        <a href="https://elvec1o.github.io/home/maths/#lonely-runner" class="back-link">← Back to maths</a>
+    </div>
+</header>
+
+<main>
+
+    <h2>Abstract</h2>
+    <p>For positive integers <code>V = {v_1,...,v_n}</code> let <code>ML_∀(V)</code> = min over starting positions <code>s</code> of max over <code>t</code> of min over <code>i</code> of the distance from <code>t v_i + s_i</code> to the nearest integer. The quantity <code>1/2 − ML_∀(V)</code> is half the covering radius of the lattice zonotope of the shifted Lonely Runner Conjecture. The paper shows that the covering radii of a class of lattice zonotopes are, up to exponentially small error, values of <code>ML_∀</code> of explicit speed sets, and deduces from the sup-norm case of a theorem of Haviv and Regev (which rests on the Π₂-hardness of Z₃-group-colouring of Král' and Nejedlý) that approximating <code>1/2 − ML_∀(V)</code> within any factor below 3/2 is Π₂-hard. The hardness is weak (speeds of exponential size).</p>
+    <p>Version 1.1.0 also proves that the decision problem <code>ML_∀(V) ≥ δ</code> lies in Π₂ for speeds in binary, by an arrangement argument on open cells with witness size from Schrijver's vertex-complexity bound (for general lattice zonotopes this uses in addition the standard fact that a chirotope determines the covectors), so that the gap problem, the exact decision problem and the approximation of the covering radius are Π₂-complete in the weak sense, modulo the imported hardness theorem; with speeds in unary the problem is in coNP. That the covering radius problem is in Π₂ is the standard pattern for lattices (Guruswami, Micciancio and Regev); the content here is the witness-size argument in this setting.</p>
+
+    <div class="callout">Nothing is formalised in a proof assistant. Not peer reviewed; no human expert has read the paper. AI-assisted (AI systems, Anthropic's Claude models, produced theory, checks, code and text under the direction of the author, who takes responsibility; no AI system is an author).</div>
+
+    <div class="buttons">
+        <a href="https://github.com/ElVec1o/lonely-runner-zonotope-hardness/blob/v1.1.0/paper/paper.pdf" class="button primary">PDF Paper</a>
+        <a href="https://github.com/ElVec1o/lonely-runner-zonotope-hardness" class="button">GitHub</a>
+        <a href="https://doi.org/10.5281/zenodo.25553523" class="button">Zenodo, DOI 10.5281/zenodo.25553523</a>
+    </div>
+
+    <h2>Details</h2>
+    <table>
+        <tr><th>Latest version</th><td>1.1.0 (released 24 December 2026)</td></tr>
+        <tr><th>Concept DOI (all versions)</th><td><a href="https://doi.org/10.5281/zenodo.25553523">10.5281/zenodo.25553523</a></td></tr>
+        <tr><th>Version DOI</th><td><a href="https://doi.org/10.5281/zenodo.25604679">10.5281/zenodo.25604679</a> (Zenodo publication date 2026-12-24)</td></tr>
+        <tr><th>Repository</th><td><a href="https://github.com/ElVec1o/lonely-runner-zonotope-hardness">https://github.com/ElVec1o/lonely-runner-zonotope-hardness</a></td></tr>
+        <tr><th>Licence</th><td>Code Apache-2.0, text CC-BY-4.0 (Zenodo: CC-BY-4.0)</td></tr>
+        <tr><th>Type</th><td>Paper</td></tr>
+    </table>
+
+    <h2>Citation</h2>
+<pre>@software{bonfioli_zonotope_hardness,
+  author  = {Bonfioli, Vico},
+  title   = {Approximating the covering radius of lonely-runner zonotopes is Pi_2-complete in the weak sense},
+  version = {1.1.0},
+  year    = {2026},
+  doi     = {10.5281/zenodo.25553523},
+  url     = {https://github.com/ElVec1o/lonely-runner-zonotope-hardness}
+}</pre>
+
+</main>
+
+<footer>
+    elvec1o — 2026. Summary page for version 1.1.0; the paper itself is the reference.
+</footer>
+
+</body>
+</html>

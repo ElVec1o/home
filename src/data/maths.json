@@ -10,9 +10,10 @@
           "id": "lonely-runner-covering",
           "type": "Paper",
           "title": "Lonely runner conjecture: dense windows and the covering framework, an obstruction catalogue, a perturbation bound, a reduction, and eight runners, with leave-one-out values of tight Goddyn–Wong vectors",
-          "href": "https://doi.org/10.5281/zenodo.23435304",
+          "href": "files/lonely-runner-covering-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-covering",
-          "doi": "10.5281/zenodo.23435304"
+          "doi": "10.5281/zenodo.23435304",
+          "updated": "2026-11-13"
         },
         {
           "id": "lonely-runner-covering-at-infinity",
@@ -20,35 +21,39 @@
           "title": "Covering at infinity and bounded lonely times for seven runners",
           "href": "files/covering-at-infinity-viewer.html",
           "repo": "https://github.com/ElVec1o/covering-at-infinity",
-          "doi": "10.5281/zenodo.24953579"
+          "doi": "10.5281/zenodo.24953579",
+          "updated": "2026-12-24"
         },
         {
           "id": "lonely-runner-rifford-n5",
           "type": "Formalisation",
           "title": "Lean 4 verification of N₅ = 2 in Rifford’s covering problem",
-          "href": "https://doi.org/10.5281/zenodo.25018589",
+          "href": "files/lonely-runner-rifford-n5-viewer.html",
           "repo": "https://github.com/ElVec1o/rifford-n5-lean",
           "doi": "10.5281/zenodo.25018589",
-          "note": "In Rifford’s covering form of the conjecture with seven runners, two rounds of the slowest moving runner always suffice and one does not: the Lean statement riffordN 5 = 2, kernel-checked from 21 chain-search statements with standard axioms only and rebuilt from scratch on GitHub Actions (version 1.0.1)."
+          "note": "In Rifford’s covering form of the conjecture with seven runners, two rounds of the slowest moving runner always suffice and one does not: the Lean statement riffordN 5 = 2, kernel-checked from 21 chain-search statements with standard axioms only and rebuilt from scratch on GitHub Actions (version 1.0.1).",
+          "updated": "2026-12-09"
         },
         {
           "id": "lonely-runner-rifford-n6",
           "type": "Formalisation",
           "title": "N₆ = 2 in Rifford’s covering problem: fully verified in Lean 4, end to end",
-          "href": "https://doi.org/10.5281/zenodo.25073907",
+          "href": "files/lonely-runner-rifford-n6-viewer.html",
           "repo": "https://github.com/ElVec1o/rifford-n6",
           "doi": "10.5281/zenodo.25073907",
-          "note": "The same statement with eight runners: riffordN 6 = 2, kernel-checked end to end including the certificate data (316 million facts), standard axioms only, rebuilt from scratch on GitHub Actions; an independent exact Rust checker also accepts the certificates (version 1.1.0)."
+          "note": "The same statement with eight runners: riffordN 6 = 2, kernel-checked end to end including the certificate data (316 million facts), standard axioms only, rebuilt from scratch on GitHub Actions; an independent exact Rust checker also accepts the certificates (version 1.1.0).",
+          "updated": "2026-12-11"
         },
         {
           "id": "lonely-runner-rifford-delta6",
           "type": "Computation",
           "status": "Not refereed",
           "title": "Δ¹₆ = 1/9: the one-round constant of Rifford’s covering problem for eight runners",
-          "href": "https://doi.org/10.5281/zenodo.25133674",
+          "href": "files/lonely-runner-rifford-delta6-viewer.html",
           "repo": "https://github.com/ElVec1o/rifford-delta6",
           "doi": "10.5281/zenodo.25133674",
-          "note": "Computer-assisted determination of the one-round constant Δ¹₆ = 1/9, with its extremal speed vector, in a five-case decomposition. A Lean theorem reduces it to the search statements, which are not yet kernel-checked (an exact Rust checker accepts them; certificates in the release assets). Not peer reviewed."
+          "note": "Computer-assisted determination of the one-round constant Δ¹₆ = 1/9, with its extremal speed vector, in a five-case decomposition. A Lean theorem reduces it to the search statements, which are not yet kernel-checked (an exact Rust checker accepts them; certificates in the release assets). Not peer reviewed.",
+          "updated": "2026-12-12"
         },
         {
           "id": "lonely-runner-rifford-film",
@@ -62,28 +67,31 @@
           "id": "lonely-runner-np-complete",
           "type": "Paper",
           "title": "Deciding loneliness is NP-complete: papers, Lean 4 sources and exact checks",
-          "href": "https://doi.org/10.5281/zenodo.25525017",
+          "href": "files/lonely-runner-np-complete-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-np-complete",
           "doi": "10.5281/zenodo.25525017",
-          "note": "Two papers on the complexity of deciding whether the maximum loneliness of a set of integer speeds (given in binary) is at least a rational δ: NP-complete for every fixed δ in (0, 1/2), in P at δ = 1/2; deciding equality with δ part of the input is DP-complete; with Lean 4 sources and exact Rust checks (version 1.4.1)."
+          "note": "Two long papers on the complexity of deciding whether the maximum loneliness of a set of integer speeds (given in binary) is at least a rational δ: NP-complete for every fixed δ in (0, 1/2), in P at δ = 1/2; deciding equality with δ part of the input is DP-complete; with Lean 4 sources and exact Rust checks (version 1.4.3, documentation-only corrections to paper B; not peer reviewed).",
+          "updated": "2026-12-24"
         },
         {
           "id": "lonely-runner-tight-sets",
           "type": "Paper",
           "title": "Tight sets and one added speed in the lonely runner problem, with Lean-certified spectrum values",
-          "href": "https://doi.org/10.5281/zenodo.25553521",
+          "href": "files/lonely-runner-tight-sets-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-tight-sets",
           "doi": "10.5281/zenodo.25553521",
-          "note": "An exact formula for ML(V ∪ {x}) for every integer x ≥ 2(max V)², an effective form of a mechanism of Kravitz; deciding whether one added speed changes ML is NP-hard; the known six- and seven-speed values 5/33 and 3/23 certified in Lean 4. Nothing here bears on the truth of the conjecture (version 1.0.0)."
+          "note": "An exact formula for ML(V ∪ {x}) for every integer x ≥ 2(max V)², an effective form of a mechanism of Kravitz; deciding whether one added speed changes ML is NP-hard; the known six- and seven-speed values 5/33 and 3/23 certified in Lean 4. Nothing here bears on the truth of the conjecture (version 1.0.1, a correction release).",
+          "updated": "2026-12-24"
         },
         {
           "id": "lonely-runner-zonotope-hardness",
           "type": "Paper",
-          "title": "Approximating the covering radius of lonely-runner zonotopes is Π₂-hard in the weak sense",
-          "href": "https://doi.org/10.5281/zenodo.25553523",
+          "title": "Approximating the covering radius of lonely-runner zonotopes is Π₂-complete in the weak sense",
+          "href": "files/lonely-runner-zonotope-hardness-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-zonotope-hardness",
           "doi": "10.5281/zenodo.25553523",
-          "note": "For the shifted form of the conjecture: approximating 1/2 − ML∀(V) within any factor below 3/2 is Π₂-hard, deduced from the sup-norm case of a theorem of Haviv and Regev; the hardness is in a weak sense (version 1.0.0)."
+          "note": "For the shifted form of the conjecture: approximating 1/2 − ML∀(V) within any factor below 3/2 is Π₂-hard (from the sup-norm case of a theorem of Haviv and Regev), and the decision problem lies in Π₂, so the problems are Π₂-complete in the weak sense (speeds in binary), modulo the imported hardness theorem. Not formalised; not peer reviewed (version 1.1.0).",
+          "updated": "2026-12-24"
         },
         {
           "id": "lonely-runner-time-windows",
@@ -91,7 +99,8 @@
           "title": "Eight added speeds, but not nine: a time window for lonely runners",
           "href": "files/time-windows-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-time-windows",
-          "doi": "10.5281/zenodo.24721141"
+          "doi": "10.5281/zenodo.24721141",
+          "updated": "2026-12-01"
         },
         {
           "id": "lonely-runner-kravitz-lemma-effective",
@@ -99,7 +108,8 @@
           "title": "An effective all-residue form of Kravitz’s lemma, with applications to deleting one speed",
           "href": "files/kravitz-effective-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-kravitz-lemma-effective",
-          "doi": "10.5281/zenodo.24531021"
+          "doi": "10.5281/zenodo.24531021",
+          "updated": "2026-12-12"
         },
         {
           "id": "lonely-runner-one-entry-values",
@@ -107,7 +117,8 @@
           "title": "Exact loneliness values of dilated one-entry replacements of {1,…,N}, and the failure of Kravitz’s original spectrum conjecture",
           "href": "files/one-entry-values-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-one-entry-values",
-          "doi": "10.5281/zenodo.24531019"
+          "doi": "10.5281/zenodo.24531019",
+          "updated": "2026-11-25"
         },
         {
           "id": "lonely-runner-added-speeds",
@@ -115,15 +126,17 @@
           "title": "Deleting speeds from {1,…,N} and adding large ones: the bound 1/N, and two deleted speeds larger than N/2",
           "href": "files/added-speeds-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-added-speeds",
-          "doi": "10.5281/zenodo.24531024"
+          "doi": "10.5281/zenodo.24531024",
+          "updated": "2026-11-25"
         },
         {
           "id": "lonely-runner-n4-spectrum",
           "type": "Paper",
           "title": "The n=4 Lonely Runner spectrum near 1/4: δ₂(4)=3/14 and a candidate exceptional element D=2/7",
-          "href": "https://doi.org/10.5281/zenodo.20534834",
+          "href": "files/lonely-runner-n4-spectrum-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-n4-spectrum",
-          "doi": "10.5281/zenodo.20534834"
+          "doi": "10.5281/zenodo.20534834",
+          "updated": "2026-06-04"
         },
         {
           "id": "lonely-runner-seven-speeds-lean",
@@ -131,7 +144,8 @@
           "title": "Seven speeds with loneliness at most 1/8: a Lean 4 proof of the classification",
           "href": "files/seven-speeds-viewer.html",
           "repo": "https://github.com/ElVec1o/seven-speeds-lean",
-          "doi": "10.5281/zenodo.24980247"
+          "doi": "10.5281/zenodo.24980247",
+          "updated": "2026-12-10"
         },
         {
           "id": "lonely-runner-six-speed-lean",
@@ -140,49 +154,115 @@
           "href": "files/six-speed-viewer.html",
           "repo": "https://github.com/ElVec1o/lrc-six-speed-lean",
           "doi": "10.5281/zenodo.25104312",
-          "note": "Lean 4 proof of Theorem 1.10 of Yi, Gill, Kim and Bu (the primitive sets of six distinct speeds with ML < 1/6 are three infinite families and nine further sets) and of the corollary that their ML has odd reduced denominator (Cordella’s Conjecture 6.2 for six speeds); standard axioms only, rebuilt from scratch on GitHub Actions; no priority is claimed for the classification (version 1.1.3, 7-page paper)."
+          "note": "Lean 4 proof of Theorem 1.10 of Yi, Gill, Kim and Bu (the primitive sets of six distinct speeds with ML < 1/6 are three infinite families and nine further sets) and of the corollary that their ML has odd reduced denominator (Cordella’s Conjecture 6.2 for six speeds); standard axioms only, rebuilt from scratch on GitHub Actions; no priority is claimed for the classification (version 1.1.3, 7-page paper).",
+          "updated": "2026-12-12"
         },
         {
           "id": "lonely-runner-five-speed",
           "type": "Formalisation",
           "title": "The five-speed lonely runner spectrum below 1/5: a kernel-checked proof",
-          "href": "https://doi.org/10.5281/zenodo.24358071",
+          "href": "files/lonely-runner-five-speed-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-five-speed",
-          "doi": "10.5281/zenodo.24358071"
+          "doi": "10.5281/zenodo.24358071",
+          "updated": "2026-11-22"
         },
         {
           "id": "lonely-runner-four-speed",
           "type": "Formalisation",
           "title": "The four-speed lonely runner spectrum below 1/4: a kernel-checked formalization",
-          "href": "https://doi.org/10.5281/zenodo.24357909",
+          "href": "files/lonely-runner-four-speed-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-four-speed",
-          "doi": "10.5281/zenodo.24357909"
+          "doi": "10.5281/zenodo.24357909",
+          "updated": "2026-11-19"
         },
         {
           "id": "lonely-runner-eight-and-nine",
           "type": "Formalisation",
           "title": "The lonely runner conjecture for eight and nine runners: a kernel-checked proof",
-          "href": "https://doi.org/10.5281/zenodo.24359603",
+          "href": "files/lonely-runner-eight-and-nine-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-eight-and-nine-runners",
-          "doi": "10.5281/zenodo.24359603"
+          "doi": "10.5281/zenodo.24359603",
+          "updated": "2026-11-19"
         },
         {
           "id": "lonely-runner-root-torus",
           "type": "Paper",
           "title": "Critical two-dimensional subtori of the torus: root systems, repeat lines, and torsion points",
-          "href": "https://doi.org/10.5281/zenodo.24357911",
+          "href": "files/lonely-runner-root-torus-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-root-torus",
           "doi": "10.5281/zenodo.24357911",
-          "note": "For integer linear forms in two variables, M is the largest distance from the coordinate walls reached by the corresponding two-dimensional subtorus: the positive roots of A₂, B₂, G₂ give M = 1/3, 1/4, 1/6; at least 2n − d lines carry two coordinates that agree up to sign; forms with content coprime to N, fewer than the points of the projective line over Z/N, give M ≥ 1/N. Four statements proved and verified in Lean 4 (formal statements slightly weaker in places), one conjecture not proved; the values for A₂, B₂, G₂ were known (Yi, Gill and Bu; Cordella); nothing here bears on the Lonely Runner Conjecture itself (version 1.0.0, 19-page note)."
+          "note": "For integer linear forms in two variables, M is the largest distance from the coordinate walls reached by the corresponding two-dimensional subtorus: the positive roots of A₂, B₂, G₂ give M = 1/3, 1/4, 1/6; at least 2n − d lines carry two coordinates that agree up to sign; forms with content coprime to N, fewer than the points of the projective line over Z/N, give M ≥ 1/N. Four statements proved and verified in Lean 4 (formal statements slightly weaker in places), one conjecture not proved; the values for A₂, B₂, G₂ were known (Yi, Gill and Bu; Cordella); nothing here bears on the Lonely Runner Conjecture itself (version 1.0.0, 19-page note).",
+          "updated": "2026-11-19"
         },
         {
           "id": "lonely-runner-near-tight-lean",
           "type": "Formalisation",
           "title": "Lean 4 sources for the near-tight lonely runner papers and the six-speed classification",
-          "href": "https://doi.org/10.5281/zenodo.24531011",
+          "href": "files/lonely-runner-near-tight-lean-viewer.html",
           "repo": "https://github.com/ElVec1o/lonely-runner-near-tight-lean",
           "doi": "10.5281/zenodo.24531011",
-          "note": "The 1,353 Lean 4 modules that the one-entry-values, Kravitz-lemma and added-speeds papers above cite as Lean, and the classification of six distinct positive integers with ML ≤ 1/7 (multiples of (1,…,6)); an overlay on the five-speed archive, not self-contained; a clean-checkout build of the Gap library (362 modules) passed, the full closure was not rebuilt from a clean checkout; not peer reviewed (version 1.0.0, Lean sources only, no paper)."
+          "note": "The 1,353 Lean 4 modules that the one-entry-values, Kravitz-lemma and added-speeds papers above cite as Lean, and the classification of six distinct positive integers with ML ≤ 1/7 (multiples of (1,…,6)); an overlay on the five-speed archive, not self-contained; a clean-checkout build of the Gap library (362 modules) passed, the full closure was not rebuilt from a clean checkout; not peer reviewed (version 1.0.0, Lean sources only, no paper).",
+          "updated": "2026-11-25"
+        },
+        {
+          "id": "lonely-runner-lean-formalisation",
+          "type": "Paper",
+          "title": "Polynomial-time soundness, NP membership and NP-hardness for the lonely runner problem in Lean 4, relative to NP on Mathlib’s multi-stack Turing machines (finite alphabets)",
+          "href": "files/lonely-runner-lean-formalisation-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-lean-formalisation",
+          "doi": "10.5281/zenodo.25599222",
+          "note": "A 16-page paper describing the Lean 4 files of the archive “Deciding loneliness is NP-complete” that formalise the complexity-theoretic layer of the lonely runner decision problem; the repository holds the paper and its literature search record only, the Lean sources are in the archive. Not peer reviewed; nothing here bears on the truth of the conjecture (version 1.0.2).",
+          "updated": "2026-12-24"
+        },
+        {
+          "id": "lonely-runner-random-runners",
+          "type": "Paper",
+          "title": "Rates for random lonely runners",
+          "href": "files/lonely-runner-random-runners-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-random-runners",
+          "doi": "10.5281/zenodo.25606017",
+          "note": "For a uniformly random n-element subset V of {1,...,N}, the order N^{-c} of P(ML(V) < δ) for δ between 1/(c+2) and 1/(c+1), with limits as sums of lattice densities of rational subspaces; the proofs assume the conjecture for at most c speeds, hence are unconditional for c ≤ 6. 13 pages with Rust programs; not peer reviewed; does not prove the conjecture (version 1.0.0).",
+          "updated": "2026-12-24"
+        },
+        {
+          "id": "lonely-runner-random-runners-part-ii",
+          "type": "Paper",
+          "title": "Rates for random lonely runners, Part II: exact co-rank, rank reduction, root tori, three speeds and the gap tail",
+          "href": "files/lonely-runner-random-runners-part-ii-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-random-runners-part-ii",
+          "doi": "10.5281/zenodo.25641631",
+          "note": "Sequel to Part I, 27 pages: rank reduction for critical subtori (conditional on cited preprint statements), root tori, primitive triples with ML < 1/3, the gap tail, and the chromatic limit 9/2 + 3ζ(3)/π² for four distances; the Lean files built in 26 modules on GitHub Actions with standard axioms only (Lean unchanged since 1.0.0). Not peer reviewed (version 1.1.0).",
+          "updated": "2026-12-26"
+        },
+        {
+          "id": "lonely-runner-shifted-threshold",
+          "type": "Paper",
+          "title": "NP-hardness of the shifted lonely runner problem at the threshold 1/(n+1) of the conjecture",
+          "href": "files/lonely-runner-shifted-threshold-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-shifted-threshold",
+          "doi": "10.5281/zenodo.25613689",
+          "note": "The shifted problem at exactly 1/(n+1) is NP-complete relative to NPtm in Lean 4 (non-strict version; clean CI builds passed, standard axioms only); version 1.3.0 adds a multiplicative inapproximability gap for the weak shifted problem (promise-problem NP-hardness only). Not peer reviewed; AI-produced, no human expert has read it.",
+          "updated": "2026-12-27"
+        },
+        {
+          "id": "lonely-runner-spectrum-catalogue",
+          "type": "Dataset",
+          "title": "Lonely runner spectrum catalogue and exact checker",
+          "href": "files/lonely-runner-spectrum-catalogue-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-spectrum-catalogue",
+          "doi": "10.5281/zenodo.25607852",
+          "note": "A Rust crate computing ML(V) exactly by two independent algorithms with certificates, a catalogue of exact values in four tables, and a Lean 4 formalisation of the K(n) law and the n ≡ 1 mod 6 failure of Kravitz’s conjecture (38 modules, clean CI build, standard axioms only). Not peer reviewed; no priority claimed (version 0.2.0).",
+          "updated": "2026-12-25"
+        },
+        {
+          "id": "lonely-runner-status-ledger",
+          "type": "Dataset",
+          "title": "Lonely runner status ledger",
+          "href": "files/lonely-runner-status-ledger-viewer.html",
+          "repo": "https://github.com/ElVec1o/lonely-runner-status-ledger",
+          "doi": "10.5281/zenodo.25659948",
+          "note": "A sourced, dated record of the state of the Lonely Runner Conjecture (proven cases by number of runners, shifted variant, complexity, covering and classification results, spectrum tables, Lean formalisations): 49 rows, each with its statement, source, status label and what was checked. Not peer reviewed; nothing bears on the truth of the conjecture (version 0.1.2).",
+          "updated": "2026-12-27"
         }
       ]
     },
@@ -198,7 +278,8 @@
           "href": "files/erdos307-short-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos307-two-cycles",
           "doi": "10.5281/zenodo.24987900",
-          "note": "Short note, version 1.0.0 (8 December 2026). The side bounds it states (two, three or four primes force 1414, 209 or 66 primes) predate the main paper’s 1.78 series, which gives 1418 and 211."
+          "note": "Short note, version 1.0.0 (8 December 2026). The side bounds it states (two, three or four primes force 1414, 209 or 66 primes) predate the main paper’s 1.78 series, which gives 1418 and 211.",
+          "updated": "2026-12-08"
         },
         {
           "id": "erdos307-barrier",
@@ -207,7 +288,7 @@
           "href": "files/erdos307-barrier-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos307",
           "doi": "10.5281/zenodo.20684626",
-          "note": "Version 1.78.5: every solution with |P ∪ Q| = 61 contains every prime up to 173 (computer-assisted, not formalised in Lean). Earlier in the 1.78 series: a member with exactly three primes forces |P ∪ Q| ≥ 211 (1.78.4), and a member with two primes forces |P ∪ Q| ≥ 1418, from H. Wang’s note (1.78.3). Any solution has at least 61 primes; the problem remains open.",
+          "note": "Version 1.78.7 (26 December 2026): every solution with |P ∪ Q| = 61 contains every prime up to 181, and no solution with |P ∪ Q| = 61 has largest prime at most 10^10 (computer-assisted, not formalised in Lean). Earlier in the 1.78 series: a member with exactly three primes forces |P ∪ Q| ≥ 211 (1.78.4), and a member with two primes forces |P ∪ Q| ≥ 1418, from H. Wang’s note (1.78.3). Any solution has at least 61 primes; the problem remains open.",
           "companions": [
             {
               "label": "Pythagorean layers (density)",
@@ -221,7 +302,8 @@
               "label": "Level-60 computation",
               "href": "files/erdos307-level60-viewer.html"
             }
-          ]
+          ],
+          "updated": "2026-12-26"
         }
       ]
     },
@@ -236,7 +318,8 @@
           "title": "Congruent dissections of a triangle: prime counts, the counts up to 400 and a census update, and a family of isosceles targets (Erdős #634)",
           "href": "files/e634-primes-and-200-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos634_primes_and_N200",
-          "doi": "10.5281/zenodo.23400433"
+          "doi": "10.5281/zenodo.23400433",
+          "updated": "2026-12-09"
         },
         {
           "id": "e634-census-video",
@@ -261,15 +344,17 @@
           "title": "Two signed-direction invariants for tilings by a triangle with an angle 2π/3",
           "href": "files/e634-signed-direction-viewer.html",
           "repo": "https://github.com/ElVec1o/signed-direction-invariants-2pi3",
-          "doi": "10.5281/zenodo.23556246"
+          "doi": "10.5281/zenodo.23556246",
+          "updated": "2026-10-22"
         },
         {
           "id": "erdos634-proof",
           "type": "Paper",
           "title": "A signed-direction invariant for triangle tilings, and the exclusion of primes congruent to 3 modulo 4 (Erdős #634)",
-          "href": "https://doi.org/10.5281/zenodo.20961918",
+          "href": "files/erdos634-proof-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos_634_proof",
-          "doi": "10.5281/zenodo.20961918"
+          "doi": "10.5281/zenodo.20961918",
+          "updated": "2026-09-12"
         },
         {
           "id": "e634-lean-formalization",
@@ -280,10 +365,11 @@
           "doi": "10.5281/zenodo.23624586",
           "companions": [
             {
-              "label": "Optional part (version 4.0.1, DOI 10.5281/zenodo.25121713)",
-              "href": "https://doi.org/10.5281/zenodo.25121713"
+              "label": "Optional part (Zenodo version 4.0.1; the repository release 4.0.2 changes only documentation and metadata)",
+              "href": "files/e634-lean-optional-part-viewer.html"
             }
-          ]
+          ],
+          "updated": "2026-12-12"
         }
       ]
     },
@@ -296,9 +382,10 @@
           "id": "erdos835",
           "type": "Paper",
           "title": "Erdős Problem #835: two new cases, and the structure of the obstruction to three pairwise disjoint Steiner systems S(m−1,m,2m)",
-          "href": "https://doi.org/10.5281/zenodo.21431724",
+          "href": "files/erdos835-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos835-paper",
-          "doi": "10.5281/zenodo.21431724"
+          "doi": "10.5281/zenodo.21431724",
+          "updated": "2026-07-18"
         }
       ]
     },
@@ -311,25 +398,28 @@
           "id": "friezes-counting",
           "type": "Paper",
           "title": "Counting positive rational friezes over (1/N)Z",
-          "href": "https://doi.org/10.5281/zenodo.21958792",
+          "href": "files/friezes-counting-viewer.html",
           "repo": "https://github.com/ElVec1o/vico_counting_friezes",
-          "doi": "10.5281/zenodo.21958792"
+          "doi": "10.5281/zenodo.21958792",
+          "updated": "2026-10-18"
         },
         {
           "id": "friezes-tame-rigidity",
           "type": "Paper",
           "title": "Friezes over finite commutative rings: tame rigidity, the regular dichotomy, and the singular locus of the monodromy variety",
-          "href": "https://doi.org/10.5281/zenodo.21730516",
+          "href": "files/friezes-tame-rigidity-viewer.html",
           "repo": "https://github.com/ElVec1o/tame-frieze-rigidity",
-          "doi": "10.5281/zenodo.21730516"
+          "doi": "10.5281/zenodo.21730516",
+          "updated": "2026-08-01"
         },
         {
           "id": "friezes-sl3",
           "type": "Paper",
           "title": "SL(3) 2-friezes over Z/nZ: a generating function, the tower without an exceptional prime, and the width-6 local zeta",
-          "href": "https://doi.org/10.5281/zenodo.21730518",
+          "href": "files/friezes-sl3-viewer.html",
           "repo": "https://github.com/ElVec1o/sl3-two-friezes",
-          "doi": "10.5281/zenodo.21730518"
+          "doi": "10.5281/zenodo.21730518",
+          "updated": "2026-08-01"
         }
       ]
     },
@@ -342,9 +432,10 @@
           "id": "moving-sofa-niche",
           "type": "Paper",
           "title": "The niche of Romik’s ambidextrous sofa in convex-linear data, and a stability bound under a curvature condition",
-          "href": "https://doi.org/10.5281/zenodo.20434287",
+          "href": "files/moving-sofa-niche-viewer.html",
           "repo": "https://github.com/ElVec1o/moving-sofa-local-max",
-          "doi": "10.5281/zenodo.20434287"
+          "doi": "10.5281/zenodo.20434287",
+          "updated": "2026-09-13"
         },
         {
           "id": "moving-sofa-postmortem",
@@ -352,7 +443,8 @@
           "status": "Not finished",
           "title": "Chasing the ambidextrous moving sofa: how we attacked it, and how we were beaten",
           "href": "maths/moving-sofa-postmortem/",
-          "repo": "https://github.com/ElVec1o/moving-sofa-local-max"
+          "repo": "https://github.com/ElVec1o/moving-sofa-local-max",
+          "updated": "2026-09-13"
         },
         {
           "id": "pythagorean-reflection-sequence",
@@ -360,24 +452,27 @@
           "title": "The Universal Right-Triangle Reflection Sequence (Unequal Legs)",
           "href": "files/pythagorean-reflection-viewer.html",
           "repo": "https://github.com/ElVec1o/pythagorean-reflection-sequence",
-          "doi": "10.5281/zenodo.20370090"
+          "doi": "10.5281/zenodo.20370090",
+          "updated": "2026-12-26"
         },
         {
           "id": "right-triangle-growth-nondfinite",
           "type": "Paper",
           "title": "The growth series of the generic right-triangle reflection group is not D-finite",
-          "href": "https://doi.org/10.5281/zenodo.25051694",
+          "href": "files/right-triangle-growth-nondfinite-viewer.html",
           "repo": "https://github.com/ElVec1o/right-triangle-growth-nondfinite",
           "doi": "10.5281/zenodo.25051694",
-          "note": "The spherical growth series (OEIS A396406) is meromorphic on the unit disc with infinitely many poles, transcendental and not D-finite, with the unit circle as natural boundary and growth rate 1.4916177871…; Lean checks and computer certificates (version 1.4.1)."
+          "note": "The spherical growth series (OEIS A396406) is meromorphic on the unit disc with infinitely many poles, transcendental and not D-finite, with the unit circle as natural boundary and growth rate 1.4916177871…; Lean checks and computer certificates (version 1.4.1).",
+          "updated": "2026-12-10"
         },
         {
           "id": "five-distance-sharp",
           "type": "Formalisation",
           "title": "Sharp five-distance and sup-norm gap theorems for Kronecker sequences (Lean 4 / Mathlib)",
-          "href": "https://doi.org/10.5281/zenodo.20532458",
+          "href": "files/five-distance-sharp-viewer.html",
           "repo": "https://github.com/ElVec1o/five-distance-sharp",
-          "doi": "10.5281/zenodo.20532458"
+          "doi": "10.5281/zenodo.20532458",
+          "updated": "2026-06-03"
         },
         {
           "id": "nested-leap-complexity",
@@ -385,7 +480,8 @@
           "title": "The GF(p)-Linear Complexity of Nested Leap-Year Sequences",
           "href": "files/leap-viewer.html",
           "repo": "https://github.com/ElVec1o/nested-leap-complexity",
-          "doi": "10.5281/zenodo.22540620"
+          "doi": "10.5281/zenodo.22540619",
+          "updated": "2026-09-06"
         }
       ]
     },
@@ -398,28 +494,31 @@
           "id": "goldbach-legendre-sieve",
           "type": "Paper",
           "title": "The Legendre sieve for Goldbach pairs: the truncation constant e^γ/2, a hyperbola expectation, and where the unproved error sits",
-          "href": "https://doi.org/10.5281/zenodo.25343574",
+          "href": "files/goldbach-legendre-sieve-viewer.html",
           "repo": "https://github.com/ElVec1o/goldbach-legendre-sieve",
           "doi": "10.5281/zenodo.25343574",
-          "note": "A bookkeeping study with exact computations; no new theorem about Goldbach’s conjecture is claimed (version 1.1)."
+          "note": "A bookkeeping study with exact computations; no new theorem about Goldbach’s conjecture is claimed (version 1.1).",
+          "updated": "2026-12-17"
         },
         {
           "id": "rama-notes",
           "type": "Paper",
           "title": "Notes on d-matching polynomials, gcd-matrix permanents, and partition self-divisibility, with Lean 4 formalizations",
-          "href": "https://doi.org/10.5281/zenodo.21433867",
+          "href": "files/rama-notes-viewer.html",
           "repo": "https://github.com/ElVec1o/rama-notes",
           "doi": "10.5281/zenodo.21433867",
-          "note": "Four notes, each with a Lean 4 / Mathlib formalization. Final release (version 6.8); it carries a correction to versions 5.0 to 5.2: the conjectured matching-polynomial form of a question of Hall, Puder and Sawin is false, by a 41-vertex counterexample due to Chris Hall."
+          "note": "Four notes, each with a Lean 4 / Mathlib formalization. Final release (version 6.8); it carries a correction to versions 5.0 to 5.2: the conjectured matching-polynomial form of a question of Hall, Puder and Sawin is false, by a 41-vertex counterexample due to Chris Hall.",
+          "updated": "2026-08-31"
         },
         {
           "id": "instanton-spectrum",
           "type": "Paper",
           "title": "The L² spectral geometry of the charge-one SU(2) instanton moduli space on S⁴",
-          "href": "https://doi.org/10.5281/zenodo.20370060",
+          "href": "files/instanton-spectrum-viewer.html",
           "repo": "https://github.com/ElVec1o/instanton-collar-spectrum",
           "doi": "10.5281/zenodo.20370060",
-          "note": "Certified enclosures for the Friedrichs ground state, the Neumann spectral gap and the volume; version 2.1 makes the eigenvalue bounds rigorous and withdraws one incorrect statement from version 2.0."
+          "note": "Certified enclosures for the Friedrichs ground state, the Neumann spectral gap and the volume; version 2.1 makes the eigenvalue bounds rigorous and withdraws one incorrect statement from version 2.0.",
+          "updated": "2026-07-19"
         }
       ]
     }
