@@ -419,7 +419,7 @@
   },
   {
     "id": "twin-dragons",
-    "name": "Twin Dragons v0.22",
+    "name": "Twin Dragons v0.23",
     "type": "game",
     "description": "Neon brawler: fight through streets, rooftop and dojo, alone or two on one keyboard. On phones, hold it sideways.",
     "filename": "coin-up/twin-dragons.html",
@@ -427,7 +427,7 @@
     "playable": true,
     "vibe": true,
     "size": "2.0 MB",
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "cabinet": true
   },
   {
@@ -454,6 +454,71 @@
     "vibe": true,
     "size": "610 KB",
     "date": "2026-12-27",
+    "cabinet": true
+  },
+  {
+    "id": "edo-super-kick",
+    "name": "Edo's Super Kick v0.1",
+    "type": "game",
+    "description": "Arcade football with Edo: a quick match or a whole World Cup, sixteen teams, super shots and replays.",
+    "filename": "coin-up/edo-super-kick.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "3.6 MB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "black-duck",
+    "name": "Black Duck v0.1",
+    "type": "game",
+    "description": "Zero to one: run an AI security startup for 24 weeks with $18K. Hire, host challenges, judge reports and keep the community's respect.",
+    "filename": "coin-up/black-duck.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "248 KB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "quillrift",
+    "name": "Quillrift v0.1",
+    "type": "game",
+    "description": "A word orrery: aim the quill, snare orbiting letters and bind a real English word that obeys the edict before the eclipse closes. Rhyme and echo for a chain. Upright or sideways.",
+    "filename": "coin-up/quillrift.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "2.8 MB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "tabletop-turbo",
+    "name": "Tabletop Turbo v0.1",
+    "type": "game",
+    "description": "Toy cars on kitchen tables: a ten-race season, marked shortcuts, lap records and a time-trial ghost, two players on one keyboard, or two devices joined by a room code or QR codes. On phones, hold it sideways.",
+    "filename": "coin-up/tabletop-turbo.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "555 KB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "iron-laurels",
+    "name": "Iron Laurels v0.1",
+    "type": "game",
+    "description": "Athletics, 1996: twelve events from the 100 m to weightlifting, a qualifying tour in three divisions, record books, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+    "filename": "coin-up/iron-laurels.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "587 KB",
+    "date": "2026-12-28",
     "cabinet": true
   }
 ]

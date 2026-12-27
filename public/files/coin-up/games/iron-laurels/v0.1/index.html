@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Iron Laurels v0.1 — ElVec1o's Game Studios</title>
+<meta name="claude:search" content="Iron Laurels, a coin-up athletics game with twelve events: sprint, hurdles, long jump, triple jump, high jump, pole vault, javelin, hammer, swimming, archery, skeet and weightlifting.">
+<style>@font-face{font-family:'Press Start 2P';src:url(press-start.woff2) format('woff2');font-display:swap}</style>
+<style>
+:root{color-scheme:dark;--f:'Press Start 2P',ui-monospace,monospace;--gold:#ffd23f;--pink:#ff3d7f;--cyan:#35e6e0;--l:0px;--r:0px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#05030a}
+body{color:#fff;font-family:var(--f);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;overflow:hidden}
+#cv{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;display:block}
+#menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:9px;text-align:center;padding:10px;overflow:auto;background:linear-gradient(#05030ad8,#1a0733ee)}
+h1{font:italic 900 clamp(30px,9vmin,64px)/1 Impact,'Arial Narrow',sans-serif;color:var(--gold);text-shadow:0 3px 0 #d1124f,0 7px 0 #000;letter-spacing:2px;transform:rotate(-3deg)}
+h2{font:400 13px/1.7 var(--f);color:var(--cyan);text-shadow:0 3px 0 #000}
+p{font-size:8px;line-height:1.9;color:#e2d8ff;max-width:460px}
+button{font-family:var(--f);color:#fff;cursor:pointer}
+.go{font-size:11px;padding:11px 18px;background:linear-gradient(#ffe866,#ff8a00);color:#3a1000;border:3px solid #000;border-radius:8px;box-shadow:0 4px 0 #000;flex:none}
+.go.alt{background:linear-gradient(#8fa4ff,#3b4ec4);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;flex:none}
+.blink{animation:flash 1s steps(1) infinite}@keyframes flash{50%{opacity:.25}}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#menu.splash{justify-content:flex-end;background:linear-gradient(#0000 62%,#000d);cursor:pointer;padding-bottom:max(3%,14px);gap:7px}
+.logo{position:absolute;top:5%;left:0;right:0;font:italic 900 clamp(38px,15vmin,116px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:3px;transform:rotate(-3deg);pointer-events:none}
+.logo span{background:linear-gradient(#fff 14%,#ffe45c 42%,#ff7a00 66%,#d1124f);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #2a0418;filter:drop-shadow(0 5px 0 #000);padding:0 8px}
+.logo small{display:block;width:max-content;margin:6px auto 0;font:400 8px var(--f);background:#000;color:var(--cyan);border:2px solid var(--cyan);padding:6px 10px;letter-spacing:1px}
+#menu.main{align-items:flex-start;padding-left:max(22px,env(safe-area-inset-left));background:linear-gradient(90deg,#08030ff5 0 34%,#08030f00 64%);gap:6px}
+#menu.main h1{font-size:clamp(24px,7vmin,40px);margin-bottom:4px}
+.item{font-size:10px;width:230px;max-width:70vw;text-align:left;padding:9px 12px;border:0;border-left:6px solid var(--pink);background:linear-gradient(90deg,#3b1d78f2,#3b1d7800);transform:skewX(-10deg);flex:none}
+.item:hover,.item:focus-visible{background:linear-gradient(90deg,#ff3d7f,#ff3d7f00);border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,148px));gap:7px;justify-content:center;width:100%;flex:none}
+.card{font-size:8px;line-height:1.7;background:#160d40;border:3px solid #4a3aa0;border-radius:8px;padding:8px 4px;min-width:0}
+.card b{display:block;color:var(--gold);font-weight:400}.card small{display:block;font-size:7px;color:#9fe;margin-top:3px}
+.card:disabled{opacity:.3;cursor:default}
+.tally{width:min(430px,92%);font-size:9px;line-height:2.1;text-align:left;flex:none}.tally div{display:flex;justify-content:space-between;gap:10px}.tally b{font-weight:400;color:var(--gold)}.tally .hl{color:#b6ff3b}
+.spin{display:flex;flex-direction:column;align-items:center;gap:6px}.spin b{font:400 24px var(--f);color:var(--gold)}.spin .go{padding:5px 14px}
+.keys{font-size:7px;color:#9fe}
+#menu.low{justify-content:flex-end;background:linear-gradient(#0000 40%,#000c);padding-bottom:8px}
+#menu.demo{background:none;justify-content:flex-end;cursor:pointer}
+#tools{position:absolute;top:6px;right:calc(8px + env(safe-area-inset-right,0px));z-index:3;display:flex;gap:6px}
+#tools button{font-size:10px;background:#000b;border:2px solid #fff8;border-radius:6px;padding:7px 9px;min-width:32px}
+#msg{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:25;background:#fff;color:#14062a;font-size:8px;line-height:1.8;padding:8px 12px;border-radius:8px;width:max-content;max-width:86%;text-align:center}
+/* the controls sit in their own columns beside the picture, never over it */
+#pad{position:absolute;inset:0;z-index:2;pointer-events:none}
+.btn{position:absolute;pointer-events:auto;touch-action:none;width:82px;height:82px;padding:5px;border:0;border-radius:50%;font-size:9px;background:linear-gradient(#f4f4ff,#6b6b86 55%,#2a2a3c);box-shadow:0 4px 0 #000b,0 0 0 2px #000}
+.btn i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:inherit;border:2px solid #0009;font-style:normal;text-shadow:0 2px 0 #000;background:radial-gradient(circle at 36% 26%,#fff9 0 9%,var(--c) 34%,var(--k))}
+.btn.dn{box-shadow:0 1px 0 #000b,0 0 0 2px #000}.btn.dn i{filter:brightness(1.35)}
+#bL{left:calc(14px + env(safe-area-inset-left,0px));bottom:16px;--c:#ff3b45;--k:#7a0414}
+#bR{right:calc(14px + env(safe-area-inset-right,0px));bottom:16px;--c:#ff3b45;--k:#7a0414}
+#bA{right:calc(14px + env(safe-area-inset-right,0px));bottom:116px;--c:#ffb81c;--k:#7a4300}
+#bA.low{bottom:16px}
+#base{position:absolute;pointer-events:auto;touch-action:none;width:112px;height:112px;left:calc(4px + env(safe-area-inset-left,0px));bottom:14px;border-radius:32%;background:radial-gradient(circle,#000a 0 34%,#3a3a55cc 36% 62%,#15152255 64%);box-shadow:0 0 0 2px #0008}
+#base b{position:absolute;border:7px solid transparent}
+#base .u{left:49px;top:2px;border-bottom-color:#fff}#base .d{left:49px;bottom:2px;border-top-color:#fff}
+#base .l{top:49px;left:2px;border-right-color:#fff}#base .r{top:49px;right:2px;border-left-color:#fff}
+#knob{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a8a,#c4102f 60%,#5c0416);box-shadow:0 5px 0 #0008;pointer-events:none}
+body.keys #pad{display:none}
+body.keys #tools{top:auto;bottom:6px}
+@media(max-height:430px){.card{padding:5px 4px}.item{padding:7px 12px}#menu{gap:6px}}
+@media(max-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<link rel="manifest" href="../../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../../../mark.png">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<div id="stage">
+<canvas id="cv" width="480" height="270" aria-label="Athletics stadium"></canvas>
+<div id="pad" hidden>
+<div id="base" aria-label="Stick"><b class="u"></b><b class="d"></b><b class="l"></b><b class="r"></b><div id="knob"></div></div>
+<button class="btn" id="bL" aria-label="Run"><i>RUN</i></button>
+<button class="btn" id="bR" aria-label="Run"><i>RUN</i></button>
+<button class="btn" id="bA" aria-label="Action"><i id="lA">JUMP</i></button>
+</div>
+<div id="tools" hidden><button id="help" aria-label="How to play">?</button><button id="pause" aria-label="Pause">II</button></div>
+<div id="menu"></div>
+<div id="msg" hidden></div>
+</div>
+<script src="./link.js"></script>
+<script src="./duo.js"></script>
+<script src="./art.js"></script>
+<script src="./events.js"></script>
+<script src="./game.js"></script>
+<script src="./studio.js" data-name="Iron Laurels" data-version="0.1" data-orient="landscape"></script>
+</body>
+</html>

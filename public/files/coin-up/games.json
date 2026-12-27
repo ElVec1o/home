@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.5"
+    "version": "0.6"
   },
   "games": [
     {
@@ -262,8 +262,8 @@
           "Arrows, , punch, . kick, / jump"
         ]
       ],
-      "version": "0.22",
-      "path": "games/twin-dragons/v0.22/index.html"
+      "version": "0.23",
+      "path": "games/twin-dragons/v0.23/index.html"
     },
     {
       "id": "fernando",
@@ -332,6 +332,206 @@
       ],
       "version": "0.3",
       "path": "games/tavolino/v0.3/index.html"
+    },
+    {
+      "id": "edo-super-kick",
+      "name": "Edo's Super Kick",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Football",
+      "description": "Arcade football with Edo: a quick match or a whole World Cup, sixteen teams, super shots and replays.",
+      "keys": [
+        [
+          "← ↑ ↓ →",
+          "Run"
+        ],
+        [
+          "Space / X",
+          "Shoot"
+        ],
+        [
+          "Enter",
+          "Select"
+        ],
+        [
+          "Esc",
+          "Back / Pause"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/edo-super-kick/v0.1/index.html"
+    },
+    {
+      "id": "black-duck",
+      "name": "Black Duck",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Startup sim",
+      "description": "Zero to one: run an AI security startup for 24 weeks with $18K. Hire, host challenges, judge reports and keep the community's respect.",
+      "keys": [
+        [
+          "Mouse",
+          "Everything"
+        ],
+        [
+          "1 - 4",
+          "Rooms"
+        ],
+        [
+          "N",
+          "Finish the week"
+        ],
+        [
+          "M",
+          "Sound"
+        ],
+        [
+          "Esc",
+          "Close"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/black-duck/v0.1/index.html"
+    },
+    {
+      "id": "quillrift",
+      "name": "Quillrift",
+      "shape": "wide",
+      "orient": "any",
+      "tag": "Word game",
+      "description": "A word orrery: aim the quill, snare orbiting letters and bind a real English word that obeys the edict before the eclipse closes. Rhyme and echo for a chain. Upright or sideways.",
+      "keys": [
+        [
+          "← → / A D",
+          "Aim the quill"
+        ],
+        [
+          "Space",
+          "Snare the letter"
+        ],
+        [
+          "Enter",
+          "Bind the word"
+        ],
+        [
+          "⌫",
+          "Return a letter"
+        ],
+        [
+          "F",
+          "Lash (freeze)"
+        ],
+        [
+          "H",
+          "Hint"
+        ],
+        [
+          "C",
+          "Cycle wild vowel"
+        ],
+        [
+          "P / Esc",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ],
+        [
+          "Mouse",
+          "Aim, click a letter"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/quillrift/v0.1/index.html"
+    },
+    {
+      "id": "tabletop-turbo",
+      "name": "Tabletop Turbo",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Toy car racing",
+      "description": "Toy cars on kitchen tables: a ten-race season, marked shortcuts, lap records and a time-trial ghost, two players on one keyboard, or two devices joined by a room code or QR codes. On phones, hold it sideways.",
+      "keys": [
+        [
+          "← → / A D",
+          "Steer"
+        ],
+        [
+          "Space / K",
+          "Slam"
+        ],
+        [
+          "Shift / ↑ / J",
+          "Turbo"
+        ],
+        [
+          "↓ / S",
+          "Drift"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ],
+        [
+          "2P: left",
+          "WASD, F slam, W turbo, S drift"
+        ],
+        [
+          "2P: right",
+          "Arrows, , slam, ↑ turbo, ↓ drift"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/tabletop-turbo/v0.1/index.html"
+    },
+    {
+      "id": "iron-laurels",
+      "name": "Iron Laurels",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Athletics",
+      "description": "Athletics, 1996: twelve events from the 100 m to weightlifting, a qualifying tour in three divisions, record books, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
+      "keys": [
+        [
+          "J K / ← →",
+          "Run (alternate)"
+        ],
+        [
+          "Space / ↑",
+          "Jump, throw, shoot"
+        ],
+        [
+          "Arrows / WASD",
+          "Aim, balance"
+        ],
+        [
+          "H",
+          "How to play"
+        ],
+        [
+          "P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ],
+        [
+          "2P: left",
+          "A D run, W or F act; WASD aim"
+        ],
+        [
+          "2P: right",
+          "← → run, ↑ or . act; arrows aim"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/iron-laurels/v0.1/index.html"
     }
   ]
 }
