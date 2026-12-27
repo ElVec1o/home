@@ -1,0 +1,2 @@
+Fonts, all under the SIL Open Font License 1.1: Press Start 2P, Outfit, Cormorant Garamond.
+Word lists: everyday words in order of use, plus Webster's Second International word list (public domain).

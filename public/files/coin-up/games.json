@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.6"
+    "version": "0.61"
   },
   "games": [
     {
@@ -66,8 +66,8 @@
       "orient": "any",
       "tag": "Life sim",
       "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
-      "version": "0.22",
-      "path": "games/root-and-rent/v0.22/index.html"
+      "version": "0.23",
+      "path": "games/root-and-rent/v0.23/index.html"
     },
     {
       "id": "blacktop-kings",
@@ -442,8 +442,8 @@
           "Aim, click a letter"
         ]
       ],
-      "version": "0.1",
-      "path": "games/quillrift/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/quillrift/v0.11/index.html"
     },
     {
       "id": "tabletop-turbo",

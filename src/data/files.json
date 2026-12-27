@@ -124,15 +124,16 @@
     "date": "2026-01-29"
   },
   {
-    "id": "replicator-v9",
-    "name": "Replicator v9",
+    "id": "replicator",
+    "name": "Replicator v0.19",
     "type": "game",
-    "description": "Space colonization strategy game - build probes, survey planets, establish colonies",
-    "filename": "replicator_v9.jsx",
+    "description": "Earth is gone. Settle the solar system from Luna, haul home what a new world needs and launch the Ark before the water runs out. Computer or phone.",
+    "filename": "replicator/index.html",
+    "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "~68 KB",
-    "date": "2026-01-28"
+    "size": "~158 KB",
+    "date": "2026-12-28"
   },
   {
     "id": "music-player",
@@ -367,15 +368,15 @@
   },
   {
     "id": "root-and-rent",
-    "name": "Root & Rent v0.22",
+    "name": "Root & Rent v0.23",
     "type": "game",
     "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
     "filename": "coin-up/root-and-rent.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "460 KB",
-    "date": "2026-12-26",
+    "size": "462 KB",
+    "date": "2026-12-28",
     "cabinet": true
   },
   {
@@ -484,7 +485,7 @@
   },
   {
     "id": "quillrift",
-    "name": "Quillrift v0.1",
+    "name": "Quillrift v0.11",
     "type": "game",
     "description": "A word orrery: aim the quill, snare orbiting letters and bind a real English word that obeys the edict before the eclipse closes. Rhyme and echo for a chain. Upright or sideways.",
     "filename": "coin-up/quillrift.html",
