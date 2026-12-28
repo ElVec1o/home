@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.8"
+    "version": "0.9"
   },
   "games": [
     {
@@ -367,7 +367,7 @@
       "shape": "wide",
       "orient": "landscape",
       "tag": "Football",
-      "description": "The new World Cup: headers, overhead kicks, weather, saved replays, and two players on two devices with a room code.",
+      "description": "The new World Cup, now 4.1: penalty shoot-outs, headers, overhead kicks, weather, replays, and two players on two devices.",
       "keys": [
         [
           "WASD / arrows",
@@ -394,8 +394,80 @@
           "Back / Pause"
         ]
       ],
+      "version": "0.11",
+      "path": "games/edo-super-kick-4/v0.11/index.html"
+    },
+    {
+      "id": "edo-super-dunk",
+      "name": "Edo's Super Dunk",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Basketball",
+      "description": "Edo's basketball World Cup: super dunks, a quick match or a whole tournament, alone or on two devices.",
+      "keys": [
+        [
+          "WASD / arrows",
+          "Run"
+        ],
+        [
+          "Space / X",
+          "Shoot / block"
+        ],
+        [
+          "Z",
+          "Pass / switch"
+        ],
+        [
+          "C",
+          "Steal / drive"
+        ],
+        [
+          "V",
+          "Lob"
+        ],
+        [
+          "Esc / P",
+          "Pause"
+        ]
+      ],
       "version": "0.1",
-      "path": "games/edo-super-kick-4/v0.1/index.html"
+      "path": "games/edo-super-dunk/v0.1/index.html"
+    },
+    {
+      "id": "edo-super-puck",
+      "name": "Edo's Super Puck",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Ice hockey",
+      "description": "Edo's ice hockey World Cup: super shots, a quick match or a whole tournament, alone or on two devices.",
+      "keys": [
+        [
+          "WASD / arrows",
+          "Skate"
+        ],
+        [
+          "Space / X",
+          "Shoot / check"
+        ],
+        [
+          "Z",
+          "Pass / switch"
+        ],
+        [
+          "C",
+          "Poke / skill"
+        ],
+        [
+          "V",
+          "Cross"
+        ],
+        [
+          "Esc / P",
+          "Pause"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/edo-super-puck/v0.1/index.html"
     },
     {
       "id": "black-duck",
@@ -608,6 +680,42 @@
       ],
       "version": "0.1",
       "path": "games/midnight-alibi/v0.1/index.html"
+    },
+    {
+      "id": "storm-wing",
+      "name": "Storm Wing",
+      "shape": "tall",
+      "orient": "any",
+      "tag": "Shoot-em-up",
+      "description": "A vertical shooter over the archipelago: three fighters, twelve missions, and co-op for two pilots on two phones.",
+      "keys": [
+        [
+          "WASD / arrows",
+          "Fly"
+        ],
+        [
+          "Space / Z",
+          "Fire"
+        ],
+        [
+          "V",
+          "Skill"
+        ],
+        [
+          "B / X",
+          "Bomb"
+        ],
+        [
+          "C / 5",
+          "Insert coin"
+        ],
+        [
+          "P / Esc",
+          "Pause"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/storm-wing/v0.1/index.html"
     }
   ]
 }

@@ -472,14 +472,40 @@
   },
   {
     "id": "edo-super-kick-4",
-    "name": "Edo's Super Kick 4 v0.1",
+    "name": "Edo's Super Kick 4 v0.11",
     "type": "game",
-    "description": "The new World Cup: headers, overhead kicks, weather, saved replays, and two players on two devices with a room code.",
+    "description": "The new World Cup, now 4.1: penalty shoot-outs, headers, overhead kicks, weather, replays, and two players on two devices.",
     "filename": "coin-up/edo-super-kick-4.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "6.3 MB",
+    "size": "6.5 MB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "edo-super-dunk",
+    "name": "Edo's Super Dunk v0.1",
+    "type": "game",
+    "description": "Edo's basketball World Cup: super dunks, a quick match or a whole tournament, alone or on two devices.",
+    "filename": "coin-up/edo-super-dunk.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "6.1 MB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "edo-super-puck",
+    "name": "Edo's Super Puck v0.1",
+    "type": "game",
+    "description": "Edo's ice hockey World Cup: super shots, a quick match or a whole tournament, alone or on two devices.",
+    "filename": "coin-up/edo-super-puck.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "10.6 MB",
     "date": "2026-12-28",
     "cabinet": true
   },
@@ -545,6 +571,19 @@
     "playable": true,
     "vibe": true,
     "size": "522 KB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
+    "id": "storm-wing",
+    "name": "Storm Wing v0.1",
+    "type": "game",
+    "description": "A vertical shooter over the archipelago: three fighters, twelve missions, and co-op for two pilots on two phones.",
+    "filename": "coin-up/storm-wing.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "18.7 MB",
     "date": "2026-12-28",
     "cabinet": true
   }
