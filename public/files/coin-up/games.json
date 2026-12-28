@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.7"
+    "version": "0.8"
   },
   "games": [
     {
@@ -568,6 +568,46 @@
       ],
       "version": "0.1",
       "path": "games/iron-laurels/v0.1/index.html"
+    },
+    {
+      "id": "midnight-alibi",
+      "name": "Midnight Alibi",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Mystery",
+      "description": "A murder in Big Sal's arcade manor: question suspects, fill your notebook and accuse first, alone or with a friend on a second phone.",
+      "keys": [
+        [
+          "R",
+          "Roll"
+        ],
+        [
+          "← ↑ ↓ → + Enter",
+          "Move"
+        ],
+        [
+          "Q",
+          "Question"
+        ],
+        [
+          "N",
+          "Notebook"
+        ],
+        [
+          "A",
+          "Accuse"
+        ],
+        [
+          "L / E",
+          "Lens / End turn"
+        ],
+        [
+          "Esc",
+          "Back / Pause"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/midnight-alibi/v0.1/index.html"
     }
   ]
 }

@@ -534,5 +534,18 @@
     "size": "587 KB",
     "date": "2026-12-28",
     "cabinet": true
+  },
+  {
+    "id": "midnight-alibi",
+    "name": "Midnight Alibi v0.1",
+    "type": "game",
+    "description": "A murder in Big Sal's arcade manor: question suspects, fill your notebook and accuse first, alone or with a friend on a second phone.",
+    "filename": "coin-up/midnight-alibi.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "522 KB",
+    "date": "2026-12-28",
+    "cabinet": true
   }
 ]
