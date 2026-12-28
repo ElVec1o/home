@@ -471,6 +471,19 @@
     "cabinet": true
   },
   {
+    "id": "edo-super-kick-4",
+    "name": "Edo's Super Kick 4 v0.1",
+    "type": "game",
+    "description": "The new World Cup: headers, overhead kicks, weather, saved replays, and two players on two devices with a room code.",
+    "filename": "coin-up/edo-super-kick-4.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "6.3 MB",
+    "date": "2026-12-28",
+    "cabinet": true
+  },
+  {
     "id": "black-duck",
     "name": "Black Duck v0.1",
     "type": "game",

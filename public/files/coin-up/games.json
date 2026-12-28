@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.61"
+    "version": "0.7"
   },
   "games": [
     {
@@ -360,6 +360,42 @@
       ],
       "version": "0.1",
       "path": "games/edo-super-kick/v0.1/index.html"
+    },
+    {
+      "id": "edo-super-kick-4",
+      "name": "Edo's Super Kick 4",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Football",
+      "description": "The new World Cup: headers, overhead kicks, weather, saved replays, and two players on two devices with a room code.",
+      "keys": [
+        [
+          "WASD / arrows",
+          "Run"
+        ],
+        [
+          "Space",
+          "Shoot, hold for Super Kick"
+        ],
+        [
+          "Z",
+          "Pass / switch"
+        ],
+        [
+          "V",
+          "Lob"
+        ],
+        [
+          "C",
+          "Feint / shove"
+        ],
+        [
+          "Esc",
+          "Back / Pause"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/edo-super-kick-4/v0.1/index.html"
     },
     {
       "id": "black-duck",
