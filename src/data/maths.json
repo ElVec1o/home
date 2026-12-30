@@ -288,7 +288,7 @@
           "href": "files/erdos307-barrier-viewer.html",
           "repo": "https://github.com/ElVec1o/erdos307",
           "doi": "10.5281/zenodo.20684626",
-          "note": "Version 1.78.7 (26 December 2026): every solution with |P ∪ Q| = 61 contains every prime up to 181, and no solution with |P ∪ Q| = 61 has largest prime at most 10^10 (computer-assisted, not formalised in Lean). Earlier in the 1.78 series: a member with exactly three primes forces |P ∪ Q| ≥ 211 (1.78.4), and a member with two primes forces |P ∪ Q| ≥ 1418, from H. Wang’s note (1.78.3). Any solution has at least 61 primes; the problem remains open.",
+          "note": "Version 1.78.8 (31 December 2026): every solution with |P ∪ Q| = 61 contains every prime up to 191 (181 in 1.78.7), and, since 1.78.6, no solution with |P ∪ Q| = 61 has largest prime at most 10^10 (computer-assisted, not formalised in Lean). Earlier in the 1.78 series: a member with exactly three primes forces |P ∪ Q| ≥ 211 (1.78.4), and a member with two primes forces |P ∪ Q| ≥ 1418, from H. Wang’s note (1.78.3). Any solution has at least 61 primes; the problem remains open.",
           "companions": [
             {
               "label": "Pythagorean layers (density)",
@@ -303,7 +303,7 @@
               "href": "files/erdos307-level60-viewer.html"
             }
           ],
-          "updated": "2026-12-26"
+          "updated": "2026-12-31"
         }
       ]
     },
