@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.9"
+    "version": "0.91"
   },
   "games": [
     {
@@ -716,6 +716,34 @@
       ],
       "version": "0.1",
       "path": "games/storm-wing/v0.1/index.html"
+    },
+    {
+      "id": "dust-crown",
+      "name": "Dust Crown Rally",
+      "shape": "wide",
+      "orient": "landscape",
+      "tag": "Racing",
+      "description": "A 3D rally across eight countries: championship, quick race, time trial against your ghost, and a two-phone race by room code or QR.",
+      "keys": [
+        [
+          "Left / right, A / D",
+          "Steer"
+        ],
+        [
+          "Down / S",
+          "Drift"
+        ],
+        [
+          "Space / Up",
+          "Nitro"
+        ],
+        [
+          "Esc",
+          "Pause"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/dust-crown/v0.1/index.html"
     }
   ]
 }

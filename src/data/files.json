@@ -586,5 +586,18 @@
     "size": "18.7 MB",
     "date": "2026-12-28",
     "cabinet": true
+  },
+  {
+    "id": "dust-crown",
+    "name": "Dust Crown Rally v0.1",
+    "type": "game",
+    "description": "A 3D rally across eight countries: championship, quick race, time trial against your ghost, and a two-phone race by room code or QR.",
+    "filename": "coin-up/dust-crown.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "604 KB",
+    "date": "2026-12-31",
+    "cabinet": true
   }
 ]
