@@ -54,7 +54,7 @@
     const frame = document.createElement('iframe');
     frame.src = g.path;
     frame.title = g.name;
-    frame.allow = 'fullscreen; autoplay';
+    frame.allow = 'fullscreen; autoplay; camera';
     frame.onload = () => frame.contentWindow.focus();
     $('screen').appendChild(frame);
     playing = true;

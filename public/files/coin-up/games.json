@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "0.91"
+    "version": "1.0"
   },
   "games": [
     {
@@ -118,8 +118,8 @@
           "Arrows, , shoot, . pass, / shove, L switch"
         ]
       ],
-      "version": "0.21",
-      "path": "games/blacktop-kings/v0.21/index.html"
+      "version": "0.22",
+      "path": "games/blacktop-kings/v0.22/index.html"
     },
     {
       "id": "sunset-smash",
@@ -166,8 +166,8 @@
           "Arrows, , hit, . lob, / drop, L super"
         ]
       ],
-      "version": "0.2",
-      "path": "games/sunset-smash/v0.2/index.html"
+      "version": "0.21",
+      "path": "games/sunset-smash/v0.21/index.html"
     },
     {
       "id": "beach-masters",
@@ -214,8 +214,8 @@
           "Arrows, , hit, . roll, / tip, L super"
         ]
       ],
-      "version": "0.2",
-      "path": "games/beach-masters/v0.2/index.html"
+      "version": "0.21",
+      "path": "games/beach-masters/v0.21/index.html"
     },
     {
       "id": "twin-dragons",
@@ -330,8 +330,8 @@
           "Mute"
         ]
       ],
-      "version": "0.3",
-      "path": "games/tavolino/v0.3/index.html"
+      "version": "0.31",
+      "path": "games/tavolino/v0.31/index.html"
     },
     {
       "id": "edo-super-kick",
@@ -394,8 +394,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.11",
-      "path": "games/edo-super-kick-4/v0.11/index.html"
+      "version": "0.12",
+      "path": "games/edo-super-kick-4/v0.12/index.html"
     },
     {
       "id": "edo-super-dunk",
@@ -430,8 +430,8 @@
           "Pause"
         ]
       ],
-      "version": "0.1",
-      "path": "games/edo-super-dunk/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/edo-super-dunk/v0.11/index.html"
     },
     {
       "id": "edo-super-puck",
@@ -466,8 +466,8 @@
           "Pause"
         ]
       ],
-      "version": "0.1",
-      "path": "games/edo-super-puck/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/edo-super-puck/v0.11/index.html"
     },
     {
       "id": "black-duck",
@@ -594,8 +594,8 @@
           "Arrows, , slam, ↑ turbo, ↓ drift"
         ]
       ],
-      "version": "0.1",
-      "path": "games/tabletop-turbo/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/tabletop-turbo/v0.11/index.html"
     },
     {
       "id": "iron-laurels",
@@ -638,8 +638,8 @@
           "← → run, ↑ or . act; arrows aim"
         ]
       ],
-      "version": "0.1",
-      "path": "games/iron-laurels/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/iron-laurels/v0.11/index.html"
     },
     {
       "id": "midnight-alibi",
@@ -678,8 +678,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.1",
-      "path": "games/midnight-alibi/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/midnight-alibi/v0.11/index.html"
     },
     {
       "id": "storm-wing",
@@ -714,8 +714,8 @@
           "Pause"
         ]
       ],
-      "version": "0.1",
-      "path": "games/storm-wing/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/storm-wing/v0.11/index.html"
     },
     {
       "id": "dust-crown",
@@ -742,8 +742,24 @@
           "Pause"
         ]
       ],
+      "version": "0.11",
+      "path": "games/dust-crown/v0.11/index.html"
+    },
+    {
+      "id": "the-manager",
+      "name": "The Manager",
+      "shape": "wide",
+      "orient": "any",
+      "tag": "Management",
+      "description": "Run Ashford Rovers for a season: pick the eleven, train, make substitutions from the bench, and chase the league and the cup.",
+      "keys": [
+        [
+          "Mouse / touch",
+          "Everything"
+        ]
+      ],
       "version": "0.1",
-      "path": "games/dust-crown/v0.1/index.html"
+      "path": "games/the-manager/v0.1/index.html"
     }
   ]
 }
