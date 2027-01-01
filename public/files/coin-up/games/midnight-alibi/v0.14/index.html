@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0718">
+<title>Midnight Alibi v0.14 — ElVec1o's Game Studios</title>
+<style>
+@font-face{font-family:'Press Start 2P';src:url(press-start.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark;--ink:#f7ecd2;--y:#ffcc4d;--r:#ff4d6d;--c:#57e6d9;--bg:#0d0718;--p:#1c1035;--f:'Press Start 2P',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{color:var(--ink);font:9px/1.7 var(--f);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#root{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:var(--bg)}
+#game{position:absolute;inset:0;display:flex;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#boardwrap{flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+#cv{display:block;image-rendering:pixelated;touch-action:manipulation}
+#side{padding-top:28px!important;flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:6px 8px;background:var(--p);border-left:3px solid var(--y)}
+#who{display:flex;gap:4px}#who div{flex:1;min-width:0;text-align:center;border:2px solid #ffffff22;border-radius:5px;padding:2px 0;font-size:7px}#who div.on{border-color:var(--y);background:#ffcc4d22}#who div.out{opacity:.4}
+#who canvas{width:28px;height:28px;image-rendering:pixelated;display:block;margin:0 auto}
+#msg{flex:1;min-height:34px;overflow:auto;background:#0a0514;border:2px solid #ffffff22;border-radius:5px;padding:5px 7px;font-size:8px}
+#msg p+p{opacity:.55;margin-top:3px}
+#acts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#hand{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+button{font:400 9px/1.4 var(--f);color:#22102e;background:var(--y);border:0;border-radius:5px;box-shadow:0 3px 0 #9a6410;padding:8px 8px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #9a6410}
+button:focus-visible{outline:3px solid var(--c)}
+button:disabled{opacity:.35;cursor:default}
+button.alt{background:var(--c);box-shadow:0 3px 0 #17827a}
+button.bad{background:var(--r);box-shadow:0 3px 0 #8f1c34;color:#fff}
+.card{width:42px;padding:2px;background:var(--ink);color:#22102e;border-radius:4px;box-shadow:0 2px 0 #0008;text-align:center;font-size:5px;line-height:1.3}
+.card canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block;border-radius:2px}
+button.card{box-shadow:0 3px 0 #0008}button.card.sel{outline:3px solid var(--r);background:var(--y)}
+button.card.big{width:64px;font-size:6px}button.card.x{opacity:.45}
+#ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 14px;text-align:center;overflow:auto;background:#0d0718ee;z-index:3}
+#ui>:first-child{margin-top:auto}#ui>:last-child{margin-bottom:auto}
+#ui.clear{background:#0d071855}#ui.story{justify-content:flex-end;background:none}#ui.story>:first-child{margin-top:0}#ui.story>:last-child{margin-bottom:6px}
+h1{font:400 clamp(20px,6vw,38px)/1.35 var(--f);color:var(--y);text-shadow:3px 3px 0 var(--r),6px 6px 0 #000}
+h2{font:400 12px/1.6 var(--f);color:var(--c);text-shadow:2px 2px 0 #000}
+h3{font:400 8px/1.5 var(--f);color:var(--y)}
+.box{background:#1c1035f2;border:3px solid var(--ink);box-shadow:4px 4px 0 #000;padding:9px 13px;max-width:560px}
+.row{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+table{border-collapse:collapse;font-size:7px;margin:0 auto}
+th,td{border:1px solid #ffffff30;padding:0;height:19px}th{font-weight:400;text-align:left;padding:0 5px;white-space:nowrap}thead th{text-align:center;color:var(--c)}
+td button{width:36px;height:19px;padding:0;background:none;box-shadow:none;color:var(--ink);border-radius:0;font-size:9px}
+tr.gone th{opacity:.4;text-decoration:line-through}tr.sol th{color:var(--y)}
+.cols{display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.2}}
+#top{position:absolute;right:max(6px,env(safe-area-inset-right,0px));top:4px;display:flex;gap:4px;z-index:5}
+#top button{padding:4px 6px;font-size:7px;background:#f7ecd2cc;box-shadow:0 2px 0 #0008}
+@media(prefers-reduced-motion:reduce){.blink{animation:none}}
+#ui.solid{background:radial-gradient(#2a1a50,#0d0718 75%)}
+.short #who canvas{width:20px;height:20px}.short .card{width:36px;font-size:4.5px}.short .card.big{width:52px}.short #acts button{padding:5px 4px;font-size:8px}.short #side{gap:4px;padding:4px 6px}.short #msg{min-height:44px;font-size:7px}
+.short th,.short td{height:15px;font-size:6px}.short td button{height:15px;width:19px;font-size:7px}.short #ui{gap:4px;padding:4px 6px}.short .cols{gap:5px;flex-wrap:nowrap}.short #ui h2{font-size:9px}
+[hidden]{display:none!important}
+#ui{z-index:3}#ui.clear{background:#0d0718d0}#top{z-index:5}
+#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:bottom;image-rendering:pixelated;z-index:2}
+#ui.titled{background:none;justify-content:flex-start;gap:8px;padding-top:28px}#ui.titled>:first-child{margin-top:0}#ui.titled>:last-child{margin-bottom:6px}
+#ui.titled .gap{flex:1;min-height:0}#ui.titled h2{font-size:10px}#ui.titled.dim{background:#0d0718c8;justify-content:center}#ui.titled.dim>:first-child{margin-top:auto}#ui.titled.dim>:last-child{margin-bottom:auto}
+#ui.titled h3{background:#0d0718cc;padding:2px 8px}
+.col{display:flex;flex-direction:column;gap:9px;min-width:min(280px,90%)}
+.short #ui.titled{padding-top:10px;gap:5px}.short #ui.titled .gap{display:none}.short #ui.titled h1{font-size:22px}.short .col{gap:6px}.short .col button{padding:6px 8px}
+@media(pointer:fine){#acts button::after{content:' ['attr(data-k)']';opacity:.55;font-size:7px}button:focus-visible{outline:3px solid var(--c)}}
+@media(pointer:coarse){.keys{display:none}}
+body:has(#ev-back) #game{padding-left:max(22px,env(safe-area-inset-left,0px))}
+</style>
+<style>#duo *{box-sizing:border-box}#duo button{flex:none}</style>
+<link rel="manifest" href="../../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../../../mark.png">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<div id="root">
+<div id="game"><div id="boardwrap"><canvas id="cv" width="304" height="208" aria-label="Manor board"></canvas></div>
+<div id="side"><div id="who"></div><div id="msg" aria-live="polite"></div><div id="acts">
+<button id="bRoll" data-k="R">ROLL</button><button id="bAsk" data-k="Q" class="alt">QUESTION</button><button id="bNotes" data-k="N" class="alt">NOTEBOOK</button><button id="bAccuse" data-k="A" class="bad">ACCUSE</button>
+<button id="bLens" data-k="L">LENS x1</button><button id="bEnd" data-k="E">END TURN</button></div><div id="hand"></div></div></div>
+<canvas id="bg" width="320" height="200" hidden></canvas>
+<div id="ui"></div>
+<div id="top"><button id="bSnd">SOUND</button><button id="bFull">FULL</button><button id="bMenu" hidden>MENU</button></div>
+</div>
+<script src="./art.js"></script>
+<script>window.EV_GAME="alibi"</script>
+<script src="./link.js"></script>
+<script src="./duo.js"></script>
+<script src="./game.js"></script>
+<script src="./studio.js" data-name="Midnight Alibi" data-version="0.14" data-orient="landscape"></script>
+</body>
+</html>
