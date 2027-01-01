@@ -118,8 +118,8 @@
           "Arrows, , shoot, . pass, / shove, L switch"
         ]
       ],
-      "version": "0.23",
-      "path": "games/blacktop-kings/v0.23/index.html"
+      "version": "0.24",
+      "path": "games/blacktop-kings/v0.24/index.html"
     },
     {
       "id": "sunset-smash",
@@ -166,8 +166,8 @@
           "Arrows, , hit, . lob, / drop, L super"
         ]
       ],
-      "version": "0.22",
-      "path": "games/sunset-smash/v0.22/index.html"
+      "version": "0.23",
+      "path": "games/sunset-smash/v0.23/index.html"
     },
     {
       "id": "beach-masters",
@@ -214,8 +214,8 @@
           "Arrows, , hit, . roll, / tip, L super"
         ]
       ],
-      "version": "0.22",
-      "path": "games/beach-masters/v0.22/index.html"
+      "version": "0.23",
+      "path": "games/beach-masters/v0.23/index.html"
     },
     {
       "id": "twin-dragons",
@@ -330,8 +330,8 @@
           "Mute"
         ]
       ],
-      "version": "0.32",
-      "path": "games/tavolino/v0.32/index.html"
+      "version": "0.33",
+      "path": "games/tavolino/v0.33/index.html"
     },
     {
       "id": "edo-super-kick",
@@ -394,8 +394,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.13",
-      "path": "games/edo-super-kick-4/v0.13/index.html"
+      "version": "0.14",
+      "path": "games/edo-super-kick-4/v0.14/index.html"
     },
     {
       "id": "edo-super-dunk",
@@ -430,8 +430,8 @@
           "Pause"
         ]
       ],
-      "version": "0.12",
-      "path": "games/edo-super-dunk/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/edo-super-dunk/v0.13/index.html"
     },
     {
       "id": "edo-super-puck",
@@ -466,8 +466,8 @@
           "Pause"
         ]
       ],
-      "version": "0.12",
-      "path": "games/edo-super-puck/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/edo-super-puck/v0.13/index.html"
     },
     {
       "id": "black-duck",
@@ -594,8 +594,8 @@
           "Arrows, , slam, ↑ turbo, ↓ drift"
         ]
       ],
-      "version": "0.12",
-      "path": "games/tabletop-turbo/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/tabletop-turbo/v0.13/index.html"
     },
     {
       "id": "iron-laurels",
@@ -638,8 +638,8 @@
           "← → run, ↑ or . act; arrows aim"
         ]
       ],
-      "version": "0.12",
-      "path": "games/iron-laurels/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/iron-laurels/v0.13/index.html"
     },
     {
       "id": "midnight-alibi",
@@ -678,8 +678,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.12",
-      "path": "games/midnight-alibi/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/midnight-alibi/v0.13/index.html"
     },
     {
       "id": "storm-wing",
@@ -714,8 +714,8 @@
           "Pause"
         ]
       ],
-      "version": "0.12",
-      "path": "games/storm-wing/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/storm-wing/v0.13/index.html"
     },
     {
       "id": "dust-crown",
@@ -742,8 +742,8 @@
           "Pause"
         ]
       ],
-      "version": "0.12",
-      "path": "games/dust-crown/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/dust-crown/v0.13/index.html"
     },
     {
       "id": "the-manager",
@@ -774,8 +774,8 @@
           "Aim and fire"
         ]
       ],
-      "version": "0.11",
-      "path": "games/iron-tide/v0.11/index.html"
+      "version": "0.12",
+      "path": "games/iron-tide/v0.12/index.html"
     }
   ]
 }
