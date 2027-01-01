@@ -625,5 +625,18 @@
     "size": "515 KB",
     "date": "2027-01-02",
     "cabinet": true
+  },
+  {
+    "id": "nova-strike",
+    "name": "Nova Strike v0.1",
+    "type": "game",
+    "description": "The Silent Bell: duel five cursed guardians across the rooftops and recruit each one you free, in English or Italian. Two phones can fight each other by room code or QR.",
+    "filename": "coin-up/nova-strike.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "6.4 MB",
+    "date": "2027-01-02",
+    "cabinet": true
   }
 ]
