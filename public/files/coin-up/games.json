@@ -1,6 +1,6 @@
 {
   "cabinet": {
-    "version": "1.1"
+    "version": "1.2"
   },
   "games": [
     {
@@ -166,8 +166,8 @@
           "Arrows, , hit, . lob, / drop, L super"
         ]
       ],
-      "version": "0.23",
-      "path": "games/sunset-smash/v0.23/index.html"
+      "version": "0.24",
+      "path": "games/sunset-smash/v0.24/index.html"
     },
     {
       "id": "beach-masters",
@@ -466,8 +466,8 @@
           "Pause"
         ]
       ],
-      "version": "0.13",
-      "path": "games/edo-super-puck/v0.13/index.html"
+      "version": "0.14",
+      "path": "games/edo-super-puck/v0.14/index.html"
     },
     {
       "id": "black-duck",
@@ -594,8 +594,8 @@
           "Arrows, , slam, ↑ turbo, ↓ drift"
         ]
       ],
-      "version": "0.13",
-      "path": "games/tabletop-turbo/v0.13/index.html"
+      "version": "0.14",
+      "path": "games/tabletop-turbo/v0.14/index.html"
     },
     {
       "id": "iron-laurels",
@@ -774,8 +774,8 @@
           "Aim and fire"
         ]
       ],
-      "version": "0.12",
-      "path": "games/iron-tide/v0.12/index.html"
+      "version": "0.13",
+      "path": "games/iron-tide/v0.13/index.html"
     }
   ]
 }

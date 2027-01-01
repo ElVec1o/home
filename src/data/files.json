@@ -394,7 +394,7 @@
   },
   {
     "id": "sunset-smash",
-    "name": "Sunset Smash v0.23",
+    "name": "Sunset Smash v0.24",
     "type": "game",
     "description": "Arcade tennis, 1996: a four-round tournament, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
     "filename": "coin-up/sunset-smash.html",
@@ -498,7 +498,7 @@
   },
   {
     "id": "edo-super-puck",
-    "name": "Edo's Super Puck v0.13",
+    "name": "Edo's Super Puck v0.14",
     "type": "game",
     "description": "Edo's ice hockey World Cup: super shots, a quick match or a whole tournament, alone or on two devices.",
     "filename": "coin-up/edo-super-puck.html",
@@ -537,14 +537,14 @@
   },
   {
     "id": "tabletop-turbo",
-    "name": "Tabletop Turbo v0.13",
+    "name": "Tabletop Turbo v0.14",
     "type": "game",
     "description": "Toy cars on kitchen tables: a ten-race season, marked shortcuts, lap records and a time-trial ghost, two players on one keyboard, or two devices joined by a room code or QR codes. On phones, hold it sideways.",
     "filename": "coin-up/tabletop-turbo.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "562 KB",
+    "size": "571 KB",
     "date": "2027-01-01",
     "cabinet": true
   },
@@ -615,7 +615,7 @@
   },
   {
     "id": "iron-tide",
-    "name": "Iron Tide v0.12",
+    "name": "Iron Tide v0.13",
     "type": "game",
     "description": "Hide five ships and sink theirs with shells, sonar, torpedoes and airstrikes: a four-captain campaign, quick battles, two players on one phone, or two phones by room code or QR.",
     "filename": "coin-up/iron-tide.html",

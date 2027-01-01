@@ -14,6 +14,7 @@
     b.innerHTML = `<img src="shots/${g.id}.jpg" alt=""><span></span>`;
     b.querySelector('span').textContent = g.name;
     b.onclick = () => { stop(); pick(i); };
+    b.ondblclick = () => { pick(i); play(); };
     li.appendChild(b);
     $('list').appendChild(li);
   });
@@ -30,6 +31,9 @@
     [...$('list').children].forEach((li, n) => li.classList.toggle('on', n === at));
     layout();
   }
+
+  /* a double click on the picture starts the game too */
+  $('shot').ondblclick = () => { if (!playing) play(); };
 
   function layout() {
     document.body.dataset.mode = mode;
