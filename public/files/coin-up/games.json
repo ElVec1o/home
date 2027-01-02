@@ -66,8 +66,8 @@
       "orient": "any",
       "tag": "Life sim",
       "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
-      "version": "0.23",
-      "path": "games/root-and-rent/v0.23/index.html"
+      "version": "0.24",
+      "path": "games/root-and-rent/v0.24/index.html"
     },
     {
       "id": "blacktop-kings",
@@ -166,8 +166,8 @@
           "Arrows, , hit, . lob, / drop, L super"
         ]
       ],
-      "version": "0.28",
-      "path": "games/sunset-smash/v0.28/index.html"
+      "version": "0.29",
+      "path": "games/sunset-smash/v0.29/index.html"
     },
     {
       "id": "beach-masters",
@@ -214,8 +214,8 @@
           "Arrows, , hit, . roll, / tip, L super"
         ]
       ],
-      "version": "0.25",
-      "path": "games/beach-masters/v0.25/index.html"
+      "version": "0.26",
+      "path": "games/beach-masters/v0.26/index.html"
     },
     {
       "id": "twin-dragons",
@@ -330,8 +330,8 @@
           "Mute"
         ]
       ],
-      "version": "0.35",
-      "path": "games/tavolino/v0.35/index.html"
+      "version": "0.36",
+      "path": "games/tavolino/v0.36/index.html"
     },
     {
       "id": "edo-super-kick",
@@ -394,8 +394,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.15",
-      "path": "games/edo-super-kick-4/v0.15/index.html"
+      "version": "0.16",
+      "path": "games/edo-super-kick-4/v0.16/index.html"
     },
     {
       "id": "edo-super-dunk",
@@ -430,8 +430,8 @@
           "Pause"
         ]
       ],
-      "version": "0.14",
-      "path": "games/edo-super-dunk/v0.14/index.html"
+      "version": "0.15",
+      "path": "games/edo-super-dunk/v0.15/index.html"
     },
     {
       "id": "edo-super-puck",
@@ -466,8 +466,8 @@
           "Pause"
         ]
       ],
-      "version": "0.15",
-      "path": "games/edo-super-puck/v0.15/index.html"
+      "version": "0.16",
+      "path": "games/edo-super-puck/v0.16/index.html"
     },
     {
       "id": "black-duck",
@@ -498,8 +498,8 @@
           "Close"
         ]
       ],
-      "version": "0.1",
-      "path": "games/black-duck/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/black-duck/v0.11/index.html"
     },
     {
       "id": "quillrift",
@@ -594,8 +594,8 @@
           "Arrows, , slam, ↑ turbo, ↓ drift"
         ]
       ],
-      "version": "0.17",
-      "path": "games/tabletop-turbo/v0.17/index.html"
+      "version": "0.18",
+      "path": "games/tabletop-turbo/v0.18/index.html"
     },
     {
       "id": "iron-laurels",
@@ -638,8 +638,8 @@
           "← → run, ↑ or . act; arrows aim"
         ]
       ],
-      "version": "0.14",
-      "path": "games/iron-laurels/v0.14/index.html"
+      "version": "0.15",
+      "path": "games/iron-laurels/v0.15/index.html"
     },
     {
       "id": "midnight-alibi",
@@ -678,8 +678,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.15",
-      "path": "games/midnight-alibi/v0.15/index.html"
+      "version": "0.16",
+      "path": "games/midnight-alibi/v0.16/index.html"
     },
     {
       "id": "storm-wing",
@@ -714,8 +714,8 @@
           "Pause"
         ]
       ],
-      "version": "0.14",
-      "path": "games/storm-wing/v0.14/index.html"
+      "version": "0.15",
+      "path": "games/storm-wing/v0.15/index.html"
     },
     {
       "id": "dust-crown",
@@ -742,8 +742,8 @@
           "Pause"
         ]
       ],
-      "version": "0.14",
-      "path": "games/dust-crown/v0.14/index.html"
+      "version": "0.15",
+      "path": "games/dust-crown/v0.15/index.html"
     },
     {
       "id": "the-manager",
@@ -774,8 +774,8 @@
           "Aim and fire"
         ]
       ],
-      "version": "0.16",
-      "path": "games/iron-tide/v0.16/index.html"
+      "version": "0.17",
+      "path": "games/iron-tide/v0.17/index.html"
     },
     {
       "id": "nova-strike",
@@ -802,8 +802,8 @@
           "Pause, sound"
         ]
       ],
-      "version": "0.1",
-      "path": "games/nova-strike/v0.1/index.html"
+      "version": "0.11",
+      "path": "games/nova-strike/v0.11/index.html"
     }
   ]
 }
