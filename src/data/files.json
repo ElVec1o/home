@@ -638,5 +638,18 @@
     "size": "6.5 MB",
     "date": "2027-01-02",
     "cabinet": true
+  },
+  {
+    "id": "honeybead",
+    "name": "Honeybead v0.1",
+    "type": "game",
+    "description": "Sort the mixed-up beads back into 100 pictures: tap a clump, mind the tray, thaw the frost, and earn three stars within the move target.",
+    "filename": "coin-up/honeybead.html",
+    "noDownload": true,
+    "playable": true,
+    "vibe": true,
+    "size": "177 KB",
+    "date": "2027-01-02",
+    "cabinet": true
   }
 ]

@@ -804,6 +804,22 @@
       ],
       "version": "0.12",
       "path": "games/nova-strike/v0.12/index.html"
+    },
+    {
+      "id": "honeybead",
+      "name": "Honeybead",
+      "shape": "tall",
+      "orient": "portrait",
+      "tag": "Puzzle",
+      "description": "Sort the mixed-up beads back into 100 pictures: tap a clump, mind the tray, thaw the frost, and earn three stars within the move target.",
+      "keys": [
+        [
+          "Mouse / touch",
+          "Everything"
+        ]
+      ],
+      "version": "0.1",
+      "path": "games/honeybead/v0.1/index.html"
     }
   ]
 }
