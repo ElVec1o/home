@@ -66,8 +66,8 @@
       "orient": "any",
       "tag": "Life sim",
       "description": "A 1990s coin-op life sim: grind CTFs from a London house share, build fame, land a red-team job and buy the house.",
-      "version": "0.24",
-      "path": "games/root-and-rent/v0.24/index.html"
+      "version": "0.3",
+      "path": "games/root-and-rent/v0.3/index.html"
     },
     {
       "id": "blacktop-kings",
@@ -498,8 +498,8 @@
           "Close"
         ]
       ],
-      "version": "0.11",
-      "path": "games/black-duck/v0.11/index.html"
+      "version": "0.2",
+      "path": "games/black-duck/v0.2/index.html"
     },
     {
       "id": "quillrift",
@@ -550,8 +550,8 @@
           "Aim, click a letter"
         ]
       ],
-      "version": "0.12",
-      "path": "games/quillrift/v0.12/index.html"
+      "version": "0.2",
+      "path": "games/quillrift/v0.2/index.html"
     },
     {
       "id": "tabletop-turbo",
@@ -678,8 +678,8 @@
           "Back / Pause"
         ]
       ],
-      "version": "0.16",
-      "path": "games/midnight-alibi/v0.16/index.html"
+      "version": "0.2",
+      "path": "games/midnight-alibi/v0.2/index.html"
     },
     {
       "id": "storm-wing",
@@ -714,8 +714,8 @@
           "Pause"
         ]
       ],
-      "version": "0.15",
-      "path": "games/storm-wing/v0.15/index.html"
+      "version": "0.2",
+      "path": "games/storm-wing/v0.2/index.html"
     },
     {
       "id": "dust-crown",

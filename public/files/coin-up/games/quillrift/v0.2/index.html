@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110e">
+<title>Quillrift v0.2 — ElVec1o's Game Studios</title>
+<meta name="claude:search" content="A word game on an orrery: aim a quill, snare orbiting letters and bind a real English word that obeys the edict before the eclipse closes. Keyboard, mouse, touch or gamepad; upright or sideways.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../../../mark.png">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<div id="app" data-phase="title">
+  <header>
+    <span class="brand">Quill<i>rift</i></span>
+    <span class="hud" id="hud"><b id="score">0</b><small id="chain"></small><small id="hi">HI 0</small></span>
+    <span class="tools">
+      <button type="button" class="icon" id="bHelp" aria-label="How to play">?</button>
+      <button type="button" class="icon" id="bSound" aria-label="Sound"></button>
+      <button type="button" class="icon" id="bPause" aria-label="Pause">II</button>
+    </span>
+  </header>
+  <main>
+    <div class="stage">
+      <canvas id="field" aria-label="Orbiting letters"></canvas>
+      <p class="sr" aria-live="polite" id="sr"></p>
+      <div class="demo" id="demoTag" hidden>DEMO · tap or press a key</div>
+    </div>
+    <aside class="dock" id="dock">
+      <div class="lightrow"><span>Page light</span><span class="heat" id="heat"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="light" aria-hidden="true"><div id="lightbar"></div></div>
+      <div class="edicts"><span id="edicts"></span><small id="breadth"></small></div>
+      <p class="side" id="side"></p>
+      <p class="spell" id="spell">—</p>
+      <div class="ribbon" id="ribbon"></div>
+      <div class="pad two">
+        <button type="button" class="btn ghost" id="bSnare">Snare <kbd>Space</kbd></button>
+        <button type="button" class="btn gold" id="bBind">Bind <kbd>Enter</kbd></button>
+      </div>
+      <div class="pad three">
+        <button type="button" class="btn ghost" id="bUndo">Return <kbd>⌫</kbd></button>
+        <button type="button" class="btn ghost" id="bLash">Lash <em id="lash">1</em> <kbd>F</kbd></button>
+        <button type="button" class="btn ghost" id="bHint">Hint <kbd>H</kbd></button>
+      </div>
+      <p class="msg" id="msg"></p>
+    </aside>
+  </main>
+
+  <div class="layer" id="title" hidden>
+    <section class="panel">
+      <p class="kicker">A word orrery</p>
+      <h1>Quill<i>rift</i></h1>
+      <p class="muted">Snare orbiting letters and bind a real word that obeys the edict, before the eclipse closes.</p>
+      <button type="button" class="btn gold" id="bRift">Enter the Rift</button>
+      <div class="pad two">
+        <button type="button" class="btn ghost" id="bCalm">Calm study</button>
+        <button type="button" class="btn ghost" id="bCodex">Codex</button>
+      </div>
+      <p class="muted small" id="record"></p>
+      <label class="muted small"><input type="checkbox" id="shake"> Screen shake</label>
+    </section>
+  </div>
+
+  <div class="layer" id="codex" hidden>
+    <section class="panel">
+      <h2>Codex</h2>
+      <p class="muted small" id="codexLine"></p>
+      <div class="words" id="codexWords" tabindex="0"></div>
+      <button type="button" class="btn ghost" id="bRules">Rules and relics</button>
+      <button type="button" class="btn gold" id="bCodexBack">Back</button>
+    </section>
+  </div>
+
+  <div class="layer" id="paused" hidden>
+    <section class="panel">
+      <h2>Paused</h2>
+      <p class="muted">The eclipse waits. The page does not forget.</p>
+      <p class="muted small" id="pausedRelics"></p>
+      <button type="button" class="btn gold" id="bResume">Resume</button>
+      <button type="button" class="btn ghost" id="bPauseHelp">How to play</button>
+      <button type="button" class="btn ghost" id="bQuit">End run</button>
+    </section>
+  </div>
+
+  <div class="layer" id="relic" hidden>
+    <section class="panel">
+      <p class="kicker">Six bindings</p>
+      <h2>A relic surfaces</h2>
+      <p class="muted small">Keep one for the rest of the run. The eclipse waits.</p>
+      <div class="picks" id="picks"></div>
+    </section>
+  </div>
+
+  <div class="layer" id="over" hidden>
+    <section class="panel">
+      <p class="kicker red">Eclipse</p>
+      <h2>The page goes dark</h2>
+      <p class="big" id="final">0</p>
+      <p class="muted" id="finalLine"></p>
+      <p class="words" id="runWords"></p>
+      <button type="button" class="btn gold" id="bAgain">Again</button>
+      <button type="button" class="btn ghost" id="bTitle">Title</button>
+    </section>
+  </div>
+
+  <div class="layer top" id="tut" hidden>
+    <section class="panel">
+      <p class="kicker" id="tutStep"></p>
+      <h2 id="tutHead"></h2>
+      <div class="art" id="tutArt" aria-hidden="true"></div>
+      <p id="tutText"></p>
+      <div class="pad two">
+        <button type="button" class="btn ghost" id="tutSkip">Close</button>
+        <button type="button" class="btn gold" id="tutNext">Next</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<button type="button" id="splash" aria-label="Quillrift: tap to start">
+  <canvas id="splashArt" aria-hidden="true"></canvas>
+  <span class="top"><span class="logo">QUILL<i>RIFT</i></span><span class="sub">A word orrery</span></span>
+  <span class="bottom"><small id="splashHi"></small><span class="start" id="splashStart">TAP TO START</span><span class="coin">INSERT COIN</span></span>
+</button>
+
+<script type="module" src="js/main.js"></script>
+<script src="./studio.js" data-name="Quillrift" data-version="0.2" data-orient="any"></script>
+</body>
+</html>
