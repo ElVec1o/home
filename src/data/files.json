@@ -342,28 +342,28 @@
   },
   {
     "id": "midnight-vend",
-    "name": "Midnight Vend v0.14",
+    "name": "Midnight Vend v0.15",
     "type": "game",
     "description": "Vending machine clicker under neon and rain: sell snacks, stock new products, chase a high score. The shop is simulated; no real money.",
     "filename": "coin-up/midnight-vend.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "148 KB",
-    "date": "2026-12-26",
+    "size": "151 KB",
+    "date": "2027-01-02",
     "cabinet": true
   },
   {
     "id": "touchline-roar",
-    "name": "Touchline Roar v0.15",
+    "name": "Touchline Roar v0.16",
     "type": "game",
     "description": "Arcade football manager: pick the eleven, shout from the touchline, climb five divisions. The shop is simulated; no real money.",
     "filename": "coin-up/touchline-roar.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "169 KB",
-    "date": "2026-12-27",
+    "size": "175 KB",
+    "date": "2027-01-02",
     "cabinet": true
   },
   {
@@ -433,15 +433,15 @@
   },
   {
     "id": "fernando",
-    "name": "Fernando's Family Tours v0.2",
+    "name": "Fernando's Family Tours v0.21",
     "type": "game",
     "description": "Coin-op travel strategy: take three families across Vietnam, Thailand and Japan before MegaTour takes your little agency.",
     "filename": "coin-up/fernando.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "145 KB",
-    "date": "2026-12-27",
+    "size": "146 KB",
+    "date": "2027-01-02",
     "cabinet": true
   },
   {
@@ -459,7 +459,7 @@
   },
   {
     "id": "edo-super-kick",
-    "name": "Edo's Super Kick v0.1",
+    "name": "Edo's Super Kick v0.11",
     "type": "game",
     "description": "Arcade football with Edo: a quick match or a whole World Cup, sixteen teams, super shots and replays.",
     "filename": "coin-up/edo-super-kick.html",
@@ -467,7 +467,7 @@
     "playable": true,
     "vibe": true,
     "size": "3.6 MB",
-    "date": "2026-12-28",
+    "date": "2027-01-02",
     "cabinet": true
   },
   {
@@ -485,7 +485,7 @@
   },
   {
     "id": "edo-super-dunk",
-    "name": "Edo's Super Dunk v0.15",
+    "name": "Edo's Super Dunk v0.16",
     "type": "game",
     "description": "Edo's basketball World Cup: super dunks, a quick match or a whole tournament, alone or on two devices.",
     "filename": "coin-up/edo-super-dunk.html",
@@ -498,7 +498,7 @@
   },
   {
     "id": "edo-super-puck",
-    "name": "Edo's Super Puck v0.16",
+    "name": "Edo's Super Puck v0.17",
     "type": "game",
     "description": "Edo's ice hockey World Cup: super shots, a quick match or a whole tournament, alone or on two devices.",
     "filename": "coin-up/edo-super-puck.html",
@@ -524,7 +524,7 @@
   },
   {
     "id": "quillrift",
-    "name": "Quillrift v0.11",
+    "name": "Quillrift v0.12",
     "type": "game",
     "description": "A word orrery: aim the quill, snare orbiting letters and bind a real English word that obeys the edict before the eclipse closes. Rhyme and echo for a chain. Upright or sideways.",
     "filename": "coin-up/quillrift.html",
@@ -532,7 +532,7 @@
     "playable": true,
     "vibe": true,
     "size": "2.8 MB",
-    "date": "2026-12-28",
+    "date": "2027-01-02",
     "cabinet": true
   },
   {
@@ -550,14 +550,14 @@
   },
   {
     "id": "iron-laurels",
-    "name": "Iron Laurels v0.15",
+    "name": "Iron Laurels v0.16",
     "type": "game",
     "description": "Athletics, 1996: twelve events from the 100 m to weightlifting, a qualifying tour in three divisions, record books, two players on one keyboard, or two phones joined by a room code or QR codes. On phones, hold it sideways.",
     "filename": "coin-up/iron-laurels.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "598 KB",
+    "size": "599 KB",
     "date": "2027-01-02",
     "cabinet": true
   },
@@ -628,14 +628,14 @@
   },
   {
     "id": "nova-strike",
-    "name": "Nova Strike v0.11",
+    "name": "Nova Strike v0.12",
     "type": "game",
     "description": "The Silent Bell: duel five cursed guardians across the rooftops and recruit each one you free, in English or Italian. Two phones can fight each other by room code or QR.",
     "filename": "coin-up/nova-strike.html",
     "noDownload": true,
     "playable": true,
     "vibe": true,
-    "size": "6.4 MB",
+    "size": "6.5 MB",
     "date": "2027-01-02",
     "cabinet": true
   }
